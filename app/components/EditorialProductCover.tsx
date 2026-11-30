@@ -16,7 +16,7 @@ const RELATIONSHIP_GENERATED_COVER_IDS: ReadonlySet<string> = new Set(["relation
 
 const PERIOD_GENERATED_COVER_IDS: ReadonlySet<string> = new Set(["monthly-current","monthly-next","yearly-current","annual-next","annual-3years","daeun-current","lifetime-overview"]);
 
-const COMPATIBILITY_GENERATED_COVER_IDS: ReadonlySet<string> = new Set(["compatibility-romantic","compatibility-workplace","compatibility-friend","compatibility-business","compatibility-family-parent-child","compatibility-family-siblings","compatibility-family-other"]);
+const COMPATIBILITY_GENERATED_COVER_IDS: ReadonlySet<string> = new Set(["compatibility-romantic","compatibility-workplace","compatibility-friend","compatibility-business","compatibility-family-parent-child","compatibility-family-siblings","compatibility-family-other","compatibility-family"]);
 
 /** Earlier study/business images are 1100 × 619; health, career, social, relationship, period and compatibility originals are 4:3. */
 export function hasGeneratedProductCover(productId:string):boolean { return GENERATED_COVER_IDS.has(productId) || HEALTH_GENERATED_COVER_IDS.has(productId) || CAREER_GENERATED_COVER_IDS.has(productId) || SOCIAL_GENERATED_COVER_IDS.has(productId) || RELATIONSHIP_GENERATED_COVER_IDS.has(productId) || PERIOD_GENERATED_COVER_IDS.has(productId) || COMPATIBILITY_GENERATED_COVER_IDS.has(productId); }

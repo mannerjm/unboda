@@ -18,9 +18,9 @@ const PERIOD_GENERATED_COVER_IDS: ReadonlySet<string> = new Set(["monthly-curren
 
 const COMPATIBILITY_GENERATED_COVER_IDS: ReadonlySet<string> = new Set(["compatibility-romantic","compatibility-workplace","compatibility-friend","compatibility-business","compatibility-family-parent-child","compatibility-family-siblings","compatibility-family-other","compatibility-family"]);
 
-/** Earlier study/business images are 1100 × 619; health, career, social, relationship, period and compatibility originals are 4:3. */
+/** All generated editorial covers use a true 4:3 canvas. */
 export function hasGeneratedProductCover(productId:string):boolean { return GENERATED_COVER_IDS.has(productId) || HEALTH_GENERATED_COVER_IDS.has(productId) || CAREER_GENERATED_COVER_IDS.has(productId) || SOCIAL_GENERATED_COVER_IDS.has(productId) || RELATIONSHIP_GENERATED_COVER_IDS.has(productId) || PERIOD_GENERATED_COVER_IDS.has(productId) || COMPATIBILITY_GENERATED_COVER_IDS.has(productId); }
-const GENERATED_COVER_RATIO = "1100 / 619";
+const GENERATED_COVER_RATIO = "4 / 3";
 
 const PALETTES: Record<string, {dark:string;accent:string;light:string}> = {
   career:{dark:"#14263d",accent:"#d9bb82",light:"#f5e7c8"},
@@ -40,8 +40,8 @@ export default function EditorialProductCover({productId,priority=false}:{produc
   const [failedSrc,setFailedSrc]=useState<string|null>(null);
   if(!cover) return null;
   const palette=PALETTES[cover.category]??PALETTES.period;
-  const generatedSrc=hasGeneratedProductCover(productId) ? `/images/generated-covers/${productId}.webp` : null;
-  const generatedRatio = (HEALTH_GENERATED_COVER_IDS.has(productId) || CAREER_GENERATED_COVER_IDS.has(productId) || SOCIAL_GENERATED_COVER_IDS.has(productId) || RELATIONSHIP_GENERATED_COVER_IDS.has(productId) || PERIOD_GENERATED_COVER_IDS.has(productId) || COMPATIBILITY_GENERATED_COVER_IDS.has(productId)) ? "4 / 3" : GENERATED_COVER_RATIO;
+  const generatedSrc=hasGeneratedProductCover(productId) ? `/images/generated-covers/${productId}.webp${GENERATED_COVER_IDS.has(productId) ? "?v=4x3-20261130" : ""}` : null;
+  const generatedRatio = GENERATED_COVER_RATIO;
   // New artwork contains the complete typography. Never crop or overlay it.
   if(generatedSrc && failedSrc!==generatedSrc) return (
     <div data-generated-cover={productId} className="relative w-full overflow-hidden rounded-[inherit]" style={{background:palette.dark,aspectRatio:generatedRatio}}>

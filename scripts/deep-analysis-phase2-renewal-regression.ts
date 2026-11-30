@@ -500,10 +500,15 @@ assert(storefront.includes('editorial.category===currentGroup.category') && stor
 assert(readFileSync("app/components/CustomerFirstPremiumDetail.tsx","utf8").includes('!seasonalYear ? getEditorialProductCover(product.id) : undefined'));
 
 // Verify the actual generated files, not just the existing photo fallback.
-const generatedCoverBlobs = [["study-learning-strategy","aa0166591e4e7121408be44581dcc74e067f5c6d"],["study-exam-preparation","b80c0421f7e19f6e29dfa78c18d370ee5e3993e2"],["study-focus-routine","c33ed030586d9918f2f1cc867ac985c79705d467"],["study-credential-decision","bfd0ab357f978a5548e970e721bd3bfca4de4746"],["business-startup-readiness","268c5d0adc7b4b4f101baf4766445ce688e7ca8d"],["business-expansion-control","8003fff19bb85278b38828c0d5fcab267953c98a"],["business-client-relationship","6269fc9565d9e88bdced8d9f085d532ae07997ad"],["business-team-management","b8437e608687de708f684d699525d012b58adabf"]] as const;
+const generatedCoverBlobs = [["study-learning-strategy","740d7434e60445a61b31f5355617714484b0c428"],["study-exam-preparation","62937cb19bb430892921e407ef4e24d2fd9fca44"],["study-focus-routine","3c9e29c78d26e3cab0dcbaef965f73e1cb4eedf3"],["study-credential-decision","a094c6633a943b2be8b7159c9f99ee1b3e406578"],["business-startup-readiness","705f77cdec640a1cf67353cb695c372482709c51"],["business-expansion-control","8f2aa97c5546afa1ff96e4143a0c4bd724922485"],["business-client-relationship","d2516d46a5d8fe9d1133ea3673b1a846fce8e17b"],["business-team-management","72db47438fae5b47e022c2afc1656e2cac7fe1d3"]] as const;
 for (const [id, expectedHash] of generatedCoverBlobs) {
   const bytes=readFileSync(`public/images/generated-covers/${id}.webp`);
   assert(bytes.length>50000 && bytes.length<200000, "invalid optimized size "+id);
+  // Pillow exports these lossy WebP files as VP8; verify actual 4:3 dimensions.
+  assert.equal(bytes.subarray(12,16).toString("ascii"),"VP8 ");
+  assert.equal(bytes.readUIntLE(23,3),0x2a019d);
+  assert.equal(bytes.readUInt16LE(26)&0x3fff,1120,id+" width");
+  assert.equal(bytes.readUInt16LE(28)&0x3fff,840,id+" height");
   assert.equal(bytes.subarray(0,4).toString("ascii"),"RIFF");
   assert.equal(bytes.subarray(8,12).toString("ascii"),"WEBP");
   assert.equal(createHash("sha1").update("blob "+bytes.length+"\0").update(bytes).digest("hex"), expectedHash, id);
@@ -512,15 +517,17 @@ for (const [id, expectedHash] of generatedCoverBlobs) {
 }
 assert(editorialComponent.includes("data-generated-cover") && editorialComponent.includes("object-contain object-center") && editorialComponent.includes("failedSrc!==generatedSrc"));
 
-// Native ratio: the original 1100x619 WebP canvas and the list/detail wrappers must agree.
-assert(editorialComponent.includes('const GENERATED_COVER_RATIO = "1100 / 619"'));
+// All editorial generated artwork uses 4:3, including the regenerated study/business covers.
+assert(editorialComponent.includes('const GENERATED_COVER_RATIO = "4 / 3"'));
+assert(!editorialComponent.includes("1100 / 619"));
+assert(editorialComponent.includes('GENERATED_COVER_IDS.has(productId) ? "?v=4x3-20261130"'));
 assert(editorialComponent.includes('aspectRatio:generatedRatio') && editorialComponent.includes('generatedSrc ? {aspectRatio:generatedRatio}'));
 assert(editorialComponent.includes('hasGeneratedProductCover(productId)'));
 const nativeRatioDetail=readFileSync("app/components/CustomerFirstPremiumDetail.tsx","utf8");
 assert(nativeRatioDetail.includes('editorialCover && hasGeneratedProductCover(product.id)') && nativeRatioDetail.includes('generatedCover ? "aspect-auto" : "aspect-[4/3]"'));
 assert(storefront.includes('className="relative w-full overflow-hidden rounded-xl"><EditorialProductCover productId={product.id}/>'));
 
-// Health covers use independent true 4:3 images and preserve the earlier eight ratios.
+// Health covers retain their original 4:3 artwork.
 const healthCoverBlobs = [["health-energy-recovery","c097b3d82349f9d26eaca4b445e8d3a632de7448"],["health-sleep-rhythm","3d0268e2e776ad9eff3a5e8aad6b3a40367c3810"],["health-stress-regulation","a178a476ebd69e1114ed4f6c3886677ce6d8090f"],["health-burnout-risk","b369ca0d65ff9c4c908ace524360b91f431ab169"],["health-habit-continuity","98c1f73db4b9cceacb42db37b922e13b35693506"],["health-body-signal-review","e7e6b975e461aa3865ba2e5accf051bbee813ef5"]] as const;
 assert.deepEqual(healthCoverBlobs.map(([id])=>id).sort(),topicGroups.find(group=>group.category==="health")!.products.map(p=>p.id).sort());
 for (const [id, expectedHash] of healthCoverBlobs) {
@@ -532,7 +539,7 @@ for (const [id, expectedHash] of healthCoverBlobs) {
   assert.equal(getEditorialProductCover(id)?.category,"health");
   assert(editorialComponent.includes(JSON.stringify(id)));
 }
-assert(editorialComponent.includes('(HEALTH_GENERATED_COVER_IDS.has(productId) || CAREER_GENERATED_COVER_IDS.has(productId) || SOCIAL_GENERATED_COVER_IDS.has(productId) || RELATIONSHIP_GENERATED_COVER_IDS.has(productId) || PERIOD_GENERATED_COVER_IDS.has(productId) || COMPATIBILITY_GENERATED_COVER_IDS.has(productId)) ? "4 / 3" : GENERATED_COVER_RATIO'));
+assert(editorialComponent.includes('const generatedRatio = GENERATED_COVER_RATIO;'));
 assert(editorialComponent.includes('|| HEALTH_GENERATED_COVER_IDS.has(productId)'));
 
 // Career: exactly the ten launched product IDs, independent 1120×840 WebP files.

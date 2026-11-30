@@ -1,7 +1,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import { getPremiumProduct } from "@/app/lib/premiumProductRegistry";
-import { PREMIUM_PRODUCT_PHOTOS } from "@/app/lib/premiumProductPhotos";
+import EditorialProductCover from "@/app/components/EditorialProductCover";
+import { getWealthStorefrontCopy } from "@/app/lib/wealthStorefrontCopy";
 import { getProductPricing } from "@/app/lib/productPricing";
 import { getReadablePaidQuestion } from "@/app/lib/premiumQuestionDisplay";
 import { COMPATIBILITY_ROMANTIC_PRODUCT } from "@/app/lib/specialAnalysisProducts";
@@ -64,6 +65,19 @@ function SaleCategories() {
   );
 }
 
+// Match the catalog's approved product art, not the legacy photo registry.
+// Keep the entire 4:3 design visible, including its embedded title.
+function FeaturedProductCover({ productId }: { productId: string }) {
+  const wealthCover = getWealthStorefrontCopy(productId);
+  return (
+    <div data-home-product-cover={productId} className="relative aspect-[4/3] w-[100px] shrink-0 overflow-hidden rounded-xl bg-[#f3edfc] sm:w-[116px]">
+      {wealthCover
+        ? <Image src={wealthCover.coverSrc} alt={wealthCover.title + " 재물운 썸네일"} fill sizes="(max-width: 640px) 100px, 116px" quality={75} className="object-contain object-center" />
+        : <EditorialProductCover productId={productId}/>}
+    </div>
+  );
+}
+
 function FeaturedProducts() {
   return (
     <section className="mt-8 pb-6" aria-label="추천 판매 분석 상품">
@@ -73,8 +87,7 @@ function FeaturedProducts() {
       <div className="space-y-2">
         {featuredPremiumIds.map((productId) => {
           const product = getPremiumProduct(productId);
-          const photo = PREMIUM_PRODUCT_PHOTOS[productId];
-          if (!product || !photo) return null;
+          if (!product) return null;
           const pricing = getProductPricing(productId);
           const href = product.kind === "PERIOD"
             ? "/deep-analysis?mode=period&productId=" + encodeURIComponent(product.id)
@@ -85,9 +98,7 @@ function FeaturedProducts() {
               href={href}
               className="group flex min-h-[104px] items-center gap-3 rounded-[1.15rem] border border-[#ebe1f8] bg-white p-2.5 sm:p-3 shadow-[0_3px_14px_rgba(65,40,110,.06)] transition hover:border-[#c9aff5] hover:bg-[#fdfaff] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8755da]"
             >
-              <span className="relative h-[82px] w-[100px] shrink-0 overflow-hidden rounded-xl bg-[#f3edfc] sm:h-[92px] sm:w-[116px]">
-                <Image src={photo.src} alt={photo.alt} fill sizes="(max-width: 640px) 100px, 116px" className="object-cover" />
-              </span>
+              <FeaturedProductCover productId={productId}/>
               <span className="min-w-0 flex-1">
                 <span className="block line-clamp-2 break-keep text-[13px] font-black leading-[1.45] tracking-[-.04em] text-[#2b184b] sm:text-[15px]">{getReadablePaidQuestion(productId, product.description)}</span>
                 <span className="mt-1 block text-[11px] font-semibold leading-[1.4] text-[#766584] sm:text-xs">{product.title}</span>
@@ -103,9 +114,7 @@ function FeaturedProducts() {
           href="/special-analysis/compatibility/romantic"
           className="group flex min-h-[104px] items-center gap-3 rounded-[1.15rem] border border-[#ebe1f8] bg-white p-2.5 sm:p-3 shadow-[0_3px_14px_rgba(65,40,110,.06)] transition hover:border-[#c9aff5] hover:bg-[#fdfaff] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8755da]"
         >
-          <span className="relative h-[82px] w-[100px] shrink-0 overflow-hidden rounded-xl bg-[#f3edfc] sm:h-[92px] sm:w-[116px]">
-            <Image src={PREMIUM_PRODUCT_PHOTOS["relationship-current"].src} alt={PREMIUM_PRODUCT_PHOTOS["relationship-current"].alt} fill sizes="(max-width: 640px) 100px, 116px" className="object-cover" />
-          </span>
+          <FeaturedProductCover productId="compatibility-romantic"/>
           <span className="min-w-0 flex-1">
             <span className="block line-clamp-2 break-keep text-[13px] font-black leading-[1.45] tracking-[-.04em] text-[#2b184b] sm:text-[15px]">두 사람은 어떤 부분에서 잘 맞을까요?</span>
             <span className="mt-1 block text-[11px] font-semibold leading-[1.4] text-[#766584] sm:text-xs">{COMPATIBILITY_ROMANTIC_PRODUCT.title}</span>

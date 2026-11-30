@@ -12,7 +12,7 @@ const CAREER_GENERATED_COVER_IDS: ReadonlySet<string> = new Set(["career","caree
 
 const SOCIAL_GENERATED_COVER_IDS: ReadonlySet<string> = new Set(["relationship-friendship","relationship-family-role","social-helper","social-conflict","social-network-expansion"]);
 
-const RELATIONSHIP_GENERATED_COVER_IDS: ReadonlySet<string> = new Set(["relationship","relationship-long-distance","relationship-unrequited","relationship-current","relationship-new-connection","relationship-marriage","relationship-partner-pattern","relationship-conflict","relationship-boundary","relationship-reunion"]);
+const RELATIONSHIP_GENERATED_COVER_IDS: ReadonlySet<string> = new Set(["relationship","relationship-long-distance","relationship-unrequited","relationship-current","relationship-new-connection","relationship-marriage","relationship-partner-pattern","relationship-conflict","relationship-boundary","relationship-reunion","relationship-intimacy"]);
 
 /** Earlier study/business images are 1100 × 619; health, career, social and relationship originals are 4:3. */
 export function hasGeneratedProductCover(productId:string):boolean { return GENERATED_COVER_IDS.has(productId) || HEALTH_GENERATED_COVER_IDS.has(productId) || CAREER_GENERATED_COVER_IDS.has(productId) || SOCIAL_GENERATED_COVER_IDS.has(productId) || RELATIONSHIP_GENERATED_COVER_IDS.has(productId); }

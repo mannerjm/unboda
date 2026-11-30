@@ -8,6 +8,8 @@ import type { InterestedAnalysisCurrentState, InterestedAnalysisRecord } from ".
 import { COMPATIBILITY_INTEREST_CARDS } from "../app/lib/interestedAnalyses/compatibilityCatalog";
 import { getWealthStorefrontCopy } from "../app/lib/wealthStorefrontCopy";
 import { getEditorialProductCover } from "../app/lib/editorialProductCover";
+import { getNewYearArtwork, newYearTargetYear } from "../app/lib/newYearFortune";
+import { getKoreaEvaluationDate } from "../app/lib/evaluationContext";
 
 const record = (productId: string, num: number): InterestedAnalysisRecord => ({
   id: "test-record-" + num, userId: "u", profileId: "profile",
@@ -32,8 +34,10 @@ for (const item of allSaved) {
     : item.record.productId === "compatibility-family-parent-child" ? "compatibility-family" : item.record.productId;
   const wealth = getWealthStorefrontCopy(id);
   const direct = id.startsWith("study-") || id.startsWith("business-");
-  const expected = wealth?.coverSrc ?? `/images/generated-covers/${direct ? "approved-4x3/" : ""}${id}.webp`;
-  assert.ok(wealth || getEditorialProductCover(id), "Missing shared cover: " + id);
+  const [year, month] = getKoreaEvaluationDate().split("-").map(Number);
+  const seasonal = id === "new-year-fortune" ? getNewYearArtwork(newYearTargetYear({year, month})) : null;
+  const expected = seasonal?.src ?? wealth?.coverSrc ?? `/images/generated-covers/${direct ? "approved-4x3/" : ""}${id}.webp`;
+  assert.ok(seasonal || wealth || getEditorialProductCover(id), "Missing shared cover: " + id);
   assert.ok(readFileSync("public" + expected).length > 0, "Missing approved asset: " + id);
   const card = renderToStaticMarkup(<InterestedAnalysesList analyses={[item]} profileId="profile" />);
   assert.ok(card.includes('data-interest-product-cover="' + id + '"'), "Wrong cover ID: " + id);

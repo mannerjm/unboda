@@ -5,6 +5,8 @@ import Link from "next/link";
 import EditorialProductCover from "@/app/components/EditorialProductCover";
 import { getEditorialProductCover } from "@/app/lib/editorialProductCover";
 import { getWealthStorefrontCopy } from "@/app/lib/wealthStorefrontCopy";
+import { getNewYearArtwork, newYearTargetYear } from "@/app/lib/newYearFortune";
+import { getKoreaEvaluationDate } from "@/app/lib/evaluationContext";
 import { COMPATIBILITY_FAMILY_PARENT_CHILD_PRODUCT_ID } from "@/app/lib/specialAnalysisProducts";
 import { useState } from "react";
 import { PREMIUM_PRODUCT_PHOTOS } from "@/app/lib/premiumProductPhotos";
@@ -165,13 +167,17 @@ export default function InterestedAnalysesList({ analyses, profileId }: Interest
                 : item.record.productId
               : item.product.id;
             const wealthCover = getWealthStorefrontCopy(coverId);
+            const [year, month] = getKoreaEvaluationDate().split("-").map(Number);
+            const seasonalCover = coverId === "new-year-fortune" ? getNewYearArtwork(newYearTargetYear({year, month})) : null;
             const editorialCover = getEditorialProductCover(coverId);
             const photo = PREMIUM_PRODUCT_PHOTOS[details.photoId];
             return (
               <li key={item.record.id} className="rounded-[1.4rem] border border-[#e5d9f1] bg-white p-3 shadow-[0_8px_25px_rgba(91,60,130,0.06)]">
                 <div className="flex items-start gap-3">
                   <div data-interest-product-cover={coverId} className="relative aspect-[4/3] w-28 shrink-0 overflow-hidden rounded-xl bg-[#eee4fa] sm:w-36">
-                    {wealthCover ? (
+                    {seasonalCover ? (
+                      <Image src={seasonalCover.src} alt={seasonalCover.alt} fill unoptimized sizes="(max-width: 640px) 112px, 144px" className="object-contain object-center" />
+                    ) : wealthCover ? (
                       <Image src={wealthCover.coverSrc} alt={wealthCover.title + " 재물운 썸네일"} fill sizes="(max-width: 640px) 112px, 144px" quality={75} className="object-contain object-center" />
                     ) : editorialCover ? (
                       <EditorialProductCover productId={coverId} />

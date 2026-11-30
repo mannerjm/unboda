@@ -532,5 +532,19 @@ for (const [id, expectedHash] of healthCoverBlobs) {
   assert.equal(getEditorialProductCover(id)?.category,"health");
   assert(editorialComponent.includes(JSON.stringify(id)));
 }
-assert(editorialComponent.includes('HEALTH_GENERATED_COVER_IDS.has(productId) ? "4 / 3" : GENERATED_COVER_RATIO'));
+assert(editorialComponent.includes('(HEALTH_GENERATED_COVER_IDS.has(productId) || CAREER_GENERATED_COVER_IDS.has(productId)) ? "4 / 3" : GENERATED_COVER_RATIO'));
 assert(editorialComponent.includes('|| HEALTH_GENERATED_COVER_IDS.has(productId)'));
+
+// Career: exactly the ten launched product IDs, independent 1120×840 WebP files.
+const careerCoverBlobs = [["career","1c1bddb1e0fbc8e58055ba49d10ffb2b287b6247"],["career-job-change","5574541de5ceaebb004aaaa5c2056f7769ae9c54"],["career-job-fit","aa3d07e73e31684dbfe92d1ccab6fde0ba526752"],["career-specialization","2304593b1fb40c5068bf80e0323406a423c640a7"],["career-promotion-readiness","510c1384314aa233c91efc60436f7b94e4de8009"],["career-workplace-adaptation","c6fa338443ba9969fb0a10da7afd15b2c7bb51ec"],["career-leadership-readiness","67b4e7743b9a4a2185883b137c69b5e7231abbf5"],["career-freelance-transition","a602ab7cbf746d44ec0a40aabc77f9f62dc88988"],["career-workload-recovery","ca1b1ac26f244112a300ab28f9f0b26b98f89ca8"],["career-workplace-relationships","5f0d171245ac2df5d2ac318fd3aa177d059c85c5"]] as const;
+assert.deepEqual(careerCoverBlobs.map(([id])=>id).sort(),topicGroups.find(group=>group.category==="career")!.products.map(p=>p.id).sort());
+for (const [id, expectedHash] of careerCoverBlobs) {
+  const bytes=readFileSync(`public/images/generated-covers/${id}.webp`);
+  assert(bytes.length>50000 && bytes.length<200000, "invalid optimized career cover size "+id);
+  assert.equal(bytes.subarray(0,4).toString("ascii"),"RIFF");
+  assert.equal(bytes.subarray(8,12).toString("ascii"),"WEBP");
+  assert.equal(createHash("sha1").update("blob "+bytes.length+"\0").update(bytes).digest("hex"),expectedHash,id);
+  assert.equal(getEditorialProductCover(id)?.category,"career");
+  assert(editorialComponent.includes(JSON.stringify(id)));
+}
+assert(editorialComponent.includes('|| CAREER_GENERATED_COVER_IDS.has(productId)'));

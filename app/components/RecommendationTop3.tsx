@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
-import { PREMIUM_PRODUCT_PHOTOS } from "@/app/lib/premiumProductPhotos";
+import EditorialProductCover from "@/app/components/EditorialProductCover";
+import { getWealthStorefrontCopy } from "@/app/lib/wealthStorefrontCopy";
 import { getPremiumProductDisplayTitle } from "@/app/lib/premiumPresentation";
 import { getCustomerProductCopy } from "@/app/lib/customerProductCopy";
 import { getProductPricing } from "@/app/lib/productPricing";
@@ -46,26 +47,24 @@ function getRecommendationQuestion(productId: string, fallback: string): string 
   return getReadablePaidQuestion(productId, getPaidAnalysisTopicConfig(productId)?.purchaseDecision.decisionQuestion ?? fallback);
 }
 
+/** Resolve the same approved cover as the catalog for every canonical recommendation. */
 function RecommendationPhoto({ productId }: { productId: string }) {
-  const photo = PREMIUM_PRODUCT_PHOTOS[productId];
+  const wealthCover = getWealthStorefrontCopy(productId);
   return (
-    <span
-      className="relative block h-24 w-24 shrink-0 overflow-hidden rounded-2xl bg-[#e6ddf6] sm:h-36 sm:w-36"
-    >
-      {photo ? (
+    <div data-recommendation-product-cover={productId} className="relative aspect-[4/3] w-24 shrink-0 overflow-hidden rounded-2xl bg-[#e6ddf6] sm:w-36">
+      {wealthCover ? (
         <Image
-          src={photo.src}
-          alt={photo.alt}
+          src={wealthCover.coverSrc}
+          alt={wealthCover.title + " 재물운 썸네일"}
           fill
           sizes="(max-width: 640px) 96px, 144px"
-          className="object-cover"
+          quality={75}
+          className="object-contain object-center"
         />
       ) : (
-        <span className="flex h-full w-full items-center justify-center bg-[linear-gradient(145deg,#eee5ff_0%,#ceb7ec_100%)] text-sm font-black text-[#7154a0]">
-          운보다
-        </span>
+        <EditorialProductCover productId={productId}/>
       )}
-    </span>
+    </div>
   );
 }
 

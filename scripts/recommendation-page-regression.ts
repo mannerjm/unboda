@@ -3,7 +3,8 @@ import { readFileSync } from "node:fs";
 import { listTopicCatalogProducts } from "../app/lib/premiumCatalog";
 import { getProductPricing } from "../app/lib/productPricing";
 import { resolveCanonicalRecommendationProduct, toCanonicalRecommendations } from "../app/lib/analysisProductRecommendations";
-import { PREMIUM_PRODUCT_PHOTOS } from "../app/lib/premiumProductPhotos";
+import { getWealthStorefrontCopy } from "../app/lib/wealthStorefrontCopy";
+import { getEditorialProductCover } from "../app/lib/editorialProductCover";
 
 const page = readFileSync("app/recommendations/page.tsx", "utf8");
 const cards = readFileSync("app/components/RecommendationTop3.tsx", "utf8");
@@ -29,13 +30,14 @@ assert.ok(page.includes("bg-[linear-gradient(180deg,#faf6ff_0%,#f3edfb_100%)]"),
 
 for (const required of [
   "resolveCanonicalRecommendationProduct", "toCanonicalRecommendations", "validRecommendations",
-  "PREMIUM_PRODUCT_PHOTOS", "RecommendationPhoto", 'from "next/image"',
+  "getWealthStorefrontCopy", "EditorialProductCover", "RecommendationPhoto", 'from "next/image"',
   "getPremiumProductDisplayTitle", "getProductPricing", "내 결과에서 이어지는 질문 3가지",
   "무료 분석과 같은 계산 근거로 선정", "/paid-analysis/", "encodeURIComponent(profileId)", "href={href}",
   "getPaidAnalysisTopicConfig", "product.description", "상품 자세히 보기",
 ]) assert.ok(cards.includes(required), "Recommendation list contract missing: " + required);
 assert.ok(!page.includes("이번 결과를 보고,") && !cards.includes("RecommendationDetail") && !cards.includes("무료 결과에서 추천한 기준 더 보기") && !cards.includes("PremiumReportValuePreview"), "Remove selected guidance and duplicate detail");
-assert.ok(cards.includes('className="object-cover"'), "Product photographs must keep existing square crop");
+assert.ok(cards.includes("aspect-[4/3]") && cards.includes("object-contain object-center") && !cards.includes("object-cover") && !cards.includes("PREMIUM_PRODUCT_PHOTOS"), "Recommendation cover must display the complete approved 4:3 art, not crop the legacy photo");
+assert.ok(cards.includes("src={wealthCover.coverSrc}") && cards.includes("<EditorialProductCover productId={productId}/>") && cards.includes("<RecommendationPhoto productId={product.id} />"), "Use the same catalog cover by canonical product ID");
 assert.ok(!cards.includes("decision.distinction") && !cards.includes("비슷한 분석과의 차이"),
   "Do not repeat sibling comparison or jargon in the main conversion view");
 assert.ok(!cards.includes("{recommendation.reasons[0]"),
@@ -54,10 +56,25 @@ assert.equal(resolveCanonicalRecommendationProduct("social")?.id, "social-helper
 for (const id of ["health", "business", "study", "yearly", "daeun", "health_stress:elementRelations"]) {
   assert.equal(resolveCanonicalRecommendationProduct(id), null, "Non-launch candidate sold: " + id);
 }
-for (const id of ["relationship-conflict", "money-leak-risk", "social-conflict"]) {
-  assert.ok(PREMIUM_PRODUCT_PHOTOS[id]?.src.startsWith("/images/premium/"),
-    "Recommended product must reuse original storefront photography: " + id);
+// Cover every possible canonical recommendation, not just one user's Top 3.
+assert.equal(launchTopicIds.size, 50, "All 50 current topic products have approved covers");
+const sharedCover = readFileSync("app/components/EditorialProductCover.tsx", "utf8");
+assert.ok(sharedCover.includes('/images/generated-covers/approved-4x3/${productId}.webp') && sharedCover.includes('unoptimized={directApprovedCover}'), "Study/business inherit the approved direct path");
+for (const product of listTopicCatalogProducts()) {
+  const wealth = getWealthStorefrontCopy(product.id);
+  if (product.category === "money") {
+    assert.ok(wealth, "Missing wealth catalog art: " + product.id);
+    assert.ok(readFileSync("public" + wealth.coverSrc).length > 0, "Missing wealth file: " + product.id);
+  } else {
+    assert.ok(getEditorialProductCover(product.id), "Missing editorial cover: " + product.id);
+    assert.ok(sharedCover.includes(JSON.stringify(product.id)), "Missing generated cover ID: " + product.id);
+    const folder = product.category === "growth" || product.category === "business" ? "approved-4x3/" : "";
+    assert.ok(readFileSync(`public/images/generated-covers/${folder}${product.id}.webp`).length > 50000, "Missing approved file: " + product.id);
+  }
 }
+assert.ok(getEditorialProductCover("relationship-conflict"));
+assert.equal(getWealthStorefrontCopy("money-leak-risk")?.coverSrc, "/images/wealth-covers/money-leak-risk.png");
+assert.ok(getEditorialProductCover("social-conflict"));
 assert.equal(getProductPricing("money-leak-risk").amount, 16900, "Canonical price changed");
 
 const candidates = (ids: string[]) => ids.map((productId, index) => ({

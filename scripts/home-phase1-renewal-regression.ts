@@ -4,6 +4,8 @@ import { getPremiumProduct } from "../app/lib/premiumProductRegistry";
 import { getProductPricing } from "../app/lib/productPricing";
 import { COMPATIBILITY_ROMANTIC_PRODUCT } from "../app/lib/specialAnalysisProducts";
 import { HOME_SALE_CATEGORY_LINKS } from "../app/components/HomeMarketplaceContent";
+import { getWealthStorefrontCopy } from "../app/lib/wealthStorefrontCopy";
+import { getEditorialProductCover } from "../app/lib/editorialProductCover";
 import { groupTopicCatalogProductsByCategory, listPeriodCatalogProducts, resolvePremiumCatalogEntry } from "../app/lib/premiumCatalog";
 
 const page = readFileSync("app/page.tsx","utf8");
@@ -74,8 +76,21 @@ assert(market.includes("sm:w-[116px]") && market.includes("sm:text-[15px]"), "en
 assert(market.includes("getPremiumProduct(productId)") && market.includes("getProductPricing(productId)")
  && market.includes('pricing.amount.toLocaleString("ko-KR")')
  && market.includes("COMPATIBILITY_ROMANTIC_PRODUCT.amount"), "prices must come from real checkout registries");
-assert(market.includes("PREMIUM_PRODUCT_PHOTOS[productId]") && market.includes('PREMIUM_PRODUCT_PHOTOS["relationship-current"].src'),
- "use licensed existing images only");
+assert(!market.includes("PREMIUM_PRODUCT_PHOTOS") && !market.includes("object-cover"),
+ "home featured cards must not render legacy or cropped product photos");
+assert(market.includes('getWealthStorefrontCopy(productId)') && market.includes('src={wealthCover.coverSrc}')
+ && market.includes('<EditorialProductCover productId={productId}/>'),
+ "home reuses the wealth catalog cover and common editorial cover");
+assert(market.includes('<FeaturedProductCover productId={productId}/>') && market.includes('<FeaturedProductCover productId="compatibility-romantic"/>'),
+ "home topic, period and compatibility cards use the approved product IDs");
+assert(market.includes('aspect-[4/3]') && market.includes('object-contain object-center'),"home shows the full approved image without cropping");
+assert.equal(getWealthStorefrontCopy("money-shared-finance")?.coverSrc,"/images/wealth-covers/money-shared-finance.png");
+for (const id of ["study-learning-strategy","yearly-current","compatibility-romantic"]) assert(getEditorialProductCover(id),"home approved cover missing "+id);
+const sharedCover = readFileSync("app/components/EditorialProductCover.tsx","utf8");
+assert(sharedCover.includes('/images/generated-covers/approved-4x3/${productId}.webp') && sharedCover.includes('unoptimized={directApprovedCover}'),"home study image must inherit the approved direct path fix");
+for (const path of ["public/images/generated-covers/approved-4x3/study-learning-strategy.webp","public/images/wealth-covers/money-shared-finance.png","public/images/generated-covers/yearly-current.webp","public/images/generated-covers/compatibility-romantic.webp"]) {
+ assert(readFileSync(path).length>50000,"home approved image file missing or empty: "+path);
+}
 for (const id of ["study-learning-strategy","money-shared-finance","yearly-current"]) {
  assert(getPremiumProduct(id),"featured premium product exists: "+id);
  assert(getProductPricing(id).amount>0,"featured product actually purchasable: "+id);

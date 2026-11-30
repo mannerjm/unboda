@@ -2,6 +2,10 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import EditorialProductCover from "@/app/components/EditorialProductCover";
+import { getEditorialProductCover } from "@/app/lib/editorialProductCover";
+import { getWealthStorefrontCopy } from "@/app/lib/wealthStorefrontCopy";
+import { COMPATIBILITY_FAMILY_PARENT_CHILD_PRODUCT_ID } from "@/app/lib/specialAnalysisProducts";
 import { useState } from "react";
 import { PREMIUM_PRODUCT_PHOTOS } from "@/app/lib/premiumProductPhotos";
 import type { CompatibilityInterestCard } from "@/app/lib/interestedAnalyses/compatibilityCatalog";
@@ -155,16 +159,31 @@ export default function InterestedAnalysesList({ analyses, profileId }: Interest
         <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2">
           {filtered.map((item) => {
             const details = getSavedCardDetails(item);
+            const coverId = item.kind === "compatibility"
+              ? item.record.productId === COMPATIBILITY_FAMILY_PARENT_CHILD_PRODUCT_ID
+                ? "compatibility-family"
+                : item.record.productId
+              : item.product.id;
+            const wealthCover = getWealthStorefrontCopy(coverId);
+            const editorialCover = getEditorialProductCover(coverId);
             const photo = PREMIUM_PRODUCT_PHOTOS[details.photoId];
             return (
               <li key={item.record.id} className="rounded-[1.4rem] border border-[#e5d9f1] bg-white p-3 shadow-[0_8px_25px_rgba(91,60,130,0.06)]">
                 <div className="flex items-start gap-3">
-                  <div className="relative h-[112px] w-[112px] shrink-0 overflow-hidden rounded-xl bg-[#eee4fa]">
-                    {photo ? <Image src={photo.src} alt={photo.alt} fill sizes="112px" className="object-cover" /> :
-                      <div className="flex h-full items-center justify-center text-sm font-bold text-[#835cac]">운보다</div>}
-                    <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent px-2 pb-2 pt-6 text-[12px] font-black text-white">
-                      {details.photoLabel}
-                    </div>
+                  <div data-interest-product-cover={coverId} className="relative aspect-[4/3] w-28 shrink-0 overflow-hidden rounded-xl bg-[#eee4fa] sm:w-36">
+                    {wealthCover ? (
+                      <Image src={wealthCover.coverSrc} alt={wealthCover.title + " 재물운 썸네일"} fill sizes="(max-width: 640px) 112px, 144px" quality={75} className="object-contain object-center" />
+                    ) : editorialCover ? (
+                      <EditorialProductCover productId={coverId} />
+                    ) : (
+                      <>
+                        {photo ? <Image src={photo.src} alt={photo.alt} fill sizes="(max-width: 640px) 112px, 144px" className="object-cover" /> :
+                          <div className="flex h-full items-center justify-center text-sm font-bold text-[#835cac]">운보다</div>}
+                        <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent px-2 pb-2 pt-6 text-[12px] font-black text-white">
+                          {details.photoLabel}
+                        </div>
+                      </>
+                    )}
                   </div>
                   <div className="flex min-w-0 flex-1 flex-col">
                     <span className="text-[11px] font-bold text-[#885cc2]">{details.category}</span>

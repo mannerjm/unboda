@@ -514,8 +514,23 @@ assert(editorialComponent.includes("data-generated-cover") && editorialComponent
 
 // Native ratio: the original 1100x619 WebP canvas and the list/detail wrappers must agree.
 assert(editorialComponent.includes('const GENERATED_COVER_RATIO = "1100 / 619"'));
-assert(editorialComponent.includes('aspectRatio:GENERATED_COVER_RATIO') && editorialComponent.includes('generatedSrc ? {aspectRatio:GENERATED_COVER_RATIO}'));
+assert(editorialComponent.includes('aspectRatio:generatedRatio') && editorialComponent.includes('generatedSrc ? {aspectRatio:generatedRatio}'));
 assert(editorialComponent.includes('hasGeneratedProductCover(productId)'));
 const nativeRatioDetail=readFileSync("app/components/CustomerFirstPremiumDetail.tsx","utf8");
 assert(nativeRatioDetail.includes('editorialCover && hasGeneratedProductCover(product.id)') && nativeRatioDetail.includes('generatedCover ? "aspect-auto" : "aspect-[4/3]"'));
 assert(storefront.includes('className="relative w-full overflow-hidden rounded-xl"><EditorialProductCover productId={product.id}/>'));
+
+// Health covers use independent true 4:3 images and preserve the earlier eight ratios.
+const healthCoverBlobs = [["health-energy-recovery","c097b3d82349f9d26eaca4b445e8d3a632de7448"],["health-sleep-rhythm","3d0268e2e776ad9eff3a5e8aad6b3a40367c3810"],["health-stress-regulation","a178a476ebd69e1114ed4f6c3886677ce6d8090f"],["health-burnout-risk","b369ca0d65ff9c4c908ace524360b91f431ab169"],["health-habit-continuity","98c1f73db4b9cceacb42db37b922e13b35693506"],["health-body-signal-review","e7e6b975e461aa3865ba2e5accf051bbee813ef5"]] as const;
+assert.deepEqual(healthCoverBlobs.map(([id])=>id).sort(),topicGroups.find(group=>group.category==="health")!.products.map(p=>p.id).sort());
+for (const [id, expectedHash] of healthCoverBlobs) {
+  const bytes=readFileSync(`public/images/generated-covers/${id}.webp`);
+  assert(bytes.length>50000 && bytes.length<200000, "invalid optimized health cover size "+id);
+  assert.equal(bytes.subarray(0,4).toString("ascii"),"RIFF");
+  assert.equal(bytes.subarray(8,12).toString("ascii"),"WEBP");
+  assert.equal(createHash("sha1").update("blob "+bytes.length+"\0").update(bytes).digest("hex"),expectedHash,id);
+  assert.equal(getEditorialProductCover(id)?.category,"health");
+  assert(editorialComponent.includes(JSON.stringify(id)));
+}
+assert(editorialComponent.includes('HEALTH_GENERATED_COVER_IDS.has(productId) ? "4 / 3" : GENERATED_COVER_RATIO'));
+assert(editorialComponent.includes('|| HEALTH_GENERATED_COVER_IDS.has(productId)'));

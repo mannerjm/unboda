@@ -7,6 +7,8 @@ import PremiumCatalogSection from "../app/components/PremiumCatalogSection";
 import { listPeriodCatalogProducts, listTopicCatalogProducts } from "../app/lib/premiumCatalog";
 import type { InterestedAnalysisCurrentState, InterestedAnalysisRecord } from "../app/lib/interestedAnalyses/server";
 import { COMPATIBILITY_INTEREST_CARDS } from "../app/lib/interestedAnalyses/compatibilityCatalog";
+import { getWealthStorefrontCopy } from "../app/lib/wealthStorefrontCopy";
+import { getEditorialProductCover } from "../app/lib/editorialProductCover";
 
 const read = (path: string) => readFileSync(path, "utf8");
 const moneyProduct = listTopicCatalogProducts().find((p) => p.category === "money" && p.id === "money-contract-commitment");
@@ -38,6 +40,31 @@ assert.ok(!html.includes("궁합 분석 둘러보기"));
 assert.ok(!html.includes("구매한 분석 보관함 →"));
 assert.ok(!html.includes("/paid-analysis/money-contract-commitment"),
   "No separate /paid-analysis detail link from interests");
+// Render every published bookmark kind, including already-saved records.
+const allProducts = [...listTopicCatalogProducts(), ...listPeriodCatalogProducts()];
+const allSaved: SavedAnalysis[] = [
+  ...allProducts.map((product, i): SavedAnalysis => ({
+    kind: "premium", record: record(product.id, i + 10), product, currentState: state(product.id),
+  })),
+  ...COMPATIBILITY_INTEREST_CARDS.map((compatibility, i): SavedAnalysis => ({
+    kind: "compatibility", record: record(compatibility.productId, i + 100), compatibility,
+  })),
+];
+for (const item of allSaved) {
+  const id = item.kind === "premium" ? item.product.id
+    : item.record.productId === "compatibility-family-parent-child" ? "compatibility-family" : item.record.productId;
+  const wealth = getWealthStorefrontCopy(id);
+  const direct = id.startsWith("study-") || id.startsWith("business-");
+  const expected = wealth?.coverSrc ?? `/images/generated-covers/${direct ? "approved-4x3/" : ""}${id}.webp`;
+  assert.ok(wealth || getEditorialProductCover(id), "Missing shared cover: " + id);
+  assert.ok(readFileSync("public" + expected).length > 0, "Missing approved asset: " + id);
+  const card = renderToStaticMarkup(<InterestedAnalysesList analyses={[item]} profileId="profile" />);
+  assert.ok(card.includes('data-interest-product-cover="' + id + '"'), "Wrong cover ID: " + id);
+  assert.ok(decodeURIComponent(card).includes(expected), "Wrong cover asset: " + id);
+  assert.ok(card.includes("aspect-[4/3]") && card.includes("object-contain object-center"), "Cover must be uncropped: " + id);
+  assert.ok(!card.includes("from-black/80"), "Do not overlay the old title on approved art: " + id);
+}
+console.log("interests-approved-covers: " + allSaved.length + " saved card variants use approved artwork");
 const page = read("app/deep-analysis/page.tsx");
 const catalog = read("app/components/PremiumCatalogSection.tsx");
 assert.ok(page.includes("const initialProductId = getSingleParam(params.productId);"),

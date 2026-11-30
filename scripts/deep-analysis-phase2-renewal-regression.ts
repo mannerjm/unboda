@@ -532,7 +532,7 @@ for (const [id, expectedHash] of healthCoverBlobs) {
   assert.equal(getEditorialProductCover(id)?.category,"health");
   assert(editorialComponent.includes(JSON.stringify(id)));
 }
-assert(editorialComponent.includes('(HEALTH_GENERATED_COVER_IDS.has(productId) || CAREER_GENERATED_COVER_IDS.has(productId) || SOCIAL_GENERATED_COVER_IDS.has(productId) || RELATIONSHIP_GENERATED_COVER_IDS.has(productId) || PERIOD_GENERATED_COVER_IDS.has(productId)) ? "4 / 3" : GENERATED_COVER_RATIO'));
+assert(editorialComponent.includes('(HEALTH_GENERATED_COVER_IDS.has(productId) || CAREER_GENERATED_COVER_IDS.has(productId) || SOCIAL_GENERATED_COVER_IDS.has(productId) || RELATIONSHIP_GENERATED_COVER_IDS.has(productId) || PERIOD_GENERATED_COVER_IDS.has(productId) || COMPATIBILITY_GENERATED_COVER_IDS.has(productId)) ? "4 / 3" : GENERATED_COVER_RATIO'));
 assert(editorialComponent.includes('|| HEALTH_GENERATED_COVER_IDS.has(productId)'));
 
 // Career: exactly the ten launched product IDs, independent 1120×840 WebP files.
@@ -594,3 +594,22 @@ for (const [id, expectedHash] of periodCoverBlobs) {
 }
 assert(editorialComponent.includes('|| PERIOD_GENERATED_COVER_IDS.has(productId)'));
 assert(!editorialComponent.includes('"new-year-fortune"'));
+
+// Compatibility: seven actual paid products, excluding the family navigation group.
+const compatibilityCoverBlobs = [["compatibility-romantic","a01f026883b1ab6e947c15dfd09bf47e6479ad7f"],["compatibility-workplace","1a4242fdadb9e9bce10033804f2ee198efa549ad"],["compatibility-friend","15494ca1fc5f6a389db26569b0ea9a0952926279"],["compatibility-business","5e4f6dd9598e5c51428bd3094972107fb71df6c8"],["compatibility-family-parent-child","310bc04cab029ddd5bd01ac3ca7693202f008c26"],["compatibility-family-siblings","7469b3a7478ccf0bcb2c74f7e7f0b12489362a4e"],["compatibility-family-other","7dea679f52b9104c6ec13aa41b149d5859185844"]] as const;
+assert.equal(new Set(compatibilityCoverBlobs.map(([id])=>id)).size,7);
+assert.equal(new Set(compatibilityCoverBlobs.map(([,hash])=>hash)).size,7);
+for (const [id, expectedHash] of compatibilityCoverBlobs) {
+  const bytes=readFileSync(`public/images/generated-covers/${id}.webp`);
+  assert(bytes.length>50000 && bytes.length<200000, "invalid optimized compatibility cover size "+id);
+  assert.equal(bytes.subarray(0,4).toString("ascii"),"RIFF");
+  assert.equal(bytes.subarray(8,12).toString("ascii"),"WEBP");
+  assert.equal(createHash("sha1").update("blob "+bytes.length+"\0").update(bytes).digest("hex"),expectedHash,id);
+  assert.equal(getEditorialProductCover(id)?.category,"compatibility");
+  assert(editorialComponent.includes(JSON.stringify(id)));
+}
+assert(editorialComponent.includes('|| COMPATIBILITY_GENERATED_COVER_IDS.has(productId)'));
+assert(!editorialComponent.includes('"compatibility-family"'));
+const compatibilityListing = readFileSync("app/special-analysis/compatibility/page.tsx","utf8");
+assert(compatibilityListing.includes("<EditorialProductCover productId={coverId}") && compatibilityListing.includes('product.photoId==="relationship-family-role" ? "family"'));
+for(const name of ["CompatibilityDetailHero","CompatibilityReportValuePreview","FamilyCompatibilityAnalysisClient"]) assert(readFileSync(`app/components/${name}.tsx`,"utf8").includes("<EditorialProductCover"));

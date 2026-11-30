@@ -736,14 +736,14 @@ export default function MyPage() {
               <label className="block text-sm font-semibold">생년월일
                 <span data-mobile-native-picker="date">
                   <span data-mobile-picker-display aria-hidden="true">{formInput.birthDate ? formInput.birthDate.replaceAll("-", ".") : "생년월일 선택"}<span>선택 ▾</span></span>
-                <input type="date" min={GUEST_BIRTH_DATE_MIN} max={getGuestBirthDateMax()} value={formInput.birthDate} onChange={(event) => setFormInput({ ...formInput, birthDate: event.target.value })} className={`mt-2 w-full rounded-xl border border-slate-300 px-4 py-3 font-normal ${restingFocusRing}`} required />
+                <input type="date" onClick={(event) => { if (window.matchMedia("(max-width: 639px)").matches) { try { event.currentTarget.showPicker?.(); } catch { /* Native tap remains available. */ } } }} min={GUEST_BIRTH_DATE_MIN} max={getGuestBirthDateMax()} value={formInput.birthDate} onChange={(event) => setFormInput({ ...formInput, birthDate: event.target.value })} className={`mt-2 w-full rounded-xl border border-slate-300 px-4 py-3 font-normal ${restingFocusRing}`} required />
                 </span>
               </label>
               <div className="space-y-2">
                 <label className="block text-sm font-semibold" htmlFor="profile-birth-time">태어난 시간</label>
                 <div data-mobile-native-picker="time" data-picker-disabled={formInput.birthTimeKnown === false ? "true" : "false"}>
                   <span data-mobile-picker-display aria-hidden="true">{formInput.birthTimeKnown === false ? "출생 시간 모름" : formInput.birthTime || "태어난 시간 선택"}<span>선택 ▾</span></span>
-                <input id="profile-birth-time" type="time" value={formInput.birthTimeKnown === false ? "" : formInput.birthTime} onChange={(event) => setFormInput({ ...formInput, birthTime: event.target.value, birthTimeKnown: formInput.birthTimeKnown == null ? true : formInput.birthTimeKnown })} disabled={formInput.birthTimeKnown === false} className={`w-full rounded-xl border border-slate-300 px-4 py-3 font-normal ${restingFocusRing} disabled:bg-slate-100`} required={formInput.birthTimeKnown !== false} />
+                <input id="profile-birth-time" type="time" onClick={(event) => { if (window.matchMedia("(max-width: 639px)").matches) { try { event.currentTarget.showPicker?.(); } catch { /* Native tap remains available. */ } } }} value={formInput.birthTimeKnown === false ? "" : formInput.birthTime} onChange={(event) => setFormInput({ ...formInput, birthTime: event.target.value, birthTimeKnown: formInput.birthTimeKnown == null ? true : formInput.birthTimeKnown })} disabled={formInput.birthTimeKnown === false} className={`w-full rounded-xl border border-slate-300 px-4 py-3 font-normal ${restingFocusRing} disabled:bg-slate-100`} required={formInput.birthTimeKnown !== false} />
                 </div>
                 <label className="flex min-h-11 items-center gap-2 text-sm font-semibold">
                   <input type="checkbox" checked={formInput.birthTimeKnown === false} onChange={(event) => setFormInput({ ...formInput, birthTimeKnown: !event.target.checked, birthTime: event.target.checked ? "12:00" : "" })} className="h-4 w-4 accent-[#6f5ce7]" />

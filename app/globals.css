@@ -208,7 +208,7 @@ body {
   [data-mobile-native-picker][data-picker-disabled="true"] { background: #f1f5f9; }
   [data-mobile-picker-display] { display: flex; align-items: center; justify-content: space-between; gap: .5rem; height: 100%; padding: 0 .875rem; font-size: 16px; color: #334155; overflow-wrap: anywhere; pointer-events: none; }
   [data-mobile-picker-display] > span { flex-shrink: 0; font-size: .75rem; color: #5942a1; }
-  [data-mobile-native-picker] > input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; min-width: 0; max-width: 100%; opacity: 0; cursor: pointer; z-index: 1; }
+  [data-mobile-native-picker] > input { display: block; position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; min-width: 0; max-width: 100%; opacity: 0; cursor: pointer; z-index: 1; }
   [data-mobile-native-picker] > input:disabled { cursor: not-allowed; }
   [data-mobile-profile-dialog] { max-height: calc(100vh - 4rem); max-height: calc(100dvh - 4rem); overflow-y: auto; overscroll-behavior: contain; overflow-wrap: anywhere; }
   /* Keep the composer in the chat card, with space to shrink on short viewports. */
@@ -216,5 +216,5 @@ body {
   [data-ai-composer="portfolio-sticky"] textarea { scroll-margin-bottom: 6rem; }
   [data-ai-composer="portfolio-sticky"] button[type="submit"] { max-width: 48%; padding-inline: .75rem; font-size: .875rem; gap: .25rem; overflow-wrap: anywhere; }
   [data-ai-composer="portfolio-sticky"] button[type="submit"] svg { flex-shrink: 0; }
-  .grid.grid-cols-4.gap-2.sm\\:gap-4 > div { min-width: 0; overflow-wrap: anywhere; }
+  .grid.grid-cols-4.gap-2[class~="sm:gap-4"] > div { min-width: 0; overflow-wrap: anywhere; }
 }

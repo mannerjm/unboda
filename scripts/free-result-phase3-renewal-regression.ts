@@ -71,7 +71,8 @@ for (const cardCopy of [
   "내 결과에서 이어지는 질문 3가지",
   "가장 먼저 추천해요",
   "함께 살펴볼 분석",
-  "PREMIUM_PRODUCT_PHOTOS",
+  "getWealthStorefrontCopy",
+  "EditorialProductCover",
   "RecommendationPhoto",
   "상품 자세히 보기",
 ]) {

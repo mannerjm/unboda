@@ -80,7 +80,7 @@ export default async function VerifiedReviewsPage() {
                     </div>
                   </div>
                   <p className="mt-4 whitespace-pre-wrap text-sm leading-7 text-slate-700">{review.body}</p>
-                  <p className="mt-3 text-[11px] text-slate-400">{formatMonth(review.createdAt)} 작성</p>
+                  <p data-mobile-review-date className="mt-3 text-[11px] text-slate-400">{formatMonth(review.createdAt)} 작성</p>
                 </article>
               ))}
             </section>

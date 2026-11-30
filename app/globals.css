@@ -154,3 +154,67 @@ body {
     display: none;
   }
 }
+
+
+/* Mobile-only storefront and input readability. Desktop utilities remain authoritative. */
+[data-mobile-native-picker] { display: contents; }
+[data-mobile-picker-display] { display: none; }
+@media (max-width: 639px) {
+  /* Home: two columns, with price below the question instead of a third narrow column. */
+  section[aria-label="추천 판매 분석 상품"] > div > a {
+    display: grid; grid-template-columns: minmax(0, 38%) minmax(0, 1fr);
+    align-items: start; gap: .375rem .75rem;
+  }
+  [data-home-product-cover] { width: 100%; grid-row: span 2; align-self: center; }
+  section[aria-label="추천 판매 분석 상품"] > div > a > span:last-child {
+    grid-column: 2; flex-direction: row; justify-content: space-between; align-items: center;
+  }
+  section[aria-label="추천 판매 분석 상품"] > div > a > span:nth-child(2) > span:first-child {
+    display: block; -webkit-line-clamp: unset; overflow: visible; font-size: .875rem; line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+  section[aria-label="추천 판매 분석 상품"] > div > a > span:nth-child(2) > span:nth-child(2) { font-size: .75rem; overflow-wrap: anywhere; }
+  section[aria-label="추천 판매 분석 상품"] strong { font-size: .875rem; }
+  [data-recommendation-product-cover] { width: clamp(96px, 37%, 132px); }
+  [data-interest-product-cover] { width: clamp(104px, 38%, 136px); }
+  [data-recommendation-product-cover] + div, [data-interest-product-cover] + div { overflow-wrap: anywhere; }
+  [data-recommendation-product-cover] + div p, [data-interest-product-cover] + div p {
+    display: block; -webkit-line-clamp: unset; overflow: visible; font-size: .8125rem; line-height: 1.5;
+  }
+  [data-interest-product-cover] + div h3 { overflow-wrap: anywhere; }
+  [data-recommendation-product-cover] + div h3 { overflow-wrap: anywhere; }
+  /* Recommendations: keep the real reason visible instead of truncating the explanation. */
+  a:has([data-recommendation-product-cover]) > div:last-child > span { display: block; -webkit-line-clamp: unset; overflow: visible; }
+  [data-standard-cover] h3, [data-wealth-cover] h3 { font-size: .9375rem; line-height: 1.5; overflow-wrap: anywhere; }
+  [data-standard-cover] p, [data-wealth-cover] p { font-size: .8125rem; line-height: 1.5; overflow-wrap: anywhere; }
+  [data-standard-cover] .line-clamp-1, [data-standard-cover] .line-clamp-2, [data-standard-cover] .line-clamp-3 {
+    display: block; -webkit-line-clamp: unset; overflow: visible;
+  }
+  [data-mobile-review-date] { color: #5b6474; font-size: .75rem; }
+  /* Seven existing destinations: reclaim gap/padding, retain safe area and contrast. */
+  nav[aria-label="모바일 네비게이션"] > div { gap: 2px; padding-inline: 4px; }
+  nav[aria-label="모바일 네비게이션"] a { min-width: 0; padding-inline: 1px; text-align: center; font-size: 11px; }
+  nav[aria-label="모바일 네비게이션"] a[class*="bg-[linear-gradient"] { background: linear-gradient(135deg,#6035b7,#7044c8); }
+  /* The native date/time control is still the only input, with a clipped tappable overlay. */
+  [data-mobile-profile-form], [data-mobile-profile-form] .grid, [data-mobile-profile-form] label, [data-mobile-profile-form] .space-y-2 { min-width: 0; }
+  [data-mobile-profile-form] { padding: 1rem; }
+  [data-mobile-profile-form] input, [data-mobile-profile-form] select { min-width: 0; max-width: 100%; font-size: 16px; }
+  [data-mobile-native-picker] {
+    display: block; position: relative; width: 100%; min-width: 0; max-width: 100%; height: 56px;
+    overflow: hidden; border: 1px solid #cbd5e1; border-radius: .75rem; background: white;
+  }
+  [data-mobile-native-picker="date"] { margin-top: .5rem; }
+  [data-mobile-native-picker]:focus-within { outline: 2px solid #6f5ce7; outline-offset: 2px; }
+  [data-mobile-native-picker][data-picker-disabled="true"] { background: #f1f5f9; }
+  [data-mobile-picker-display] { display: flex; align-items: center; justify-content: space-between; gap: .5rem; height: 100%; padding: 0 .875rem; font-size: 16px; color: #334155; overflow-wrap: anywhere; pointer-events: none; }
+  [data-mobile-picker-display] > span { flex-shrink: 0; font-size: .75rem; color: #5942a1; }
+  [data-mobile-native-picker] > input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; min-width: 0; max-width: 100%; opacity: 0; cursor: pointer; z-index: 1; }
+  [data-mobile-native-picker] > input:disabled { cursor: not-allowed; }
+  [data-mobile-profile-dialog] { max-height: calc(100vh - 4rem); max-height: calc(100dvh - 4rem); overflow-y: auto; overscroll-behavior: contain; overflow-wrap: anywhere; }
+  /* Keep the composer in the chat card, with space to shrink on short viewports. */
+  [data-section="portfolio-conversation"] { min-height: min(320px, 65dvh); }
+  [data-ai-composer="portfolio-sticky"] textarea { scroll-margin-bottom: 6rem; }
+  [data-ai-composer="portfolio-sticky"] button[type="submit"] { max-width: 48%; padding-inline: .75rem; font-size: .875rem; gap: .25rem; overflow-wrap: anywhere; }
+  [data-ai-composer="portfolio-sticky"] button[type="submit"] svg { flex-shrink: 0; }
+  .grid.grid-cols-4.gap-2.sm\\:gap-4 > div { min-width: 0; overflow-wrap: anywhere; }
+}

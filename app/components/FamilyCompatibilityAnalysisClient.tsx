@@ -66,6 +66,7 @@ export default function FamilyCompatibilityAnalysisClient({
           먼저 관계 유형을 선택해 주세요. 관계별로 보는 기준과 입력 항목, 결과 리포트가 따로 구성됩니다.
         </p>
 
+        <p className="mt-3 text-sm font-semibold text-slate-600 sm:hidden">좌우로 밀어 모든 가족 관계를 확인하세요. ↔</p>
         <div className="-mx-1 mt-5 flex snap-x gap-3 overflow-x-auto px-1 pb-2 sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0 sm:pb-0">
           {RELATIONSHIP_OPTIONS.map((option) => {
             const selected = selectedRelationship === option.value;

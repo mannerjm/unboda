@@ -719,6 +719,7 @@ export default function MyPage() {
           </section>
         {isFormOpen ? (
           <form
+            data-mobile-profile-form
             className="mt-7 space-y-5 rounded-[2rem] border border-[#dce1ef] bg-white p-6 shadow-sm sm:p-8"
             onSubmit={(event) => { event.preventDefault(); void submitForm(); }}
           >
@@ -733,11 +734,17 @@ export default function MyPage() {
             </label>
             <div className="grid gap-4 sm:grid-cols-2">
               <label className="block text-sm font-semibold">생년월일
+                <span data-mobile-native-picker="date">
+                  <span data-mobile-picker-display aria-hidden="true">{formInput.birthDate ? formInput.birthDate.replaceAll("-", ".") : "생년월일 선택"}<span>선택 ▾</span></span>
                 <input type="date" min={GUEST_BIRTH_DATE_MIN} max={getGuestBirthDateMax()} value={formInput.birthDate} onChange={(event) => setFormInput({ ...formInput, birthDate: event.target.value })} className={`mt-2 w-full rounded-xl border border-slate-300 px-4 py-3 font-normal ${restingFocusRing}`} required />
+                </span>
               </label>
               <div className="space-y-2">
                 <label className="block text-sm font-semibold" htmlFor="profile-birth-time">태어난 시간</label>
+                <div data-mobile-native-picker="time" data-picker-disabled={formInput.birthTimeKnown === false ? "true" : "false"}>
+                  <span data-mobile-picker-display aria-hidden="true">{formInput.birthTimeKnown === false ? "출생 시간 모름" : formInput.birthTime || "태어난 시간 선택"}<span>선택 ▾</span></span>
                 <input id="profile-birth-time" type="time" value={formInput.birthTimeKnown === false ? "" : formInput.birthTime} onChange={(event) => setFormInput({ ...formInput, birthTime: event.target.value, birthTimeKnown: formInput.birthTimeKnown == null ? true : formInput.birthTimeKnown })} disabled={formInput.birthTimeKnown === false} className={`w-full rounded-xl border border-slate-300 px-4 py-3 font-normal ${restingFocusRing} disabled:bg-slate-100`} required={formInput.birthTimeKnown !== false} />
+                </div>
                 <label className="flex min-h-11 items-center gap-2 text-sm font-semibold">
                   <input type="checkbox" checked={formInput.birthTimeKnown === false} onChange={(event) => setFormInput({ ...formInput, birthTimeKnown: !event.target.checked, birthTime: event.target.checked ? "12:00" : "" })} className="h-4 w-4 accent-[#6f5ce7]" />
                   출생 시간 모름
@@ -794,6 +801,7 @@ export default function MyPage() {
               role="dialog"
               aria-modal="true"
               aria-labelledby="birth-change-confirmation-title"
+              data-mobile-profile-dialog
               className="w-full max-w-lg rounded-[1.75rem] border border-[#d8d3ff] bg-white p-6 shadow-[0_28px_80px_rgba(15,20,50,0.28)] sm:p-7"
             >
               <p className="text-xs font-black tracking-[0.14em] text-[#6f5ce7]">출생 정보 변경 안내</p>
@@ -834,6 +842,7 @@ export default function MyPage() {
               role="dialog"
               aria-modal="true"
               aria-labelledby="profile-switch-confirmation-title"
+              data-mobile-profile-dialog
               aria-describedby="profile-switch-confirmation-description"
               onKeyDown={(event) => {
                 if (event.key === "Escape") {

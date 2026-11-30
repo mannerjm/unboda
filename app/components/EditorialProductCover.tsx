@@ -8,8 +8,10 @@ const GENERATED_COVER_IDS: ReadonlySet<string> = new Set(["study-learning-strate
 
 const HEALTH_GENERATED_COVER_IDS: ReadonlySet<string> = new Set(["health-energy-recovery","health-sleep-rhythm","health-stress-regulation","health-burnout-risk","health-habit-continuity","health-body-signal-review"]);
 
-/** Earlier study/business images are 1100 × 619; health originals are 4:3. */
-export function hasGeneratedProductCover(productId:string):boolean { return GENERATED_COVER_IDS.has(productId) || HEALTH_GENERATED_COVER_IDS.has(productId); }
+const CAREER_GENERATED_COVER_IDS: ReadonlySet<string> = new Set(["career","career-job-change","career-job-fit","career-specialization","career-promotion-readiness","career-workplace-adaptation","career-leadership-readiness","career-freelance-transition","career-workload-recovery","career-workplace-relationships"]);
+
+/** Earlier study/business images are 1100 × 619; health and career originals are 4:3. */
+export function hasGeneratedProductCover(productId:string):boolean { return GENERATED_COVER_IDS.has(productId) || HEALTH_GENERATED_COVER_IDS.has(productId) || CAREER_GENERATED_COVER_IDS.has(productId); }
 const GENERATED_COVER_RATIO = "1100 / 619";
 
 const PALETTES: Record<string, {dark:string;accent:string;light:string}> = {
@@ -31,7 +33,7 @@ export default function EditorialProductCover({productId,priority=false}:{produc
   if(!cover) return null;
   const palette=PALETTES[cover.category]??PALETTES.period;
   const generatedSrc=hasGeneratedProductCover(productId) ? `/images/generated-covers/${productId}.webp` : null;
-  const generatedRatio = HEALTH_GENERATED_COVER_IDS.has(productId) ? "4 / 3" : GENERATED_COVER_RATIO;
+  const generatedRatio = (HEALTH_GENERATED_COVER_IDS.has(productId) || CAREER_GENERATED_COVER_IDS.has(productId)) ? "4 / 3" : GENERATED_COVER_RATIO;
   // New artwork contains the complete typography. Never crop or overlay it.
   if(generatedSrc && failedSrc!==generatedSrc) return (
     <div data-generated-cover={productId} className="relative w-full overflow-hidden rounded-[inherit]" style={{background:palette.dark,aspectRatio:generatedRatio}}>

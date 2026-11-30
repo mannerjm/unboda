@@ -176,14 +176,14 @@ export default function InterestedAnalysesList({ analyses, profileId }: Interest
                 <div className="flex items-start gap-3">
                   <div data-interest-product-cover={coverId} className="relative aspect-[4/3] w-28 shrink-0 overflow-hidden rounded-xl bg-[#eee4fa] sm:w-36">
                     {seasonalCover ? (
-                      <Image src={seasonalCover.src} alt={seasonalCover.alt} fill unoptimized sizes="(max-width: 640px) 112px, 144px" className="object-contain object-center" />
+                      <Image src={seasonalCover.src} alt={seasonalCover.alt} fill unoptimized sizes="(max-width: 639px) 38vw, 144px" className="object-contain object-center" />
                     ) : wealthCover ? (
-                      <Image src={wealthCover.coverSrc} alt={wealthCover.title + " 재물운 썸네일"} fill sizes="(max-width: 640px) 112px, 144px" quality={75} className="object-contain object-center" />
+                      <Image src={wealthCover.coverSrc} alt={wealthCover.title + " 재물운 썸네일"} fill sizes="(max-width: 639px) 38vw, 144px" quality={75} className="object-contain object-center" />
                     ) : editorialCover ? (
                       <EditorialProductCover productId={coverId} />
                     ) : (
                       <>
-                        {photo ? <Image src={photo.src} alt={photo.alt} fill sizes="(max-width: 640px) 112px, 144px" className="object-cover" /> :
+                        {photo ? <Image src={photo.src} alt={photo.alt} fill sizes="(max-width: 639px) 38vw, 144px" className="object-cover" /> :
                           <div className="flex h-full items-center justify-center text-sm font-bold text-[#835cac]">운보다</div>}
                         <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent px-2 pb-2 pt-6 text-[12px] font-black text-white">
                           {details.photoLabel}

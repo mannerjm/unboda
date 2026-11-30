@@ -57,7 +57,7 @@ function RecommendationPhoto({ productId }: { productId: string }) {
           src={wealthCover.coverSrc}
           alt={wealthCover.title + " 재물운 썸네일"}
           fill
-          sizes="(max-width: 640px) 96px, 144px"
+          sizes="(max-width: 639px) 37vw, 144px"
           quality={75}
           className="object-contain object-center"
         />

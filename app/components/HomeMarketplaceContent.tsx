@@ -72,7 +72,7 @@ function FeaturedProductCover({ productId }: { productId: string }) {
   return (
     <div data-home-product-cover={productId} className="relative aspect-[4/3] w-[100px] shrink-0 overflow-hidden rounded-xl bg-[#f3edfc] sm:w-[116px]">
       {wealthCover
-        ? <Image src={wealthCover.coverSrc} alt={wealthCover.title + " 재물운 썸네일"} fill sizes="(max-width: 640px) 100px, 116px" quality={75} className="object-contain object-center" />
+        ? <Image src={wealthCover.coverSrc} alt={wealthCover.title + " 재물운 썸네일"} fill sizes="(max-width: 639px) 36vw, 116px" quality={75} className="object-contain object-center" />
         : <EditorialProductCover productId={productId}/>}
     </div>
   );

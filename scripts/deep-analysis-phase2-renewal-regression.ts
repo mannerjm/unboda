@@ -532,7 +532,7 @@ for (const [id, expectedHash] of healthCoverBlobs) {
   assert.equal(getEditorialProductCover(id)?.category,"health");
   assert(editorialComponent.includes(JSON.stringify(id)));
 }
-assert(editorialComponent.includes('(HEALTH_GENERATED_COVER_IDS.has(productId) || CAREER_GENERATED_COVER_IDS.has(productId)) ? "4 / 3" : GENERATED_COVER_RATIO'));
+assert(editorialComponent.includes('(HEALTH_GENERATED_COVER_IDS.has(productId) || CAREER_GENERATED_COVER_IDS.has(productId) || SOCIAL_GENERATED_COVER_IDS.has(productId)) ? "4 / 3" : GENERATED_COVER_RATIO'));
 assert(editorialComponent.includes('|| HEALTH_GENERATED_COVER_IDS.has(productId)'));
 
 // Career: exactly the ten launched product IDs, independent 1120×840 WebP files.
@@ -548,3 +548,17 @@ for (const [id, expectedHash] of careerCoverBlobs) {
   assert(editorialComponent.includes(JSON.stringify(id)));
 }
 assert(editorialComponent.includes('|| CAREER_GENERATED_COVER_IDS.has(productId)'));
+
+// Social: exact five launched IDs, independent 4:3 WebP assets, unchanged original hashes.
+const socialCoverBlobs = [["relationship-friendship","15b6de9658a12e4f514c3732e5a285a15901bfee"],["relationship-family-role","213ce956150f68d3f6b217c3a8b1eb087a487c4d"],["social-helper","5fe3483e7b60b266ed12b3092ab4c7fac1327a1b"],["social-conflict","553813f047f37d5b064b82325379eae4c67d41a6"],["social-network-expansion","dd050753747d09a08f056d6ace0bb621779f7d32"]] as const;
+assert.deepEqual(socialCoverBlobs.map(([id])=>id).sort(),topicGroups.find(group=>group.category==="social")!.products.map(p=>p.id).sort());
+for (const [id, expectedHash] of socialCoverBlobs) {
+  const bytes=readFileSync(`public/images/generated-covers/${id}.webp`);
+  assert(bytes.length>50000 && bytes.length<200000, "invalid optimized social cover size "+id);
+  assert.equal(bytes.subarray(0,4).toString("ascii"),"RIFF");
+  assert.equal(bytes.subarray(8,12).toString("ascii"),"WEBP");
+  assert.equal(createHash("sha1").update("blob "+bytes.length+"\0").update(bytes).digest("hex"),expectedHash,id);
+  assert.equal(getEditorialProductCover(id)?.category,"social");
+  assert(editorialComponent.includes(JSON.stringify(id)));
+}
+assert(editorialComponent.includes('|| SOCIAL_GENERATED_COVER_IDS.has(productId)'));

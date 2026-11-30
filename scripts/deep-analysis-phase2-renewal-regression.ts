@@ -502,7 +502,8 @@ assert(readFileSync("app/components/CustomerFirstPremiumDetail.tsx","utf8").incl
 // Verify the actual generated files, not just the existing photo fallback.
 const generatedCoverBlobs = [["study-learning-strategy","740d7434e60445a61b31f5355617714484b0c428"],["study-exam-preparation","62937cb19bb430892921e407ef4e24d2fd9fca44"],["study-focus-routine","3c9e29c78d26e3cab0dcbaef965f73e1cb4eedf3"],["study-credential-decision","a094c6633a943b2be8b7159c9f99ee1b3e406578"],["business-startup-readiness","705f77cdec640a1cf67353cb695c372482709c51"],["business-expansion-control","8f2aa97c5546afa1ff96e4143a0c4bd724922485"],["business-client-relationship","d2516d46a5d8fe9d1133ea3673b1a846fce8e17b"],["business-team-management","72db47438fae5b47e022c2afc1656e2cac7fe1d3"]] as const;
 for (const [id, expectedHash] of generatedCoverBlobs) {
-  const bytes=readFileSync(`public/images/generated-covers/${id}.webp`);
+  const bytes=readFileSync(`public/images/generated-covers/approved-4x3/${id}.webp`);
+  assert(bytes.equals(readFileSync(`public/images/generated-covers/${id}.webp`)),id+" approved bytes differ");
   assert(bytes.length>50000 && bytes.length<200000, "invalid optimized size "+id);
   // Pillow exports these lossy WebP files as VP8; verify actual 4:3 dimensions.
   assert.equal(bytes.subarray(12,16).toString("ascii"),"VP8 ");
@@ -520,7 +521,10 @@ assert(editorialComponent.includes("data-generated-cover") && editorialComponent
 // All editorial generated artwork uses 4:3, including the regenerated study/business covers.
 assert(editorialComponent.includes('const GENERATED_COVER_RATIO = "4 / 3"'));
 assert(!editorialComponent.includes("1100 / 619"));
-assert(editorialComponent.includes('GENERATED_COVER_IDS.has(productId) ? "?v=4x3-20261130"'));
+assert(editorialComponent.includes('const directApprovedCover = GENERATED_COVER_IDS.has(productId)'));
+assert(editorialComponent.includes('/images/generated-covers/approved-4x3/${productId}.webp'));
+assert(editorialComponent.includes('unoptimized={directApprovedCover}'));
+assert(!editorialComponent.includes('?v=4x3-20261130'));
 assert(editorialComponent.includes('aspectRatio:generatedRatio') && editorialComponent.includes('generatedSrc ? {aspectRatio:generatedRatio}'));
 assert(editorialComponent.includes('hasGeneratedProductCover(productId)'));
 const nativeRatioDetail=readFileSync("app/components/CustomerFirstPremiumDetail.tsx","utf8");

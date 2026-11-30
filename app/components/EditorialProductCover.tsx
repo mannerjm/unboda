@@ -40,12 +40,15 @@ export default function EditorialProductCover({productId,priority=false}:{produc
   const [failedSrc,setFailedSrc]=useState<string|null>(null);
   if(!cover) return null;
   const palette=PALETTES[cover.category]??PALETTES.period;
-  const generatedSrc=hasGeneratedProductCover(productId) ? `/images/generated-covers/${productId}.webp${GENERATED_COVER_IDS.has(productId) ? "?v=4x3-20261130" : ""}` : null;
+  // The eight approved study/business assets are already optimized WebP.
+  // Use a new immutable path and bypass the optimizer: query-versioned image requests returned HTTP 400.
+  const directApprovedCover = GENERATED_COVER_IDS.has(productId);
+  const generatedSrc=hasGeneratedProductCover(productId) ? directApprovedCover ? `/images/generated-covers/approved-4x3/${productId}.webp` : `/images/generated-covers/${productId}.webp` : null;
   const generatedRatio = GENERATED_COVER_RATIO;
   // New artwork contains the complete typography. Never crop or overlay it.
   if(generatedSrc && failedSrc!==generatedSrc) return (
     <div data-generated-cover={productId} className="relative w-full overflow-hidden rounded-[inherit]" style={{background:palette.dark,aspectRatio:generatedRatio}}>
-      <Image src={generatedSrc} alt={cover.title+" · "+cover.hook} fill priority={priority} sizes={priority?"(max-width: 640px) 90vw, 390px":"(max-width: 640px) 42vw, (max-width: 1024px) 24vw, 250px"} className="object-contain object-center" onError={()=>setFailedSrc(generatedSrc)}/>
+      <Image src={generatedSrc} alt={cover.title+" · "+cover.hook} fill unoptimized={directApprovedCover} priority={priority} sizes={priority?"(max-width: 640px) 90vw, 390px":"(max-width: 640px) 42vw, (max-width: 1024px) 24vw, 250px"} className="object-contain object-center" onError={()=>setFailedSrc(generatedSrc)}/>
     </div>
   );
   return (

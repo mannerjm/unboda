@@ -532,7 +532,7 @@ for (const [id, expectedHash] of healthCoverBlobs) {
   assert.equal(getEditorialProductCover(id)?.category,"health");
   assert(editorialComponent.includes(JSON.stringify(id)));
 }
-assert(editorialComponent.includes('(HEALTH_GENERATED_COVER_IDS.has(productId) || CAREER_GENERATED_COVER_IDS.has(productId) || SOCIAL_GENERATED_COVER_IDS.has(productId) || RELATIONSHIP_GENERATED_COVER_IDS.has(productId)) ? "4 / 3" : GENERATED_COVER_RATIO'));
+assert(editorialComponent.includes('(HEALTH_GENERATED_COVER_IDS.has(productId) || CAREER_GENERATED_COVER_IDS.has(productId) || SOCIAL_GENERATED_COVER_IDS.has(productId) || RELATIONSHIP_GENERATED_COVER_IDS.has(productId) || PERIOD_GENERATED_COVER_IDS.has(productId)) ? "4 / 3" : GENERATED_COVER_RATIO'));
 assert(editorialComponent.includes('|| HEALTH_GENERATED_COVER_IDS.has(productId)'));
 
 // Career: exactly the ten launched product IDs, independent 1120×840 WebP files.
@@ -579,3 +579,18 @@ assert(editorialComponent.includes('|| RELATIONSHIP_GENERATED_COVER_IDS.has(prod
 assert(editorialComponent.includes('"relationship-intimacy"'));
 assert.equal(getEditorialProductCover("relationship-intimacy")?.title,"마음을 여는 속도");
 assert.equal(getEditorialProductCover("relationship-intimacy")?.hook,"가까워지는 나만의 방식");
+
+// Period: seven launched ordinary period products, excluding the separate seasonal new-year product.
+const periodCoverBlobs = [["monthly-current","d825309044a5279852deb6dc5dd063a616214cd8"],["monthly-next","3bffd32a27050ac945934c8805764a37cc678b70"],["yearly-current","bae28bcb1b91b6b8057e2428b218487aadea1703"],["annual-next","c53f2dd9844877e23cdcdc950e2fca95ba667119"],["annual-3years","c7ee359fbd3227660b187980ad551f4fb343f789"],["daeun-current","3d25843e184495ed95ba7e02a7cf1ab5dbc552b5"],["lifetime-overview","1ea8fe94ea984db72b8011bc9c9b7d24acaccb95"]] as const;
+assert.deepEqual(periodCoverBlobs.map(([id])=>id).sort(),periodProducts.filter(p=>p.id!=="new-year-fortune").map(p=>p.id).sort());
+for (const [id, expectedHash] of periodCoverBlobs) {
+  const bytes=readFileSync(`public/images/generated-covers/${id}.webp`);
+  assert(bytes.length>50000 && bytes.length<200000, "invalid optimized period cover size "+id);
+  assert.equal(bytes.subarray(0,4).toString("ascii"),"RIFF");
+  assert.equal(bytes.subarray(8,12).toString("ascii"),"WEBP");
+  assert.equal(createHash("sha1").update("blob "+bytes.length+"\0").update(bytes).digest("hex"),expectedHash,id);
+  assert.equal(getEditorialProductCover(id)?.category,"period");
+  assert(editorialComponent.includes(JSON.stringify(id)));
+}
+assert(editorialComponent.includes('|| PERIOD_GENERATED_COVER_IDS.has(productId)'));
+assert(!editorialComponent.includes('"new-year-fortune"'));

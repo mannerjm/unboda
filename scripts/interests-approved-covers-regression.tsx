@@ -41,7 +41,7 @@ for (const item of allSaved) {
   assert.ok(readFileSync("public" + expected).length > 0, "Missing approved asset: " + id);
   const card = renderToStaticMarkup(<InterestedAnalysesList analyses={[item]} profileId="profile" />);
   assert.ok(card.includes('data-interest-product-cover="' + id + '"'), "Wrong cover ID: " + id);
-  assert.ok(decodeURIComponent(card).includes(expected), "Wrong cover asset: " + id);
+  assert.ok((card.includes(expected) || card.includes(encodeURIComponent(expected))), "Wrong cover asset: " + id);
   assert.ok(card.includes("aspect-[4/3]") && card.includes("object-contain object-center"), "Cover must be uncropped: " + id);
   assert.ok(!card.includes("from-black/80"), "Do not overlay the old title on approved art: " + id);
 }

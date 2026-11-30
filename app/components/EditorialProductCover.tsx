@@ -12,8 +12,10 @@ const CAREER_GENERATED_COVER_IDS: ReadonlySet<string> = new Set(["career","caree
 
 const SOCIAL_GENERATED_COVER_IDS: ReadonlySet<string> = new Set(["relationship-friendship","relationship-family-role","social-helper","social-conflict","social-network-expansion"]);
 
-/** Earlier study/business images are 1100 × 619; health, career and social originals are 4:3. */
-export function hasGeneratedProductCover(productId:string):boolean { return GENERATED_COVER_IDS.has(productId) || HEALTH_GENERATED_COVER_IDS.has(productId) || CAREER_GENERATED_COVER_IDS.has(productId) || SOCIAL_GENERATED_COVER_IDS.has(productId); }
+const RELATIONSHIP_GENERATED_COVER_IDS: ReadonlySet<string> = new Set(["relationship","relationship-long-distance","relationship-unrequited","relationship-current","relationship-new-connection","relationship-marriage","relationship-partner-pattern","relationship-conflict","relationship-boundary","relationship-reunion"]);
+
+/** Earlier study/business images are 1100 × 619; health, career, social and relationship originals are 4:3. */
+export function hasGeneratedProductCover(productId:string):boolean { return GENERATED_COVER_IDS.has(productId) || HEALTH_GENERATED_COVER_IDS.has(productId) || CAREER_GENERATED_COVER_IDS.has(productId) || SOCIAL_GENERATED_COVER_IDS.has(productId) || RELATIONSHIP_GENERATED_COVER_IDS.has(productId); }
 const GENERATED_COVER_RATIO = "1100 / 619";
 
 const PALETTES: Record<string, {dark:string;accent:string;light:string}> = {
@@ -35,7 +37,7 @@ export default function EditorialProductCover({productId,priority=false}:{produc
   if(!cover) return null;
   const palette=PALETTES[cover.category]??PALETTES.period;
   const generatedSrc=hasGeneratedProductCover(productId) ? `/images/generated-covers/${productId}.webp` : null;
-  const generatedRatio = (HEALTH_GENERATED_COVER_IDS.has(productId) || CAREER_GENERATED_COVER_IDS.has(productId) || SOCIAL_GENERATED_COVER_IDS.has(productId)) ? "4 / 3" : GENERATED_COVER_RATIO;
+  const generatedRatio = (HEALTH_GENERATED_COVER_IDS.has(productId) || CAREER_GENERATED_COVER_IDS.has(productId) || SOCIAL_GENERATED_COVER_IDS.has(productId) || RELATIONSHIP_GENERATED_COVER_IDS.has(productId)) ? "4 / 3" : GENERATED_COVER_RATIO;
   // New artwork contains the complete typography. Never crop or overlay it.
   if(generatedSrc && failedSrc!==generatedSrc) return (
     <div data-generated-cover={productId} className="relative w-full overflow-hidden rounded-[inherit]" style={{background:palette.dark,aspectRatio:generatedRatio}}>

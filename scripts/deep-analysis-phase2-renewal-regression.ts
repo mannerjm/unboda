@@ -532,7 +532,7 @@ for (const [id, expectedHash] of healthCoverBlobs) {
   assert.equal(getEditorialProductCover(id)?.category,"health");
   assert(editorialComponent.includes(JSON.stringify(id)));
 }
-assert(editorialComponent.includes('(HEALTH_GENERATED_COVER_IDS.has(productId) || CAREER_GENERATED_COVER_IDS.has(productId) || SOCIAL_GENERATED_COVER_IDS.has(productId)) ? "4 / 3" : GENERATED_COVER_RATIO'));
+assert(editorialComponent.includes('(HEALTH_GENERATED_COVER_IDS.has(productId) || CAREER_GENERATED_COVER_IDS.has(productId) || SOCIAL_GENERATED_COVER_IDS.has(productId) || RELATIONSHIP_GENERATED_COVER_IDS.has(productId)) ? "4 / 3" : GENERATED_COVER_RATIO'));
 assert(editorialComponent.includes('|| HEALTH_GENERATED_COVER_IDS.has(productId)'));
 
 // Career: exactly the ten launched product IDs, independent 1120×840 WebP files.
@@ -562,3 +562,18 @@ for (const [id, expectedHash] of socialCoverBlobs) {
   assert(editorialComponent.includes(JSON.stringify(id)));
 }
 assert(editorialComponent.includes('|| SOCIAL_GENERATED_COVER_IDS.has(productId)'));
+
+// Relationship: ten approved originals; the eleventh retains its editorial fallback.
+const relationshipCoverBlobs = [["relationship","db42ef6a717d3665dbad25b89b6dbe83405ac7f3"],["relationship-long-distance","0dd777bd345a162c071eefa307c874c5bc092cc4"],["relationship-unrequited","a7d9e7b39b51ea7dc3a76f4021a44ab04e6cabdb"],["relationship-current","8d20d8a25056c9d152029ecabb088a174bd37f6b"],["relationship-new-connection","5754dde6765f52ac9324767c0a5a17409364d83d"],["relationship-marriage","3e93f6812ed0e031b521c12af7aceb4b50654c50"],["relationship-partner-pattern","b01dd5e316cd632f9c13ce176d3e4a53fdd93fe4"],["relationship-conflict","bfb97995890eb3c7221f6fdca3867852a3f7607b"],["relationship-boundary","863d43006a294fe7ec52639d3b331919c3bb4ab8"],["relationship-reunion","b2ec9721e31cde7a9eaccedecdcdeb13587b49fa"]] as const;
+assert.deepEqual([...relationshipCoverBlobs.map(([id])=>id),"relationship-intimacy"].sort(),topicGroups.find(group=>group.category==="relationship")!.products.map(p=>p.id).sort());
+for (const [id, expectedHash] of relationshipCoverBlobs) {
+  const bytes=readFileSync(`public/images/generated-covers/${id}.webp`);
+  assert(bytes.length>50000 && bytes.length<200000, "invalid optimized relationship cover size "+id);
+  assert.equal(bytes.subarray(0,4).toString("ascii"),"RIFF");
+  assert.equal(bytes.subarray(8,12).toString("ascii"),"WEBP");
+  assert.equal(createHash("sha1").update("blob "+bytes.length+"\0").update(bytes).digest("hex"),expectedHash,id);
+  assert.equal(getEditorialProductCover(id)?.category,"relationship");
+  assert(editorialComponent.includes(JSON.stringify(id)));
+}
+assert(editorialComponent.includes('|| RELATIONSHIP_GENERATED_COVER_IDS.has(productId)'));
+assert(!editorialComponent.includes('"relationship-intimacy"'));

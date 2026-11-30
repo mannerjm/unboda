@@ -609,7 +609,16 @@ for (const [id, expectedHash] of compatibilityCoverBlobs) {
   assert(editorialComponent.includes(JSON.stringify(id)));
 }
 assert(editorialComponent.includes('|| COMPATIBILITY_GENERATED_COVER_IDS.has(productId)'));
-assert(!editorialComponent.includes('"compatibility-family"'));
+// Family entry cover is navigation artwork, not an eighth paid product.
+assert(editorialComponent.includes('"compatibility-family"'));
+const familyEntryCover = readFileSync("public/images/generated-covers/compatibility-family.webp");
+assert(familyEntryCover.length>50000 && familyEntryCover.length<200000);
+assert.equal(familyEntryCover.subarray(0,4).toString("ascii"),"RIFF");
+assert.equal(familyEntryCover.subarray(8,12).toString("ascii"),"WEBP");
+assert.equal(createHash("sha1").update("blob "+familyEntryCover.length+"\0").update(familyEntryCover).digest("hex"),"b41c11b4510632231e0d90fb1c1b90f4bbea4f98");
+assert.equal(getEditorialProductCover("compatibility-family")?.title,"가족 궁합");
+assert.equal(getEditorialProductCover("compatibility-family")?.hook,"가족의 마음을 알아보는 시간");
+assert(!compatibilityCoverBlobs.some(([id])=>String(id)==="compatibility-family"));
 const compatibilityListing = readFileSync("app/special-analysis/compatibility/page.tsx","utf8");
 assert(compatibilityListing.includes("<EditorialProductCover productId={coverId}") && compatibilityListing.includes('product.photoId==="relationship-family-role" ? "family"'));
 for(const name of ["CompatibilityDetailHero","CompatibilityReportValuePreview","FamilyCompatibilityAnalysisClient"]) assert(readFileSync(`app/components/${name}.tsx`,"utf8").includes("<EditorialProductCover"));

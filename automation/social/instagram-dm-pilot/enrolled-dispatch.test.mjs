@@ -14,3 +14,20 @@ test("reply sends only hardcoded product link after claim",async()=>{const f=fix
 test("missing permission, changed comment, wrong person, duplicate claim, expired enrollment all block send",async()=>{for(const over of [{deps:{probe:async()=>({...good,tokenValid:false})}},{deps:{read:async()=>({id:comment,text:"other"})}},{db:{enrollment:async()=>({...row,tester_id:"990099"})}},{db:{claim:async()=>false}},{db:{enrollment:async()=>({...row,expires_at:new Date(now-1).toISOString()})}}]){const f=fixture(over);let sent=0;f.deps.post=async()=>{sent++;return null};await dispatchEnrolledPilot(payload,env,f.db,f.deps);assert.equal(sent,0)}});
 test("wrong code and echo never send",async()=>{for(const message of [{mid:"test",text:"확인 11111111"},{mid:"test",text:"확인 ABCDEF12",is_echo:true}]){const f=fixture();const p={object:"instagram",entry:[{id:account,messaging:[{...reply.entry[0].messaging[0],message}]}]};await dispatchEnrolledPilot(p,env,f.db,f.deps);assert.ok(!f.calls.some(x=>Array.isArray(x)&&x[0]==="post"))}});
 test("uncertain send marked once and not retried",async()=>{const f=fixture();let n=0;f.deps.post=async()=>{n++;throw Error("timeout")};await dispatchEnrolledPilot(payload,env,f.db,f.deps);assert.equal(n,1);assert.ok(f.calls.some(x=>Array.isArray(x)&&x[0]==="finish"&&x[1]===false))});
+
+test("changes.messages.value accepts exact opted-in reply through unchanged durable claim",async()=>{
+ const f=fixture(),v=reply.entry[0].messaging[0];
+ const p={object:"instagram",entry:[{id:account,changes:[{field:"messages",value:v}]}]};
+ await dispatchEnrolledPilot(p,env,f.db,f.deps);
+ assert.deepEqual(f.calls[1],["claim","link"]);
+ assert.deepEqual(f.calls[2][1].recipient,{id:person});
+});
+test("wrapped self, deleted, wrong recipient, wrong code and unrelated events never send",async()=>{
+ const v=reply.entry[0].messaging[0];
+ for(const [field,value] of [["messages",{...v,message:{...v.message,is_self:true}}],["messages",{...v,message:{...v.message,is_deleted:true}}],["messages",{...v,recipient:{id:"999999"}}],["messages",{...v,message:{...v.message,text:"확인 11111111"}}],["messaging_seen",v]]){
+  const f=fixture();
+  await dispatchEnrolledPilot({object:"instagram",entry:[{id:account,changes:[{field,value}]}]},env,f.db,f.deps);
+  // A syntactically valid but wrong code may read enrollment to compare; never claim or send.
+  assert.deepEqual(f.calls,value.message?.text==="확인 11111111"?["enroll"]:[]);
+ }
+});

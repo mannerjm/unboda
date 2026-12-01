@@ -1,5 +1,18 @@
 import {createHash} from "node:crypto";
 import {isId,fresh} from "./core.mjs";
+// Both Meta messaging envelopes, after signed entry/account validation.
+export function messageEvents(entry){
+ const events=Array.isArray(entry?.messaging)?[...entry.messaging]:[];
+ if(Array.isArray(entry?.changes))for(const change of entry.changes){
+  if(change?.field==="messages"&&change.value&&typeof change.value==="object"&&!Array.isArray(change.value))events.push(change.value);
+ }
+ return events;
+}
+export function inboundMessage(event,accountId){
+ return event?.recipient?.id===accountId&&isId(event?.sender?.id)&&event.sender.id!==accountId&&
+ !event.is_self&&!event.is_echo&&!event.message?.is_self&&!event.message?.is_self_reply&&!event.message?.is_echo&&!event.message?.is_deleted&&
+ typeof event.message?.mid==="string"&&event.message.mid.length>0;
+}
 // Called ONLY after signature, body and account validation by the receive-only handler.
 export function enrollmentCandidates(payload,{accountId,username,now=Date.now()}){
  if(payload?.object!=="instagram"||!isId(accountId)||typeof username!=="string"||!/^[a-z0-9._]{1,30}$/.test(username))return [];
@@ -8,8 +21,8 @@ export function enrollmentCandidates(payload,{accountId,username,now=Date.now()}
    const n=Number(time);out.push({p_kind:kind,p_person:person,p_digest:null,p_username:null,p_comment:null,p_media:null,p_event_at:new Date(n<1e12?n*1000:n).toISOString(),...extra});};
  for(const entry of payload.entry??[]){
    if(entry?.id!==accountId)continue;
-   if(Array.isArray(entry.messaging))for(const event of entry.messaging){
-     if(event?.recipient?.id!==accountId||event?.message?.is_echo||event?.message?.is_deleted||!event?.message?.mid)continue;
+   for(const event of messageEvents(entry)){
+     if(!inboundMessage(event,accountId))continue;
      const text=event?.message?.text;
      if(typeof text==="string"&&/^운보다 등록 [a-f0-9]{32}$/.test(text))add("dm",event.sender?.id,event.timestamp,{p_digest:createHash("sha256").update(text).digest("hex")});
    }

@@ -29,6 +29,7 @@ type Props = {
   profileId?: string;
   isSaved?: boolean;
   guestRecommendation?: boolean;
+  standaloneHeading?: boolean;
   newYearYear?: number;
   newYearCheckoutAllowed?: boolean;
 };
@@ -107,7 +108,7 @@ function getCustomerStory(product: PremiumProductDefinition) {
  * the existing authoritative systems, never duplicated inside this component.
  */
 export default function CustomerFirstPremiumDetail({
-  product, state, profileId, isSaved = false, guestRecommendation = false, newYearYear, newYearCheckoutAllowed = false,
+  product, state, profileId, isSaved = false, guestRecommendation = false, standaloneHeading = false, newYearYear, newYearCheckoutAllowed = false,
 }: Props) {
   const [savedState, setSavedState] = useState(isSaved);
   const [isSaving, setIsSaving] = useState(false);
@@ -120,7 +121,7 @@ export default function CustomerFirstPremiumDetail({
   const [currentYear, currentMonth] = getKoreaEvaluationDate().split("-").map(Number);
   const seasonalYear = product.id === "new-year-fortune" ? newYearYear ?? newYearTargetYear({year:currentYear,month:currentMonth}) : null;
   const artwork = seasonalYear ? getNewYearArtwork(seasonalYear) : null;
-  const HeadlineTag = seasonalYear ? "h1" : "h2";
+  const HeadlineTag = seasonalYear || standaloneHeading ? "h1" : "h2";
   const headline = seasonalYear ? `${seasonalYear}년, 내 운은 어떻게 흐를까요?` : getReadablePaidQuestion(product.id, product.title);
   const commaIndex = headline.indexOf(",");
   const headlineLead = commaIndex >= 0 ? headline.slice(0, commaIndex + 1) : headline;

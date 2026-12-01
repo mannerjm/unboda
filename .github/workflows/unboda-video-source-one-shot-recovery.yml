@@ -2,19 +2,9 @@ name: UNBODA missing next-day video SOURCE self-recovery (ONE BUILD, NO SNS)
 # Two-stage recovery: normal producer has 3 scheduled attempts. This last
 # attempt runs only if tomorrow's 10-asset video release is absent AND no
 # earlier source build/dispatch is running or successful. Never post to SNS.
+# Temporarily paused at operator request 2026-12-01. No scheduled or push-triggered production.
 on:
-  schedule:
-    - cron: '55 12 * * *' # 21:55 KST, ahead of 23:45 KST video publish worker
   workflow_dispatch:
-  pull_request:
-    paths:
-      - 'scripts/social/decide-one-shot-video-source-recovery.cjs'
-      - '.github/workflows/unboda-video-source-one-shot-recovery.yml'
-  push:
-    branches: [main]
-    paths:
-      - 'scripts/social/decide-one-shot-video-source-recovery.cjs'
-      - '.github/workflows/unboda-video-source-one-shot-recovery.yml'
 permissions:
   contents: read
 concurrency:

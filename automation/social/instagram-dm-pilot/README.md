@@ -1,8 +1,7 @@
 # UNBODA Instagram comment → DM pilot (LOCKED / review only)
 
 No live send, no cron, no production DB migration, no posting change in this branch.
-Meta Instagram Login official path: https://developers.facebook.com/docs/instagram-platform/instagram-api-with-instagram-login/messaging-api/private-replies
-Permissions: instagram_business_basic, instagram_business_manage_comments, instagram_business_manage_messages. Verify app/Instagram account access level, live comments and messages webhooks, and real account recipient identifiers before activation. Do not reuse Metricool token.
+2026-12-01: actual app dashboard uses Instagram API setup with Unified login, and shows instagram_basic, instagram_manage_comments, instagram_manage_messages. Existing Instagram Login scope names and host assumptions must not be reused. Validate the issued token's type, granted permissions, official Graph host/version and recipient identifiers in a controlled read-only probe before writing any transport. No ads permission or ads operations required. Do not reuse Metricool token.
 
 ## Implementation boundaries
 - core.mjs pure planning module; only explicit exact opt-in keyword on enrolled media, pilot tester allowlist, known saleable product catalog, first private reply without sales link; confirmed reply with unique campaign code, strict 24h incoming event and seven-day consent record. No arbitrary URL input.
@@ -28,3 +27,6 @@ Do not render or post this CTA until DM pilot live test passes. Existing real-pe
 8 External tester comment → private reply → confirmation → link → site visit, no purchase needed.
 9 Seven consecutive KST days (28 distinct video slots), record actual published media IDs and delivery stats, fail closed. Maintain other automations.
 10 Activate ongoing only after all checks, no unexpected charge, no duplicate DM, no missing or incorrect link; rollback to off on failure.
+
+## Receive-only endpoint (implemented, not yet production enabled)
+GET /api/webhooks/instagram accepts Meta subscription challenge only with matching verify token. POST verifies HMAC SHA256 against the exact raw request body, caps input at 256 KiB, checks object and account, and emits aggregate counts only. No raw event storage, no send, no DB, no queue. Missing configuration or any mode other than receive_only returns 503. This is not a live DM implementation. To enable receive-only in a reviewed production deployment, configure META_IG_ACCESS_TOKEN (already registered by operator), META_IG_APP_SECRET (operator registers directly), META_IG_VERIFY_TOKEN (random 24+ character value, same in Meta and Vercel), META_IG_ACCOUNT_ID (actual connected IG ID), META_IG_DM_MODE=receive_only. Do not turn on Meta subscriptions before the endpoint is deployed, verified, and app review requirements are checked. Do not paste credentials into chat. Future outbound adapter and DB dedup/rate caps require separate verified changes.

@@ -15,7 +15,7 @@ export function enrollmentCandidates(payload,{accountId,username,now=Date.now()}
    }
    if(Array.isArray(entry.changes))for(const change of entry.changes){
      const v=change?.value;
-     if(change?.field!=="comments"||v?.parent_id||v?.text!=="재물운"||v?.from?.username?.toLowerCase()!==username||!isId(v?.id)||!isId(v?.media?.id))continue;
+     if(change?.field!=="comments"||v?.parent_id||v?.text!=="재물운"||typeof v?.from?.username!=="string"||v.from.username.toLowerCase()!==username||!isId(v?.id)||!isId(v?.media?.id))continue;
      add("comment",v.from.id,entry.time,{p_username:username,p_comment:v.id,p_media:v.media.id});
    }
  }

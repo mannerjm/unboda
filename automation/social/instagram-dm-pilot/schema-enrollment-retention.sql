@@ -1,5 +1,6 @@
 -- Enrollment-only retention. Does not touch existing cron jobs, customers, payments, or other tables.
--- pg_cron must be enabled and checked before running this migration.
+-- Supabase-managed pg_cron; enable if absent. No external network or new paid service.
+create extension if not exists pg_cron with schema pg_catalog;
 select cron.schedule(
  'unboda_ig_dm_enrollment_expiry_v1',
  '*/5 * * * *',

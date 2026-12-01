@@ -29,6 +29,7 @@ type PremiumProductDetailProps = {
   onClear?: () => void;
   isSaved?: boolean;
   guestRecommendation?: boolean;
+  standaloneHeading?: boolean;
   newYearYear?: number;
   newYearCheckoutAllowed?: boolean;
 };
@@ -135,6 +136,7 @@ export default function PremiumProductDetail({
   profileId,
   isSaved = false,
   guestRecommendation = false,
+  standaloneHeading = false,
   newYearYear,
   newYearCheckoutAllowed = false,
 }: PremiumProductDetailProps) {
@@ -167,6 +169,7 @@ export default function PremiumProductDetail({
       profileId={profileId}
       isSaved={isSaved}
       guestRecommendation={guestRecommendation}
+      standaloneHeading={standaloneHeading}
     />;
   }
   if (getLaunchProductIds().includes(product.id)) {
@@ -176,11 +179,13 @@ export default function PremiumProductDetail({
       profileId={profileId}
       isSaved={isSaved}
       guestRecommendation={guestRecommendation}
+      standaloneHeading={standaloneHeading}
       newYearYear={newYearYear}
       newYearCheckoutAllowed={newYearCheckoutAllowed}
     />;
   }
 
+  const HeadlineTag = standaloneHeading ? "h1" : "h2";
   const isPeriod = product.kind === "PERIOD";
   const displayTitle = getPremiumProductDisplayTitle(product.id, product.title);
   const recommendedFor = getRecommendedFor(product);
@@ -209,9 +214,9 @@ export default function PremiumProductDetail({
             </span>
           </div>
           <p className="mt-6 text-base font-extrabold text-[#7059b3]">PREMIUM ANALYSIS · {displayTitle}</p>
-          <h2 id="selected-product-title" className="mt-2 break-keep text-[29px] font-black leading-[1.32] tracking-[-0.045em] text-[#24163d] sm:text-[38px]">
+          <HeadlineTag id="selected-product-title" className="mt-2 break-keep text-[29px] font-black leading-[1.32] tracking-[-0.045em] text-[#24163d] sm:text-[38px]">
             {readableQuestion}
-          </h2>
+          </HeadlineTag>
           <p className="mt-5 break-keep text-[16px] font-medium leading-8 text-[#594a70] sm:text-[17px]">
             {product.description}
           </p>

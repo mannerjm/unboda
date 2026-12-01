@@ -1,5 +1,5 @@
 import {test} from "node:test";import assert from "node:assert/strict";
-import {enrollmentCandidates,captureEnrollment,enrollmentDiagnostics} from "./enrollment.mjs";
+import {enrollmentCandidates,captureEnrollment,enrollmentDiagnostics,canonicalChallenge} from "./enrollment.mjs";
 const now=Date.now(),accountId="12345678",username="unboda_test",person="23456789",msg="운보다 등록 "+"a".repeat(32);
 const message={sender:{id:person},recipient:{id:accountId},timestamp:now,message:{mid:"fake",text:msg}};
 const comment={field:"comments",value:{id:"34567890",from:{id:person,username},media:{id:"45678901"},text:"재물운"}};
@@ -25,4 +25,17 @@ test("diagnostic identifies rejected inbound fields without exposing message, ID
  let calls=0,logs=[];
  await captureEnrollment(p,{META_IG_DM_MODE:"receive_only",META_IG_ENROLLMENT_MODE:"on",META_IG_ACCOUNT_ID:accountId,META_IG_ENROLLMENT_TEST_USERNAME:username},async()=>{calls++;return {data:true}},x=>logs.push(x));
  assert.equal(calls,0);assert.equal(logs[0].kind,"dm_diagnostic");
+});
+
+test("ASCII-only challenge canonicalizes outer space and case, not extra text or internal spaces",()=>{
+ const ascii="a1b2c3d4".repeat(4);
+ const p=t=>payload([{...message,message:{...message.message,text:t}}],[]);
+ const options={accountId,username,now};
+ const expected=enrollmentCandidates(p(ascii),options);
+ assert.equal(expected.length,1);
+ assert.equal(canonicalChallenge("  "+ascii.toUpperCase()+"\n"),ascii);
+ assert.deepEqual(enrollmentCandidates(p("  "+ascii.toUpperCase()+"\n"),options),expected);
+ assert.notEqual(expected[0].p_digest,enrollmentCandidates(p("운보다 등록 "+ascii),options)[0].p_digest);
+ for(const t of [ascii+" extra","code "+ascii,ascii.slice(1),ascii+"0",ascii.slice(0,8)+" "+ascii.slice(8),"g"+ascii.slice(1)])assert.deepEqual(enrollmentCandidates(p(t),options),[]);
+ assert.deepEqual(enrollmentCandidates(payload([{...message,recipient:{id:"99999999"},message:{...message.message,text:ascii}}],[]),options),[]);
 });

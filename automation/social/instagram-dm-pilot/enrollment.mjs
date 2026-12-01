@@ -13,6 +13,13 @@ export function inboundMessage(event,accountId){
  !event.is_self&&!event.is_echo&&!event.message?.is_self&&!event.message?.is_self_reply&&!event.message?.is_echo&&!event.message?.is_deleted&&
  typeof event.message?.mid==="string"&&event.message.mid.length>0;
 }
+// New pilot codes are 128-bit ASCII hex, without any prefix. Only outer whitespace and case are canonicalized.
+export function canonicalChallenge(text){
+ if(typeof text!=="string"||text.length>128)return null;
+ if(/^운보다 등록 [a-f0-9]{32}$/.test(text))return text;
+ const t=text.trim();
+ return /^[a-fA-F0-9]{32}$/.test(t)?t.toLowerCase():null;
+}
 // Called ONLY after signature, body and account validation by the receive-only handler.
 export function enrollmentCandidates(payload,{accountId,username,now=Date.now()}){
  if(payload?.object!=="instagram"||!isId(accountId)||typeof username!=="string"||!/^[a-z0-9._]{1,30}$/.test(username))return [];
@@ -24,7 +31,8 @@ export function enrollmentCandidates(payload,{accountId,username,now=Date.now()}
    for(const event of messageEvents(entry)){
      if(!inboundMessage(event,accountId))continue;
      const text=event?.message?.text;
-     if(typeof text==="string"&&/^운보다 등록 [a-f0-9]{32}$/.test(text))add("dm",event.sender?.id,event.timestamp,{p_digest:createHash("sha256").update(text).digest("hex")});
+     const challenge=canonicalChallenge(text);
+     if(challenge!==null)add("dm",event.sender?.id,event.timestamp,{p_digest:createHash("sha256").update(challenge).digest("hex")});
    }
    if(Array.isArray(entry.changes))for(const change of entry.changes){
      const v=change?.value;
@@ -56,8 +64,8 @@ export function enrollmentDiagnostics(payload,{accountId,username,enabled,now=Da
    counts.deleted+=Number(!!m?.is_deleted);
    counts.midPresent+=Number(typeof m?.mid==="string"&&m.mid.length>0);
    counts.textPresent+=Number(typeof t==="string");
-   counts.exactFormat+=Number(typeof t==="string"&&/^운보다 등록 [a-f0-9]{32}$/.test(t));
-   counts.trimmedFormat+=Number(typeof t==="string"&&/^운보다 등록 [a-f0-9]{32}$/.test(t.trim()));
+   counts.exactFormat+=Number(typeof t==="string"&&(/^운보다 등록 [a-f0-9]{32}$/.test(t)||/^[a-fA-F0-9]{32}$/.test(t)));
+   counts.trimmedFormat+=Number(typeof t==="string"&&(/^운보다 등록 [a-f0-9]{32}$/.test(t.trim())||/^[a-fA-F0-9]{32}$/.test(t.trim())));
    counts.timestampPresent+=Number(v?.timestamp!=null);
    counts.timestampFresh+=Number(fresh(v?.timestamp,now,300000));
    counts.inbound+=Number(inboundMessage(v,accountId));

@@ -27,6 +27,7 @@ test("wrapped self, deleted, wrong recipient, wrong code and unrelated events ne
  for(const [field,value] of [["messages",{...v,message:{...v.message,is_self:true}}],["messages",{...v,message:{...v.message,is_deleted:true}}],["messages",{...v,recipient:{id:"999999"}}],["messages",{...v,message:{...v.message,text:"확인 11111111"}}],["messaging_seen",v]]){
   const f=fixture();
   await dispatchEnrolledPilot({object:"instagram",entry:[{id:account,changes:[{field,value}]}]},env,f.db,f.deps);
-  assert.deepEqual(f.calls,[]);
+  // A syntactically valid but wrong code may read enrollment to compare; never claim or send.
+  assert.deepEqual(f.calls,value.message?.text==="확인 11111111"?["enroll"]:[]);
  }
 });

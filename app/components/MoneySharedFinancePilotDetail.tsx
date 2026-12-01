@@ -21,6 +21,7 @@ type Props = {
   profileId?: string;
   isSaved?: boolean;
   guestRecommendation?: boolean;
+  standaloneHeading?: boolean;
 };
 
 const STATUS_LABELS: Record<PremiumAnalysisProductState, string> = {
@@ -70,6 +71,7 @@ export default function MoneySharedFinancePilotDetail({
   profileId,
   isSaved = false,
   guestRecommendation = false,
+  standaloneHeading = false,
 }: Props) {
   const [savedState, setSavedState] = useState(isSaved);
   const [isSaving, setIsSaving] = useState(false);
@@ -77,6 +79,7 @@ export default function MoneySharedFinancePilotDetail({
 
   useEffect(() => { setSavedState(isSaved); }, [isSaved]);
 
+  const HeadlineTag = standaloneHeading ? "h1" : "h2";
   const href = getPremiumAnalysisHref(product.id, state, profileId);
   const price = getProductPricing(product.id).amount.toLocaleString("ko-KR") + "원";
   const headline = getReadablePaidQuestion(product.id, product.title);
@@ -123,12 +126,12 @@ export default function MoneySharedFinancePilotDetail({
                 {STATUS_LABELS[state]}
               </span>
             </div>
-            <h2
+            <HeadlineTag
               id="selected-product-title"
               className="mt-5 break-keep text-[clamp(1.7rem,5.7vw,2.7rem)] font-black leading-[1.28] tracking-[-0.05em] text-[#301b4c]"
             >
               {headlineLead}{headlineRest ? <span className="block text-[#7050bf]">{headlineRest}</span> : null}
-            </h2>
+            </HeadlineTag>
             <p className="mt-4 max-w-[37rem] break-keep text-[15px] font-medium leading-7 text-[#584968] sm:text-base sm:leading-8">
               같이 쓰는 돈인데 자꾸 나만 더 부담하는 기분이 드나요?
               <span className="font-bold text-[#3a2951]"> 내 사주에서 돈을 대하는 성향을 알아보고,</span>

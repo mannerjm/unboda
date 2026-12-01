@@ -34,9 +34,48 @@ export function enrollmentCandidates(payload,{accountId,username,now=Date.now()}
  }
  return out;
 }
+// Pilot diagnostic only: counts and booleans, no message text, hash, ID, timestamp or name.
+export function enrollmentDiagnostics(payload,{accountId,username,enabled,now=Date.now()}){
+ const counts={direct:0,wrapped:0,unrecognized:0,recipientPresent:0,recipientMatches:0,senderValid:0,senderDifferent:0,selfOrEcho:0,deleted:0,midPresent:0,textPresent:0,exactFormat:0,trimmedFormat:0,timestampPresent:0,timestampFresh:0,inbound:0};
+ let seen=0;
+ for(const e of Array.isArray(payload?.entry)?payload.entry:[]){
+  if(e?.id!==accountId)continue;
+  const direct=Array.isArray(e.messaging)?e.messaging:[];
+  const wrapped=Array.isArray(e.changes)?e.changes.filter(c=>c?.field==="messages"):[];
+  counts.direct+=Math.min(direct.length,8);
+  counts.wrapped+=Math.min(wrapped.length,8);
+  counts.unrecognized+=Math.min(wrapped.filter(c=>!c.value||typeof c.value!=="object"||Array.isArray(c.value)).length,8);
+  for(const v of messageEvents(e)){
+   if(seen++>=8)break;
+   const m=v?.message,t=m?.text;
+   counts.recipientPresent+=Number(v?.recipient?.id!=null);
+   counts.recipientMatches+=Number(v?.recipient?.id===accountId);
+   counts.senderValid+=Number(isId(v?.sender?.id));
+   counts.senderDifferent+=Number(isId(v?.sender?.id)&&v.sender.id!==accountId);
+   counts.selfOrEcho+=Number(!!(v?.is_self||v?.is_echo||m?.is_self||m?.is_self_reply||m?.is_echo));
+   counts.deleted+=Number(!!m?.is_deleted);
+   counts.midPresent+=Number(typeof m?.mid==="string"&&m.mid.length>0);
+   counts.textPresent+=Number(typeof t==="string");
+   counts.exactFormat+=Number(typeof t==="string"&&/^운보다 등록 [a-f0-9]{32}$/.test(t));
+   counts.trimmedFormat+=Number(typeof t==="string"&&/^운보다 등록 [a-f0-9]{32}$/.test(t.trim()));
+   counts.timestampPresent+=Number(v?.timestamp!=null);
+   counts.timestampFresh+=Number(fresh(v?.timestamp,now,300000));
+   counts.inbound+=Number(inboundMessage(v,accountId));
+  }
+  if(seen>=8)break;
+ }
+ if(!counts.direct&&!counts.wrapped)return null;
+ return {kind:"dm_diagnostic",enabled:!!enabled,usernameConfigured:username==="unboda_test",...counts};
+}
 export async function captureEnrollment(payload,env,rpc,audit=()=>{}){
- if(env.META_IG_DM_MODE!=="receive_only"||env.META_IG_ENROLLMENT_MODE!=="on")return;
- const candidates=enrollmentCandidates(payload,{accountId:env.META_IG_ACCOUNT_ID,username:env.META_IG_ENROLLMENT_TEST_USERNAME});
+ if(env.META_IG_DM_MODE!=="receive_only")return;
+ const enabled=env.META_IG_ENROLLMENT_MODE==="on", options={accountId:env.META_IG_ACCOUNT_ID,username:env.META_IG_ENROLLMENT_TEST_USERNAME,enabled};
+ const candidates=enabled?enrollmentCandidates(payload,options):[];
+ if(!candidates.some(c=>c.p_kind==="dm")){
+  const flags=enrollmentDiagnostics(payload,options);
+  if(flags)audit(flags);
+ }
+ if(!enabled)return;
  for(const candidate of candidates){
    try{const {data,error}=await rpc("ig_dm_enrollment_capture",candidate);audit({kind:candidate.p_kind,accepted:!error&&data===true,error:!!error});}catch{audit({kind:candidate.p_kind,accepted:false,error:true});}
  }

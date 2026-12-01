@@ -1,7 +1,7 @@
 import {createHmac} from "node:crypto";
 import {request as httpsRequest} from "node:https";
 import {isId,fresh} from "./core.mjs";
-import {enrollmentCandidates} from "./enrollment.mjs";
+import {enrollmentCandidates,messageEvents,inboundMessage} from "./enrollment.mjs";
 import {inspectToken,getGraphJson} from "./operator-token-probe.mjs";
 const ACCOUNT="17841436588126954";
 const USERNAME="unboda_test";
@@ -13,10 +13,10 @@ function eventCandidates(payload,env,now){
  const out=enrollmentCandidates(payload,{accountId:ACCOUNT,username:USERNAME,now}).filter(x=>x.p_kind==="comment").map(x=>({stage:"first",person:x.p_person,comment:x.p_comment,media:x.p_media,eventAt:x.p_event_at}));
  if(payload?.object!=="instagram"||!Array.isArray(payload.entry))return [];
  for(const e of payload.entry){
-  if(e?.id!==ACCOUNT||!Array.isArray(e.messaging))continue;
-  for(const v of e.messaging){
+  if(e?.id!==ACCOUNT)continue;
+  for(const v of messageEvents(e)){
    const text=v?.message?.text;
-   if(v?.recipient?.id!==ACCOUNT||!isId(v?.sender?.id)||v.sender.id===ACCOUNT||v?.message?.is_echo||v?.message?.is_deleted||typeof v?.message?.mid!=="string"||!fresh(v.timestamp,now,300000)||typeof text!=="string"||!/^확인 [A-F0-9]{8}$/.test(text))continue;
+   if(!inboundMessage(v,ACCOUNT)||!fresh(v.timestamp,now,300000)||typeof text!=="string"||!/^확인 [A-F0-9]{8}$/.test(text))continue;
    out.push({stage:"link",person:v.sender.id,code:text.slice(3),eventAt:eventDate(v.timestamp)});
    if(out.length>=8)return out.slice(0,8);
   }

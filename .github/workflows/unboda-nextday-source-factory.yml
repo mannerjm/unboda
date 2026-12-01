@@ -1,22 +1,8 @@
 name: UNBODA next-day 4 video source factory and quality gate
 # This workflow never creates a Metricool post or approves an unverified video.
+# Temporarily paused at operator request 2026-12-01. No scheduled or push-triggered production.
 on:
-  schedule:
-    - cron: '20 5,6,7 * * *' # 14:20 / 15:20 / 16:20 Asia/Seoul
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - 'scripts/social/prepare-next-day-videos.mjs'
-      - 'scripts/social/saju-first-editorial-strategy.json'
-      - 'scripts/social/video-cover-hooks.json'
-      - '.github/workflows/unboda-nextday-source-factory.yml'
-  pull_request:
-    paths:
-      - 'scripts/social/prepare-next-day-videos.mjs'
-      - 'scripts/social/saju-first-editorial-strategy.json'
-      - 'scripts/social/video-cover-hooks.json'
-      - '.github/workflows/unboda-nextday-source-factory.yml'
 permissions:
   contents: write
 concurrency:

@@ -1,6 +1,6 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 
-// Receive-only ingress. Never import send or DB clients here.
+// Receive-only ingress. No outbound transport; optional signed enrollment callback.
 export const MAX_BODY = 256 * 1024;
 const safeEqual = (a, b) => {
   if (typeof a !== "string" || typeof b !== "string") return false;
@@ -46,7 +46,7 @@ export function summarize(payload, accountId) {
   }
   return result;
 }
-export function makeWebhookHandlers(getEnv, audit=()=>{}) {
+export function makeWebhookHandlers(getEnv, audit=()=>{}, enroll=async()=>{}) {
   const config=()=> {
     const e=getEnv();
     return {verify:e.META_IG_VERIFY_TOKEN,secret:e.META_IG_APP_SECRET,account:e.META_IG_ACCOUNT_ID,mode:e.META_IG_DM_MODE};
@@ -78,6 +78,7 @@ export function makeWebhookHandlers(getEnv, audit=()=>{}) {
       if(counts===null)return json(400,{status:"invalid_event"});
       // Log counts only. No text, names, ids, tokens or raw request body.
       audit({event:"instagram_webhook_receive_only",...counts});
+      if(counts.comments||counts.messages){try{await enroll(payload);}catch{/* Keep established receipt path; enrollment remains unconfirmed. */}}
       return json(200,{status:"received",dispatch:"disabled"});
     }
   };

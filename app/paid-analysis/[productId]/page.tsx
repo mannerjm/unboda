@@ -7,7 +7,8 @@ import { newYearTargetYear } from "@/app/lib/newYearFortune";
 import { getServerAnchorDate, parseAnchorDate } from "@/app/lib/analysisReferencePeriod";
 import PaidAnalysisAccessPanel from "./PaidAnalysisAccessPanel";
 import PremiumProductDetail from "@/app/components/PremiumProductDetail";
-import PaidProductSeoIntro from "@/app/components/PaidProductSeoIntro";
+import StructuredData from "@/app/components/StructuredData";
+import { buildBreadcrumbStructuredData } from "@/app/lib/structuredData";
 import { getPremiumProduct } from "@/app/lib/premiumProductRegistry";
 import { getPremiumProductDisplayTitle } from "@/app/lib/premiumPresentation";
 import { getPaidProductSeoGuide } from "@/app/lib/paidProductSeo";
@@ -98,7 +99,11 @@ export default async function PaidAnalysisPage({
           {product.kind === "PERIOD" ? "← 기간별 분석으로 돌아가기" : "← 심층 분석으로 돌아가기"}
         </Link>
 
-        {!profileId ? <PaidProductSeoIntro product={product} /> : null}
+        {!profileId ? <StructuredData data={buildBreadcrumbStructuredData([
+          { name: "홈", path: "/" },
+          { name: product.kind === "PERIOD" ? "기간별 분석" : "심층 분석", path: product.kind === "PERIOD" ? "/period-analysis" : "/deep-analysis" },
+          { name: getPremiumProductDisplayTitle(product.id, product.title), path: `/paid-analysis/${product.id}` },
+        ])} /> : null}
 
         {profileId ? (
           <PaidAnalysisAccessPanel productId={product.id} profileId={profileId} />
@@ -106,6 +111,7 @@ export default async function PaidAnalysisPage({
           <PremiumProductDetail
             product={product}
             state="not_purchased"
+            standaloneHeading
             guestRecommendation={!user && from === "guest-recommendation"}
             isSaved={user ? await isProductSaved(user.id, product.id) : false}
           />

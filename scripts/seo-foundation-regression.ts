@@ -39,6 +39,7 @@ for (const path of [
   "/reviews",
   "/trust",
   "/privacy",
+  "/instagram-data-deletion",
   "/terms",
   "/refund",
 ]) {
@@ -171,11 +172,11 @@ assert(legalPageSource.includes("<h1") && legalPageSource.includes('href="/"'),
 const existingSeoPages = entries.filter((entry) => !new URL(entry.url).pathname.startsWith("/blog"));
 const originalPhaseOneUrls = existingSeoPages.filter((entry) => !new URL(entry.url).pathname.startsWith("/special-analysis/compatibility/guide/"));
 assert(!urls.has(`${SITE_ORIGIN}/new-year`) && urls.has(`${SITE_ORIGIN}/paid-analysis/new-year-fortune`), "only canonical seasonal detail may appear in sitemap");
-assert.equal(originalPhaseOneUrls.length, 68, "58 paid products and 10 canonical public routes must remain intact");
+assert.equal(originalPhaseOneUrls.length, 69, "58 paid products and 11 canonical public routes must remain intact, including Instagram deletion instructions");
 for (const slug of COMPATIBILITY_GUIDE_SLUGS) {
   assert(urls.has(`${SITE_ORIGIN}${getCompatibilityPublicGuidePath(slug)}`), `public compatibility guide missing: ${slug}`);
 }
-assert.equal(existingSeoPages.length, 75, "58 paid products + 10 canonical public + 7 compatibility sitemap pages must remain intact");
+assert.equal(existingSeoPages.length, 76, "58 paid products + 11 canonical public + 7 compatibility sitemap pages must remain intact");
  
 // The public entry must provide crawlable product links without clicking client-only
 // category buttons. Keep all 57 links scoped to the existing Launch registry.

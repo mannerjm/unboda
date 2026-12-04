@@ -31,6 +31,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     entry("/reviews", "weekly", 0.7),
     entry("/trust", "monthly", 0.6),
     entry("/privacy", "yearly", 0.2),
+    entry("/instagram-data-deletion", "yearly", 0.2),
     entry("/terms", "yearly", 0.2),
     entry("/refund", "yearly", 0.2),
   ];

@@ -51,8 +51,9 @@ for (const slug of COMPATIBILITY_GUIDE_SLUGS) {
 }
 assert.equal(familyCount, 3);
 assert.equal(titles.size, 7);
-assert.equal(urls.filter((url) => !new URL(url).pathname.startsWith("/blog")).length, 75,
-  "75 canonical SEO URLs must remain while public magazine pages are additive");
+assert.equal(urls.filter((url) => !new URL(url).pathname.startsWith("/blog")).length, 76,
+  "76 canonical SEO URLs including Instagram deletion instructions must remain while public magazine pages are additive");
+assert(urls.includes(`${SITE_ORIGIN}/instagram-data-deletion`), "Instagram deletion instructions must remain public");
 
 const guidePage = readFileSync("app/special-analysis/compatibility/guide/[slug]/page.tsx", "utf8");
 assert(guidePage.includes("generateStaticParams"), "guide should be statically enumerated");
@@ -105,4 +106,4 @@ for (const p of [
 ]) {
   assert(readFileSync(p, "utf8").includes("NOINDEX_METADATA"), `original auth page still noindex: ${p}`);
 }
-console.log("seo-compatibility-public-guides-regression: PASS (7 linked public guides, 7 unique products, 73 canonical sitemap URLs, existing auth gates protected)");
+console.log("seo-compatibility-public-guides-regression: PASS (7 linked public guides, 7 unique products, 76 canonical non-blog sitemap URLs, existing auth gates protected)");

@@ -1,6 +1,6 @@
-# UNBODA Instagram comment → DM pilot (LOCKED / review only)
+# UNBODA Instagram comment → DM pilot (LOCKED / controlled tester only)
 
-No live send, no cron, no production DB migration, no posting change in this branch.
+2026-12-01: controlled production tester E2E confirmed one private reply and one opted-in product link; DB switch was locked afterward. 2026-12-04: read-only DB inspection confirmed switch false, zero active enrollments, one confirmed link row, zero uncertain rows. Public campaigns remain review-only; no public dispatch or posting activation.
 2026-12-01: actual app dashboard uses Instagram API setup with Unified login, and shows instagram_basic, instagram_manage_comments, instagram_manage_messages. Existing Instagram Login scope names and host assumptions must not be reused. Validate the issued token's type, granted permissions, official Graph host/version and recipient identifiers in a controlled read-only probe before writing any transport. No ads permission or ads operations required. Do not reuse Metricool token.
 
 ## Implementation boundaries
@@ -17,7 +17,7 @@ Catalog pilot: money-saving-discipline (저축과 자산 관리 습관), /paid-a
 Do not render or post this CTA until DM pilot live test passes. Existing real-person pilot needs new spoken CTA and human audiovisual review.
 
 ## Gates for 1–10
-1 Meta account/app permission evidence; currently not established.
+1 Meta account/app permission evidence: tester token and account proved during controlled test; general customer App Review/Advanced Access, app mode and applicable business verification are NOT established.
 2 Signed webhook receiver, dedup and timestamp staging test.
 3 Private reply transport (test account only), delivery and message request verification.
 4 Confirmed DM product link + UTM, actual product page and price check.
@@ -30,3 +30,9 @@ Do not render or post this CTA until DM pilot live test passes. Existing real-pe
 
 ## Receive-only endpoint (implemented, not yet production enabled)
 GET /api/webhooks/instagram accepts Meta subscription challenge only with matching verify token. POST verifies HMAC SHA256 against the exact raw request body, caps input at 256 KiB, checks object and account, and emits aggregate counts only. No raw event storage, no send, no DB, no queue. Missing configuration or any mode other than receive_only returns 503. This is not a live DM implementation. To enable receive-only in a reviewed production deployment, configure META_IG_ACCESS_TOKEN (already registered by operator), META_IG_APP_SECRET (operator registers directly), META_IG_VERIFY_TOKEN (random 24+ character value, same in Meta and Vercel), META_IG_ACCOUNT_ID (actual connected IG ID), META_IG_DM_MODE=receive_only. Do not turn on Meta subscriptions before the endpoint is deployed, verified, and app review requirements are checked. Do not paste credentials into chat. Future outbound adapter and DB dedup/rate caps require separate verified changes.
+
+## Public release decision (2026-12-04)
+- Do not turn on general customer dispatch based solely on a successful tester E2E. Verify actual app dashboard access levels and review status for Unified Login permissions, live mode where applicable, ownership and business verification requirements. See https://developers.facebook.com/docs/graph-api/webhooks/getting-started/webhooks-for-instagram and https://developers.facebook.com/docs/messenger-platform/send-messages/.
+- Keep private reply single, explicitly requested by a campaign comment; follow-up only after explicit inbound confirmation, inside applicable messaging window. No unsolicited broadcast, reminders or marketing messages outside the allowed window. Confirm privacy/advertising requirements before public launch.
+- A future general-customer flow requires immutable published media→saleable product mapping, a bounded durable claim and stop switch, opt-out handling, replay/concurrency and uncertain-send tests, separate staging review. Never enable a public path by removing the tester check. No generic public dispatch adapter is wired by this change.
+- Tester confirmation still requires the explicit Korean word and exact 8-hex code, with ordinary spaces and hex case accepted. This does not broaden authorized recipients or remove expiry, signature, scope or claim checks. Temporary enrollment diagnostics removed; aggregate receive and boolean result audits retained.

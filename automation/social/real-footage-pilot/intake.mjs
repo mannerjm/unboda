@@ -34,7 +34,7 @@ export async function inspectLocalClip(file,expectedSha256){
  const raw=await exec("ffprobe",["-v","error","-show_entries","format=duration:stream=codec_type,width,height","-of","json",file],{timeout:20000,maxBuffer:1024*1024});
  const data=JSON.parse(raw.stdout),v=data.streams?.find(x=>x.codec_type==="video");
  const duration=Number(data.format?.duration);
- if(!v||!Number.isFinite(duration)||duration<7.5||v.width<720||v.height<1280||v.width/v.height>0.72)throw Error("SOURCE_VIDEO_CONTRACT_FAILED");
+ if(!v||!Number.isFinite(duration)||duration<7.5||!Number.isFinite(v.width)||!Number.isFinite(v.height)||v.width<720||v.height<1280||v.width/v.height>0.72)throw Error("SOURCE_VIDEO_CONTRACT_FAILED");
  const result=await exec("ffmpeg",["-hide_banner","-nostdin","-i",file,"-t","7.5","-vf","scale=180:320,freezedetect=n=-50dB:d=2","-an","-f","null","-"],{timeout:30000,maxBuffer:1024*1024});
  if(/freeze_start/.test(result.stderr))throw Error("FROZEN_SOURCE_SEGMENT");
  return {sha256:expectedSha256,probeVerified:true,width:v.width,height:v.height,duration,needsIndependentHumanReview:true,publicationAllowed:false};

@@ -13,7 +13,7 @@ const loading = read("app/guest-loading/page.tsx");
 const magazine = read("app/lib/magazine.ts");
 const scorecard = read("docs/marketing-30day-scorecard.sql");
 
-assert.equal(coverHooks.version, 1);
+assert.equal(coverHooks.version, 2);
 assert.equal(Object.keys(coverHooks.hooks).length, 16, "all 16 visual motifs need mobile-first hooks");
 const distinctCoverLines = new Set<string>();
 for (const [motif, lines] of Object.entries(coverHooks.hooks)) {
@@ -46,8 +46,9 @@ const strategy = JSON.parse(read("scripts/social/saju-first-editorial-strategy.j
  groups: Record<string,Record<string,{hook:string;explanation:string;cover:string}>>;
  practices: Record<string,string>;
  curiositySuffixByGroup: Record<string,Record<string,string>>;
+ explanationByMotif: Record<string,string>;
 };
-assert.equal(strategy.version,1);
+assert.equal(strategy.version,2);
 assert.deepEqual(strategy.modes,["curiosity","empathy","service_demo","difference"]);
 assert.equal(Object.keys(strategy.groups).length,4);
 assert.deepEqual(new Set(Object.keys(strategy.curiositySuffixByGroup)),
@@ -58,6 +59,13 @@ const motifGroups: Record<string,string[]> = {
  friendship:["relationship-talk","message-timing","meetup-location","shared-calendar"],
  afterwork:["expense-ledger","subscription-billing","savings-goal","shopping-choice"],
 };
+assert.deepEqual(new Set(Object.keys(strategy.explanationByMotif)),new Set(Object.values(motifGroups).flat()),"all 16 visual motifs require their own saju explanation");
+assert.equal(new Set(Object.values(strategy.explanationByMotif)).size,16,"no generic explanation reused across motifs");
+for(const line of Object.values(strategy.explanationByMotif)){
+ assert(/사주/.test(line)&&line.replace(/\s/g,"").length>=26&&line.replace(/\s/g,"").length<=32,"motif explanation must fit existing voice length");
+}
+assert(video.includes("curiosityCoverOk(coverLine)")&&video.includes("RECENT_CURIOSITY_COVER_TOO_SIMILAR"),"curiosity and rolling cover similarity gates must be in actual producer");
+assert(video.includes("STRATEGY.explanationByMotif?.[motif]"),"actual producer must use motif-specific explanations");
 const allOpenings=new Set<string>();
 for (const [group, motifs] of Object.entries(motifGroups)) {
  assert.deepEqual(new Set(Object.keys(strategy.curiositySuffixByGroup[group])),

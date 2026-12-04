@@ -1,5 +1,5 @@
 import {test} from "node:test";import assert from "node:assert/strict";
-import {enrollmentCandidates,captureEnrollment,enrollmentDiagnostics,canonicalChallenge} from "./enrollment.mjs";
+import {enrollmentCandidates,captureEnrollment,canonicalChallenge} from "./enrollment.mjs";
 const now=Date.now(),accountId="12345678",username="unboda_test",person="23456789",msg="운보다 등록 "+"a".repeat(32);
 const message={sender:{id:person},recipient:{id:accountId},timestamp:now,message:{mid:"fake",text:msg}};
 const comment={field:"comments",value:{id:"34567890",from:{id:person,username},media:{id:"45678901"},text:"재물운"}};
@@ -15,16 +15,11 @@ test("changes.messages.value envelope registers the same exact challenge; unrela
  assert.deepEqual(enrollmentCandidates(payload([],[{field:"messaging_seen",value:message}]),{accountId,username,now}),[]);
 });
 
-test("diagnostic identifies rejected inbound fields without exposing message, IDs, digest or timestamp",async()=>{
- const event={...message,recipient:{id:"99999999"},message:{...message.message,text:msg+" "}};
- const p=payload([],[{field:"messages",value:event}]);
- const f=enrollmentDiagnostics(p,{accountId,username,enabled:true,now});
- assert.equal(f.kind,"dm_diagnostic");assert.equal(f.wrapped,1);assert.equal(f.recipientMatches,0);
- assert.equal(f.textPresent,1);assert.equal(f.exactFormat,0);assert.equal(f.trimmedFormat,1);assert.equal(f.inbound,0);
- for(const value of [msg,accountId,person,"99999999","fake",String(now)])assert.ok(!JSON.stringify(f).includes(value));
+test("non-enrollment messages emit no diagnostic or raw data",async()=>{
+ const p=payload([{...message,message:{...message.message,text:"unrelated private message"}}],[]);
  let calls=0,logs=[];
  await captureEnrollment(p,{META_IG_DM_MODE:"receive_only",META_IG_ENROLLMENT_MODE:"on",META_IG_ACCOUNT_ID:accountId,META_IG_ENROLLMENT_TEST_USERNAME:username},async()=>{calls++;return {data:true}},x=>logs.push(x));
- assert.equal(calls,0);assert.equal(logs[0].kind,"dm_diagnostic");
+ assert.equal(calls,0);assert.deepEqual(logs,[]);
 });
 
 test("ASCII-only challenge canonicalizes outer space and case, not extra text or internal spaces",()=>{

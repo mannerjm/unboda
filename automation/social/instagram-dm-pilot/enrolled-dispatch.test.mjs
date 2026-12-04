@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {dispatchEnrolledPilot} from "./enrolled-dispatch.mjs";
+import {dispatchEnrolledPilot,canonicalReplyCode} from "./enrolled-dispatch.mjs";
 const now=Date.now(),account="17841436588126954",person="990001",comment="990002",media="990003",digest="abcdef12"+"a".repeat(56),username="unboda_test";
 const env={META_IG_DM_MODE:"receive_only",META_IG_ENROLLMENT_MODE:"on",META_IG_PILOT_SEND_MODE:"on",META_IG_ACCOUNT_ID:account,META_IG_ENROLLMENT_TEST_USERNAME:username,META_IG_ACCESS_TOKEN:"test-token-not-real",META_IG_APP_SECRET:"test-secret-not-real"};
 const row={expected_username:username,tester_id:person,comment_id:comment,media_id:media,challenge_sha256:digest,expires_at:new Date(now+600000).toISOString(),dm_at:new Date(now-60000).toISOString(),comment_at:new Date(now).toISOString()};
@@ -30,4 +30,27 @@ test("wrapped self, deleted, wrong recipient, wrong code and unrelated events ne
   // A syntactically valid but wrong code may read enrollment to compare; never claim or send.
   assert.deepEqual(f.calls,value.message?.text==="확인 11111111"?["enroll"]:[]);
  }
+});
+
+
+test("explicit confirmation tolerates ordinary whitespace and hex case without weakening identity or claim",async()=>{
+ const v=reply.entry[0].messaging[0];
+ for(const text of [" 확인 abcdef12 ","확인  ABCdef12","확인\u00a0ABCDEF12","확인\u3000ABCDEF12"]){
+  const f=fixture();
+  await dispatchEnrolledPilot({object:"instagram",entry:[{id:account,messaging:[{...v,message:{...v.message,text}}]}]},env,f.db,f.deps);
+  assert.deepEqual(f.calls[1],["claim","link"]);
+  assert.deepEqual(f.calls[2][1].recipient,{id:person});
+ }
+ for(const text of ["ABCDEF12","확인","확인 ABCDEF12 부탁","확인 ABCD EF12","확인\nABCDEF12","확인 11111111","확인 ABCDEF12!","확인 "+"A".repeat(65)]){
+  const f=fixture();
+  await dispatchEnrolledPilot({object:"instagram",entry:[{id:account,messaging:[{...v,message:{...v.message,text}}]}]},env,f.db,f.deps);
+  assert.ok(!f.calls.some(x=>Array.isArray(x)&&["claim","post"].includes(x[0])));
+ }
+ assert.equal(canonicalReplyCode(null),null);
+ const wrong=fixture();
+ await dispatchEnrolledPilot({object:"instagram",entry:[{id:account,messaging:[{...v,sender:{id:"990099"},message:{...v.message,text:"확인 abcdef12"}}]}]},env,wrong.db,wrong.deps);
+ assert.deepEqual(wrong.calls,["enroll"]);
+ const replay=fixture({db:{claim:async()=>false}});
+ await dispatchEnrolledPilot(reply,env,replay.db,replay.deps);
+ assert.ok(!replay.calls.some(x=>Array.isArray(x)&&x[0]==="post"));
 });

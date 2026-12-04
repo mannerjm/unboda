@@ -8,6 +8,12 @@ const USERNAME="unboda_test";
 const PRODUCT="https://unboda.kr/paid-analysis/money-saving-discipline";
 const firstText=code=>"운보다 자동 안내 테스트입니다. 댓글 감사합니다! 유료 분석 상품 안내를 확인하시려면 '확인 "+code+"'라고 답장해 주세요. 원하지 않으시면 답장하지 않으셔도 됩니다.";
 const linkText=media=>"요청하신 운보다 유료 분석 상품의 상세 안내입니다. 가격과 내용을 확인하신 후 이용 여부를 선택해 주세요.\n"+PRODUCT+"?utm_source=instagram&utm_medium=dm&utm_campaign=reel_"+media;
+// Explicit consent only. Allow ordinary spacing and hex letter case; never infer intent from arbitrary text.
+export function canonicalReplyCode(text){
+ if(typeof text!=="string"||text.length>64)return null;
+ const match=/^확인[ \t\u00a0\u3000]+([a-fA-F0-9]{8})$/.exec(text.trim());
+ return match?match[1].toUpperCase():null;
+}
 const eventDate=t=>new Date(Number(t)<1e12?Number(t)*1000:Number(t)).toISOString();
 function eventCandidates(payload,env,now){
  const out=enrollmentCandidates(payload,{accountId:ACCOUNT,username:USERNAME,now}).filter(x=>x.p_kind==="comment").map(x=>({stage:"first",person:x.p_person,comment:x.p_comment,media:x.p_media,eventAt:x.p_event_at}));
@@ -15,9 +21,9 @@ function eventCandidates(payload,env,now){
  for(const e of payload.entry){
   if(e?.id!==ACCOUNT)continue;
   for(const v of messageEvents(e)){
-   const text=v?.message?.text;
-   if(!inboundMessage(v,ACCOUNT)||!fresh(v.timestamp,now,300000)||typeof text!=="string"||!/^확인 [A-F0-9]{8}$/.test(text))continue;
-   out.push({stage:"link",person:v.sender.id,code:text.slice(3),eventAt:eventDate(v.timestamp)});
+   const code=canonicalReplyCode(v?.message?.text);
+   if(!inboundMessage(v,ACCOUNT)||!fresh(v.timestamp,now,300000)||code===null)continue;
+   out.push({stage:"link",person:v.sender.id,code,eventAt:eventDate(v.timestamp)});
    if(out.length>=8)return out.slice(0,8);
   }
  }

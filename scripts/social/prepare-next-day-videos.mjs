@@ -28,7 +28,7 @@ const POLICY=JSON.parse(fs.readFileSync(path.join(args.staging,'automation/socia
 const {reviewLifestyleVideoScript}=await import(pathToFileURL(path.resolve(args.staging,'automation/social/lifestyle-video-planner.mjs')).href);
 const COVER_HOOKS=JSON.parse(fs.readFileSync(new URL('./video-cover-hooks.json',import.meta.url),'utf8')).hooks;
 const STRATEGY=JSON.parse(fs.readFileSync(new URL('./saju-first-editorial-strategy.json',import.meta.url),'utf8'));
-assert(STRATEGY.modes.length===4 && Object.keys(STRATEGY.groups).length===4,'FOUR_FUNNEL_FORMATS_REQUIRED');
+assert(STRATEGY.version===2 && STRATEGY.modes.length===4 && Object.keys(STRATEGY.groups).length===4,'CURIOSITY_FIRST_EDITORIAL_V2_REQUIRED');
 const PRACTICE_FRAMES=Object.freeze({
  curiosity:['시간을 몰라도','기본 해석 참고'],
  empathy:['내 생활 경험과','사주 성향 비교'],
@@ -188,6 +188,17 @@ const GROUPS=[
   ]}
 ];
 function compact(text){return text.replace(/\s/g,'').length;}
+// Deterministic editorial proxy, not a prediction of audience retention.
+function curiosityCoverOk(text){
+ return typeof text==='string' && compact(text)>=8 && compact(text)<=11 &&
+  /[?？]$/.test(text) && /왜|이유|도|인데|보다|다른|차이|또|만.*까/.test(text) &&
+  !/무조건|반드시|100%|망한다|이혼한다|클릭|구매|결제|대박|보장/.test(text);
+}
+function coverSimilarity(a,b){
+ const grams=s=>{const t=s.normalize('NFKC').replace(/[^가-힣a-zA-Z0-9]/g,'');return new Set(Array.from({length:Math.max(0,t.length-1)},(_,i)=>t.slice(i,i+2)))};
+ const x=grams(a),y=grams(b); if(!x.size||!y.size)return 0;
+ return 2*[...x].filter(v=>y.has(v)).length/(x.size+y.size);
+}
 function generate(day){
  const i=dayIndex(day), stamp=day.replaceAll('-','');
  const motifIndex=i%4,caseIndex=Math.floor(i/4)%7,angle=Math.floor(i/28)%4;
@@ -207,7 +218,7 @@ function generate(day){
   const editorialFormat=STRATEGY.modes[(angle+gi)%4];
   const strategy=STRATEGY.groups[g.name]?.[editorialFormat];
   assert(strategy&&PRACTICE_FRAMES[editorialFormat],'SAJU_FIRST_EDITION_MISSING');
-  assert(typeof coverLine==='string'&&coverLine.replace(/\s/g,'').length<=11&&frameCopy,
+  assert(curiosityCoverOk(coverLine)&&frameCopy,
     'COVER_HOOK_OR_CATEGORY_FRAMES_MISSING');
   // Situation first, then an *open* saju question. Each of the 16 motifs
   // has seven concrete everyday prompts; each prompt receives four different
@@ -219,7 +230,9 @@ function generate(day){
   const hook=coverLine+' '+sajuSuffix;
   assert(compact(hook)>=26 && compact(hook)<=32 &&
     /[?？]$/.test(hook),'SITUATIONAL_SAJU_OPENING_VOICE_OUT_OF_BOUNDS:'+g.name);
-  const narrationDraft=[hook,strategy.explanation,STRATEGY.practices[editorialFormat],
+  const explanation=STRATEGY.explanationByMotif?.[motif];
+  assert(typeof explanation==='string'&&/사주/.test(explanation)&&compact(explanation)>=26&&compact(explanation)<=32,'MOTIF_SPECIFIC_SAJU_EXPLANATION_REQUIRED:'+motif);
+  const narrationDraft=[hook,explanation,STRATEGY.practices[editorialFormat],
    g.cta];
   const editorial=reviewLifestyleVideoScript({situation,narrationDraft,editorialFormat});
   assert(editorial.ok,'AUTOMATED_EDITORIAL_GATE_FAILED:'+day+':'+g.name+':'+editorial.reasons.join(','));
@@ -284,10 +297,11 @@ function generate(day){
  return out;
 }
 if(args['self-test']==='true'){
- const seen=new Set(),spokenOpenings=new Set(),visualCovers=new Set();
+ const seen=new Set(),spokenOpenings=new Set(),visualCovers=new Set(),recent=[];
  for(let i=0;i<112;i++){
   const d=new Date(Date.parse('2026-11-10T00:00:00Z')+i*86400000).toISOString().slice(0,10);
   const batch=generate(d);
+  const today=[];
   for(const item of batch){
    const x=item.content;
    const identity=x.sajuCategory+'|'+x.visualMotif+'|'+x.situation+'|'+x.narrationDraft[2];
@@ -297,17 +311,33 @@ if(args['self-test']==='true'){
    assert(!spokenOpenings.has(opening),'REPEATED_SAJU_CURIOSITY_OPENING:'+opening);
    spokenOpenings.add(opening);
    visualCovers.add(x.scenes[0].headline.join(' | '));
+   const cover=x.scenes[0].headline[1];
+   assert([...recent.flat(),...today].every(v=>coverSimilarity(v,cover)<0.7),'RECENT_CURIOSITY_COVER_TOO_SIMILAR:'+d+':'+cover);
+   today.push(cover);
    assert(opening.startsWith(x.scenes[0].headline[1]) &&
      x.thumbnailTitle.endsWith(x.scenes[0].headline[1]),
      'FIRST_FRAME_AND_VOICE_NOT_MATCHING_SAJU_CURIOSITY:'+x.topicKey);
   }
+  recent.push(today);if(recent.length>7)recent.shift();
  }
  assert(seen.size===448 && spokenOpenings.size===448 && visualCovers.size===112,
    'EXPECTED_448_DISTINCT_OPENING_VOICES_AND_112_UNIQUE_SITUATION_COVERS');
- console.log('PASS_112_DAY_EDITORIAL_ROTATION_448_DISTINCT_SCRIPTS');
+ console.log('PASS_112_DAY_EDITORIAL_ROTATION_448_DISTINCT_SCRIPTS_CURIOSITY_V2_7DAY_COVER_GUARD');
  process.exit(0);
 }
 const target=args.target, batch=generate(target);
+// Validate today's candidate against the preceding seven days of this source rotation.
+// Actual published-history comparison and audiovisual QA remain separate release gates.
+const prior=[];
+for(let offset=1;offset<=Math.min(7,dayIndex(target));offset++){
+ const date=new Date(Date.parse(target+'T00:00:00Z')-offset*86400000).toISOString().slice(0,10);
+ prior.push(...generate(date).map(x=>x.content.scenes[0].headline[1]));
+}
+for(const row of batch){
+ const cover=row.content.scenes[0].headline[1];
+ assert(prior.every(x=>coverSimilarity(x,cover)<0.7),'RECENT_CURIOSITY_COVER_TOO_SIMILAR:'+cover);
+ prior.push(cover);
+}
 let existingCount=0;
 for(const row of batch){
  const old=JSON.parse(fs.readFileSync(row.file,'utf8'));

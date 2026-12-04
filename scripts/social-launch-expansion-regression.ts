@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { getSpecialAnalysisProduct, isCompatibilityPairProductId, getCompatibilityPairEntryPath } from "../app/lib/specialAnalysisProducts";
 import {
   groupTopicCatalogProductsByCategory,
   listTopicCatalogProducts,
@@ -142,3 +144,17 @@ for (const productId of activatedSocialIds) {
 }
 
 console.log("social-launch-expansion-regression passed ✓");
+
+// The Instagram mapping catalog must remain a subset of the actual saleable registry.
+const igCatalog = JSON.parse(readFileSync("automation/social/saleable-product-catalog.json", "utf8")) as {origin:string;products:{id:string;productType:string;landingPath:string}[]};
+assert(igCatalog.origin === "https://unboda.kr", "Instagram mapping origin is canonical");
+assert(igCatalog.products.length === 19 && new Set(igCatalog.products.map(p=>p.id)).size===19, "reviewed social catalog contains 19 unique products");
+for (const p of igCatalog.products) {
+  if (p.productType === "premium") {
+    assert(launchIds.includes(p.id) && Boolean(getPremiumProduct(p.id)) && p.landingPath === "/paid-analysis/"+p.id, "Instagram premium product must be launch-enabled with canonical route: "+p.id);
+  } else {
+    if (p.productType !== "compatibility" || !isCompatibilityPairProductId(p.id)) throw new Error("Invalid Instagram compatibility product: "+p.id);
+    assert(Boolean(getSpecialAnalysisProduct(p.id)) && p.landingPath === getCompatibilityPairEntryPath(p.id), "Instagram compatibility product and route must be valid: "+p.id);
+  }
+}
+console.log("Instagram campaign catalog: 19/19 verified against saleable registry");

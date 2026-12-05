@@ -50,14 +50,15 @@ assert(client.includes("initialPortfolioState ?? null") && client.includes("setP
 
 for (const copy of [
   "운담 선생님과 AI 상담하기",
-  "리포트 구매 여부와 관계없이 질문권으로 상담할 수 있습니다.",
   "공용 질문권",
   "모든 보유 분석에서 함께 사용",
-  "관련 구매 분석이 있으면 참고하며, 없으면 현재 사주를 기반으로 답변합니다.",
+  "상담할 분석은 질문 내용에 따라 AI가 자동으로 찾습니다.",
   "답할 수 없는 질문은 차감하지 않아요.",
 ]) {
   assert(client.includes(copy), `unified AI consulting UX must expose: ${copy}`);
 }
+const trustCard = read("app/components/TrustPrinciplesCard.tsx");
+assert(client.includes("<TrustPrinciplesCard compact />") && trustCard.includes("리포트 없이도 AI 상담") && trustCard.includes("실제 보유한 유효한 리포트는 관련 질문에 참고합니다."), "preserve existing trust guidance after removing duplicate paragraphs");
 assert(client.includes('fetch("/api/ai-consulting/portfolio/question"'), "unified composer must submit through the portfolio router");
 assert(client.includes("preferredProductId") && client.includes("preferredEditionKey") && client.includes("preferContinuation: true"), "previous conversation can inform automatic routing without customer-selected report restrictions");
 assert(client.includes('data-section="portfolio-conversation"') && client.includes('data-ai-composer="portfolio-sticky"'), "unified composer must stay inside the conversation section");

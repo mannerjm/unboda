@@ -3,7 +3,9 @@ import { isProfileId } from "../profiles/types";
 import { getPremiumProduct } from "../premiumProductRegistry";
 import { resolveLaunchPurchasableProduct } from "../purchases/products";
 import { getReadablePaidQuestion } from "../premiumQuestionDisplay";
-import { getPublicProductPreview } from "../publicProductPreview";
+import { FEATURED_SEARCH_PRODUCTS, getPublicProductPreview } from "../publicProductPreview";
+import { newYearTargetYear } from "../newYearFortune";
+import { getServerAnchorDate, parseAnchorDate } from "../analysisReferencePeriod";
 import { COMPATIBILITY_ROMANTIC_PRODUCT, COMPATIBILITY_ROMANTIC_PRODUCT_ID, getCompatibilityPairEntryPath } from "../specialAnalysisProducts";
 
 /** Presentation-only rollout flag. It never opens a purchase or consultation gate. */
@@ -24,17 +26,18 @@ export function buildStoreCategories(existing:readonly Category[],freeHref:strin
   return [{label:"무료 사주",icon:"✨",href:freeHref},...existing];
 }
 /** Editorial selections, not sales or popularity rankings. */
-export const STORE_FEATURED_IDS=["wealth","relationship","career","study-learning-strategy","money-shared-finance","business-startup-readiness","yearly-current",COMPATIBILITY_ROMANTIC_PRODUCT.id] as const;
+export const STORE_FEATURED_IDS=["new-year-fortune",COMPATIBILITY_ROMANTIC_PRODUCT.id,"wealth","relationship","career","study-learning-strategy","business-startup-readiness","yearly-current"] as const;
 export type StoreCard={id:string;title:string;question:string;href:string;amount:number;image:{url:string;alt:string}};
 export function getStoreCards(profileId?:string):StoreCard[]{
   const profileQuery=isProfileId(profileId)?"?profileId="+encodeURIComponent(profileId):"";
   return STORE_FEATURED_IDS.flatMap(id=>{
     const resolved=resolveLaunchPurchasableProduct(id);
-    const image=getPublicProductPreview(id);
+    const year=newYearTargetYear(parseAnchorDate(getServerAnchorDate()));
+    const image=getPublicProductPreview(id,year);
     if(!resolved.ok||resolved.productId!==id||!image)return [];
-    if(id===COMPATIBILITY_ROMANTIC_PRODUCT.id)return [{id,title:COMPATIBILITY_ROMANTIC_PRODUCT.title,question:"두 사람은 어떤 부분에서 잘 맞을까요?",href:getCompatibilityPairEntryPath(COMPATIBILITY_ROMANTIC_PRODUCT_ID),amount:resolved.amount,image}];
+    if(id===COMPATIBILITY_ROMANTIC_PRODUCT.id)return [{id,title:COMPATIBILITY_ROMANTIC_PRODUCT.title,question:"두 사람은 어떤 부분에서 잘 맞을까요?",href:profileQuery?getCompatibilityPairEntryPath(COMPATIBILITY_ROMANTIC_PRODUCT_ID):FEATURED_SEARCH_PRODUCTS.find(p=>p.id===id)!.path,amount:resolved.amount,image}];
     const product=getPremiumProduct(id);
     if(!product)return [];
-    return [{id,title:product.title,question:getReadablePaidQuestion(id,product.description),href:"/paid-analysis/"+id+profileQuery,amount:resolved.amount,image}];
+    return [{id,title:id==="new-year-fortune"?year+"년 신년운세":product.title,question:getReadablePaidQuestion(id,product.description),href:"/paid-analysis/"+id+profileQuery,amount:resolved.amount,image}];
   });
 }

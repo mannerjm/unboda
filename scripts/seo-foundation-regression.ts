@@ -1,3 +1,4 @@
+import {getStoreCards} from "../app/lib/customerEntry/storeHome";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
 import { FEATURED_SEARCH_PRODUCTS, getPublicProductPreview } from "../app/lib/publicProductPreview";
@@ -248,8 +249,12 @@ console.log(`seo-foundation-regression: PASS (58 paid products, ${entries.length
 /* Public search preview contract: canonical discovery only, never private report routes. */
 const featuredSource = readFileSync("app/components/PublicFeaturedSearchProducts.tsx","utf8");
 assert(featuredSource.includes("href={product.path}") && featuredSource.includes("alt={product.image.alt}"));
-assert(readFileSync("app/components/HomeExperience.tsx","utf8").includes('state.kind === "guest" ? <PublicFeaturedSearchProducts /> : null'));
+assert(readFileSync("app/components/HomeExperience.tsx","utf8").includes('!storeHomeEnabled && state.kind === "guest" ? <PublicFeaturedSearchProducts /> : null'));
+const storeSource=readFileSync("app/components/HomeStorefrontV2.tsx","utf8");
+assert(storeSource.includes("FEATURED_SEARCH_PRODUCTS") && storeSource.includes("StructuredData") && storeSource.includes("SITE_ORIGIN+p.path"));
+
 for (const item of FEATURED_SEARCH_PRODUCTS) {
+  assert(getStoreCards().some(card=>card.id===item.id && card.href===item.path), "new storefront must expose canonical public link: "+item.path);
   assert(urls.has(SITE_ORIGIN + item.path), "featured preview must be a canonical sitemap URL: " + item.path);
   const preview = getPublicProductPreview(item.id,2027);
   assert(preview && preview.alt && preview.url.startsWith("/images/"), "missing approved cover: " + item.id);

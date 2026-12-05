@@ -3,6 +3,7 @@ import PwaInstallGuide from "./PwaInstallGuide";
 import BrandMark from "./BrandMark";
 import HomeWeatherLine from "./HomeWeatherLine";
 import HomeMarketplaceContent from "./HomeMarketplaceContent";
+import PublicFeaturedSearchProducts from "./PublicFeaturedSearchProducts";
 
 type LandingState =
   | { kind: "guest" }
@@ -261,6 +262,7 @@ function HomeShell({ state, copy, todayViewed: _todayViewed, returning }: { stat
       <Header state={state}/>
       <PwaInstallGuide/>
       <HomeMarketplaceContent copy={copy} profileLabel={returning?.profileLabel} statusLabel={statusLabel}/>
+      {state.kind === "guest" ? <PublicFeaturedSearchProducts /> : null}
     </div>
     <Footer/>
   </main>;

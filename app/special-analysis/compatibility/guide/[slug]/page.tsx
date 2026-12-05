@@ -6,6 +6,7 @@ import {
   getCompatibilityPublicGuide,
   getCompatibilityPublicGuidePath,
 } from "@/app/lib/compatibilityPublicGuides";
+import { getPublicProductPreview } from "@/app/lib/publicProductPreview";
 import { buildPublicMetadata } from "@/app/lib/seo";
 import PublicBreadcrumbs from "@/app/components/PublicBreadcrumbs";
 
@@ -26,6 +27,7 @@ export async function generateMetadata({ params }: GuidePageProps): Promise<Meta
     title: guide.product.title,
     description: `${guide.product.description} 로그인 없이 분석 범위와 이용 방법을 확인하세요.`,
     path: getCompatibilityPublicGuidePath(guide.slug),
+    image: getPublicProductPreview(`compatibility-${guide.slug === "parent-child" ? "family-parent-child" : guide.slug === "siblings" ? "family-siblings" : guide.slug === "other-family" ? "family-other" : guide.slug}`),
   });
 }
 

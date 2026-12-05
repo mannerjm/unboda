@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, existsSync } from "node:fs";
+import { FEATURED_SEARCH_PRODUCTS, getPublicProductPreview } from "../app/lib/publicProductPreview";
+import { buildPublicMetadata } from "../app/lib/seo";
 import robots from "../app/robots";
 import sitemap from "../app/sitemap";
 import { getLaunchProductIds } from "../app/lib/paidAnalysisTopicConfig";
@@ -242,3 +244,23 @@ assert(reviewPageSource.includes('previewReviewDataUnavailable ? [] : await getP
 assert(reviewPageSource.includes("운영 환경에서의 후기 조회 동작은 이 화면으로 검증할 수 없습니다."),
   "preview must not pretend the lack of customer data means there are no reviews");
 console.log(`seo-foundation-regression: PASS (58 paid products, ${entries.length} sitemap URLs, site identity + safe breadcrumbs + preview review guard)`);
+
+/* Public search preview contract: canonical discovery only, never private report routes. */
+const featuredSource = readFileSync("app/components/PublicFeaturedSearchProducts.tsx","utf8");
+assert(featuredSource.includes("href={product.path}") && featuredSource.includes("alt={product.image.alt}"));
+assert(readFileSync("app/components/HomeExperience.tsx","utf8").includes('state.kind === "guest" ? <PublicFeaturedSearchProducts /> : null'));
+for (const item of FEATURED_SEARCH_PRODUCTS) {
+  assert(urls.has(SITE_ORIGIN + item.path), "featured preview must be a canonical sitemap URL: " + item.path);
+  const preview = getPublicProductPreview(item.id,2027);
+  assert(preview && preview.alt && preview.url.startsWith("/images/"), "missing approved cover: " + item.id);
+  assert(existsSync("public" + preview.url), "missing public asset: " + preview.url);
+}
+for (const id of launchIds) {
+  const preview = getPublicProductPreview(id,2027);
+  if (preview) {
+    assert(preview.alt && existsSync("public" + preview.url), "missing preview asset: " + id);
+    const meta = buildPublicMetadata({title:id,description:"fixture",path:"/paid-analysis/"+id,image:preview});
+    assert.deepEqual(meta.openGraph?.images,[{url:preview.url,alt:preview.alt}]);
+    assert.deepEqual(meta.alternates?.canonical,"/paid-analysis/"+id);
+  }
+}

@@ -2,7 +2,9 @@ import Link from "next/link";
 import PwaInstallGuide from "./PwaInstallGuide";
 import BrandMark from "./BrandMark";
 import HomeWeatherLine from "./HomeWeatherLine";
-import HomeMarketplaceContent from "./HomeMarketplaceContent";
+import HomeMarketplaceContent, { HOME_SALE_CATEGORY_LINKS } from "./HomeMarketplaceContent";
+import HomeStorefrontV2 from "./HomeStorefrontV2";
+import { isStoreHomeEnabled, resolveStoreFreeHref } from "@/app/lib/customerEntry/storeHome";
 import PublicFeaturedSearchProducts from "./PublicFeaturedSearchProducts";
 
 type LandingState =
@@ -257,11 +259,14 @@ function HomeJourney() {
 
 function HomeShell({ state, copy, todayViewed: _todayViewed, returning }: { state: LandingState; copy: LandingCopy; todayViewed: boolean; returning?: ReturningLandingState }) {
   const statusLabel = returning ? returning.kind === "analysis_stale" ? "갱신 필요" : returning.kind === "analysis_in_progress" ? "생성 중" : returning.kind === "analysis_complete" && returning.status === "needs_retry" ? "해석 재생성 필요" : "최신 상태" : null;
+  const storeHomeEnabled=isStoreHomeEnabled(process.env);
+  const freeHref=resolveStoreFreeHref(state);
+  const profileId="profileId" in state?state.profileId:undefined;
   return <main className="flex min-h-[100dvh] flex-col bg-white text-[#281744]">
     <div className="mx-auto flex w-full max-w-[1510px] flex-1 flex-col px-4 pb-2 pt-3 sm:px-8 lg:px-10 lg:pt-5">
       <Header state={state}/>
       <PwaInstallGuide/>
-      <HomeMarketplaceContent copy={copy} profileLabel={returning?.profileLabel} statusLabel={statusLabel}/>
+      {storeHomeEnabled ? <HomeStorefrontV2 freeHref={freeHref} categories={HOME_SALE_CATEGORY_LINKS} profileId={profileId} personal={returning?{label:returning.profileLabel,statusLabel,copy}:undefined}/> : <HomeMarketplaceContent copy={copy} profileLabel={returning?.profileLabel} statusLabel={statusLabel}/> }
       {state.kind === "guest" ? <PublicFeaturedSearchProducts /> : null}
     </div>
     <Footer/>

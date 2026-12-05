@@ -2,6 +2,7 @@ name: UNBODA curiosity-first editorial QA (no publishing)
 on:
   pull_request:
     paths:
+      - 'automation/social/real-footage-pilot/**'
       - 'scripts/social/prepare-next-day-videos.mjs'
       - 'scripts/social/saju-first-editorial-strategy.json'
       - 'scripts/social/video-cover-hooks.json'
@@ -25,6 +26,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Verify private real-footage intake rejects unverified, synthetic or duplicate assets
+        run: node --test producer/automation/social/real-footage-pilot/intake.test.mjs
       - name: Verify all 448 scripts, distinct hooks and rolling seven-day cover guard
         run: |
           set -euo pipefail

@@ -83,8 +83,9 @@ assert.match(supportPage, /비밀번호, 카드번호, 결제키/);
 
 assert.match(appShell, /href: "\/support", label: "고객지원 센터"/);
 assert.match(appShell, /isGuest && item\.href === "\/mypage"/);
-assert.match(homeExperience, /href="\/support"/);
-assert.match(homeExperience, />고객지원<\/Link>/);
+assert.match(homeExperience, /support@unboda\.kr/);
+assert.match(homeExperience, /070-4792-8900/);
+assert.ok(!homeExperience.split("function Footer()")[1].split("function StarField()")[0].includes('href="/support"'),"home footer link removed at owner request; contact information, app-shell and legal support routes remain");
 
 for (const legal of [terms, privacy, refund]) assert.match(legal, /\/support/);
 

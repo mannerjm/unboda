@@ -46,3 +46,35 @@ jobs:
 
       - name: Build
         run: npm run build
+
+  additional-regression:
+    name: Offline regression (${{ matrix.suite }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        suite:
+          - profile-scope
+          - paid-money
+          - paid-career
+          - paid-relationship
+          - paid-health
+          - paid-product-id-mapping
+          - operator-alerts
+          - operator-triage
+          - support-center
+    steps:
+      - name: Checkout without persistent credentials
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install audited lockfile
+        run: npm ci
+      - name: Run offline regression only (no provider or database secrets)
+        run: npm run test:${{ matrix.suite }}

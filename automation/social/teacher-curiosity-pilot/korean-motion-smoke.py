@@ -35,7 +35,10 @@ elif sys.argv[1]=='motion':
         print(json.dumps({'stage':'PORTRAIT','width':im.width,'height':im.height,'sha256':sha(PORTRAIT)}),flush=True)
         im.convert('RGB').save(OUT/'geumun.png')
     start=time.monotonic()
-    avatar=Avatar(OUT/'geumun.png',renderer='onnx-cpu')
+    # On Linux, automatic network selection defaults to torch even with an ONNX renderer.
+    avatar=Avatar(OUT/'geumun.png',renderer='onnx-cpu',network_backend='onnx')
+    assert avatar.network_backend=='onnx','UNEXPECTED_NETWORK_BACKEND'
+    print(json.dumps({'stage':'AVATAR_REGISTERED','networkBackend':avatar.network_backend,'renderer':'onnx-cpu'}),flush=True)
     avatar.speak(OUT/'hook.wav',OUT/'hook-motion.mp4')
     p=OUT/'hook-motion.mp4'
     meta=json.loads(run('ffprobe','-v','error','-show_streams','-show_format','-of','json',str(p)))

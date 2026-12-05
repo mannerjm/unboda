@@ -1,25 +1,16 @@
 import React from "react";
 import Image from "next/image";
-import WealthTeacherCard from "../WealthTeacherCard";
-import TopicTeacherCard from "../TopicTeacherCard";
-import NewYearTeacherCard from "../NewYearTeacherCard";
-import HwadamCompatibilityTeacherCard from "../HwadamCompatibilityTeacherCard";
+import { ConversionTeacherCard } from "./ConversionTeacherCard";
 import type { ConversionDesignModel } from "../../lib/purchaseConversion/designModel";
 
 const formatPrice=(amount:number)=>amount.toLocaleString("ko-KR")+"원";
 const frame="mx-auto w-full max-w-[760px] min-w-0 rounded-3xl bg-white text-[#2e2044] shadow-sm";
-function Teacher({model}:{model:ConversionDesignModel}) {
-  if(model.kind==="compatibility") return <HwadamCompatibilityTeacherCard placement="detail"/>;
-  if(model.kind==="period") return <NewYearTeacherCard variant="detail" scope={model.id==="new-year-fortune"?"new-year":"period"}/>;
-  if(model.category==="money") return <WealthTeacherCard variant="detail"/>;
-  return <TopicTeacherCard category={model.category} variant="detail"/>;
-}
 /** Unmounted, noninteractive stage-03 layout prototype. Do not import from a live route. */
 export function ConversionIntroDesign({model}:{model:ConversionDesignModel}) {
   return <article data-conversion-design="intro" className={frame}>
     <header className="overflow-hidden rounded-t-3xl bg-[#2e2044] text-white">
-      <div className="relative aspect-[4/3] w-full bg-[#241a35]">
-        <Image src={model.image.url} alt={model.image.alt} fill sizes="(max-width: 760px) 100vw, 760px" className="object-contain"/>
+      <div data-conversion-cover="contain" className="relative aspect-[4/3] w-full overflow-hidden bg-[#241a35]">
+        <Image src={model.image.url} alt={model.image.alt} fill sizes="(max-width: 760px) 100vw, 760px" className="object-contain object-center"/>
       </div>
       <div className="space-y-3 px-5 py-6 sm:px-8 sm:py-8">
         <p className="text-sm font-semibold text-[#e2c8ff]">운보다 · {model.teacher} 선생님</p>
@@ -29,8 +20,7 @@ export function ConversionIntroDesign({model}:{model:ConversionDesignModel}) {
       </div>
     </header>
     <div className="space-y-7 px-4 py-5 sm:px-8">
-      <Teacher model={model}/>
-      <p className="text-xs text-[#645677]">운보다 AI 명리 캐릭터</p>
+      <ConversionTeacherCard model={model}/>
       <section aria-label="이런 고민을 살펴봐요">
         <h2 className="text-xl font-bold">이런 고민을 살펴봐요</h2>
         <ul className="mt-4 divide-y divide-[#ece4f4]">{model.concerns.map((topic,i)=><li key={i} className="break-keep py-4 leading-7">{topic}</li>)}</ul>

@@ -5,6 +5,7 @@ on:
     paths:
       - 'scripts/purchase-conversion-catalog-regression.ts'
       - 'scripts/purchase-conversion-design-regression.tsx'
+      - 'scripts/purchase-conversion-media-regression.tsx'
       - 'app/lib/purchaseConversion/**'
       - 'app/components/purchaseConversion/**'
       - '.github/workflows/purchase-conversion-offline-catalog.yml'
@@ -32,3 +33,6 @@ jobs:
       - run: npx --no-install tsx scripts/direct-compatibility-preparation-regression.ts
 
       - run: npx --no-install tsx scripts/purchase-conversion-design-regression.tsx
+
+      - run: npx --no-install tsx scripts/purchase-conversion-media-regression.tsx
+      - run: npx --no-install tsc --noEmit --incremental false

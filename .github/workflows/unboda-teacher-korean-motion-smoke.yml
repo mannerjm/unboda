@@ -72,7 +72,10 @@ jobs:
           set -euo pipefail
           python -m venv "$RUNNER_TEMP/voice"
           source "$RUNNER_TEMP/voice/bin/activate"
-          timeout 240s python -m pip install --no-cache-dir torch==2.5.1 torchaudio==2.5.1 --index-url https://download.pytorch.org/whl/cpu
+          # Resolve ordinary dependencies from PyPI; the CPU wheel index is not a general package index.
+          timeout 120s python -m pip install --no-cache-dir --index-url https://pypi.org/simple 'pip==25.3' 'filelock==3.20.0' 'typing-extensions==4.12.2' 'networkx==3.4.2' 'jinja2==3.1.6' 'fsspec==2025.10.0' 'sympy==1.13.1'
+          timeout 240s python -m pip install --no-cache-dir --no-deps 'torch==2.5.1+cpu' 'torchaudio==2.5.1+cpu' --index-url https://download.pytorch.org/whl/cpu
+          python -c "import torch,torchaudio; assert torch.version.cuda is None; print('CPU_TORCH_READY',torch.__version__,torchaudio.__version__)"
           timeout 240s python -m pip install --no-cache-dir 'git+https://github.com/myshell-ai/MeloTTS.git@209145371cff8fc3bd60d7be902ea69cbdb7965a' 'huggingface_hub==0.36.2' 'Pillow==11.3.0'
           timeout 90s python -m unidic download
       - name: Synthesize only the exact Korean opening sentence

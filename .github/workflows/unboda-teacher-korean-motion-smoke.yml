@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'automation/social/teacher-curiosity-pilot/korean-motion-smoke.py'
+      - 'automation/social/teacher-curiosity-pilot/review-export.py'
       - '.github/workflows/unboda-teacher-korean-motion-smoke.yml'
 permissions:
   contents: read
@@ -89,6 +90,11 @@ jobs:
           timeout 240s python -m pip install --no-cache-dir --no-deps 'torch==2.5.1+cpu' --index-url https://download.pytorch.org/whl/cpu
           timeout 180s python -m pip install --no-cache-dir 'git+https://github.com/Ampixa/talkinghead.git@887c7fc0581cd58ec68ab5f3951722befa861109' 'Pillow==11.3.0'
           python -c "import torch,onnxruntime; assert torch.version.cuda is None and 'CPUExecutionProvider' in onnxruntime.get_available_providers(); print('FACE_CPU_BACKENDS_READY',torch.__version__,onnxruntime.__version__)"
+      - name: Test the complete encrypted export path before expensive rendering
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/face/bin/activate"
+          python automation/social/teacher-curiosity-pilot/review-export.py --self-test
       - name: Verify face detection before voice synthesis
         run: |
           set -euo pipefail
@@ -130,20 +136,8 @@ jobs:
       - name: Encrypt review-only media locally before transport
         run: |
           set -euo pipefail
-          umask 077
-          d="$RUNNER_TEMP/teacher-smoke"
-          cert="automation/social/teacher-curiosity-pilot/review-transport-public.crt"
-          test "$(openssl x509 -in "$cert" -noout -fingerprint -sha256 | cut -d= -f2)" = "35:59:A5:65:FD:77:03:7A:19:A8:B1:7B:0E:1A:45:F4:40:65:ED:63:53:38:6A:5E:5C:97:B1:48:C1:AA:30:27"
-          ffmpeg -v error -y -i "$d/hook-motion.mp4" -frames:v 1 "$d/hook-first-frame.png"
-          test -s "$d/hook-motion.mp4"
-          test -s "$d/full-narration.wav"
-          test -s "$d/captions.srt"
-          tar -C "$d" -czf "$d/review.tar.gz" hook-motion.mp4 hook.wav hook-first-frame.png full-narration.wav captions.srt review-manifest.json
-          test "$(stat -c %s "$d/review.tar.gz")" -lt 5000000
-          mkdir -p "$RUNNER_TEMP/teacher-encrypted"
-          openssl cms -encrypt -binary -aes-256-gcm -in "$d/review.tar.gz" -outform DER -out "$RUNNER_TEMP/teacher-encrypted/geumun-review.cms" "$cert"
-          test -s "$RUNNER_TEMP/teacher-encrypted/geumun-review.cms"
-          echo "ENCRYPTED_REVIEW_ONLY_READY"
+          source "$RUNNER_TEMP/face/bin/activate"
+          python automation/social/teacher-curiosity-pilot/review-export.py "$RUNNER_TEMP/teacher-smoke" "$RUNNER_TEMP/teacher-encrypted"
       - name: Transfer ciphertext only (one-day retention, no plaintext)
         uses: actions/upload-artifact@v4
         with:

@@ -4,6 +4,9 @@ on:
     branches: [feat/purchase-conversion-20261205]
     paths:
       - 'scripts/purchase-conversion-catalog-regression.ts'
+      - 'scripts/purchase-conversion-design-regression.tsx'
+      - 'app/lib/purchaseConversion/**'
+      - 'app/components/purchaseConversion/**'
       - '.github/workflows/purchase-conversion-offline-catalog.yml'
 permissions:
   contents: read
@@ -27,3 +30,5 @@ jobs:
       - run: npx --no-install tsx scripts/paid-analysis-v4-preview-contract-regression.ts
       - run: npx --no-install tsx scripts/direct-product-preflight-regression.ts
       - run: npx --no-install tsx scripts/direct-compatibility-preparation-regression.ts
+
+      - run: npx --no-install tsx scripts/purchase-conversion-design-regression.tsx

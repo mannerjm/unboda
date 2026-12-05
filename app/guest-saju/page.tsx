@@ -74,7 +74,7 @@ export default function GuestSajuPage() {
       document.getElementById("guest-age-confirmation")?.focus();
       return;
     }
-    if (input.birthTimeKnown !== false && (!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(input.birthTime) || !birthTimeRange || (birthTimeRange !== "exact" && !getBirthTimeOptions(birthTimeRange).includes(input.birthTime)))) {
+    if (input.birthTimeKnown !== false && (!/^([01]\d|2[0-3]):[0-5]\d$/.test(input.birthTime) || !birthTimeRange || (birthTimeRange !== "exact" && !getBirthTimeOptions(birthTimeRange).includes(input.birthTime)))) {
       setError("정확한 출생 시각을 선택하거나 출생 시간 모름을 확인해 주세요.");
       return;
     }

@@ -7,6 +7,7 @@ on:
       - 'scripts/purchase-conversion-design-regression.tsx'
       - 'scripts/purchase-conversion-media-regression.tsx'
       - 'scripts/purchase-conversion-legacy-story-regression.tsx'
+      - 'scripts/purchase-conversion-birth-draft-regression.ts'
       - 'app/lib/purchaseConversion/**'
       - 'app/components/purchaseConversion/**'
       - '.github/workflows/purchase-conversion-offline-catalog.yml'
@@ -37,4 +38,5 @@ jobs:
 
       - run: npx --no-install tsx scripts/purchase-conversion-media-regression.tsx
       - run: npx --no-install tsx scripts/purchase-conversion-legacy-story-regression.tsx
+      - run: npx --no-install tsx scripts/purchase-conversion-birth-draft-regression.ts
       - run: npx --no-install tsc --noEmit --incremental false

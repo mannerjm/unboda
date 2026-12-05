@@ -1,0 +1,13 @@
+import assert from "node:assert/strict";
+import { emptyConversionBirthDraft,validateConversionBirthDraft } from "../app/lib/purchaseConversion/birthDraft";
+import { BIRTH_TIME_RANGES,getBirthTimeOptions } from "../app/lib/guestFreeAnalyses/birthTimeRanges";
+const now=new Date("2026-12-05T12:00:00Z");
+const base={...emptyConversionBirthDraft(),label:"테스트",gender:"남성" as const,birthDate:"1990-01-01",range:"early-zi",birthTime:"00:00"};
+const check=(patch:Partial<typeof base>)=>validateConversionBirthDraft({...base,...patch},"wealth",now);
+assert(check({}).valid);
+for(const birthDate of ["","1899-12-31","2026-12-06","2023-02-29","1990-13-01"])assert(!check({birthDate}).valid,birthDate);
+assert(check({birthDate:"2000-02-29"}).valid);
+assert(!check({label:" "}).valid);assert(!check({birthTime:"01:31"}).valid);assert(!check({birthTime:""}).valid);assert(!check({isLeapMonth:true}).valid);
+const unknown=check({birthTimeKnown:false,birthTime:"",range:""});assert(unknown.valid&&unknown.value.birthTime==="12:00"&&unknown.value.birthTimeKnown===false);
+for(const group of BIRTH_TIME_RANGES)for(const birthTime of getBirthTimeOptions(group.id))assert(check({range:group.id,birthTime}).valid,birthTime);
+console.log("purchase conversion birth draft: PASS 1440 civil minutes, date bounds, calendar flags and unknown-time sentinel; format only");

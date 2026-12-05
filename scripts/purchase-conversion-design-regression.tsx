@@ -20,6 +20,8 @@ assert.equal(pilot.amount,9900);assert.equal(pilot.teacher,"금운");
 const intro=renderToStaticMarkup(<ConversionIntroDesign model={pilot}/>);
 const preview=renderToStaticMarkup(<ConversionPreviewDesign model={pilot}/>);
 assert(intro.includes("내 분석 미리보기")&&intro.includes("금운 선생님")&&intro.includes("wealth.png"));
+assert(intro.includes('data-conversion-hero="large"')&&intro.includes('data-conversion-price="hero"')&&intro.includes('data-conversion-preview-cta="true"')&&intro.includes('data-conversion-benefits="true"'));
+assert(intro.indexOf("data-conversion-hero")<intro.indexOf("data-conversion-teacher")&&intro.indexOf("data-conversion-legacy-story")<intro.indexOf("data-conversion-preview-cta"));
 assert(!intro.includes("내 분석 결과 결제하기")&&!intro.includes("사주팔자와 오행"));
 assert(preview.includes("사주팔자와 오행")&&preview.includes("구매 후 확인할 분석 내용")&&preview.includes("9,900원"));
 assert(preview.includes("sticky bottom-0")&&preview.includes("결제 기능 미연결"));

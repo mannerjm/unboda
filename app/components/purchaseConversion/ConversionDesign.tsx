@@ -1,6 +1,7 @@
 import React from "react";
 import Image from "next/image";
 import { ConversionTeacherCard } from "./ConversionTeacherCard";
+import { ConversionLegacyStory } from "./ConversionLegacyStory";
 import type { ConversionDesignModel } from "../../lib/purchaseConversion/designModel";
 
 const formatPrice=(amount:number)=>amount.toLocaleString("ko-KR")+"원";
@@ -21,10 +22,7 @@ export function ConversionIntroDesign({model}:{model:ConversionDesignModel}) {
     </header>
     <div className="space-y-7 px-4 py-5 sm:px-8">
       <ConversionTeacherCard model={model}/>
-      <section aria-label="이런 고민을 살펴봐요">
-        <h2 className="text-xl font-bold">이런 고민을 살펴봐요</h2>
-        <ul className="mt-4 divide-y divide-[#ece4f4]">{model.concerns.map((topic,i)=><li key={i} className="break-keep py-4 leading-7">{topic}</li>)}</ul>
-      </section>
+      <ConversionLegacyStory model={model}/>
       <p className="text-sm leading-6 text-[#645677]">{model.disclaimer}</p>
       <div className="rounded-2xl bg-[#f5effc] p-4">
         <p className="text-sm">개인 맞춤형 리포트</p>

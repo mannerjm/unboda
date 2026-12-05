@@ -10,7 +10,7 @@ import { COMPATIBILITY_GUIDE_SLUGS, getCompatibilityPublicGuide, getCompatibilit
 
 export const CONVERSION_DESIGN_PILOT_ID = "wealth";
 export type ConversionDesignModel = {
-  id:string; kind:"topic"|"period"|"compatibility"; category:string;
+  id:string; seasonalYear?:number; kind:"topic"|"period"|"compatibility"; category:string;
   title:string; question:string; description:string; amount:number;
   image:{url:string;alt:string}; teacher:string; canonicalPath:string;
   concerns:readonly string[]; lockedTopics:readonly string[];
@@ -38,7 +38,7 @@ export function buildConversionDesignModel(id:string, seasonalYear?:number):Conv
   const period=product.kind==="PERIOD";
   const teacher=period?"태운":product.category==="money"?"금운":getTopicTeacher(product.category)?.name;
   if(!teacher) return null;
-  return {id,kind:period?"period":"topic",category:product.category,
+  return {id,seasonalYear:id==="new-year-fortune"?seasonalYear:undefined,kind:period?"period":"topic",category:product.category,
     title:id==="new-year-fortune"?seasonalYear+"년 신년운세":getWealthStorefrontCopy(id)?.title??product.title,
     question:getReadablePaidQuestion(id,product.title),description:copy?.description??product.description,
     amount:resolved.amount,image,teacher,canonicalPath:"/paid-analysis/"+id,

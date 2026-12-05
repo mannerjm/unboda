@@ -1,4 +1,5 @@
 import React from "react";
+import { ConversionBirthInput } from "./ConversionBirthInput";
 import Image from "next/image";
 import { ConversionTeacherCard } from "./ConversionTeacherCard";
 import { ConversionLegacyStory } from "./ConversionLegacyStory";
@@ -60,7 +61,7 @@ export function ConversionPreviewDesign({model}:{model:ConversionDesignModel}) {
       </header>
       <section data-preview-placeholder="profile" className="rounded-2xl border border-[#e5dcef] p-4">
         <h2 className="text-lg font-bold">분석 대상 및 출생 정보</h2>
-        <p className="mt-2 text-sm leading-6">개발 시안 · {model.kind==="compatibility"?"두 사람의 출생 정보 입력":"기존 프로필 선택 또는 새 출생 정보 입력"} 기능은 후속 단계에서 연결됩니다.</p>
+        {model.kind==="compatibility"?<p className="mt-2 text-sm leading-6">궁합은 두 사람의 입력과 관계 선택을 별도로 연결합니다.</p>:<ConversionBirthInput key={model.id} productId={model.id}/> }
       </section>
       <section data-preview-placeholder="chart" className="rounded-2xl border border-[#e5dcef] p-4">
         <h2 className="text-lg font-bold">사주팔자와 오행</h2>

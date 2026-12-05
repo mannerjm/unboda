@@ -26,6 +26,15 @@ assert(!intro.includes("내 분석 결과 결제하기")&&!intro.includes("사�
 assert(preview.includes("사주팔자와 오행")&&preview.includes("구매 후 확인할 분석 내용")&&preview.includes("9,900원"));
 assert(preview.includes("sticky bottom-0")&&preview.includes("결제 기능 미연결"));
 assert(intro.includes("disabled")&&preview.includes("disabled"));
-for(const html of [intro,preview]) assert(!/href="\/(checkout|api|auth)\/|<form|<input|개인별 분석 완료/.test(html));
+assert(!/<form|<input/.test(intro));
+assert(preview.includes('data-conversion-birth-draft="true"')&&preview.includes("입력 확인"));
+for(const html of [intro,preview]) assert(!/href="\/(checkout|api|auth)\/|개인별 분석 완료/.test(html));
+for(const id of ids){
+ const model=buildConversionDesignModel(id,id==="new-year-fortune"?2027:undefined)!;
+ const markup=renderToStaticMarkup(<ConversionPreviewDesign model={model}/>);
+ assert.equal(markup.includes('data-conversion-birth-draft="true"'),model.kind!=="compatibility",id);
+ if(model.kind!=="compatibility")for(const label of ["이름 또는 구분","분석 대상","생년월일","성별","양력 · 음력","시간대","출생 시간 모름","초기화","입력 확인"])assert(markup.includes(label),id+" "+label);
+ assert(!/name="(birthDate|birthTime|label)"|action="\/(api|checkout)/.test(markup),id);
+}
 for(const topic of pilot.lockedTopics) assert(preview.includes(topic));
 console.log("purchase conversion design: PASS 65 public models; 2 wealth layouts rendered as static markup, no runtime integration");

@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { isIsolatedEntryPreparationEnabled } from "@/app/lib/customerEntry/isolation";
+import { buildEntryProfileHref } from "@/app/lib/customerEntry/returnTo";
 import CheckoutAccessPanel from "./CheckoutAccessPanel";
 import FamilyExtendedCheckoutAccessPanel from "./FamilyExtendedCheckoutAccessPanel";
 import ProfileSelector from "@/app/components/ProfileSelector";
@@ -101,6 +103,8 @@ export default async function CheckoutPage({ params, searchParams }: CheckoutPag
     priceLabel: `${resolved.amount.toLocaleString("ko-KR")}원`,
     editionLabel: checkoutEditionLabel,
     freeAnalysisStatus,
+    profileEntryHref: premiumProduct && isIsolatedEntryPreparationEnabled(process.env)
+      ? buildEntryProfileHref({ kind: "product", productId: canonicalProductId }) : undefined,
   };
 
   return (

@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { isIsolatedEntryPreparationEnabled } from "@/app/lib/customerEntry/isolation";
+import { buildEntryProfileHref } from "@/app/lib/customerEntry/returnTo";
 import { isGeneralConsultingSource } from "@/app/lib/aiConsulting/generalSource";
 import { redirect } from "next/navigation";
 import AppShell from "@/app/components/AppShell";
@@ -19,6 +21,7 @@ export default async function AiConsultingPage({
 }: {
   searchParams: Promise<{
     profileId?: string;
+    entryProfileId?: string;
     productId?: string;
     edition?: string;
   }>;
@@ -34,6 +37,9 @@ export default async function AiConsultingPage({
   }
 
   const activeProfile = await getActiveProfile(user.id);
+  const preparedEntry = isIsolatedEntryPreparationEnabled(process.env) && !params.productId && !params.edition;
+  const profileEntryHref = preparedEntry ? buildEntryProfileHref({ kind: "consulting" }) : "/mypage";
+  if (preparedEntry && params.entryProfileId && params.entryProfileId !== activeProfile?.id) redirect(profileEntryHref);
   if (!activeProfile) {
     return (
       <AppShell>
@@ -42,7 +48,7 @@ export default async function AiConsultingPage({
             <p className="text-xs font-black tracking-[0.16em] text-[#6f5ce7]">AI CONSULTING · STEP 1</p>
             <h1 className="mt-3 text-2xl font-black">AI 상담 전에 내 분석 대상을 먼저 정해 주세요</h1>
             <p className="mt-4 text-sm leading-7 text-slate-600">운보다 AI 상담은 마이페이지에 저장된 프로필로 이어집니다. 유료 리포트 구매는 필요하지 않습니다.</p>
-            <Link href="/mypage" className="mt-6 inline-flex rounded-2xl bg-[#6f5ce7] px-5 py-3.5 text-sm font-bold text-white">마이페이지에서 분석 대상 등록</Link>
+            <Link href={profileEntryHref} className="mt-6 inline-flex rounded-2xl bg-[#6f5ce7] px-5 py-3.5 text-sm font-bold text-white">마이페이지에서 분석 대상 등록</Link>
           </section>
         </main>
       </AppShell>

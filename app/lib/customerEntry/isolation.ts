@@ -4,6 +4,10 @@ export function isIsolatedEntryPreparationEnabled(env: Record<string, string | u
     && env.VERCEL_ENV === "preview"
     && env.NEXT_PUBLIC_SUPABASE_URL === "https://xdiitqyysmhicjcytckm.supabase.co"
     && env.TOSS_ENVIRONMENT === "sandbox"
+    && env.TOSS_REVIEW_MODE === "enabled"
+    && (env.TOSS_CLIENT_KEY || env.NEXT_PUBLIC_TOSS_CLIENT_KEY || "").startsWith("test_ck_")
+    && (env.TOSS_SECRET_KEY || "").startsWith("test_sk_")
+    && (env.TOSS_REVIEW_ACCOUNT_IDS || "").split(",").some(id => /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id.trim()))
     && env.TOSS_ALLOW_LIVE === "false"
     && env.TOSS_HYBRID_ROUTING_ENABLED === "false"
     && env.SOCIAL_PUBLISH_ENABLED === "false";

@@ -10,7 +10,14 @@ export function parseEntryDestination(value: unknown): EntryDestination | null {
 }
 export function buildEntryReturnPath(destination: EntryDestination, profileId: string): string {
   if (!PROFILE_ID.test(profileId)) throw new Error("PROFILE_REQUIRED");
-  if (destination.kind === "consulting") return "/ai-consulting";
+  if (destination.kind === "consulting") return "/ai-consulting?entryProfileId=" + encodeURIComponent(profileId);
   if (destination.kind !== "product" || !PRODUCT_ID.test(destination.productId)) throw new Error("INVALID_DESTINATION");
   return "/checkout/" + destination.productId + "?profileId=" + encodeURIComponent(profileId);
+}
+
+/** Safe My Page entry, only for canonical single-person product or plain consulting. */
+export function buildEntryProfileHref(destination: EntryDestination): string {
+  const target = destination.kind === "consulting" ? "/ai-consulting" : "/checkout/" + destination.productId;
+  if (!parseEntryDestination(target)) throw new Error("INVALID_DESTINATION");
+  return "/mypage?entryReturnTo=" + target;
 }

@@ -46,6 +46,7 @@ type CheckoutAccessPanelProps = {
   priceLabel: string;
   editionLabel?: string;
   freeAnalysisStatus?: ProfileFreeAnalysisStatus | null;
+  profileEntryHref?: string;
 };
 
 type AccountStatusResponse = {
@@ -68,6 +69,7 @@ export default function CheckoutAccessPanel({
   priceLabel,
   editionLabel,
   freeAnalysisStatus,
+  profileEntryHref,
 }: CheckoutAccessPanelProps) {
   const [authState, setAuthState] = useState<AuthState>(guestAuthState);
   const [accountStatus, setAccountStatus] = useState<AccountStatusResponse | null>(null);
@@ -239,7 +241,7 @@ export default function CheckoutAccessPanel({
           <p className="text-xs font-semibold tracking-[0.2em] text-slate-500">ANALYSIS SUBJECT REQUIRED</p>
           <h2 className="mt-3 text-2xl font-bold text-[#11162d]">먼저 분석할 프로필을 선택해 주세요</h2>
           <p className="mt-4 text-sm leading-7 text-slate-600">상품 정보는 자유롭게 볼 수 있습니다. 실제 결제는 마이페이지에 저장된 분석 대상을 선택한 뒤 진행합니다.</p>
-          <Link href="/mypage" className="mt-6 inline-flex w-full justify-center rounded-2xl bg-[#6f5ce7] px-5 py-4 text-sm font-bold text-white">마이페이지에서 분석 대상 선택</Link>
+          <Link href={profileEntryHref ?? "/mypage"} className="mt-6 inline-flex w-full justify-center rounded-2xl bg-[#6f5ce7] px-5 py-4 text-sm font-bold text-white">마이페이지에서 분석 대상 선택</Link>
         </>
       ) : !isFreeAnalysisFoundationReady(freeAnalysisStatus) ? (
         <>

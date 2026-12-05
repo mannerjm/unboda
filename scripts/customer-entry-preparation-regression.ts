@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { prepareFoundation } from "../app/lib/customerEntry/foundation";
-import { parseEntryDestination, buildEntryReturnPath } from "../app/lib/customerEntry/returnTo";
+import { parseEntryDestination, buildEntryReturnPath, buildEntryProfileHref } from "../app/lib/customerEntry/returnTo";
 import { isIsolatedEntryPreparationEnabled } from "../app/lib/customerEntry/isolation";
 import { buildVerifiedConsultingChart } from "../app/lib/aiConsulting/consultingFoundation";
 import { validateProfileInput, type ProfileDto } from "../app/lib/profiles/types";
@@ -21,11 +21,17 @@ async function main() {
   await assert.rejects(prepareFoundation({...deps,loadOwnedProfile:async()=>++reads===1?profile:{...profile,birthDate:"1990-01-16"}},id,"product"),/PROFILE_CHANGED/);
   for(const s of ["//evil.test","/checkout/foo?birthDate=x","/checkout/../admin","/checkout/%2fadmin","/admin","/ai-consulting?x=y","/checkout/foo\n"]) assert.equal(parseEntryDestination(s),null);
   assert.equal(buildEntryReturnPath({kind:"product",productId:"wealth"},id),"/checkout/wealth?profileId="+id);
-  const env={CUSTOMER_ENTRY_PREPARE_ENABLED:"true",VERCEL_ENV:"preview",NEXT_PUBLIC_SUPABASE_URL:"https://xdiitqyysmhicjcytckm.supabase.co",TOSS_ENVIRONMENT:"sandbox",TOSS_ALLOW_LIVE:"false",TOSS_HYBRID_ROUTING_ENABLED:"false",SOCIAL_PUBLISH_ENABLED:"false"};
+  assert.equal(buildEntryReturnPath({kind:"consulting"},id),"/ai-consulting?entryProfileId="+id);
+  assert.equal(buildEntryProfileHref({kind:"product",productId:"wealth"}),"/mypage?entryReturnTo=/checkout/wealth");
+  assert.equal(buildEntryProfileHref({kind:"consulting"}),"/mypage?entryReturnTo=/ai-consulting");
+  const env={CUSTOMER_ENTRY_PREPARE_ENABLED:"true",VERCEL_ENV:"preview",NEXT_PUBLIC_SUPABASE_URL:"https://xdiitqyysmhicjcytckm.supabase.co",TOSS_ENVIRONMENT:"sandbox",TOSS_REVIEW_MODE:"enabled",TOSS_CLIENT_KEY:"test_ck_fixture",TOSS_SECRET_KEY:"test_sk_fixture",TOSS_REVIEW_ACCOUNT_IDS:id,TOSS_ALLOW_LIVE:"false",TOSS_HYBRID_ROUTING_ENABLED:"false",SOCIAL_PUBLISH_ENABLED:"false"};
   assert(isIsolatedEntryPreparationEnabled(env));
   assert(!isIsolatedEntryPreparationEnabled({}));
   for(const key of Object.keys(env)) assert(!isIsolatedEntryPreparationEnabled({...env,[key]:undefined}),key);
   assert(!isIsolatedEntryPreparationEnabled({...env,VERCEL_ENV:"production"}));
+  assert(!isIsolatedEntryPreparationEnabled({...env,TOSS_SECRET_KEY:"live_sk_fixture"}));
+  assert(!isIsolatedEntryPreparationEnabled({...env,TOSS_CLIENT_KEY:"live_ck_fixture"}));
+  assert(!isIsolatedEntryPreparationEnabled({...env,TOSS_REVIEW_ACCOUNT_IDS:"bad"}));
   console.log("customer-entry-preparation regression: PASS");
 }
 void main().catch(error=>{console.error(error);process.exitCode=1;});

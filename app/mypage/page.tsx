@@ -661,7 +661,7 @@ export default function MyPage() {
               ) : null}
             </div>
           </header>
-          <CustomerEntryContinuation activeProfileId={activeProfileId} activeProfileLabel={profiles.find(profile => profile.id === activeProfileId)?.label ?? null} />
+          <CustomerEntryContinuation activeProfileId={activeProfileId} activeProfileLabel={profiles.find(profile => profile.id === activeProfileId)?.label ?? null} selectionPending={Boolean(pendingProfileSwitchId)} />
           <section className="mt-7 rounded-[2rem] border border-[#dce1ef] bg-white p-6 shadow-sm sm:p-8" aria-labelledby="account-status-heading">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
               <div>

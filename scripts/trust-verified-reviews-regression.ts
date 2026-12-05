@@ -126,7 +126,7 @@ for (const copy of [
 ]) assert(trustPage.includes(copy) || trustCard.includes(copy), "trust principle missing: " + copy);
 assert(trustPage.includes('href="/privacy"') && trustPage.includes('href="/terms"') && trustPage.includes('href="/refund"') && trustPage.includes('href="/support"'), "trust page must connect to authoritative policy/support pages");
 assert(!trustPage.includes("98%") && !trustPage.includes("대한민국 1위") && !trustPage.includes("적중률 9"), "trust surface must not invent unverified proof");
-assert(home.includes('href="/trust"') && home.includes("운보다 이용 원칙"), "home must expose trust principles");
+assert(!home.split("function Footer()")[1].split("function StarField()")[0].includes('href="/trust"'),"remove home footer trust link as requested; retain trust page and its existing content checks");
 
 assert(adminPage.includes("getAdminReviewDashboard") && adminPage.includes("<AdminReviewOverview"), "main admin must surface review KPIs");
 assert(adminReviews.includes("await requireOperator()") && adminReviews.includes("구매 인증 후기 운영"), "review console must be operator-only");

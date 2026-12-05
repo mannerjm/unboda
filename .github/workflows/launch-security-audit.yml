@@ -7,7 +7,7 @@ on:
       - "package-lock.json"
       - "next.config.ts"
       - "app/**"
-      - "scripts/launch-security-*.ts"
+      - "scripts/**"
       - ".github/workflows/launch-security-audit.yml"
   workflow_dispatch:
 

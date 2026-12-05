@@ -40,10 +40,15 @@ assert(!resultPage.includes("profiles[0]") && !resultPage.includes("relationship
 console.log("2. result requires explicit Profile selection before paid-analysis navigation ✓");
 
 assert(checkoutPage.includes("<ProfileSelector") && checkoutPage.includes("user && !profileId"), "checkout may show explicit ProfileSelector only when authenticated profile context is absent");
-assert(!checkoutPage.includes("getActiveProfile("), "checkout must not auto-select an active profile");
-for (const [name, source] of [["checkout page", checkoutPage], ["paid page", paidPage]] as const) {
-  assert(source.includes("if (!product) {") && source.includes("notFound();"), `${name} must return an HTTP 404 for an invalid product`);
-}
+assert(checkoutPage.includes("const profile = user && profileId ? await getUserProfile(profileId, user.id) : null;"), "checkout profile must originate from the explicit owned URL profile, not active-profile fallback");
+assert(checkoutPage.includes("if (user && profileId && !profile) notFound();"), "foreign profile must fail closed");
+assert((checkoutPage.match(/getActiveProfile\(user\.id\)/g) ?? []).length === 1 && checkoutPage.includes('if ((await getActiveProfile(user.id))?.id !== profile.id) throw new Error("PROFILE_BOUNDARY_MISMATCH")'), "active profile lookup may only validate direct checkout context, never select it");
+assert(checkoutPage.includes("if (directPilot && user && profile && directSecret)") && checkoutPage.includes("profileId:profile.id"), "direct confirmation requires explicit owned profile");
+const foundation = read("app/lib/customerEntry/foundation.ts");
+assert((foundation.match(/\(await deps\.loadActiveProfile\(\)\)\?\.id !== profileId/g) ?? []).length === 2, "direct entry must verify active profile before and after chart preparation");
+assert(ordersRoute.includes('prepareProfileFoundation(profile.id,"product")') && ordersRoute.includes("verifyDirectConfirmation(directSecret,requestBody?.directConfirmation,directExpectation)"), "server must recheck profile and confirmation before direct order creation");
+assert(checkoutPage.includes("resolveLaunchPurchasableProduct(productId)") && checkoutPage.includes("if (!resolved.ok) notFound();"), "checkout must reject unknown or non-saleable product");
+assert(paidPage.includes("if (!product) {") && paidPage.includes("notFound();"), "paid page must return HTTP 404 for an invalid product");
 assert(notFoundPage.includes("페이지를 찾을 수 없습니다.") && notFoundPage.includes('href="/deep-analysis"'), "shared 404 page must provide Korean recovery guidance");
 console.log("2b. invalid paid product routes use the shared 404 contract ✓");
 
@@ -67,7 +72,7 @@ assert(ordersRoute.includes("getUserProfile(rawProfileId, user.id)"), "orders AP
 console.log("3. checkout requires and preserves selected profileId ✓");
 
 assert(!purchasedAnalysesPage.includes("ProfileSelector") && purchasedAnalysesPage.includes("getActiveProfile(user.id)"), "purchased analyses must remain active-profile scoped without a switcher");
-assert(mypage.includes("분석 대상 선택 해제") && mypage.includes("인원 추가"), "My Page must remain the profile management location");
+assert(mypage.includes("분석 대상 변경") && mypage.includes("인원 추가") && mypage.includes("pendingProfileSwitchId") && mypage.includes("setActiveProfileId"), "My Page must remain the profile management location");
 console.log("3b. profile switching stays in My Page except approved checkout recovery ✓");
 
 for (const [name, source] of [["paid page", paidPage], ["report page", reportPage]] as const) {
@@ -83,7 +88,7 @@ assert(reportGate.includes("? edition") && reportGate.includes("hasAccess"), "ex
 assert(reportGate.includes("?profileId=${profileId}"), "report gate return link must preserve profileId");
 console.log("4. paid access and report gate are profile-scoped ✓");
 
-assert(reportPage.includes("<PaidAnalysisDetailV2Client productId={productId} profileId={profileId} edition={edition}"), "report page must pass profileId and edition to the detail client");
+assert(/<PaidAnalysisDetailV2Client\s+key=\{`\$\{profileId\}:\$\{productId\}:\$\{exactEdition\}`\}\s+productId=\{productId\}\s+profileId=\{profileId\}\s+edition=\{exactEdition\}/.test(reportPage), "report page must pass exact edition and explicit profile and remount on context changes");
 assert(detailClient.includes("profileId?: string") && detailClient.includes("edition?: string") && detailClient.includes("JSON.stringify({ productId, profileId, edition })"), "detail client must send only productId, profileId, and the optional edition selector");
 assert(!detailClient.includes("sessionStorage"), "detail client must not use free-analysis sessionStorage as report input");
 assert(detailRoute.includes("isProfileId(input.profileId)"), "detail API must reject missing/invalid profileId");

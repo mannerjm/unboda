@@ -3,7 +3,6 @@ import { getUserProfile } from "@/app/lib/profiles/server";
 import { isProfileId } from "@/app/lib/profiles/types";
 import AppShell from "@/app/components/AppShell";
 import PremiumCatalogSection from "@/app/components/PremiumCatalogSection";
-import PaidProductDiscoveryLinks from "@/app/components/PaidProductDiscoveryLinks";
 import { getActiveProfile } from "@/app/lib/profiles/activeServer";
 import { getCurrentUser } from "@/app/lib/supabase/auth";
 import { buildPublicMetadata } from "@/app/lib/seo";
@@ -64,7 +63,6 @@ export default async function DeepAnalysisPage({ searchParams }: { searchParams?
             initialCategory={initialCategory}
             initialProductId={initialProductId}
           />
-          {!activeProfile ? <PaidProductDiscoveryLinks /> : null}
         </div>
       </main>
   );

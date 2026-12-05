@@ -189,9 +189,7 @@ assert(reviews.includes('<Link href="/reviews" className="group flex flex-wrap i
 assert(!reviews.includes("후기 확인 →"),
   "pilot review action must remain arrow-free");
 
-// All mobile catalog and detail views must hide the 57-product directory.
-// Desktop public directory links stay accessible, without relying on :has(),
-// user login state, client-side selection or the mobile viewport orientation.
+// The legacy directory component remains intact, but the owner requested its removal from the public hub on every viewport.
 assert(directory.includes('data-paid-product-directory')
   && directory.includes("57가지 심층 분석을 한눈에 보기"),
   "desktop public product directory and its 57 links must remain intact");
@@ -201,8 +199,8 @@ assert(styles.includes("@media (max-width: 1023px), (hover: none) and (pointer: 
   "the full directory must be hidden across mobile catalog/detail pages and landscape");
 assert(styles.includes("section[data-paid-product-directory] {"),
   "mobile directory visibility remains independent of a selected product");
-assert(page.includes("<PaidProductDiscoveryLinks />"),
-  "keep server-rendered product directory for desktop users");
+assert(!page.includes("PaidProductDiscoveryLinks") && page.includes("<PremiumCatalogSection"),
+  "owner requested no duplicate directory on either desktop or mobile; retain the actual product catalog");
 
 // Three-stage title identity. Keep official product title/ID stable while one
 // customer-facing question is shared by the topic card, pilot hero, and checkout.

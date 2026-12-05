@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {resolveStoreHeroDragIndex,STORE_HERO_DRAG_START} from "../app/lib/customerEntry/storeHeroGesture";
+import {resolveStoreHeroDragIndex,resolveStoreHeroDragSlot,storeHeroCanonicalSlot,storeHeroLogicalIndex,STORE_HERO_DRAG_START} from "../app/lib/customerEntry/storeHeroGesture";
 import {readFileSync} from "node:fs";
 import {HOME_SALE_CATEGORY_LINKS} from "../app/components/HomeMarketplaceContent";
 import {buildStoreCategories,getStoreCards,isStoreHomeEnabled,resolveStoreFreeHref,STORE_FEATURED_IDS} from "../app/lib/customerEntry/storeHome";
@@ -41,8 +41,20 @@ assert(isStoreHomeEnabled(publicEnv));for(const key of Object.keys(publicEnv))as
 assert(!isStoreHomeEnabled({...publicEnv,NEXT_PUBLIC_SUPABASE_URL:"https://xdiitqyysmhicjcytckm.supabase.co"}));
 
 assert.equal(STORE_HERO_DRAG_START,8);
-for(const [from,dx,expected] of [[0,-100,1],[1,100,0],[1,-100,2],[3,-100,3],[0,100,0],[2,9,2],[2,-9,2],[2,50,2],[2,-64,3]])assert.equal(resolveStoreHeroDragIndex(from,dx,550,4),expected);
+for(const [from,dx,expected] of [[0,-100,1],[1,100,0],[1,-100,2],[3,-100,0],[0,100,3],[2,9,2],[2,-9,2],[2,50,2],[2,-64,3]])assert.equal(resolveStoreHeroDragIndex(from,dx,550,4),expected);
 assert.equal(resolveStoreHeroDragIndex(0,-40,300,4),1);
 assert(hero.includes("onPointerDown={begin}")&&hero.includes("onPointerMove={move}")&&hero.includes("setPointerCapture")&&hero.includes("onClickCapture")&&hero.includes("suppressClick.current")&&hero.includes("onPointerCancel")&&hero.includes("draggable={false}")&&hero.includes('e.pointerType!=="mouse"'));
 assert(ui.includes('card.id==="new-year-fortune"?"object-contain object-center"'));
 console.log("store hero gesture regression: PASS (left/right, bounds, jitter, mobile width, link protection, original image aspect)");
+
+// Both boundary duplicates rebase to their identical real card.
+for(const [slot,logical,canonical] of [[0,3,4],[1,0,1],[2,1,2],[3,2,3],[4,3,4],[5,0,1]]) {
+  assert.equal(storeHeroLogicalIndex(slot,4),logical);
+  assert.equal(storeHeroCanonicalSlot(slot,4),canonical);
+}
+assert.equal(resolveStoreHeroDragSlot(4,-100,550,4),5);
+assert.equal(resolveStoreHeroDragSlot(1,100,550,4),0);
+assert.equal(resolveStoreHeroDragSlot(2,10,550,4),2);
+assert.equal(resolveStoreHeroDragSlot(0,100,550,1),0);
+assert(hero.includes("[slides[count-1],...slides,slides[0]]")&&hero.includes("onScroll={handleScroll}")&&hero.includes("storeHeroCanonicalSlot")&&hero.includes('behavior:"instant"')&&hero.includes("tabIndex="));
+console.log("store hero continuous loop: PASS (forward/reverse boundary slots, canonical rebase and duplicate focus exclusion)");

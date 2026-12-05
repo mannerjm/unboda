@@ -200,8 +200,9 @@ assert(directory.includes('href={`/paid-analysis/${product.id}`}'),
 assert(!directory.includes("profileId") && !directory.includes("getCurrentUser"),
   "public SEO directory must never access personal profiles or session data");
 const deepPage = readFileSync("app/deep-analysis/page.tsx", "utf8");
-assert(deepPage.includes("!activeProfile ? <PaidProductDiscoveryLinks /> : null"),
-  "unpersonalized public hub must expose directory without changing signed-in user journey");
+assert(!deepPage.includes("PaidProductDiscoveryLinks"),
+  "owner requested no duplicate text directory in the responsive deep-analysis hub");
+assert(deepPage.includes("<PremiumCatalogSection"),"interactive catalog must remain accessible");
 assert(!deepPage.includes("seoFallback="),
   "deep-analysis must not duplicate the H1 and public links through a streamed Suspense fallback");
 assert(deepPage.includes("initialMode={initialMode}") && deepPage.includes("initialCategory={initialCategory}"),
@@ -232,8 +233,10 @@ const encoded = serializeStructuredData(hostileLabel);
 assert(!encoded.includes("<"), "JSON-LD must not close the script element");
 assert.deepEqual(JSON.parse(encoded), hostileLabel);
 assert(readFileSync("app/layout.tsx", "utf8").includes("data={getSiteStructuredData()}"));
-assert(readFileSync("app/components/HomeExperience.tsx", "utf8").includes('href="/reviews"'),
-  "the sitemap's public review page must have a real server-rendered home link");
+const homeFooter=readFileSync("app/components/HomeExperience.tsx","utf8").split("function Footer()")[1].split("function StarField()")[0];
+for(const path of ["/blog","/support","/reviews","/trust"])assert(!homeFooter.includes(`href="${path}"`),"owner requested removal from home footer: "+path);
+for(const path of ["/terms","/privacy","/refund"])assert(homeFooter.includes(`href="${path}"`),"preserve legal links");
+assert(urls.has(SITE_ORIGIN+"/reviews")&&urls.has(SITE_ORIGIN+"/trust"),"public review and trust routes remain in sitemap");
 // Preview deployments intentionally lack privileged DB credentials. The review page
 // must stay renderable for public SEO markup tests without claiming to have queried
 // actual customer reviews, while production must continue to require the real backend.

@@ -136,9 +136,11 @@ assert(footerMarkup.includes('bg-[#f8f5fc]') && footerMarkup.includes('border-[#
  && footerMarkup.includes("w-full"), "PC/mobile footer must have full-width lavender-gray background and soft border");
 assert(renderedHome.includes("</div>\n    <Footer/>\n  </main>"),
   "legal/footer band must render outside narrow content column, truly full width on desktop");
-for (const requiredLegalPath of ['href="/terms"','href="/privacy"','href="/refund"','href="/support"']) {
+for (const requiredLegalPath of ['href="/terms"','href="/privacy"','href="/refund"']) {
  assert(footerMarkup.includes(requiredLegalPath), "footer must preserve legal/support destination "+requiredLegalPath);
 }
+assert(footerMarkup.includes("support@unboda.kr")&&footerMarkup.includes("070-4792-8900"),"retain customer support contact details");
+assert(readFileSync("app/components/AppShell.tsx","utf8").includes('href: "/support"'),"customer support remains reachable through the app shell");
 assert(!("originalAmount" in getProductPricing("study-learning-strategy"))
   && !("compareAtPrice" in getProductPricing("study-learning-strategy")),
   "real price registry has no substantiated old price; do not automatically claim a 50% discount");

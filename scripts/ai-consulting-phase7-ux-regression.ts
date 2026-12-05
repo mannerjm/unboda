@@ -101,9 +101,12 @@ for (const forbidden of ["/api/ai-consulting/question", "/api/orders", "requestP
   assert(!preview.includes(forbidden), `operator preview must not invoke commercial/runtime action: ${forbidden}`);
 }
 assert(reportPreview.includes('href="/admin/ai-consulting-preview"'), "Phase 6 report preview must link directly to the Phase 7 follow-up screen");
-assert(portfolioChat.includes("운담 선생님과 AI 상담하기") && portfolioChat.includes("리포트 구매 여부와 관계없이 질문권으로 상담할 수 있습니다."), "unified consultation must explain the memory-first portfolio model");
+const trustCard = read("app/components/TrustPrinciplesCard.tsx");
+assert(portfolioChat.includes("운담 선생님과 AI 상담하기") && portfolioChat.includes("<TrustPrinciplesCard compact />") && trustCard.includes("리포트 없이도 AI 상담") && trustCard.includes("내가 허용한 내용만 기억"), "unified consultation must preserve trust guidance");
+const guide = portfolioChat.split('<section id="undam-guide"')[1].split("</section>")[0];
+assert(!guide.includes("현재 연결된 상담 분석") && !guide.includes("유료 리포트 열람 권한은 별도입니다.") && !guide.includes("<p "), "remove the two redundant guide paragraphs as requested");
 assert(portfolioChat.includes("공용 질문권") && portfolioChat.includes("모든 보유 분석에서 함께 사용"), "unified consultation must make the shared balance explicit");
-assert(portfolioChat.includes("통합 AI 상담") && portfolioChat.includes("관련 구매 분석이 있으면 참고하며, 없으면 현재 사주를 기반으로 답변합니다.") && !portfolioChat.includes("새 주제로 질문하기 · 자동 선택"), "unified consultation must automatically route topics without forcing customers to switch source modes");
+assert(portfolioChat.includes("통합 AI 상담") && portfolioChat.includes("상담할 분석은 질문 내용에 따라 AI가 자동으로 찾습니다.") && trustCard.includes("실제 보유한 유효한 리포트는 관련 질문에 참고합니다.") && !portfolioChat.includes("새 주제로 질문하기 · 자동 선택"), "unified consultation must retain automatic topic guidance without forcing source modes");
 assert(portfolioChat.includes('fetch("/api/ai-consulting/portfolio/question"'), "unified consultation must submit through the portfolio router");
 assert(portfolioChat.includes('data-ai-composer="portfolio-sticky"'), "unified consultation composer must stay scoped to the conversation");
 assert(

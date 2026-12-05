@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { ProfileInput, ProfileRelationshipType } from "@/app/lib/profiles/types";
 import { GUEST_BIRTH_DATE_MIN, getGuestBirthDateMax } from "@/app/lib/guestFreeAnalyses/date";
+import { BIRTH_TIME_RANGES, getBirthTimeOptions } from "@/app/lib/guestFreeAnalyses/birthTimeRanges";
 
 const relationshipOptions: Array<{ value: ProfileRelationshipType; label: string }> = [
   { value: "self", label: "본인" },
@@ -28,6 +29,7 @@ export default function GuestSajuPage() {
     calendarType: "양력",
     isLeapMonth: false,
   });
+  const [birthTimeRange, setBirthTimeRange] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const hasStartedForm = useRef(false);
   const [error, setError] = useState<string | null>(null);
@@ -72,6 +74,10 @@ export default function GuestSajuPage() {
       document.getElementById("guest-age-confirmation")?.focus();
       return;
     }
+    if (input.birthTimeKnown !== false && (!/^([01]\d|2[0-3]):[0-5]\d$/.test(input.birthTime) || !birthTimeRange || (birthTimeRange !== "exact" && !getBirthTimeOptions(birthTimeRange).includes(input.birthTime)))) {
+      setError("정확한 출생 시각을 선택하거나 출생 시간 모름을 확인해 주세요.");
+      return;
+    }
     emitMarketingEvent("FREE_SUBMIT_CLICKED");
     setIsSubmitting(true);
     setError(null);
@@ -105,10 +111,6 @@ export default function GuestSajuPage() {
             <h1 className="mt-3 text-3xl font-black leading-tight tracking-[-0.05em] sm:text-4xl">
               먼저, 나의 흐름부터<br className="hidden sm:block" /> 확인해볼까요?
             </h1>
-            <p className="mt-4 text-sm leading-7 text-[#685a7b] sm:text-base">
-              로그인 없이 출생 정보를 입력하면 사주 구조와 현재 흐름을 무료로 확인할 수 있어요.
-              결과에서 궁금한 질문이 생기면 그때 더 깊은 분석으로 이어가면 됩니다.
-            </p>
           </div>
         </section>
 
@@ -162,33 +164,35 @@ export default function GuestSajuPage() {
               {relationshipOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
             </select>
           </label>
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-            <label className="block min-w-0 text-sm font-bold">생년월일
+          <div className="grid grid-cols-1 items-start gap-5 sm:grid-cols-2">
+            <div className="flex min-w-0 flex-col gap-2">
+              <label className="block text-sm font-bold leading-5" htmlFor="guest-birth-date">생년월일</label>
               {/* On iOS Safari the native date control can paint wider than its CSS width.
                   Keep the usable native picker inside a clipped, fixed-width visible field. */}
-              <span className="relative mt-2 block h-14 w-full min-w-0 max-w-full overflow-hidden rounded-xl border border-[#d8ddea] bg-[#fbfcff] focus-within:border-[#7a67e8] focus-within:ring-4 focus-within:ring-[#7a67e8]/10">
+              <span className="relative block h-14 w-full min-w-0 max-w-full overflow-hidden rounded-xl border border-[#d8ddea] bg-[#fbfcff] focus-within:border-[#7a67e8] focus-within:ring-4 focus-within:ring-[#7a67e8]/10">
                 <span aria-hidden="true" className="pointer-events-none flex h-full w-full min-w-0 items-center justify-between gap-2 px-4">
                   <span className={input.birthDate ? "min-w-0 truncate text-base font-medium text-[#11162d]" : "min-w-0 truncate text-base font-medium text-[#7b8299]"}>
                     {input.birthDate ? input.birthDate.replaceAll("-", ". ") : "연도 · 월 · 일 선택"}
                   </span>
                   <span className="shrink-0 text-xs font-semibold text-[#7768c7]">선택 ▾</span>
                 </span>
-                <input type="date" min={GUEST_BIRTH_DATE_MIN} max={getGuestBirthDateMax()} value={input.birthDate} onChange={(event) => setInput({ ...input, birthDate: event.target.value })} onClick={(event) => { try { event.currentTarget.showPicker?.(); } catch { /* Native picker tap still works on older Safari. */ } }} className="absolute inset-0 z-10 block h-full w-full min-w-0 max-w-full cursor-pointer opacity-0" required />
+                <input id="guest-birth-date" type="date" min={GUEST_BIRTH_DATE_MIN} max={getGuestBirthDateMax()} value={input.birthDate} onChange={(event) => setInput({ ...input, birthDate: event.target.value })} onClick={(event) => { try { event.currentTarget.showPicker?.(); } catch { /* Native picker tap still works on older Safari. */ } }} className="absolute inset-0 z-10 block h-full w-full min-w-0 max-w-full cursor-pointer opacity-0" required />
               </span>
-            </label>
-            <div className="min-w-0 space-y-2">
-              <label className="block text-sm font-bold" htmlFor="guest-birth-time">태어난 시간</label>
-              <div className={`relative h-14 w-full min-w-0 max-w-full overflow-hidden rounded-xl border border-[#d8ddea] focus-within:border-[#7a67e8] focus-within:ring-4 focus-within:ring-[#7a67e8]/10 ${input.birthTimeKnown === false ? "bg-slate-100" : "bg-[#fbfcff]"}`}>
-                <span aria-hidden="true" className="pointer-events-none flex h-full w-full min-w-0 items-center justify-between gap-2 px-4">
-                  <span className={input.birthTime && input.birthTimeKnown !== false ? "min-w-0 truncate text-base font-medium text-[#11162d]" : "min-w-0 truncate text-base font-medium text-[#7b8299]"}>
-                    {input.birthTimeKnown === false ? "출생 시간 모름" : input.birthTime || "태어난 시간 선택"}
-                  </span>
-                  <span className="shrink-0 text-xs font-semibold text-[#7768c7]">선택 ▾</span>
-                </span>
-                <input id="guest-birth-time" type="time" value={input.birthTimeKnown === false ? "" : input.birthTime} disabled={input.birthTimeKnown === false} onChange={(event) => setInput({ ...input, birthTime: event.target.value })} onClick={(event) => { try { event.currentTarget.showPicker?.(); } catch { /* Native picker tap still works on older Safari. */ } }} className="absolute inset-0 z-10 block h-full w-full min-w-0 max-w-full cursor-pointer opacity-0 disabled:cursor-not-allowed" required={input.birthTimeKnown !== false} />
-              </div>
+            </div>
+            <div className="flex min-w-0 flex-col gap-2">
+              <label className="block text-sm font-bold leading-5" htmlFor="guest-birth-range">태어난 시간</label>
+              <select id="guest-birth-range" value={input.birthTimeKnown===false?"":birthTimeRange} disabled={input.birthTimeKnown===false} required={input.birthTimeKnown!==false} onChange={event=>{setBirthTimeRange(event.target.value);setInput(previous=>({...previous,birthTime:""}));}} className="block h-14 w-full min-w-0 max-w-full rounded-xl border border-[#d8ddea] bg-[#fbfcff] px-4 text-base font-medium text-[#11162d] outline-none focus:border-[#7a67e8] focus:ring-4 focus:ring-[#7a67e8]/10 disabled:bg-slate-100">
+                <option value="">{input.birthTimeKnown===false?"출생 시간 모름":"태어난 시간대 선택"}</option>
+                {BIRTH_TIME_RANGES.map(range=><option key={range.id} value={range.id}>{range.label}</option>)}
+                <option value="exact">정확한 시각 직접 입력</option>
+              </select>
+              {input.birthTimeKnown!==false&&birthTimeRange?<div className="min-w-0 space-y-2">
+                <label htmlFor="guest-birth-time" className="block text-xs font-semibold text-[#685a7b]">정확한 출생 시각</label>
+                {birthTimeRange==="exact"?<input id="guest-birth-time" type="time" value={input.birthTime} onChange={event=>setInput(previous=>({...previous,birthTime:event.target.value}))} className="block h-12 w-full min-w-0 max-w-full rounded-xl border border-[#d8ddea] bg-[#fbfcff] px-3 text-base" required />:<select id="guest-birth-time" value={input.birthTime} onChange={event=>setInput(previous=>({...previous,birthTime:event.target.value}))} className="block h-12 w-full min-w-0 max-w-full rounded-xl border border-[#d8ddea] bg-[#fbfcff] px-3 text-base" required><option value="">시 · 분 선택</option>{getBirthTimeOptions(birthTimeRange).map(time=><option key={time} value={time}>{time}</option>)}</select>}
+                <p className="text-xs leading-5 text-[#685a7b]">정확한 시각을 모르면 아래 ‘출생 시간 모름’을 선택해 주세요.</p>
+              </div>:null}
               <label className="flex min-h-11 items-center gap-2 text-sm font-semibold">
-                <input type="checkbox" checked={input.birthTimeKnown === false} onChange={(event) => setInput({ ...input, birthTimeKnown: !event.target.checked, birthTime: event.target.checked ? "12:00" : "" })} className="h-4 w-4 accent-[#6f5ce7]" />
+                <input type="checkbox" checked={input.birthTimeKnown === false} onChange={(event) => { setBirthTimeRange(""); setInput({ ...input, birthTimeKnown: !event.target.checked, birthTime: event.target.checked ? "12:00" : "" }); }} className="h-4 w-4 accent-[#6f5ce7]" />
                 출생 시간 모름
               </label>
               {input.birthTimeKnown === false ? <p className="text-xs leading-5 text-slate-600">임시 시각은 사주 계산에만 사용하며, 결과의 시주는 ‘시간 미상’으로 표시합니다.</p> : null}

@@ -1,47 +1,31 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-
-const src = readFileSync("app/guest-saju/page.tsx", "utf8");
-
-// At narrow iPhone widths the native date/time controls have a min-content
-// width. Prevent their intrinsic width from sizing a grid track beyond the
-// white birth-input card.
-assert(src.includes('className="mt-6 min-w-0 space-y-5'), "form must allow shrinking to viewport");
-assert.equal((src.match(/className="grid grid-cols-1 gap-5 sm:grid-cols-2"/g) ?? []).length, 2,
-  "birth/time and gender/calendar groups must both use minmax(0,1fr) mobile tracks");
-assert(src.includes('<label className="block min-w-0 text-sm font-bold">생년월일'),
-  "date grid child must not impose its intrinsic minimum width");
-assert(src.includes('<div className="min-w-0 space-y-2">'),
-  "time grid child must shrink with its column");
-
-const date = src.match(/<input type="date"[^\n]*/)?.[0] ?? "";
-const time = src.match(/<input id="guest-birth-time" type="time"[^\n]*/)?.[0] ?? "";
-// The visible border belongs to the clipped wrapper, not the native input.
-// Safari can enforce minimum intrinsic widths even with w-full/min-w-0.
-assert(src.includes("h-14 w-full min-w-0 max-w-full overflow-hidden rounded-xl border"),
-  "date picker must render inside a fixed-width, clipped visible field");
-assert(src.includes("relative h-14 w-full min-w-0 max-w-full overflow-hidden rounded-xl border"),
-  "time picker must render inside a fixed-width, clipped visible field");
-for (const [name, field] of [["date", date], ["time", time]] as const) {
-  for (const utility of ["absolute", "inset-0", "z-10", "h-full", "w-full", "min-w-0", "max-w-full", "opacity-0"]) {
-    assert(field.includes(utility),
-      `${name} native picker must be a fully tappable but visually clipped overlay (${utility})`);
-  }
-  assert(field.includes("onClick=") && field.includes("showPicker?.()"),
-    `${name} picker must open from a direct user tap when supported`);
-}
-assert(src.includes("input.birthDate.replaceAll") &&
-  src.includes('input.birthTime || "태어난 시간 선택"'),
-  "displayed values must track actual native birth form controls");
-
-assert(date.includes("min={GUEST_BIRTH_DATE_MIN}") && date.includes("max={getGuestBirthDateMax()}"),
-  "responsive fix must not change birthdate boundaries");
-assert(date.includes("required />"), "date input remains required");
-assert(time.includes('disabled={input.birthTimeKnown === false}')
-  && time.includes('required={input.birthTimeKnown !== false}'),
-  "time-required rule and unknown birth-time support must be unchanged");
-assert(src.includes('birthTime: event.target.checked ? "12:00" : ""'),
-  "unknown birth-time calculation contract must remain unchanged");
-assert(src.includes('method: "POST"') && src.includes('"/api/guest-free-analysis/start"'),
-  "free-saju submission must remain unchanged");
-console.log("guest-saju-mobile-field-layout-regression: PASS");
+import { BIRTH_TIME_RANGES,getBirthTimeOptions } from "../app/lib/guestFreeAnalyses/birthTimeRanges";
+const src=readFileSync("app/guest-saju/page.tsx","utf8");
+assert(src.includes('className="mt-6 min-w-0 space-y-5'));
+assert(src.includes('grid grid-cols-1 items-start gap-5 sm:grid-cols-2'));
+assert(src.includes('grid grid-cols-1 gap-5 sm:grid-cols-2'));
+assert.equal((src.match(/flex min-w-0 flex-col gap-2/g)??[]).length,2);
+const date=src.match(/<input id="guest-birth-date" type="date"[^\n]*/)?.[0]??"";
+const range=src.match(/<select id="guest-birth-range"[^\n]*/)?.[0]??"";
+assert(src.includes("relative block h-14 w-full min-w-0 max-w-full overflow-hidden rounded-xl border"));
+assert(range.includes("h-14 w-full min-w-0 max-w-full"));
+for(const utility of ["absolute","inset-0","z-10","h-full","w-full","min-w-0","max-w-full","opacity-0"])assert(date.includes(utility),utility);
+assert(date.includes("showPicker?.()")&&date.includes("min={GUEST_BIRTH_DATE_MIN}")&&date.includes("max={getGuestBirthDateMax()}")&&date.includes("required />"));
+assert(src.includes('htmlFor="guest-birth-date"')&&src.includes('htmlFor="guest-birth-range"'));
+assert(range.includes("disabled={input.birthTimeKnown===false}")&&range.includes("required={input.birthTimeKnown!==false}"));
+assert(src.includes('birthTime: event.target.checked ? "12:00" : ""'));
+assert(src.includes('birthTime:""')&&src.includes('getBirthTimeOptions(birthTimeRange).includes(input.birthTime)'));
+assert(src.includes('type="time"')&&src.includes('getBirthTimeOptions(birthTimeRange).map'));
+assert(src.includes('method: "POST"')&&src.includes('"/api/guest-free-analysis/start"'));
+assert(!src.includes("로그인 없이 출생 정보를 입력하면")&&!src.includes("결과에서 궁금한 질문이 생기면"));
+assert.equal(BIRTH_TIME_RANGES.length,13);
+const times=BIRTH_TIME_RANGES.flatMap(r=>getBirthTimeOptions(r.id));
+assert.equal(times.length,1440);assert.equal(new Set(times).size,1440);
+for(let i=0;i<1440;i++)assert.equal(times[i],String(Math.floor(i/60)).padStart(2,"0")+":"+String(i%60).padStart(2,"0"));
+assert.equal(times[90],"01:30");assert.equal(times[91],"01:31");assert.equal(times[1411],"23:31");
+assert.deepEqual(getBirthTimeOptions("invalid"),[]);
+const footer=readFileSync("app/components/HomeExperience.tsx","utf8").split("function Footer()")[1].split("function StarField()")[0];
+assert(footer.includes("text-xs")&&footer.includes("sm:text-[13px]")&&footer.includes("leading-5"));
+for(const path of ["/terms","/privacy","/refund"])assert(footer.includes('href="'+path+'"'));
+console.log("guest-saju-mobile-field-layout-regression: PASS (13 ranges, all 1440 minutes, exact selection/unknown, matching field heights, legal links)");

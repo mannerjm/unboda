@@ -26,7 +26,7 @@ export default function HomeStorefrontV2({freeHref,categories,profileId,personal
       <div className="flex items-end justify-between gap-2"><h2 className="text-lg font-black tracking-tight">🔥 지금 주목할 사주</h2><Link href="/deep-analysis" className="shrink-0 text-xs font-bold text-[#7545bd]">전체 보기 ›</Link></div>
       <div className="mt-3 grid grid-cols-2 gap-3 sm:gap-4">
         {cards.map(card=><Link key={card.id} href={card.href} className="group flex min-w-0 flex-col overflow-hidden rounded-2xl border border-[#e9dff2] bg-white shadow-sm focus-visible:ring-2 focus-visible:ring-[#8150c8]">
-          <div className="relative aspect-[4/3] overflow-hidden bg-[#f6effb]"><Image src={card.image.url} alt={card.image.alt} fill unoptimized sizes="(max-width:640px) 45vw, 300px" className="object-cover object-center"/></div>
+          <div className="relative aspect-[4/3] overflow-hidden bg-[#f6effb]"><Image src={card.image.url} alt={card.image.alt} fill unoptimized sizes="(max-width:640px) 45vw, 300px" className={card.id==="new-year-fortune"?"object-contain object-center":"object-cover object-center"}/></div>
           <div className="flex flex-1 flex-col p-3"><h3 className="break-keep text-sm font-black leading-5 text-[#2f1d47]">{card.question}</h3><p className="mt-1 break-keep text-xs leading-5 text-[#74647f]">{card.title}</p><p className="mt-auto pt-3 text-sm font-black text-[#6531b3]">{card.amount.toLocaleString("ko-KR")}원</p></div>
         </Link>)}
       </div>

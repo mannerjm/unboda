@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import {resolveStoreHeroDragIndex,STORE_HERO_DRAG_START} from "../app/lib/customerEntry/storeHeroGesture";
 import {readFileSync} from "node:fs";
 import {HOME_SALE_CATEGORY_LINKS} from "../app/components/HomeMarketplaceContent";
 import {buildStoreCategories,getStoreCards,isStoreHomeEnabled,resolveStoreFreeHref,STORE_FEATURED_IDS} from "../app/lib/customerEntry/storeHome";
@@ -28,7 +29,7 @@ assert(ui.includes("grid-cols-4")&&ui.includes("grid-cols-2")&&ui.includes("aspe
 assert(ui.includes("/deep-analysis") && ui.includes("지금 주목할 사주"));
 assert(!ui.includes('aria-label="기존 서비스"') && !ui.includes('aria-label="무료 사주, 상품 분석, AI 상담 바로가기"'));
 assert(shell.includes('!storeHomeEnabled && state.kind === "guest" ? <PublicFeaturedSearchProducts /> : null') && shell.includes('personal={state.kind==="guest"?undefined:'));
-const hero=readFileSync("app/components/HomeStoreHero.tsx","utf8");assert(hero.includes("snap-x")&&hero.includes("snap-center")&&hero.includes("object-cover")&&!hero.includes("이전 배너")&&!hero.includes("다음 배너"));
+const hero=readFileSync("app/components/HomeStoreHero.tsx","utf8");assert(hero.includes("snap-x")&&hero.includes("snap-center")&&hero.includes("object-contain")&&!hero.includes("이전 배너")&&!hero.includes("다음 배너"));
 assert(ui.indexOf("지금 주목할 사주")<ui.indexOf("기존 분석 이어보기"));
 assert(ui.includes("StructuredData")&&ui.includes("FEATURED_SEARCH_PRODUCTS"));
 
@@ -38,3 +39,10 @@ console.log("store home v2 regression: PASS (12 categories, "+cards.length+" can
 const publicEnv={...{CUSTOMER_ENTRY_PUBLIC_ENABLED:"true",CUSTOMER_ENTRY_PREPARE_ENABLED:"true",VERCEL_ENV:"production",NEXT_PUBLIC_SUPABASE_URL:"https://eiyvdmorqclirvidihlm.supabase.co"},STORE_HOME_ENABLED:"true"};
 assert(isStoreHomeEnabled(publicEnv));for(const key of Object.keys(publicEnv))assert(!isStoreHomeEnabled({...publicEnv,[key]:undefined}),key);
 assert(!isStoreHomeEnabled({...publicEnv,NEXT_PUBLIC_SUPABASE_URL:"https://xdiitqyysmhicjcytckm.supabase.co"}));
+
+assert.equal(STORE_HERO_DRAG_START,8);
+for(const [from,dx,expected] of [[0,-100,1],[1,100,0],[1,-100,2],[3,-100,3],[0,100,0],[2,9,2],[2,-9,2],[2,50,2],[2,-64,3]])assert.equal(resolveStoreHeroDragIndex(from,dx,550,4),expected);
+assert.equal(resolveStoreHeroDragIndex(0,-40,300,4),1);
+assert(hero.includes("onPointerDown={begin}")&&hero.includes("onPointerMove={move}")&&hero.includes("setPointerCapture")&&hero.includes("onClickCapture")&&hero.includes("suppressClick.current")&&hero.includes("onPointerCancel")&&hero.includes("draggable={false}")&&hero.includes('e.pointerType!=="mouse"'));
+assert(ui.includes('card.id==="new-year-fortune"?"object-contain object-center"'));
+console.log("store hero gesture regression: PASS (left/right, bounds, jitter, mobile width, link protection, original image aspect)");

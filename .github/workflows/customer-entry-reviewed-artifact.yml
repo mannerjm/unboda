@@ -1,0 +1,43 @@
+name: Reviewed dependency artifact Git objects
+
+on:
+  pull_request:
+    types: [synchronize]
+    paths:
+      - ".github/workflows/customer-entry-reviewed-artifact.yml"
+
+permissions: {}
+
+jobs:
+  reviewed-artifact:
+    if: ${{ github.repository == 'mannerjm/unboda' && github.event.pull_request.number == 608 && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'feat/unboda-unified-customer-entry-20261205' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      # No checkout, npm, execution of downloaded files, repository ref update or production secret.
+      - name: Materialize only the two reviewed package blobs
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          umask 077
+          work="$(mktemp -d)"
+          trap 'rm -rf "$work"' EXIT
+          cd "$work"
+          gh api repos/mannerjm/unboda/actions/artifacts/15913780049/zip > candidate.zip
+          unzip -p candidate.zip package.json > package.json
+          unzip -p candidate.zip package-lock.json > package-lock.json
+          printf '%s\n' 'cd4f7bbde84874ef54e792d3b1c80fd0f9125fc82c4e8ab9cd75412d514a8b49  package.json' '6097a8b0d53427f6260d0bdc395151dcc02047f22deb9fbd7b6748581bd2c31c  package-lock.json' | sha256sum -c -
+          for name in package.json package-lock.json; do
+            expected=99c5736b4b303ab272e82dbd459097374c5fb6e7
+            if [[ "$name" == package-lock.json ]]; then expected=a467c845e4c98be0b3ce4e013fa03c248aae6e34; fi
+            actual="$(git hash-object "$name")"
+            test "$actual" = "$expected"
+            blob="$(base64 -w0 "$name" | jq -Rs '{content:.,encoding:"base64"}' | gh api --method POST repos/mannerjm/unboda/git/blobs --input - --jq .sha)"
+            test "$blob" = "$expected"
+            printf 'REVIEWED_BLOB %s %s\n' "$name" "$blob"
+          done

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { lunarToSolar, calculateSaju } from "@fullstackfamily/manseryeok";
 import { getSaju } from "../app/lib/manse";
 import { emptyConversionBirthDraft,validateConversionBirthDraft } from "../app/lib/purchaseConversion/birthDraft";
 import { BIRTH_TIME_RANGES,getBirthTimeOptions } from "../app/lib/guestFreeAnalyses/birthTimeRanges";
@@ -38,9 +39,12 @@ for(let year=1990;year<=2025;year++){
      assert.equal(accepted.value.calendarType,"양력");assert.equal(accepted.value.isLeapMonth,false);
      assert.deepEqual(accepted.normalizedFrom,{birthDate,isLeapMonth:leap});
      const clock=birthTimeKnown?birthTime:"12:00";
-     const a=getSaju(birthDate,clock,"음력",leap?"윤달":"평달","남성","2026-12-05",birthTimeKnown);
+     const [y,m,d]=birthDate.split("-").map(Number);
+     const {solar}=lunarToSolar(y,m,d,leap);
+     const [hour,minute]=clock.split(":").map(Number);
+     const a=calculateSaju(solar.year,solar.month,solar.day,hour,minute);
      const b=getSaju(solarDate,clock,"양력","평달","남성","2026-12-05",birthTimeKnown);
-     for(const k of ["yearPillarHanja","monthPillarHanja","dayPillarHanja","hourPillarHanja"] as const)assert.equal(a[k],b[k],birthDate+" "+k);
+     for(const k of ["yearPillarHanja","monthPillarHanja","dayPillarHanja","hourPillarHanja"] as const)assert.equal(k==="hourPillarHanja"&&!birthTimeKnown?undefined:a[k],b[k],birthDate+" "+k);
      if(!birthTimeKnown)assert(!b.hourPillarHanja);
      convertedCases++;
    }

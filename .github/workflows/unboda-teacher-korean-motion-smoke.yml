@@ -4,6 +4,7 @@ on:
     paths:
       - 'automation/social/teacher-curiosity-pilot/korean-motion-smoke.py'
       - 'automation/social/teacher-curiosity-pilot/review-export.py'
+      - 'automation/social/teacher-curiosity-pilot/voice-success-constraints.txt'
       - '.github/workflows/unboda-teacher-korean-motion-smoke.yml'
 permissions:
   contents: read
@@ -13,7 +14,7 @@ concurrency:
 jobs:
   smoke:
     runs-on: ubuntu-24.04
-    timeout-minutes: 35
+    timeout-minutes: 45
     env:
       OMP_NUM_THREADS: '2'
       MKL_NUM_THREADS: '2'
@@ -121,8 +122,11 @@ jobs:
           timeout 120s python -m pip install --no-cache-dir --index-url https://pypi.org/simple 'pip==25.3' 'filelock==3.20.0' 'typing-extensions==4.12.2' 'networkx==3.4.2' 'jinja2==3.1.6' 'fsspec==2025.10.0' 'sympy==1.13.1'
           timeout 240s python -m pip install --no-cache-dir --no-deps 'torch==2.5.1+cpu' 'torchaudio==2.5.1+cpu' --index-url https://download.pytorch.org/whl/cpu
           python -c "import torch,torchaudio; assert torch.version.cuda is None; print('CPU_TORCH_READY',torch.__version__,torchaudio.__version__)"
-          timeout 240s python -m pip install --no-cache-dir 'git+https://github.com/myshell-ai/MeloTTS.git@209145371cff8fc3bd60d7be902ea69cbdb7965a' 'huggingface_hub==0.36.2' 'Pillow==11.3.0'
-          timeout 90s python -m unidic download
+          # Run 8 reached the download deadline while still downloading valid wheels.
+          # Keep the known-good dependency versions and allow slow networks a bounded window.
+          timeout 900s python -m pip install --no-cache-dir --disable-pip-version-check --retries 3 --timeout 60 -c automation/social/teacher-curiosity-pilot/voice-success-constraints.txt 'git+https://github.com/myshell-ai/MeloTTS.git@209145371cff8fc3bd60d7be902ea69cbdb7965a' 'huggingface_hub==0.36.2' 'Pillow==11.3.0'
+          timeout 180s python -m unidic download
+          python -c "import torch, numpy, soundfile; assert torch.version.cuda is None; print('VOICE_CPU_DEPENDENCIES_READY',torch.__version__,numpy.__version__,soundfile.__version__)"
       - name: Synthesize exact hook and full review narration with measured captions
         run: |
           set -euo pipefail

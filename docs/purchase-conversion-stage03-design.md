@@ -12,3 +12,7 @@ Keep canonical existing product detail URL and SEO metadata. Target architecture
 
 ## Acceptance
 Render public presentation models for 65 canonical IDs, reject aliases and unsupported IDs, seasonal artwork and year supplied explicitly. Render two wealth layouts in static React markup without data access, payment calls, forms or new routes. Reuse existing teacher and images. The existing catalog regression remains mandatory.
+
+## Verification — 2026-12-05 KST
+Run 47516818954, job 145664101261, commit f8d8267125b42c71df22c99f45f1bc4df719c47e: SUCCESS, all five suites passed. 65 public design models resolved; two wealth layouts rendered as static React markup, disabled actions, no runtime integration. Previous catalog (65 products, 75 assets), V4 preview (58/58), direct product (230 ready + 2 expected blocks), compatibility (28 combinations plus negative/identity) all passed again. Development branch deployment count 0, main unchanged at 971fb59bb0d0d9980c0af7b13a19e2c994395acc. Stage 03 offline design implementation and markup contract complete; real browser visual approval, typecheck/full build and production integration not completed. Stage 01 recovery/runtime gates remain open. Next stage 04: review actual existing cover fit and teacher presentation across product families; no artwork replacement without evidence. No production changes.
+Evidence: https://github.com/mannerjm/unboda/actions/runs/47516818954

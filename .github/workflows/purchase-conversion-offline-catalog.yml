@@ -1,0 +1,29 @@
+name: Purchase conversion offline catalog validation
+on:
+  push:
+    branches: [feat/purchase-conversion-20261205]
+    paths:
+      - 'scripts/purchase-conversion-catalog-regression.ts'
+      - '.github/workflows/purchase-conversion-offline-catalog.yml'
+permissions:
+  contents: read
+jobs:
+  catalog:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      TOSS_ALLOW_LIVE: 'false'
+      SOCIAL_PUBLISH_ENABLED: 'false'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx --no-install tsx scripts/purchase-conversion-catalog-regression.ts
+      - run: npx --no-install tsx scripts/paid-analysis-v4-preview-contract-regression.ts
+      - run: npx --no-install tsx scripts/direct-product-preflight-regression.ts
+      - run: npx --no-install tsx scripts/direct-compatibility-preparation-regression.ts

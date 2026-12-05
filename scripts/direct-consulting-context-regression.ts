@@ -41,3 +41,9 @@ async function main(){
   console.log("direct consulting context regression: PASS (canonical chart, optional verified free, profile isolation, fail-closed pilot)");
 }
 void main().catch(e=>{console.error(e);process.exitCode=1;});
+
+const publicRollout={...{CUSTOMER_ENTRY_PUBLIC_ENABLED:"true",CUSTOMER_ENTRY_PREPARE_ENABLED:"true",VERCEL_ENV:"production",NEXT_PUBLIC_SUPABASE_URL:"https://eiyvdmorqclirvidihlm.supabase.co"},DIRECT_AI_ENTRY_ENABLED:"true"};
+for(const user of ["123e4567-e89b-42d3-a456-426614174000","123e4567-e89b-42d3-a456-426614174001"]){assert(isDirectConsultingPilotEnabled(publicRollout,user));for(const key of Object.keys(publicRollout))assert(!isDirectConsultingPilotEnabled({...publicRollout,[key]:undefined},user),key);}
+assert(!isDirectConsultingPilotEnabled(publicRollout,"invalid-user"));
+assert(!isDirectConsultingPilotEnabled({...publicRollout,VERCEL_ENV:"preview"},"123e4567-e89b-42d3-a456-426614174000"));
+assert(!isDirectConsultingPilotEnabled({...publicRollout,NEXT_PUBLIC_SUPABASE_URL:"https://xdiitqyysmhicjcytckm.supabase.co"},"123e4567-e89b-42d3-a456-426614174000"));

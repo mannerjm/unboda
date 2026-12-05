@@ -51,3 +51,9 @@ async function main() {
   console.log("direct-product preflight regression: PASS "+count+" ready + "+blocked+" expected blocks ("+ids.length+" products, "+fixtures.length+" profiles)");
 }
 void main().catch(error=>{console.error(error);process.exitCode=1;});
+
+const publicRollout={...{CUSTOMER_ENTRY_PUBLIC_ENABLED:"true",CUSTOMER_ENTRY_PREPARE_ENABLED:"true",VERCEL_ENV:"production",NEXT_PUBLIC_SUPABASE_URL:"https://eiyvdmorqclirvidihlm.supabase.co"},DIRECT_PRODUCT_ENTRY_ENABLED:"true"};
+for(const user of ["123e4567-e89b-42d3-a456-426614174000","123e4567-e89b-42d3-a456-426614174001"]){assert(isDirectProductPilotEnabled(publicRollout,user));for(const key of Object.keys(publicRollout))assert(!isDirectProductPilotEnabled({...publicRollout,[key]:undefined},user),key);}
+assert(!isDirectProductPilotEnabled(publicRollout,"invalid-user"));
+assert(!isDirectProductPilotEnabled({...publicRollout,VERCEL_ENV:"preview"},"123e4567-e89b-42d3-a456-426614174000"));
+assert(!isDirectProductPilotEnabled({...publicRollout,NEXT_PUBLIC_SUPABASE_URL:"https://xdiitqyysmhicjcytckm.supabase.co"},"123e4567-e89b-42d3-a456-426614174000"));

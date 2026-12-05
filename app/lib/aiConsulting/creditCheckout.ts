@@ -1,5 +1,6 @@
 import { isGeneralConsultingSource } from "./generalSource";
 import { requireConsultingAdult } from "./consultingFoundation";
+import { isCustomerEntryPaymentEnvironmentAllowed } from "../customerEntry/isolation";
 import { requireCustomerConsultingFoundation } from "../customerEntry/consultingPreparationServer";
 import { assertPaidPurchaseEligibility } from "../accounts/server";
 import { getCanonicalPremiumProductId } from "../premiumProductRegistry";
@@ -185,7 +186,7 @@ export async function createPendingAiConsultingCreditOrder(input: {
   await assertPaidPurchaseEligibility(input.userId);
   await requireConsultingAdult(input.userId);
   const foundation=await requireCustomerConsultingFoundation(input.userId, input.profileId);
-  if(foundation.mode==="direct" && checkoutConfig.environment!=="sandbox")throw new Error("AI_CONSULTING_CREDIT_CHECKOUT_DISABLED");
+  if(foundation.mode==="direct" && !isCustomerEntryPaymentEnvironmentAllowed(process.env,checkoutConfig.environment))throw new Error("AI_CONSULTING_CREDIT_CHECKOUT_DISABLED");
   const bundle = requireBundle(input.bundleId);
   await assertEligibleAnalysisContext({
     userId: input.userId,

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { AccountAccessError } from "@/app/lib/accounts/server";
 import { EntryFoundationError } from "@/app/lib/customerEntry/foundation";
-import { isIsolatedEntryPreparationEnabled } from "@/app/lib/customerEntry/isolation";
+import { isCustomerEntryPreparationEnabled } from "@/app/lib/customerEntry/isolation";
 import { parseEntryDestination, buildEntryReturnPath } from "@/app/lib/customerEntry/returnTo";
 import { prepareProfileFoundation } from "@/app/lib/customerEntry/server";
 import { isProfileId } from "@/app/lib/profiles/types";
@@ -15,10 +15,10 @@ import { getPremiumProduct } from "@/app/lib/premiumProductRegistry";
 export const dynamic = "force-dynamic";
 const reply = (value: object, status = 200) => NextResponse.json(value, { status, headers: { "Cache-Control": "private, no-store" } });
 export async function GET() {
-  return reply({ enabled: isIsolatedEntryPreparationEnabled(process.env) });
+  return reply({ enabled: isCustomerEntryPreparationEnabled(process.env) });
 }
 export async function POST(request: Request) {
-  if (!isIsolatedEntryPreparationEnabled(process.env)) return reply({ error: "준비 중인 기능입니다." }, 404);
+  if (!isCustomerEntryPreparationEnabled(process.env)) return reply({ error: "준비 중인 기능입니다." }, 404);
   const body: unknown = await request.json().catch(() => null);
   if (!body || typeof body !== "object" || Array.isArray(body)) return reply({ error: "잘못된 요청입니다." }, 400);
   const { profileId, destination: target } = body as { profileId?: unknown; destination?: unknown };

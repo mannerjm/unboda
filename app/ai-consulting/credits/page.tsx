@@ -18,6 +18,7 @@ import { getAiConsultingSessionState } from "@/app/lib/aiConsulting/session";
 import { getUserProfile } from "@/app/lib/profiles/server";
 import { requireConsultingAdult } from "@/app/lib/aiConsulting/consultingFoundation";
 import { requireCustomerConsultingFoundation } from "@/app/lib/customerEntry/consultingPreparationServer";
+import { isCustomerEntryPaymentEnvironmentAllowed } from "@/app/lib/customerEntry/isolation";
 import { isDirectConsultingPilotEnabled } from "@/app/lib/customerEntry/consultingPreparation";
 import { buildCustomerAccountHref,buildEntryProfileHref } from "@/app/lib/customerEntry/returnTo";
 import { isProfileId } from "@/app/lib/profiles/types";
@@ -159,7 +160,7 @@ export default async function AiConsultingCreditsPage({
       const tossConfig = getTossConfigForAccount(user.id);
       // A production-hosted Toss TEST checkout is restricted to review accounts.
       // Display purchase as available only when the authenticated user can use it.
-      providerReady = foundationReady && adultReady && isTossCheckoutUserAllowed(user.id) && (!directFoundation || tossConfig.environment==="sandbox");
+      providerReady = foundationReady && adultReady && isTossCheckoutUserAllowed(user.id) && (!directFoundation || isCustomerEntryPaymentEnvironmentAllowed(process.env,tossConfig.environment));
       reviewCheckout = providerReady && tossConfig.environment === "sandbox";
     } catch {
       providerReady = false;

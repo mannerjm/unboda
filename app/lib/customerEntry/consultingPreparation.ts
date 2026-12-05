@@ -2,17 +2,16 @@ import { hasVerifiedConsultingFoundation, buildVerifiedConsultingChart } from ".
 import { getProfileFingerprint, type FreeAnalysisResultRecord } from "../freeAnalysisResults/server";
 import { isProfileId, validateProfileInput, type ProfileDto } from "../profiles/types";
 import { prepareFoundation, type FoundationDependencies } from "./foundation";
-import { isIsolatedEntryPreparationEnabled } from "./isolation";
+import { isDirectEntryAccountEnabled } from "./isolation";
 
 type CurrentChart = ReturnType<typeof buildVerifiedConsultingChart>;
 type Dependencies = FoundationDependencies<ProfileDto,CurrentChart> & {
   loadFreeResult: (profileId:string)=>Promise<FreeAnalysisResultRecord|null>;
 };
-/** Stage 6 pilot only: cannot enable in production, and not a credit checkout permission. */
+/** Direct consulting entry is not a credit checkout permission. */
 export function isDirectConsultingPilotEnabled(env:Record<string,string|undefined>,userId:string):boolean {
-  return isIsolatedEntryPreparationEnabled(env) && env.DIRECT_AI_ENTRY_ENABLED==="true"
-    && isProfileId(userId)
-    && (env.TOSS_REVIEW_ACCOUNT_IDS||"").split(",").some(id=>id.trim().toLowerCase()===userId.toLowerCase());
+  return env.DIRECT_AI_ENTRY_ENABLED==="true"
+    && isProfileId(userId) && isDirectEntryAccountEnabled(env,userId);
 }
 /** Read-only context preparation; callers independently authorize adult, ownership and pilot access.
  * Missing or stale free content is not synthesized and never counts as completed free analysis.

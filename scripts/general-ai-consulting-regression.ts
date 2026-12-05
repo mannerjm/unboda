@@ -27,7 +27,10 @@ assert(pipeline.indexOf("const latestFoundation = (await requireCustomerConsulti
 assert(pipeline.includes("buildVerifiedConsultingChart(foundation.profile)") && pipeline.includes("freeChart,") && !pipeline.includes("현재 프로필과 일치하는 무료 사주 계산 결과 없음"));
 assert(foundation.includes('free.status === "completed"') && foundation.includes("free.profileFingerprint === getProfileFingerprint(profile)") && foundation.includes('account.paidEligibilityStatus !== "VERIFIED_ADULT"'));
 assert(read("app/lib/aiConsulting/creditCheckout.ts").includes("await requireCustomerConsultingFoundation(input.userId, input.profileId)"));
-assert(read("app/lib/aiConsulting/creditCheckout.ts").includes('foundation.mode==="direct" && checkoutConfig.environment!=="sandbox"'));
+const creditCheckoutSource=read("app/lib/aiConsulting/creditCheckout.ts");
+assert(creditCheckoutSource.includes('foundation.mode==="direct" && !isCustomerEntryPaymentEnvironmentAllowed(process.env,checkoutConfig.environment)'));
+assert(creditCheckoutSource.includes("isAiConsultingCreditCheckoutEnabled(input.userId)") && creditCheckoutSource.includes("isTossCheckoutUserAllowed(input.userId)") && creditCheckoutSource.includes("await assertPaidPurchaseEligibility(input.userId)") && creditCheckoutSource.includes("await requireConsultingAdult(input.userId)"));
+assert(creditCheckoutSource.indexOf("await assertPaidPurchaseEligibility(input.userId)")<creditCheckoutSource.indexOf('.from("orders")'));
 assert(read("app/lib/aiConsulting/portfolio.ts").includes('state.analyses.filter(analysis => analysis.profileInputVersion === "current")'));
 
 const profile: ProfileDto = {id:"test-profile",label:"검증용",relationshipType:"self",birthDate:"1990-01-15",birthTime:"12:00",birthTimeKnown:false,gender:"남성",calendarType:"양력",isLeapMonth:false,createdAt:"2026-01-01",updatedAt:"2026-01-01"};

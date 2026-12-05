@@ -30,3 +30,9 @@ for(const productId of ids){
 const env={CUSTOMER_ENTRY_PREPARE_ENABLED:"true",DIRECT_COMPATIBILITY_ENTRY_ENABLED:"true",VERCEL_ENV:"preview",NEXT_PUBLIC_SUPABASE_URL:"https://xdiitqyysmhicjcytckm.supabase.co",TOSS_ENVIRONMENT:"sandbox",TOSS_REVIEW_MODE:"enabled",TOSS_CLIENT_KEY:"test_ck_fixture",TOSS_SECRET_KEY:"test_sk_fixture",TOSS_REVIEW_ACCOUNT_IDS:uid,TOSS_ALLOW_LIVE:"false",TOSS_HYBRID_ROUTING_ENABLED:"false",SOCIAL_PUBLISH_ENABLED:"false"};
 assert(isDirectCompatibilityPilotEnabled(env,uid));assert(!isDirectCompatibilityPilotEnabled(env,pid));assert(!isDirectCompatibilityPilotEnabled({...env,VERCEL_ENV:"production"},uid));assert(!isDirectCompatibilityPilotEnabled({...env,DIRECT_COMPATIBILITY_ENTRY_ENABLED:"false"},uid));
 console.log("compatibility order confirmation regression: PASS (7 products, token and snapshot boundaries)");
+
+const publicRollout={...{CUSTOMER_ENTRY_PUBLIC_ENABLED:"true",CUSTOMER_ENTRY_PREPARE_ENABLED:"true",VERCEL_ENV:"production",NEXT_PUBLIC_SUPABASE_URL:"https://eiyvdmorqclirvidihlm.supabase.co"},DIRECT_COMPATIBILITY_ENTRY_ENABLED:"true"};
+for(const user of ["123e4567-e89b-42d3-a456-426614174000","123e4567-e89b-42d3-a456-426614174001"]){assert(isDirectCompatibilityPilotEnabled(publicRollout,user));for(const key of Object.keys(publicRollout))assert(!isDirectCompatibilityPilotEnabled({...publicRollout,[key]:undefined},user),key);}
+assert(!isDirectCompatibilityPilotEnabled(publicRollout,"invalid-user"));
+assert(!isDirectCompatibilityPilotEnabled({...publicRollout,VERCEL_ENV:"preview"},"123e4567-e89b-42d3-a456-426614174000"));
+assert(!isDirectCompatibilityPilotEnabled({...publicRollout,NEXT_PUBLIC_SUPABASE_URL:"https://xdiitqyysmhicjcytckm.supabase.co"},"123e4567-e89b-42d3-a456-426614174000"));

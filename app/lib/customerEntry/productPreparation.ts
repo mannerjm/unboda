@@ -9,14 +9,12 @@ import { resolveAnalysisInputProfileVersion } from "../analysisInputSnapshot";
 import { buildPaidAnalysisInputFromProfile } from "../paidAnalysisProfileInput";
 import { buildVerifiedConsultingChart } from "../aiConsulting/consultingFoundation";
 import { EntryFoundationError, prepareFoundation } from "./foundation";
-import { isIsolatedEntryPreparationEnabled } from "./isolation";
+import { isDirectEntryAccountEnabled } from "./isolation";
 
-/** Stage 5 pilot remains disabled until the independently isolated environment is verified. */
+/** Direct entry requires an explicit public rollout or an isolated allowlisted pilot. */
 export function isDirectProductPilotEnabled(env: Record<string, string | undefined>, userId: string): boolean {
-  return isIsolatedEntryPreparationEnabled(env)
-    && env.DIRECT_PRODUCT_ENTRY_ENABLED === "true"
-    && isProfileId(userId)
-    && (env.TOSS_REVIEW_ACCOUNT_IDS || "").split(",").some(id => id.trim().toLowerCase() === userId.toLowerCase());
+  return env.DIRECT_PRODUCT_ENTRY_ENABLED === "true"
+    && isProfileId(userId) && isDirectEntryAccountEnabled(env,userId);
 }
 
 export function isSupportedDirectProduct(productId: string): boolean {

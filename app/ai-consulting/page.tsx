@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { isDirectConsultingPilotEnabled } from "@/app/lib/customerEntry/consultingPreparation";
 import { requireCustomerConsultingFoundation } from "@/app/lib/customerEntry/consultingPreparationServer";
-import { isIsolatedEntryPreparationEnabled } from "@/app/lib/customerEntry/isolation";
+import { isCustomerEntryPreparationEnabled, isCustomerEntryPaymentEnvironmentAllowed } from "@/app/lib/customerEntry/isolation";
 import { buildCustomerAccountHref, buildEntryProfileHref } from "@/app/lib/customerEntry/returnTo";
 import { isGeneralConsultingSource } from "@/app/lib/aiConsulting/generalSource";
 import { redirect } from "next/navigation";
@@ -39,7 +39,7 @@ export default async function AiConsultingPage({
   }
 
   const activeProfile = await getActiveProfile(user.id);
-  const preparedEntry = isIsolatedEntryPreparationEnabled(process.env) && !params.productId && !params.edition;
+  const preparedEntry = isCustomerEntryPreparationEnabled(process.env) && !params.productId && !params.edition;
   const profileEntryHref = preparedEntry ? buildEntryProfileHref({ kind: "consulting" }) : "/mypage";
   if (preparedEntry && params.entryProfileId && params.entryProfileId !== activeProfile?.id) redirect(profileEntryHref);
   if (!activeProfile) {
@@ -98,7 +98,7 @@ export default async function AiConsultingPage({
   let creditCheckoutAvailable = false;
   if (isAiConsultingCreditCheckoutEnabled(user.id)) {
     try {
-      creditCheckoutAvailable = isTossCheckoutUserAllowed(user.id) && (verifiedFree || getTossConfigForAccount(user.id).environment==="sandbox");
+      creditCheckoutAvailable = isTossCheckoutUserAllowed(user.id) && (verifiedFree || isCustomerEntryPaymentEnvironmentAllowed(process.env,getTossConfigForAccount(user.id).environment));
     } catch {
       creditCheckoutAvailable = false;
     }

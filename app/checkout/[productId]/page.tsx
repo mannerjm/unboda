@@ -4,7 +4,7 @@ import { getActiveProfile } from "@/app/lib/profiles/activeServer";
 import { isFreeAnalysisFoundationReady } from "@/app/lib/freeAnalysisEligibility";
 import { isDirectProductPilotEnabled, isSupportedDirectProduct, prepareDirectProductInput, DirectProductBirthTimeRequiredError } from "@/app/lib/customerEntry/productPreparation";
 import { getDirectConfirmationSecret, issueDirectConfirmation } from "@/app/lib/customerEntry/directOrderContract";
-import { isIsolatedEntryPreparationEnabled } from "@/app/lib/customerEntry/isolation";
+import { isCustomerEntryPreparationEnabled } from "@/app/lib/customerEntry/isolation";
 import { buildEntryProfileHref } from "@/app/lib/customerEntry/returnTo";
 import CheckoutAccessPanel from "./CheckoutAccessPanel";
 import FamilyExtendedCheckoutAccessPanel from "./FamilyExtendedCheckoutAccessPanel";
@@ -127,7 +127,7 @@ export default async function CheckoutPage({ params, searchParams }: CheckoutPag
     directConfirmation,
     directError,
     directSpecialPilot,
-    profileEntryHref: (premiumProduct || directSpecialPilot) && isIsolatedEntryPreparationEnabled(process.env)
+    profileEntryHref: (premiumProduct || directSpecialPilot) && isCustomerEntryPreparationEnabled(process.env)
       ? buildEntryProfileHref({ kind: "product", productId: canonicalProductId }) : undefined,
   };
 

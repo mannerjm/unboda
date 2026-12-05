@@ -28,3 +28,7 @@ assert(ui.includes("grid-cols-4")&&ui.includes("grid-cols-2")&&ui.includes("aspe
 for(const path of ["/deep-analysis","/ai-consulting","/purchased-analyses","/mypage","/today"])assert(ui.includes(path));
 assert(!/requestPayment\(|createAdminClient\(|generatePaidReport\(|50%|판매량 1위/.test(ui));
 console.log("store home v2 regression: PASS (12 categories, "+cards.length+" canonical cards, isolated flag and existing SEO shell)");
+
+const publicEnv={...{CUSTOMER_ENTRY_PUBLIC_ENABLED:"true",CUSTOMER_ENTRY_PREPARE_ENABLED:"true",VERCEL_ENV:"production",NEXT_PUBLIC_SUPABASE_URL:"https://eiyvdmorqclirvidihlm.supabase.co"},STORE_HOME_ENABLED:"true"};
+assert(isStoreHomeEnabled(publicEnv));for(const key of Object.keys(publicEnv))assert(!isStoreHomeEnabled({...publicEnv,[key]:undefined}),key);
+assert(!isStoreHomeEnabled({...publicEnv,NEXT_PUBLIC_SUPABASE_URL:"https://xdiitqyysmhicjcytckm.supabase.co"}));

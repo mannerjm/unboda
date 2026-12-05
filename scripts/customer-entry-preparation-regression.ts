@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { prepareFoundation } from "../app/lib/customerEntry/foundation";
 import { parseEntryDestination, buildEntryReturnPath, buildEntryProfileHref } from "../app/lib/customerEntry/returnTo";
-import { isIsolatedEntryPreparationEnabled } from "../app/lib/customerEntry/isolation";
+import { isIsolatedEntryPreparationEnabled, isPublicCustomerEntryEnabled, isCustomerEntryPreparationEnabled, isCustomerEntryPaymentEnvironmentAllowed } from "../app/lib/customerEntry/isolation";
 import { buildVerifiedConsultingChart } from "../app/lib/aiConsulting/consultingFoundation";
 import { validateProfileInput, type ProfileDto } from "../app/lib/profiles/types";
 const id = "123e4567-e89b-42d3-a456-426614174000";
@@ -35,3 +35,10 @@ async function main() {
   console.log("customer-entry-preparation regression: PASS");
 }
 void main().catch(error=>{console.error(error);process.exitCode=1;});
+
+const publicLaunch={CUSTOMER_ENTRY_PUBLIC_ENABLED:"true",CUSTOMER_ENTRY_PREPARE_ENABLED:"true",VERCEL_ENV:"production",NEXT_PUBLIC_SUPABASE_URL:"https://eiyvdmorqclirvidihlm.supabase.co"};
+assert(isPublicCustomerEntryEnabled(publicLaunch));assert(isCustomerEntryPreparationEnabled(publicLaunch));
+assert(isCustomerEntryPaymentEnvironmentAllowed(publicLaunch,"production"));assert(isCustomerEntryPaymentEnvironmentAllowed(publicLaunch,"sandbox"));assert(!isCustomerEntryPaymentEnvironmentAllowed(publicLaunch,"unknown"));
+for(const key of Object.keys(publicLaunch)){const disabled={...publicLaunch,[key]:undefined};assert(!isCustomerEntryPreparationEnabled(disabled),key);assert(!isCustomerEntryPaymentEnvironmentAllowed(disabled,"production"),key);}
+assert(!isCustomerEntryPaymentEnvironmentAllowed({...publicLaunch,VERCEL_ENV:"preview"},"production"));
+assert(!isCustomerEntryPaymentEnvironmentAllowed({...publicLaunch,NEXT_PUBLIC_SUPABASE_URL:"https://xdiitqyysmhicjcytckm.supabase.co"},"production"));

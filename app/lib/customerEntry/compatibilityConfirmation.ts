@@ -1,3 +1,4 @@
+import { isCustomerEntryPaymentEnvironmentAllowed } from "./isolation";
 import { assertPaidPurchaseEligibility } from "../accounts/server";
 import { getTossConfigForAccount, isTossCheckoutUserAllowed } from "../toss/config";
 import { prepareProfileFoundation } from "./server";
@@ -15,7 +16,7 @@ export async function buildVerifiedCompatibilityExpectation(userId:string,input:
   const secret=getDirectConfirmationSecret(process.env);
   if (!secret || !isDirectCompatibilityPilotEnabled(process.env,userId) || !isTossCheckoutUserAllowed(userId)) throw new CompatibilityPilotUnavailable();
   const config=getTossConfigForAccount(userId);
-  if(config.environment!=="sandbox") throw new CompatibilityPilotUnavailable();
+  if(!isCustomerEntryPaymentEnvironmentAllowed(process.env,config.environment)) throw new CompatibilityPilotUnavailable();
   await assertPaidPurchaseEligibility(userId);
   const foundation=await prepareProfileFoundation(input.profileId,"product");
   const productId=input.productId;

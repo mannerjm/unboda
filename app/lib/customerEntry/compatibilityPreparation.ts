@@ -8,11 +8,11 @@ import { resolveFamilyOtherRolePair, type FamilyOtherRelationshipKind, type Fami
 import { isProfileId, validateProfileInput, type ProfileDto } from "../profiles/types";
 import { resolveLaunchPurchasableProduct } from "../purchases/products";
 import { getSpecialAnalysisProduct, isCompatibilityPairProductId, isCompatibilityFamilyParentChildProductId, isCompatibilityFamilySiblingProductId, isCompatibilityFamilyOtherProductId } from "../specialAnalysisProducts";
-import { isIsolatedEntryPreparationEnabled } from "./isolation";
+import { isDirectEntryAccountEnabled } from "./isolation";
 import { EntryFoundationError } from "./foundation";
 
 export function isDirectCompatibilityPilotEnabled(env:Record<string,string|undefined>,userId:string):boolean {
-  return isIsolatedEntryPreparationEnabled(env) && env.DIRECT_COMPATIBILITY_ENTRY_ENABLED==="true" && isProfileId(userId) && (env.TOSS_REVIEW_ACCOUNT_IDS || "").split(",").some(id=>id.trim().toLowerCase()===userId.toLowerCase());
+  return env.DIRECT_COMPATIBILITY_ENTRY_ENABLED==="true" && isProfileId(userId) && isDirectEntryAccountEnabled(env,userId);
 }
 export class DirectCompatibilityInputError extends Error {
   constructor(readonly code: "DIRECT_COMPATIBILITY_UNSUPPORTED"|"DIRECT_COMPATIBILITY_PARTNER_INVALID"|"DIRECT_COMPATIBILITY_ROLE_INVALID"|"DIRECT_COMPATIBILITY_CONTEXT_INVALID", message: string) {

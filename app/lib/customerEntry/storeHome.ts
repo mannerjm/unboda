@@ -1,4 +1,4 @@
-import { isIsolatedEntryPreparationEnabled } from "./isolation";
+import { isCustomerEntryPreparationEnabled } from "./isolation";
 import { isProfileId } from "../profiles/types";
 import { getPremiumProduct } from "../premiumProductRegistry";
 import { resolveLaunchPurchasableProduct } from "../purchases/products";
@@ -6,9 +6,9 @@ import { getReadablePaidQuestion } from "../premiumQuestionDisplay";
 import { getPublicProductPreview } from "../publicProductPreview";
 import { COMPATIBILITY_ROMANTIC_PRODUCT, COMPATIBILITY_ROMANTIC_PRODUCT_ID, getCompatibilityPairEntryPath } from "../specialAnalysisProducts";
 
-/** Presentation-only preview flag. It never opens a purchase or consultation gate. */
+/** Presentation-only rollout flag. It never opens a purchase or consultation gate. */
 export function isStoreHomeEnabled(env:Record<string,string|undefined>):boolean {
-  return env.STORE_HOME_ENABLED==="true" && isIsolatedEntryPreparationEnabled(env);
+  return env.STORE_HOME_ENABLED==="true" && isCustomerEntryPreparationEnabled(env);
 }
 export function resolveStoreFreeHref(state:{kind:string;profileId?:string}):string {
   if(state.kind==="guest")return "/guest-saju";

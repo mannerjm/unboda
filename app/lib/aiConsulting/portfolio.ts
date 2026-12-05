@@ -23,7 +23,9 @@ import { ensureAiConsultingThreadForAnalysis, ensureGeneralAiConsultingThread } 
 import { GENERAL_CONSULTING_SOURCE, isGeneralConsultingSource } from "./generalSource";
 import { evaluateGeneralAiConsultingScope } from "../aiConsultingScope";
 import { getAiConsultingCreditBalance } from "./server";
-import { requireConsultingAdult, requireConsultingFoundation } from "./consultingFoundation";
+import { requireConsultingAdult } from "./consultingFoundation";
+import { requireCustomerConsultingFoundation } from "../customerEntry/consultingPreparationServer";
+import { getProfileFingerprint } from "../freeAnalysisResults/server";
 
 export type AiConsultingPortfolioAnalysis = {
   productId: string;
@@ -427,7 +429,8 @@ export async function answerAiConsultingPortfolioQuestion(input: {
   profile: ProfileDto;
 }): Promise<AiConsultingPortfolioQuestionResult> {
   await requireConsultingAdult(input.userId);
-  await requireConsultingFoundation(input.userId, input.profileId);
+  const foundation=(await requireCustomerConsultingFoundation(input.userId, input.profileId)).value;
+  if(getProfileFingerprint(input.profile)!==getProfileFingerprint(foundation.profile))throw new Error("AI_CONSULTING_PROFILE_BOUNDARY_MISMATCH");
   const includePreviousSource = input.preferredProductId && input.preferredEditionKey
     ? {
         productId: input.preferredProductId,
@@ -437,7 +440,7 @@ export async function answerAiConsultingPortfolioQuestion(input: {
   const state = await getAiConsultingPortfolioState({
     userId: input.userId,
     profileId: input.profileId,
-    profile: input.profile,
+    profile: foundation.profile,
     includePreviousSource,
   });
 

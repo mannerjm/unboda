@@ -42,3 +42,12 @@ export const directConsultingProfileEngine={
   calculate:buildVerifiedConsultingChart,
   fingerprint:getProfileFingerprint,
 };
+
+/** No fallback on ownership, auth, infrastructure, or any other exception. */
+export async function resolveConsultingFoundation<L,D>(pilot:boolean,legacy:()=>Promise<L>,direct:()=>Promise<D>){
+  try{return {mode:"legacy" as const,value:await legacy()};}
+  catch(error){
+    if(!pilot || !(error instanceof Error) || error.message!=="AI_CONSULTING_FREE_ANALYSIS_REQUIRED")throw error;
+    return {mode:"direct" as const,value:await direct()};
+  }
+}

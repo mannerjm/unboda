@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {prepareDirectConsultingContext,directConsultingProfileEngine,isDirectConsultingPilotEnabled} from "../app/lib/customerEntry/consultingPreparation";
+import {prepareDirectConsultingContext,directConsultingProfileEngine,isDirectConsultingPilotEnabled,resolveConsultingFoundation} from "../app/lib/customerEntry/consultingPreparation";
 import type {ProfileDto} from "../app/lib/profiles/types";
 import type {FreeAnalysisResultRecord} from "../app/lib/freeAnalysisResults/server";
 const uid="123e4567-e89b-42d3-a456-426614174001",pid="123e4567-e89b-42d3-a456-426614174000";
@@ -30,6 +30,14 @@ async function main(){
   assert(isDirectConsultingPilotEnabled(env,uid));assert(!isDirectConsultingPilotEnabled(env,pid));
   for(const key of Object.keys(env))assert(!isDirectConsultingPilotEnabled({...env,[key]:undefined},uid),key);
   assert(!isDirectConsultingPilotEnabled({...env,VERCEL_ENV:"production"},uid));
+  let directCalls=0;
+  const direct=async()=>{directCalls++;return "chart";};
+  const noFree=async()=>{throw new Error("AI_CONSULTING_FREE_ANALYSIS_REQUIRED");};
+  assert.deepEqual(await resolveConsultingFoundation(true,async()=>"free",direct),{mode:"legacy",value:"free"});
+  await assert.rejects(resolveConsultingFoundation(false,noFree,direct),/FREE_ANALYSIS_REQUIRED/);
+  for(const code of ["AI_CONSULTING_PROFILE_BOUNDARY_MISMATCH","EMAIL_NOT_VERIFIED","database unavailable"])await assert.rejects(resolveConsultingFoundation(true,async()=>{throw new Error(code);},direct),new RegExp(code));
+  assert.equal(directCalls,0);
+  assert.deepEqual(await resolveConsultingFoundation(true,noFree,direct),{mode:"direct",value:"chart"});assert.equal(directCalls,1);
   console.log("direct consulting context regression: PASS (canonical chart, optional verified free, profile isolation, fail-closed pilot)");
 }
 void main().catch(e=>{console.error(e);process.exitCode=1;});

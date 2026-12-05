@@ -1,11 +1,11 @@
 import { requireVerifiedEmailAccount } from "../accounts/server";
-import { requireConsultingAdult } from "../aiConsulting/consultingFoundation";
+import { requireConsultingAdult, requireConsultingFoundation } from "../aiConsulting/consultingFoundation";
 import { getUserProfile } from "../profiles/server";
 import { getActiveProfile } from "../profiles/activeServer";
 import { getFreeAnalysisResult } from "../freeAnalysisResults/server";
-import { isDirectConsultingPilotEnabled,prepareDirectConsultingContext,directConsultingProfileEngine } from "./consultingPreparation";
+import { isDirectConsultingPilotEnabled,prepareDirectConsultingContext,directConsultingProfileEngine,resolveConsultingFoundation } from "./consultingPreparation";
 
-/** Preparation only; no live callers yet. No AI calls, credit reservation or order creation. */
+/** Authenticated preparation. No model calls, credit reservation or order creation. */
 export async function prepareAuthenticatedDirectConsulting(userId:string,profileId:string) {
   if(!isDirectConsultingPilotEnabled(process.env,userId))throw new Error("AI_CONSULTING_DIRECT_ENTRY_DISABLED");
   const user=await requireVerifiedEmailAccount();
@@ -17,4 +17,13 @@ export async function prepareAuthenticatedDirectConsulting(userId:string,profile
     loadActiveProfile:()=>getActiveProfile(userId),
     loadFreeResult:id=>getFreeAnalysisResult(userId,id),
   });
+}
+
+/** Legacy path stays authoritative; only missing free-result eligibility can use the isolated pilot. */
+export async function requireCustomerConsultingFoundation(userId:string,profileId:string){
+  return resolveConsultingFoundation(
+    isDirectConsultingPilotEnabled(process.env,userId),
+    ()=>requireConsultingFoundation(userId,profileId),
+    ()=>prepareAuthenticatedDirectConsulting(userId,profileId),
+  );
 }

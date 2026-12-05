@@ -60,7 +60,7 @@ function harness(options = {}) {
       refund_workflows: [],
     },
   };
-  const matches = (row, filters) => filters.every(([key, value]) => (row[key] ?? null) === value);
+  const matches = (row, filters) => filters.every(([key, value]) => Array.isArray(value) ? value.includes(row[key]) : (row[key] ?? null) === value);
   const db = {
     from(table) {
       assert(table in state.tables, "Unexpected table: " + table);
@@ -75,6 +75,7 @@ function harness(options = {}) {
           return { data: null, error: { message: "Synthetic verification outage" } };
         let rows;
         if (mode === "insert") {
+          if (table === "orders" && state.tables.orders.some(row => row.user_id === values.user_id && row.profile_id === values.profile_id && row.product_id === values.product_id && row.analysis_edition_key === values.analysis_edition_key && ["pending","paid"].includes(row.status))) return { data:null,error:{code:"23505",message:"Synthetic order uniqueness"} };
           if (table === "refund_workflows" && state.tables[table].some(row =>
             row.order_id === values.order_id && row.status !== "REFUND_COMPLETED"))
             return { data: null, error: { message: "Synthetic active order uniqueness" } };
@@ -82,6 +83,13 @@ function harness(options = {}) {
             max_retry_count: 5, next_retry_at: now, ...values };
           state.tables[table].push(row);
           rows = [row];
+        } else if (mode === "upsert") {
+          assert.equal(table,"toss_payment_records");
+          const existing = state.tables[table].find(row => row.order_id === values.order_id);
+          const row = existing || { id:crypto.randomUUID() };
+          Object.assign(row,values);
+          if (!existing) state.tables[table].push(row);
+          rows=[row];
         } else {
           rows = state.tables[table].filter(row => matches(row, filters));
           if (mode === "update") {
@@ -100,6 +108,9 @@ function harness(options = {}) {
         select() { return this; },
         eq(key, value) { filters.push([key, value]); return this; },
         is(key, value) { filters.push([key, value]); return this; },
+        in(key, value) { filters.push([key,value]); return this; },
+        or(expression) { assert.match(expression,/^service_expires_at\.is\.null,service_expires_at\.gt\./); return this; },
+        upsert(value) { mode="upsert"; values=value; return this; },
         order() { return this; },
         limit(value) { maximum = value; return this; },
         insert(value) { mode = "insert"; values = value; return this; },
@@ -170,16 +181,19 @@ function harness(options = {}) {
         assert(name in dependencies, "Unmocked import: " + name);
         return dependencies[name];
       },
-      Date, process: { env: {} },
+      Date, Buffer, process: { env: {} },
       fetch() { throw Error("Network is forbidden in this regression"); },
     }, { filename: path });
     return module.exports;
   }
+  const directContract = load("app/lib/customerEntry/directOrderContract.ts", {"node:crypto":crypto});
+  const resolveProduct = productId => ({ok:true,productId,amount:9900});
   const purchases = load("app/lib/purchases/server.ts", {
-    ...shared, "../newYearFortune": load("app/lib/newYearFortune.ts", {}), "./products": {}, "./types": { PAID_ANALYSIS_RESOURCE_TYPE: "paid_analysis" },
-    "../premiumProductRegistry": {}, "../analysisEditionForOrder": {},
+    ...shared, "../newYearFortune": load("app/lib/newYearFortune.ts", {}), "./products": {resolveLaunchPurchasableProduct:resolveProduct,resolvePurchasableProduct:resolveProduct}, "./types": { PAID_ANALYSIS_RESOURCE_TYPE: "paid_analysis" },
+    "../premiumProductRegistry": {}, "../analysisEditionForOrder": {resolveAnalysisEditionForOrder:async () => { if(!options.directEdition) throw Error("Unexpected edition computation"); return options.directEdition; }},
     "../analysisInputSnapshot": { parseAnalysisInputSnapshot: value => value },
-    "../analysisEditionLabel": {}, "../accounts/server": {},
+    "../analysisEditionLabel": {}, "../accounts/server": {assertPaidPurchaseEligibility:async () => { if(options.denyPaid) throw Error("Synthetic paid eligibility denial"); }},
+    "../customerEntry/directOrderContract":directContract,
   });
   const refunds = load("app/lib/refunds/server.ts", {
     ...shared, "node:crypto": { randomUUID: crypto.randomUUID }, "../purchases/server": purchases,
@@ -334,6 +348,30 @@ async function check(name, run) {
     await h.purchases.revokeEntitlementForAccountClosure({ userId: BUYER, profileId: PROFILE, productId: "career" });
     assert(h.state.tables.entitlements.filter(row => row.profile_id === PROFILE).every(row => !row.is_active));
     assert(h.state.tables.entitlements.filter(row => row.profile_id !== PROFILE).every(row => row.is_active));
+  });
+  const directEdition={editionKey:"YEAR:2027",referenceSnapshot:{anchorDate:"2027-01-01"},inputSnapshot:{version:1,birthData:{birthDate:"1990-01-15",birthTime:"12:00",birthTimeKnown:true,calendarType:"양력",isLeapMonth:false,gender:"남성"}}};
+  const directExpectation={userId:BUYER,profileId:PROFILE,productId:"career",amount:9900,edition:directEdition};
+  const input={userId:BUYER,profileId:PROFILE,productId:"career",paymentProvider:"toss",directExpectation};
+  await check("direct order freezes confirmed server inputs and exact duplicate reuses only matching order",async()=>{
+    const h=harness({directEdition});const first=await h.purchases.createPendingOrder(input);
+    assert.equal(first.analysisEditionKey,directEdition.editionKey);
+    assert.deepEqual(JSON.parse(JSON.stringify(first.analysisInputSnapshot)),directEdition.inputSnapshot);
+    const second=await h.purchases.createPendingOrder(input);assert.equal(first.id,second.id);
+    assert.equal(h.state.tables.orders.length,3);assert.equal(h.state.tables.toss_payment_records.length,2);
+    h.unchangedOthers();
+  });
+  await check("direct order rejects changed server birth inputs before insert",async()=>{
+    const h=harness({directEdition:{...directEdition,inputSnapshot:{...directEdition.inputSnapshot,birthData:{...directEdition.inputSnapshot.birthData,birthDate:"1990-01-16"}}}});
+    await assert.rejects(h.purchases.createPendingOrder(input),{name:"DirectOrderChangedError"});assert.equal(h.state.tables.orders.length,2);assert.equal(h.state.tables.toss_payment_records.length,1);
+  });
+  await check("direct order rejects pending snapshot mismatch without rewriting it",async()=>{
+    const h=harness({directEdition});const first=await h.purchases.createPendingOrder(input);
+    const row=h.state.tables.orders.find(r=>r.id===first.id);row.analysis_input_snapshot=null;
+    await assert.rejects(h.purchases.createPendingOrder(input),{name:"DirectOrderChangedError"});assert.equal(row.analysis_input_snapshot,null);assert.equal(h.state.tables.orders.length,3);
+  });
+  await check("direct order retains paid eligibility and price boundary",async()=>{
+    const h=harness({directEdition,denyPaid:true});await assert.rejects(h.purchases.createPendingOrder(input),/Synthetic paid eligibility denial/);assert.equal(h.state.tables.orders.length,2);
+    const h2=harness({directEdition});await assert.rejects(h2.purchases.createPendingOrder({...input,directExpectation:{...directExpectation,amount:100}}),{name:"DirectOrderChangedError"});assert.equal(h2.state.tables.orders.length,2);
   });
   console.log("refund-purchase-edition-regression: PASS (" + count + " scenarios; no network, real DB or money)");
 })().catch(error => { console.error(error); process.exitCode = 1; });

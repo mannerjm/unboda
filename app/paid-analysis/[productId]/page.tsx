@@ -18,6 +18,7 @@ import { getUserProfile } from "@/app/lib/profiles/server";
 import { isProfileId } from "@/app/lib/profiles/types";
 import { isProductSaved } from "@/app/lib/interestedAnalyses/server";
 import { notFound } from "next/navigation";
+import { getPublicProductPreview } from "@/app/lib/publicProductPreview";
 import { buildPublicMetadata, NOINDEX_METADATA } from "@/app/lib/seo";
 
 type PaidAnalysisPageProps = {
@@ -46,6 +47,7 @@ export async function generateMetadata({
     title: product.id === "new-year-fortune" ? `${newYearTargetYear(parseAnchorDate(getServerAnchorDate()))}년 신년운세 · 나의 새해 총운과 월별 운세` : seoGuide.searchTitle,
     description: `${displayTitle}: ${product.description}`,
     path: `/paid-analysis/${product.id}`,
+    image: getPublicProductPreview(product.id, product.id === "new-year-fortune" ? newYearTargetYear(parseAnchorDate(getServerAnchorDate())) : undefined),
   });
 }
 

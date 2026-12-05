@@ -157,7 +157,7 @@ console.log("Unified AI consulting portfolio regression passed ✓");
 
 assert(client.indexOf("visibleChatMessages.map((message)") < client.indexOf('data-ai-composer="portfolio-sticky"'), "chat composer follows messages");
 assert(client.includes("ref={chatScrollRef}") && client.includes("overflow-y-auto") && client.includes("/teachers/undam-consulting.webp"), "chat has bounded history and the selected teacher portrait");
-assert(page.includes("<AppShell activeProfileId={activeProfile.id}>") && client.includes("운담 선생님은 AI 캐릭터입니다."), "existing navigation and AI identity remain explicit");
+assert(page.includes("<AppShell activeProfileId={activeProfile.id}>") && client.includes("운담 선생님과 AI 상담하기") && client.includes('alt="운담 선생님 AI 캐릭터"'), "existing navigation and AI identity remain explicit");
 
 assert(client.includes("/teachers/undam-consulting-banner.webp") && client.includes('data-undam-banner="reference"'), "approved banner artwork must be used rather than enlarging the small avatar");
 assert(client.includes("max-w-[1360px]") && client.includes("lg:h-[calc(100dvh-18.5rem)]") && client.includes("min-h-0 flex-1 space-y-2 overflow-y-auto"), "consultation must fill desktop space and bound history to keep composer visible");

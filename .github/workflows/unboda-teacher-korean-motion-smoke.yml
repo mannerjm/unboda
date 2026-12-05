@@ -12,7 +12,7 @@ concurrency:
 jobs:
   smoke:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 22
     env:
       OMP_NUM_THREADS: '2'
       MKL_NUM_THREADS: '2'
@@ -27,12 +27,45 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.10'
+      - name: Install verified FFmpeg and FFprobe
+        run: |
+          set -euo pipefail
+          # Shaka GPL FFmpeg+FFprobe generic x64 binaries, without Ubuntu24 VAAPI link requirements.
+          # Exact release/tag and SHA256s checked before any media processing.
+          bin="$RUNNER_TEMP/unboda-shaka-ffmpeg"
+          mkdir -p "$bin"
+          for item in \
+            ffmpeg:9eac5b2b5076db5ff853a6fa0dcd6b8de7d0cac8481eadda6c47cd935825f1ee \
+            ffprobe:065d3c56926052a76e884c4e4b51b7d95248da9391ab7effdcca6b94ceab98cf; do
+            exe="$(printf '%s' "$item" | cut -d: -f1)"
+            digest="$(printf '%s' "$item" | cut -d: -f2)"
+            if test -s "$bin/$exe" && printf '%s  %s\n' "$digest" "$bin/$exe" | sha256sum -c -; then
+              echo "SHARED_PINNED_FFMPEG_BINARY_CACHE_HIT:$exe"
+            else
+              curl --fail --silent --show-error --location --retry 2 --retry-delay 3 \
+                --connect-timeout 15 --max-time 240 \
+                "https://github.com/shaka-project/static-ffmpeg-binaries/releases/download/n8.1.2-2/$exe-linux-x64" \
+                --output "$bin/$exe"
+              printf '%s  %s\n' "$digest" "$bin/$exe" | sha256sum -c - || {
+                echo "UNTRUSTED_FFMPEG_BINARY_CHECKSUM" >&2
+                exit 1
+              }
+            fi
+            chmod 0755 "$bin/$exe"
+          done
+          "$bin/ffmpeg" -hide_banner -encoders > "$bin/encoders.txt"
+          grep -q 'libx264' "$bin/encoders.txt" || { echo "FFMPEG_H264_ENCODER_MISSING"; exit 1; }
+          "$bin/ffprobe" -hide_banner -version >/dev/null
+          echo "$bin" >> "$GITHUB_PATH"
+          echo "PINNED_FFMPEG_FFPROBE_SHA256_VERIFIED"
       - name: Inspect public teacher asset and tools
         run: |
           set -euo pipefail
           test -s public/teachers/geumun-full-v4.webp
-          ffmpeg -version | head -n 1
-          ffprobe -version | head -n 1
+          ffmpeg -version > "$RUNNER_TEMP/ffmpeg-version.txt"
+          sed -n '1p' "$RUNNER_TEMP/ffmpeg-version.txt"
+          ffprobe -version > "$RUNNER_TEMP/ffprobe-version.txt"
+          sed -n '1p' "$RUNNER_TEMP/ffprobe-version.txt"
           python -m py_compile automation/social/teacher-curiosity-pilot/korean-motion-smoke.py
       - name: Install the previously used pinned CPU Korean voice stack
         run: |
@@ -52,7 +85,7 @@ jobs:
           set -euo pipefail
           python -m venv "$RUNNER_TEMP/face"
           source "$RUNNER_TEMP/face/bin/activate"
-          timeout 180s python -m pip install --no-cache-dir 'git+https://github.com/Ampixa/talkinghead.git@887c7fc0581cd58ec68ab5f3951722befa861109'
+          timeout 180s python -m pip install --no-cache-dir 'git+https://github.com/Ampixa/talkinghead.git@887c7fc0581cd58ec68ab5f3951722befa861109' 'Pillow==11.3.0'
       - name: Attempt one Korean hook face animation on CPU
         run: |
           set -euo pipefail

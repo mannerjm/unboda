@@ -1,0 +1,302 @@
+{
+  "schemaVersion": 1,
+  "reviewOnly": true,
+  "automatedPublicationAllowed": false,
+  "paidGenerationAllowed": false,
+  "teachers": {
+    "money": {
+      "name": "금운",
+      "portrait": "public/teachers/geumun-full-v4.webp",
+      "keyword": "재물운"
+    },
+    "relationship": {
+      "name": "연화",
+      "portrait": "public/teachers/yeonhwa-full-v4.webp",
+      "keyword": "연애운"
+    },
+    "compatibility": {
+      "name": "화담",
+      "portrait": "public/teachers/hwadam-rose-v2.webp",
+      "keyword": "궁합"
+    },
+    "career": {
+      "name": "도현",
+      "portrait": "public/teachers/dohyeon-full-v4.webp",
+      "keyword": "직업운"
+    },
+    "business": {
+      "name": "태산",
+      "portrait": "public/teachers/taesan-full-v4.webp",
+      "keyword": "사업운"
+    },
+    "growth": {
+      "name": "문성",
+      "portrait": "public/teachers/munseong-full-v4.webp",
+      "keyword": "학업운"
+    },
+    "social": {
+      "name": "온결",
+      "portrait": "public/teachers/ongyeol-full-v4.webp",
+      "keyword": "대인관계운"
+    },
+    "health": {
+      "name": "청온",
+      "portrait": "public/teachers/cheongon-full-v4.webp",
+      "keyword": "건강운"
+    }
+  },
+  "episodes": [
+    {
+      "id": "teacher-v1-01",
+      "category": "money",
+      "productId": "money-saving-discipline",
+      "hook": "돈을 버는 복과 모으는 복은 다를까?",
+      "answer": "전통 사주에서는 돈을 얻는 기회와 돈을 관리하는 성향을 구분해서 보기도 해요.",
+      "example": "새로운 기회를 잘 찾는 사람과 차곡차곡 쌓는 사람이 같은 유형일 필요는 없지요.",
+      "cta": "내 재물운도 궁금하다면 운보다 무료 사주에서 참고해 보세요."
+    },
+    {
+      "id": "teacher-v1-02",
+      "category": "relationship",
+      "productId": "relationship-current",
+      "hook": "왜 나는 비슷한 사람에게 자꾸 끌릴까?",
+      "answer": "사주 풀이에서는 내가 편하게 느끼는 관계와 마음을 표현하는 방식을 함께 살펴봐요.",
+      "example": "익숙한 표현 방식에 끌리기도 하지만 어떤 관계를 이어갈지는 서로의 선택에 달려 있어요.",
+      "cta": "내 연애운도 궁금하다면 운보다 무료 사주에서 참고해 보세요."
+    },
+    {
+      "id": "teacher-v1-03",
+      "category": "career",
+      "productId": "career-workplace-adaptation",
+      "hook": "직장에서도 나만의 방식이 따로 있을까?",
+      "answer": "전통 사주에서는 정해진 틀에서 힘을 발휘하는 사람과 스스로 방향을 만드는 사람을 다르게 해석해요.",
+      "example": "안정적인 환경이 편한지, 새로운 역할이 더 즐거운지 생각해 볼 수 있죠.",
+      "cta": "내 직업운도 궁금하다면 운보다 무료 사주에서 참고해 보세요."
+    },
+    {
+      "id": "teacher-v1-04",
+      "category": "social",
+      "productId": "social-network-expansion",
+      "hook": "유독 사람복이 좋다는 건 무슨 뜻일까?",
+      "answer": "사주에서는 사람과 인연을 맺고 도움을 주고받는 방식도 살펴봐요.",
+      "example": "먼저 다가가는 사람도 있고 오랫동안 신뢰를 쌓으면서 인연을 넓히는 사람도 있어요.",
+      "cta": "내 대인관계운도 궁금하다면 운보다 무료 사주에서 참고해 보세요."
+    },
+    {
+      "id": "teacher-v1-05",
+      "category": "money",
+      "productId": "money-leak-risk",
+      "hook": "수입이 늘어도 왜 돈은 그대로일까?",
+      "answer": "전통 사주에서는 돈을 얻는 방식뿐 아니라 돈을 써야 한다고 느끼는 상황도 살펴봐요.",
+      "example": "새로운 경험에 마음이 가는 사람과 가까운 사람을 챙기는 데 돈을 쓰는 사람은 기준이 다를 수 있어요.",
+      "cta": "내 재물운도 궁금하다면 운보다 무료 사주에서 참고해 보세요."
+    },
+    {
+      "id": "teacher-v1-06",
+      "category": "compatibility",
+      "productId": "compatibility-romantic",
+      "hook": "첫눈에 끌리는 사람과 오래 맞는 사람은 다를까?",
+      "answer": "사주 궁합에서는 처음 느끼는 매력과 생활 속에서 서로 편안하게 지내는 성향을 구분해요.",
+      "example": "서로 다른 점에 끌렸더라도 함께 지내는 방식은 따로 살펴볼 필요가 있죠.",
+      "cta": "내 궁합도 궁금하다면 운보다 무료 사주에서 참고해 보세요."
+    },
+    {
+      "id": "teacher-v1-07",
+      "category": "business",
+      "productId": "business-team-management",
+      "hook": "혼자 일하는 게 편할까, 사람을 이끄는 게 편할까?",
+      "answer": "전통 사주에서는 혼자 결정하는 성향과 여러 사람의 의견을 모으는 성향을 함께 봐요.",
+      "example": "사업에서도 직접 챙기는 역할과 사람을 믿고 맡기는 역할은 다를 수 있죠.",
+      "cta": "내 사업운도 궁금하다면 운보다 무료 사주에서 참고해 보세요."
+    },
+    {
+      "id": "teacher-v1-08",
+      "category": "health",
+      "productId": "health-sleep-rhythm",
+      "hook": "혼자 조용히 쉬어야 충전되는 사람도 있을까?",
+      "answer": "사주에서는 활동할 때와 휴식할 때 편하게 느끼는 생활 성향을 참고하기도 해요.",
+      "example": "사람을 만나면서 기운을 얻는 사람도 있고 조용히 쉬는 시간이 필요한 사람도 있지요.",
+      "cta": "내 건강운도 궁금하다면 운보다 무료 사주에서 참고해 보세요."
+    },
+    {
+      "id": "teacher-v1-09",
+      "category": "money",
+      "productId": "money-saving-discipline",
+      "hook": "나이가 들면 돈을 대하는 마음도 달라질까?",
+      "answer": "전통 사주에서는 타고난 성향뿐 아니라 인생의 시기에 따라 달라지는 관심도 함께 봐요.",
+      "example": "새로운 기회를 좇다가도 시간이 지나면 가진 것을 지키는 일이 중요해질 수 있어요.",
+      "cta": "내 재물운도 궁금하다면 운보다 무료 사주에서 참고해 보세요."
+    },
+    {
+      "id": "teacher-v1-10",
+      "category": "relationship",
+      "productId": "relationship-current",
+      "hook": "좋아하는데도 마음을 표현하기 어려운 이유는?",
+      "answer": "사주에서는 애정을 표현하는 방식도 사람마다 다르게 해석해요.",
+      "example": "말로 마음을 전하는 사람과 행동으로 챙기는 사람은 같은 애정을 다르게 보여줄 수 있죠.",
+      "cta": "내 연애운도 궁금하다면 운보다 무료 사주에서 참고해 보세요."
+    },
+    {
+      "id": "teacher-v1-11",
+      "category": "growth",
+      "productId": "study-learning-strategy",
+      "hook": "내가 잘 배우는 방식은 따로 있을까?",
+      "answer": "전통 사주에서는 새로운 것을 이해하고 자기 것으로 만드는 성향을 살펴보기도 해요.",
+      "example": "직접 해보며 배우는 사람과 차분히 정리한 뒤 시작하는 사람은 잘 맞는 방법이 다를 수 있어요.",
+      "cta": "내 학업운도 궁금하다면 운보다 무료 사주에서 참고해 보세요."
+    },
+    {
+      "id": "teacher-v1-12",
+      "category": "social",
+      "productId": "relationship-friendship",
+      "hook": "오래 안 만나도 편한 친구는 왜 있을까?",
+      "answer": "사주 풀이에서는 인연을 유지하는 데 중요하게 느끼는 거리와 신뢰의 방식을 봐요.",
+      "example": "자주 연락하는 것보다 필요할 때 서로 마음을 알아주는 관계가 편한 사람도 있어요.",
+      "cta": "내 대인관계운도 궁금하다면 운보다 무료 사주에서 참고해 보세요."
+    },
+    {
+      "id": "teacher-v1-13",
+      "category": "money",
+      "productId": "money-spending-decision",
+      "hook": "큰돈을 쓸 때 유독 망설이는 이유는?",
+      "answer": "사주에서는 새로운 선택 앞에서 기회를 먼저 보는 사람과 안전을 먼저 보는 사람을 구분하기도 해요.",
+      "example": "돈을 쓸 때도 기대하는 가치와 감당할 부담 사이에서 각자의 기준이 나타날 수 있죠.",
+      "cta": "내 재물운도 궁금하다면 운보다 무료 사주에서 참고해 보세요."
+    },
+    {
+      "id": "teacher-v1-14",
+      "category": "compatibility",
+      "productId": "compatibility-romantic",
+      "hook": "서로 좋아하는데 왜 말이 자꾸 엇갈릴까?",
+      "answer": "전통 궁합에서는 두 사람이 마음을 전하고 갈등을 푸는 방식을 함께 살펴봐요.",
+      "example": "바로 이야기하고 싶은 사람과 마음을 정리한 뒤 이야기하고 싶은 사람은 속도가 다르죠.",
+      "cta": "내 궁합도 궁금하다면 운보다 무료 사주에서 참고해 보세요."
+    },
+    {
+      "id": "teacher-v1-15",
+      "category": "career",
+      "productId": "career-workplace-relationships",
+      "hook": "일은 잘하는데 동료와는 왜 어려울까?",
+      "answer": "사주에서는 업무를 해결하는 성향과 사람을 대하는 성향을 별도로 보기도 해요.",
+      "example": "결과를 먼저 생각하는 사람과 함께하는 분위기를 중시하는 사람 사이에는 차이가 있을 수 있죠.",
+      "cta": "내 직업운도 궁금하다면 운보다 무료 사주에서 참고해 보세요."
+    },
+    {
+      "id": "teacher-v1-16",
+      "category": "social",
+      "productId": "relationship-family-role",
+      "hook": "가족에게만 유독 마음 표현이 어려울까?",
+      "answer": "사주에서는 가까운 사람에게 마음을 드러내는 방식도 다르게 살펴봐요.",
+      "example": "챙겨주는 행동으로 애정을 표현하거나 속마음을 직접 말하는 사람처럼 표현은 다양해요.",
+      "cta": "내 대인관계운도 궁금하다면 운보다 무료 사주에서 참고해 보세요."
+    },
+    {
+      "id": "teacher-v1-17",
+      "category": "money",
+      "productId": "money-contract-commitment",
+      "hook": "한 번 정한 돈 약속을 바꾸기 어려운 이유는?",
+      "answer": "전통 사주에서는 약속과 변화에 대처하는 성향도 함께 살펴봐요.",
+      "example": "익숙한 것을 지키는 태도가 장점이 될 때도 있지만 지금 상황과 맞는지는 별도로 확인해야 해요.",
+      "cta": "내 재물운도 궁금하다면 운보다 무료 사주에서 참고해 보세요."
+    },
+    {
+      "id": "teacher-v1-18",
+      "category": "compatibility",
+      "productId": "compatibility-friend",
+      "hook": "성격이 정반대인데 왜 친구로 잘 맞을까?",
+      "answer": "사주 궁합에서는 비슷한 점만큼 서로 다른 점을 어떻게 받아들이는지도 봐요.",
+      "example": "한 사람은 먼저 움직이고 다른 사람은 차분히 생각할 때 서로에게 편안함을 줄 수도 있죠.",
+      "cta": "내 궁합도 궁금하다면 운보다 무료 사주에서 참고해 보세요."
+    },
+    {
+      "id": "teacher-v1-19",
+      "category": "business",
+      "productId": "business-team-management",
+      "hook": "리더가 편한 사람과 실무가 편한 사람은 다를까?",
+      "answer": "사주에서는 주도적으로 결정하는 태도와 맡은 일을 깊이 파고드는 태도를 살펴봐요.",
+      "example": "어떤 방식이든 실제로 잘 맞는 역할은 경험과 팀 환경을 함께 고려해야 해요.",
+      "cta": "내 사업운도 궁금하다면 운보다 무료 사주에서 참고해 보세요."
+    },
+    {
+      "id": "teacher-v1-20",
+      "category": "health",
+      "productId": "health-stress-regulation",
+      "hook": "같은 일을 겪어도 마음에 남는 정도가 다를까?",
+      "answer": "전통 사주에서는 마음이 흔들리는 상황과 감정을 표현하는 성향을 참고하기도 해요.",
+      "example": "곧바로 말로 풀어내는 사람과 혼자 생각할 시간이 필요한 사람은 반응이 다를 수 있어요.",
+      "cta": "내 건강운도 궁금하다면 운보다 무료 사주에서 참고해 보세요."
+    },
+    {
+      "id": "teacher-v1-21",
+      "category": "money",
+      "productId": "money-leak-risk",
+      "hook": "사람을 챙기다가 돈이 새는 경우도 있을까?",
+      "answer": "사주에서는 돈을 대하는 태도와 사람을 대하는 태도의 관계를 함께 보기도 해요.",
+      "example": "가까운 사람에게 아낌없이 쓰는 성향이 있다면 자기 형편을 돌보는 기준도 중요하지요.",
+      "cta": "내 재물운도 궁금하다면 운보다 무료 사주에서 참고해 보세요."
+    },
+    {
+      "id": "teacher-v1-22",
+      "category": "relationship",
+      "productId": "relationship-current",
+      "hook": "연애할 때 나는 자유가 중요할까, 안정이 중요할까?",
+      "answer": "사주 풀이에서는 관계에서 편안함을 느끼는 조건을 살펴봐요.",
+      "example": "함께하는 시간을 중요하게 보는 사람도 있고 각자의 시간을 존중받을 때 더 편한 사람도 있어요.",
+      "cta": "내 연애운도 궁금하다면 운보다 무료 사주에서 참고해 보세요."
+    },
+    {
+      "id": "teacher-v1-23",
+      "category": "growth",
+      "productId": "study-learning-strategy",
+      "hook": "늦게 배워도 더 잘 맞는 일이 있을까?",
+      "answer": "전통 사주에서는 관심과 능력이 드러나는 방식이 인생의 시기에 따라 다를 수 있다고 해석해요.",
+      "example": "예전에는 어렵던 분야가 경험이 쌓인 뒤 더 재미있어질 수도 있죠.",
+      "cta": "내 학업운도 궁금하다면 운보다 무료 사주에서 참고해 보세요."
+    },
+    {
+      "id": "teacher-v1-24",
+      "category": "social",
+      "productId": "social-network-expansion",
+      "hook": "첫 만남보다 시간이 지나야 매력이 보이는 사람은?",
+      "answer": "사주에서는 사람과 가까워지는 속도도 서로 다르게 해석해요.",
+      "example": "처음부터 마음을 여는 사람이 있는가 하면 신뢰가 쌓여야 자기 모습을 보여주는 사람도 있죠.",
+      "cta": "내 대인관계운도 궁금하다면 운보다 무료 사주에서 참고해 보세요."
+    },
+    {
+      "id": "teacher-v1-25",
+      "category": "money",
+      "productId": "money-saving-discipline",
+      "hook": "돈을 모으는 사람은 어떤 선택을 먼저 할까?",
+      "answer": "전통 사주에서는 지금의 만족과 나중의 목표 중 어디에 마음이 더 가는지 살펴봐요.",
+      "example": "기회를 발견하는 힘과 꾸준히 지켜가는 힘은 다르게 나타날 수 있다는 관점이지요.",
+      "cta": "내 재물운도 궁금하다면 운보다 무료 사주에서 참고해 보세요."
+    },
+    {
+      "id": "teacher-v1-26",
+      "category": "compatibility",
+      "productId": "compatibility-workplace",
+      "hook": "일할 때 유난히 호흡이 잘 맞는 동료는 왜 있을까?",
+      "answer": "전통 궁합에서는 함께 일을 할 때 기대하는 역할과 의사소통 방식을 살펴봐요.",
+      "example": "한 사람이 큰 방향을 잡고 다른 사람이 세부 내용을 챙기는 조합처럼 서로 보완할 수도 있어요.",
+      "cta": "내 궁합도 궁금하다면 운보다 무료 사주에서 참고해 보세요."
+    },
+    {
+      "id": "teacher-v1-27",
+      "category": "career",
+      "productId": "career-workplace-adaptation",
+      "hook": "잘하는 일과 즐거운 일이 다를 수도 있을까?",
+      "answer": "전통 사주에서는 능력을 발휘하는 방식과 일에서 만족을 얻는 조건을 함께 해석해요.",
+      "example": "익숙한 업무를 잘 해내더라도 새롭게 배우는 역할에서 더 재미를 느낄 수 있죠.",
+      "cta": "내 직업운도 궁금하다면 운보다 무료 사주에서 참고해 보세요."
+    },
+    {
+      "id": "teacher-v1-28",
+      "category": "health",
+      "productId": "health-habit-continuity",
+      "hook": "나는 계획대로 움직일 때 편할까, 자유롭게 할 때 편할까?",
+      "answer": "사주에서는 생활의 리듬과 변화를 받아들이는 성향을 참고하기도 해요.",
+      "example": "정해진 순서가 편한 사람도 있고 상황에 맞춰 유연하게 바꾸는 사람이 더 편할 수도 있죠.",
+      "cta": "내 건강운도 궁금하다면 운보다 무료 사주에서 참고해 보세요."
+    }
+  ]
+}

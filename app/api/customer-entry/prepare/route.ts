@@ -6,6 +6,10 @@ import { parseEntryDestination, buildEntryReturnPath } from "@/app/lib/customerE
 import { prepareProfileFoundation } from "@/app/lib/customerEntry/server";
 import { isProfileId } from "@/app/lib/profiles/types";
 import { resolveLaunchPurchasableProduct } from "@/app/lib/purchases/products";
+import { getCurrentUser } from "@/app/lib/supabase/auth";
+import { getSpecialAnalysisProduct } from "@/app/lib/specialAnalysisProducts";
+import { isDirectCompatibilityPilotEnabled } from "@/app/lib/customerEntry/compatibilityPreparation";
+import { getDirectConfirmationSecret } from "@/app/lib/customerEntry/directOrderContract";
 import { getPremiumProduct } from "@/app/lib/premiumProductRegistry";
 
 export const dynamic = "force-dynamic";
@@ -22,8 +26,9 @@ export async function POST(request: Request) {
   if (!isProfileId(profileId) || !destination) return reply({ error: "분석 대상과 상품을 확인해 주세요." }, 400);
   if (destination.kind === "product") {
     const product = resolveLaunchPurchasableProduct(destination.productId);
-    // Stage 4 only supports ordinary profile-based products; pair/family inputs are stage 5.
-    if (!product.ok || product.productId !== destination.productId || !getPremiumProduct(product.productId)) return reply({ error: "지원하지 않는 상품입니다." }, 400);
+    const user=await getCurrentUser();
+    const specialAllowed=Boolean(user && getSpecialAnalysisProduct(destination.productId) && getDirectConfirmationSecret(process.env) && isDirectCompatibilityPilotEnabled(process.env,user.id));
+    if (!product.ok || product.productId !== destination.productId || (!getPremiumProduct(product.productId) && !specialAllowed)) return reply({ error: "지원하지 않는 상품입니다." }, 400);
   }
   try {
     await prepareProfileFoundation(profileId, destination.kind);

@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { verifyCompatibilityPurchase, CompatibilityPilotUnavailable } from "@/app/lib/customerEntry/compatibilityConfirmation";
+import type { ConfirmedOrderExpectation } from "@/app/lib/customerEntry/directOrderContract";
 import { isDirectProductPilotEnabled, isSupportedDirectProduct, prepareDirectProductInput, DirectProductBirthTimeRequiredError } from "@/app/lib/customerEntry/productPreparation";
 import { prepareProfileFoundation } from "@/app/lib/customerEntry/server";
 import { DirectOrderChangedError, getDirectConfirmationSecret, verifyDirectConfirmation, type DirectOrderExpectation } from "@/app/lib/customerEntry/directOrderContract";
@@ -80,6 +82,7 @@ export async function POST(request: Request) {
     compatibilityPartner?: unknown;
     familyParentChild?: unknown;
     directConfirmation?: unknown;
+    directCompatibilityConfirmation?: unknown;
   } | null;
   const rawProductId = requestBody?.productId;
   const rawProfileId = requestBody?.profileId;
@@ -149,7 +152,13 @@ export async function POST(request: Request) {
       return NextResponse.json({error:"분석 대상 또는 주문 정보가 변경되었습니다. 결제 화면을 새로고침해 주세요.",code:"DIRECT_ORDER_CHANGED"},{status:409});
     }
   }
-  if (!isFreeAnalysisFoundationReady(freeAnalysisStatus) && !directExpectation) {
+  let compatibilityExpectation:ConfirmedOrderExpectation|undefined;
+  if(requestBody?.directCompatibilityConfirmation!==undefined){
+    if(directRequested || !(isCompatibilityPairProductId(resolved.productId)||isCompatibilityFamilyParentChildProductId(resolved.productId))) return NextResponse.json({error:"잘못된 궁합 구매 요청입니다."},{status:400});
+    try {compatibilityExpectation=await verifyCompatibilityPurchase(user.id,{productId:resolved.productId,profileId:profile.id,compatibilityPartner:requestBody.compatibilityPartner,familyParentChild:requestBody.familyParentChild},requestBody.directCompatibilityConfirmation);}
+    catch(error){return NextResponse.json({error:"궁합 구매 정보 또는 인증 상태를 다시 확인해 주세요.",code:"DIRECT_COMPATIBILITY_CHANGED"},{status:error instanceof CompatibilityPilotUnavailable?403:409});}
+  }
+  if (!isFreeAnalysisFoundationReady(freeAnalysisStatus) && !directExpectation && !compatibilityExpectation) {
     return NextResponse.json(
       {
         error: "유료 분석을 결제하기 전에 현재 프로필의 무료 사주를 먼저 확인해 주세요.",
@@ -246,6 +255,7 @@ export async function POST(request: Request) {
           profile,
           snapshot: compatibilitySnapshot,
           paymentProvider: "toss",
+          directExpectation:compatibilityExpectation,
         })
       : resolved.productId === COMPATIBILITY_FAMILY_PARENT_CHILD_PRODUCT_ID && familyParentChildSnapshot
         ? await createFamilyParentChildPendingOrder({
@@ -253,6 +263,7 @@ export async function POST(request: Request) {
             profile,
             snapshot: familyParentChildSnapshot,
             paymentProvider: "toss",
+            directExpectation:compatibilityExpectation,
           })
         : await createPendingOrder({
             userId: user.id,

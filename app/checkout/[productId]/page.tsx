@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { isDirectCompatibilityPilotEnabled } from "@/app/lib/customerEntry/compatibilityPreparation";
 import { getActiveProfile } from "@/app/lib/profiles/activeServer";
 import { isFreeAnalysisFoundationReady } from "@/app/lib/freeAnalysisEligibility";
 import { isDirectProductPilotEnabled, isSupportedDirectProduct, prepareDirectProductInput, DirectProductBirthTimeRequiredError } from "@/app/lib/customerEntry/productPreparation";
@@ -114,6 +115,7 @@ export default async function CheckoutPage({ params, searchParams }: CheckoutPag
         ? "/special-analysis/compatibility"
         : `/paid-analysis/${canonicalProductId}${profileId ? `?profileId=${profileId}` : ""}`;
 
+  const directSpecialPilot=Boolean(user && specialProduct && directSecret && isDirectCompatibilityPilotEnabled(process.env,user.id) && !isFreeAnalysisFoundationReady(freeAnalysisStatus));
   const accessPanelProps = {
     productId: canonicalProductId,
     profileId,
@@ -124,7 +126,8 @@ export default async function CheckoutPage({ params, searchParams }: CheckoutPag
     freeAnalysisStatus,
     directConfirmation,
     directError,
-    profileEntryHref: premiumProduct && isIsolatedEntryPreparationEnabled(process.env)
+    directSpecialPilot,
+    profileEntryHref: (premiumProduct || directSpecialPilot) && isIsolatedEntryPreparationEnabled(process.env)
       ? buildEntryProfileHref({ kind: "product", productId: canonicalProductId }) : undefined,
   };
 
@@ -213,7 +216,7 @@ export default async function CheckoutPage({ params, searchParams }: CheckoutPag
         ) : null}
         {user && !profileId && specialProduct ? (
           <div className="mt-6 rounded-2xl border border-[#dce1ef] bg-white p-5 text-sm leading-7 text-slate-600 shadow-sm">
-            궁합 분석은 현재 선택된 내 프로필을 기준으로 진행합니다. <Link href="/mypage" className="font-semibold text-[#5e4bd1] underline underline-offset-4">마이페이지에서 프로필을 선택해 주세요.</Link>
+            궁합 분석은 현재 선택된 내 프로필을 기준으로 진행합니다. <Link href={accessPanelProps.profileEntryHref ?? "/mypage"} className="font-semibold text-[#5e4bd1] underline underline-offset-4">마이페이지에서 프로필을 선택해 주세요.</Link>
           </div>
         ) : null}
       </div>

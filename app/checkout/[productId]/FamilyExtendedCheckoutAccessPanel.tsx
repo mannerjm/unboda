@@ -1,4 +1,5 @@
 "use client";
+import { CompatibilityConfirmationPanel } from "./CompatibilityConfirmationPanel";
 import { getTossCheckoutClientKey } from "@/app/lib/toss/checkoutClient";
 
 import Link from "next/link";
@@ -53,6 +54,8 @@ export default function FamilyExtendedCheckoutAccessPanel({
   priceLabel,
   editionLabel,
   freeAnalysisStatus,
+  directSpecialPilot=false,
+  profileEntryHref,
 }: {
   productId: string;
   profileId?: string;
@@ -61,12 +64,15 @@ export default function FamilyExtendedCheckoutAccessPanel({
   priceLabel: string;
   editionLabel?: string;
   freeAnalysisStatus?: ProfileFreeAnalysisStatus | null;
+  directSpecialPilot?: boolean;
+  profileEntryHref?: string;
 }) {
   const [authState, setAuthState] = useState<AuthState>(guestAuthState);
   const [accountStatus, setAccountStatus] = useState<AccountStatusResponse | null>(null);
   const [accountStatusLoading, setAccountStatusLoading] = useState(true);
   const [familyPayload, setFamilyPayload] = useState<unknown>(null);
   const [payloadChecked, setPayloadChecked] = useState(false);
+  const [compatibilityToken,setCompatibilityToken]=useState<string|null>(null);
   const [isPaying, setIsPaying] = useState(false);
   const [acknowledged, setAcknowledged] = useState(false);
   const acknowledgementRef = useRef<HTMLInputElement>(null);
@@ -112,7 +118,8 @@ export default function FamilyExtendedCheckoutAccessPanel({
 
   async function handlePayment() {
     if (authState.status !== "authenticated" || !profileId || isPaying) return;
-    if (!isFreeAnalysisFoundationReady(freeAnalysisStatus)) {
+    if (directSpecialPilot && !compatibilityToken) {setErrorMessage("두 사람의 분석 정보를 먼저 확인해 주세요.");return;}
+    if (!isFreeAnalysisFoundationReady(freeAnalysisStatus) && !compatibilityToken) {
       setErrorMessage("현재 분석 대상의 무료 사주를 먼저 확인해 주세요.");
       return;
     }
@@ -148,6 +155,7 @@ export default function FamilyExtendedCheckoutAccessPanel({
           profileId,
           immediateGenerationAcknowledged: true,
           familyPayload,
+          ...(directSpecialPilot && compatibilityToken ? {directCompatibilityConfirmation:compatibilityToken}:{}),
         }),
       });
       const body = await response.json().catch(() => null) as { order?: { id: string; amount: number }; error?: string } | null;
@@ -192,9 +200,9 @@ export default function FamilyExtendedCheckoutAccessPanel({
           <p className="text-xs font-semibold tracking-[0.2em] text-slate-500">ANALYSIS SUBJECT REQUIRED</p>
           <h2 className="mt-3 text-2xl font-bold">먼저 분석할 프로필을 선택해 주세요</h2>
           <p className="mt-4 text-sm leading-7 text-slate-600">가족 궁합 정보는 둘러볼 수 있지만 실제 결제는 내 분석 대상이 정해진 뒤 진행합니다.</p>
-          <Link href="/mypage" className="mt-6 inline-flex w-full justify-center rounded-2xl bg-[#6f5ce7] px-5 py-4 text-sm font-bold text-white">마이페이지에서 분석 대상 선택</Link>
+          <Link href={profileEntryHref ?? "/mypage"} className="mt-6 inline-flex w-full justify-center rounded-2xl bg-[#6f5ce7] px-5 py-4 text-sm font-bold text-white">마이페이지에서 분석 대상 선택</Link>
         </>
-      ) : !isFreeAnalysisFoundationReady(freeAnalysisStatus) ? (
+      ) : !isFreeAnalysisFoundationReady(freeAnalysisStatus) && !directSpecialPilot ? (
         <>
           <p className="text-xs font-semibold tracking-[0.2em] text-slate-500">FREE ANALYSIS REQUIRED</p>
           <h2 className="mt-3 text-2xl font-bold">유료 분석 전에 무료 사주를 먼저 확인해 주세요</h2>
@@ -235,7 +243,9 @@ export default function FamilyExtendedCheckoutAccessPanel({
           </div>
           {profileId ? (
             <div className="mt-7 border-t border-[#dce1ef] pt-6">
-              <h3 className="text-base font-bold">결제 및 분석 생성 안내</h3>
+              {directSpecialPilot?<CompatibilityConfirmationPanel key={productId+":"+profileId} input={{productId,profileId,familyPayload}} onToken={token=>{setCompatibilityToken(token);setAcknowledged(false);}} onReset={()=>{setCompatibilityToken(null);setAcknowledged(false);}}/>:null}
+              {directSpecialPilot&&compatibilityToken?<p className="mt-2 text-sm text-emerald-700">두 사람의 정보 확인 완료</p>:null}
+              <h3 className="mt-3 text-base font-bold">결제 및 분석 생성 안내</h3>
               <dl className="mt-4 space-y-2 text-sm leading-6 text-slate-700">
                 <div className="flex justify-between gap-4"><dt className="text-slate-500">상품</dt><dd className="text-right font-semibold">{productTitle}</dd></div>
                 <div className="flex justify-between gap-4"><dt className="text-slate-500">분석 대상</dt><dd className="text-right font-semibold">{profileLabel ?? "-"}</dd></div>
@@ -248,7 +258,7 @@ export default function FamilyExtendedCheckoutAccessPanel({
                 <span>결제 승인 직후 선택한 가족 정보를 기준으로 개인화 분석 생성이 시작되는 점을 확인했습니다.</span>
               </label>
               {errorMessage ? <p className="mt-4 rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-700">{errorMessage}</p> : null}
-              <button type="button" onClick={handlePayment} disabled={isPaying || !acknowledged} className="mt-6 w-full rounded-2xl bg-[#6f5ce7] px-5 py-4 text-sm font-bold text-white shadow-[0_12px_28px_rgba(93,76,209,0.22)] transition hover:bg-[#5f4fd2] disabled:cursor-not-allowed disabled:bg-slate-300 disabled:shadow-none">{isPaying ? "결제창을 준비하고 있습니다..." : `${priceLabel} 결제하기`}</button>
+              <button type="button" onClick={handlePayment} disabled={isPaying || !acknowledged || (directSpecialPilot && !compatibilityToken)} className="mt-6 w-full rounded-2xl bg-[#6f5ce7] px-5 py-4 text-sm font-bold text-white shadow-[0_12px_28px_rgba(93,76,209,0.22)] transition hover:bg-[#5f4fd2] disabled:cursor-not-allowed disabled:bg-slate-300 disabled:shadow-none">{isPaying ? "결제창을 준비하고 있습니다..." : `${priceLabel} 결제하기`}</button>
             </div>
           ) : null}
         </>

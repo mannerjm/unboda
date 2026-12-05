@@ -17,19 +17,22 @@ export function ConversionBirthInput({productId}:{productId:string}){
  const [lunarParts,setLunarParts]=useState(["","",""]);
  const [result,setResult]=useState<"valid"|"invalid"|null>(null);
  const [message,setMessage]=useState("");
+ const [confirmation,setConfirmation]=useState<{originalBirthDate:string;isLeapMonth:boolean;solarDate:string}|null>(null);
+ const [approvedSolarDate,setApprovedSolarDate]=useState<string|undefined>();
  const max=getGuestBirthDateMax();
  const requiresTime=getAnalysisEditionPolicy(productId)==="DAEUN";
- function patch(value:Partial<ConversionBirthDraft>){setResult(null);setMessage("");setDraft(old=>({...old,...value}));}
+ function patch(value:Partial<ConversionBirthDraft>){setConfirmation(null);setApprovedSolarDate(undefined);setResult(null);setMessage("");setDraft(old=>({...old,...value}));}
  function lunarPart(index:number,value:string){
    const next=lunarParts.map((v,i)=>i===index?value:v);setLunarParts(next);
    patch({birthDate:next.every(Boolean)?next[0]+"-"+pad(next[1])+"-"+pad(next[2]):""});
  }
- function clear(){setDraft(emptyConversionBirthDraft());setLunarParts(["","",""]);setResult(null);setMessage("");}
+ function clear(){setConfirmation(null);setApprovedSolarDate(undefined);setDraft(emptyConversionBirthDraft());setLunarParts(["","",""]);setResult(null);setMessage("");}
  return <form data-conversion-birth-draft="true" autoComplete="off" className="mt-4 space-y-4" onSubmit={event=>{
    event.preventDefault();
-   const checked=validateConversionBirthDraft(draft,productId);
+   const checked=validateConversionBirthDraft(draft,productId,new Date(),approvedSolarDate);
+   setConfirmation(checked.valid?null:checked.solarConfirmation??null);
    setResult(checked.valid?"valid":"invalid");
-   setMessage(checked.valid?"입력 정보 확인 완료 · 실제 명식 계산은 후속 단계에서 연결합니다.":checked.error);
+   setMessage(checked.valid?(checked.normalizedFrom?"양력 "+checked.value.birthDate+"로 신규 프로필 입력값 확인 완료 · 아직 저장하지 않았습니다.":"입력 정보 확인 완료 · 실제 명식 계산은 후속 단계에서 연결합니다."):checked.error);
  }}>
    <p className="text-xs leading-5 text-[#645677]">개발용 입력 화면 · 테스트 정보만 사용해 주세요. 입력값을 전송하거나 저장하지 않습니다.</p>
    <div className="space-y-2"><label htmlFor={prefix+"label"} className="text-sm font-bold">이름 또는 구분</label><input id={prefix+"label"} autoComplete="off" maxLength={100} value={draft.label} onChange={e=>patch({label:e.target.value})} className={field} placeholder="이름 또는 구분" required/></div>
@@ -41,6 +44,13 @@ export function ConversionBirthInput({productId}:{productId:string}){
    {draft.birthTimeKnown&&draft.range?<><label htmlFor={prefix+"time"} className="text-sm font-bold">정확한 출생 시각</label><select id={prefix+"time"} value={draft.birthTime} className={field} onChange={e=>patch({birthTime:e.target.value})}><option value="">시 · 분 선택</option>{getBirthTimeOptions(draft.range).map(v=><option key={v}>{v}</option>)}</select></>:null}
    <label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" disabled={requiresTime} checked={!draft.birthTimeKnown} onChange={e=>patch({birthTimeKnown:!e.target.checked,range:"",birthTime:""})}/>출생 시간 모름</label>
    <p className="text-xs leading-5 text-[#645677]">{requiresTime?"대운 분석은 정확한 출생 시간이 필요합니다.":draft.birthTimeKnown?"정확한 시간을 모르면 출생 시간 모름을 선택해 주세요.":"출생 시간 미상으로 처리하며 시주를 임의로 표시하지 않습니다."}</p></div>
+   {confirmation?<section aria-label="양력 변환 확인" className="space-y-3 rounded-xl border border-[#dac4f2] bg-[#faf3ff] p-4 text-sm leading-6">
+     <p className="font-bold">음력과 양력 날짜 확인</p>
+     <p>입력한 음력: {confirmation.originalBirthDate} {confirmation.isLeapMonth?"(윤달)":"(평달)"}</p>
+     <p>같은 날의 양력: {confirmation.solarDate}</p>
+     <p>기존 프로필 저장 형식을 위해 양력으로 신규 입력값을 준비합니다. 기존 프로필은 변경되지 않습니다.</p>
+     <label className="flex min-h-11 items-start gap-2"><input type="checkbox" className="mt-1" checked={approvedSolarDate===confirmation.solarDate} onChange={e=>{setApprovedSolarDate(e.target.checked?confirmation.solarDate:undefined);setResult(null);setMessage("");}}/>위 양력 날짜로 신규 프로필을 준비하는 데 동의합니다.</label>
+   </section>:null}
    <div className="flex gap-2"><button type="button" onClick={clear} className="min-h-11 rounded-xl border border-[#dccdea] px-4 text-sm font-bold">초기화</button><button type="submit" className="min-h-11 flex-1 rounded-xl bg-[#704ad0] px-3 py-2 font-bold text-white">입력 확인</button></div>
    <p role="status" aria-live="polite" className={"text-sm leading-6 "+(result==="invalid"?"text-red-700":"text-[#645677]")}>{message}</p>
  </form>;

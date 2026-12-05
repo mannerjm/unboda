@@ -13,6 +13,7 @@ import { profileDeleteBlockMessages } from "@/app/lib/profiles/types";
 import { createClient } from "@/app/lib/supabase/client";
 import { GUEST_BIRTH_DATE_MIN, getGuestBirthDateMax } from "@/app/lib/guestFreeAnalyses/date";
 import AppShell from "@/app/components/AppShell";
+import CustomerEntryContinuation from "./CustomerEntryContinuation";
 import { hasCanonicalAnalysisInputChanged } from "@/app/lib/analysisInputIdentity";
 
 function formatProfileBirthDate(birthDate: string): string {
@@ -660,6 +661,7 @@ export default function MyPage() {
               ) : null}
             </div>
           </header>
+          <CustomerEntryContinuation activeProfileId={activeProfileId} activeProfileLabel={profiles.find(profile => profile.id === activeProfileId)?.label ?? null} />
           <section className="mt-7 rounded-[2rem] border border-[#dce1ef] bg-white p-6 shadow-sm sm:p-8" aria-labelledby="account-status-heading">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
               <div>

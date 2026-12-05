@@ -1,18 +1,15 @@
 import Image from "next/image";
 import Link from "next/link";
 import HomeStoreHero,{type StoreSlide} from "./HomeStoreHero";
-import {buildStoreCategories,getStoreCards} from "@/app/lib/customerEntry/storeHome";
-import {FEATURED_SEARCH_PRODUCTS,getPublicProductPreview} from "@/app/lib/publicProductPreview";
+import {buildStoreCategories,getStoreCards,getStoreHeroCards} from "@/app/lib/customerEntry/storeHome";
 import StructuredData from "@/app/components/StructuredData";
 import {SITE_ORIGIN} from "@/app/lib/seo";
-import {newYearTargetYear} from "@/app/lib/newYearFortune";
-import {getServerAnchorDate,parseAnchorDate} from "@/app/lib/analysisReferencePeriod";
+import {getServerAnchorDate} from "@/app/lib/analysisReferencePeriod";
 import type {StorePersonalCard} from "@/app/lib/customerEntry/storePersonalization";
 export default function HomeStorefrontV2({freeHref,categories,profileId,personal}:{freeHref:string;categories:readonly {label:string;icon:string;href:string}[];profileId?:string;personal?:StorePersonalCard}){
-  const year=newYearTargetYear(parseAnchorDate(getServerAnchorDate()));
-  const cards=getStoreCards(profileId);
-  const slideSpecs=[{id:"new-year-fortune",label:"다가오는 한 해",title:year+"년 신년운세",action:"신년운세 보기",href:"/paid-analysis/new-year-fortune",overlayTitle:true},{id:"compatibility-romantic",label:"두 사람의 이야기",title:"연인·배우자 궁합",action:"궁합 살펴보기",href:"/special-analysis/compatibility/guide/romantic"},{id:"wealth",label:"나의 재물운",title:"나의 재물운",action:"재물운 보기",href:"/paid-analysis/wealth"},{id:"relationship",label:"나의 연애운",title:"나의 연애운",action:"연애운 보기",href:"/paid-analysis/relationship"}];
-  const slides:StoreSlide[]=slideSpecs.flatMap(spec=>{const image=getPublicProductPreview(spec.id,year);return image?[{...spec,image}]:[];});
+  const anchorDate=getServerAnchorDate();
+  const cards=getStoreCards(profileId,anchorDate);
+  const slides:StoreSlide[]=getStoreHeroCards(cards).map(card=>({label:card.id==="new-year-fortune"?"새해의 흐름":"지금 주목할 사주",title:card.title,action:"자세히 보기",href:card.href,image:card.image,overlayTitle:card.id==="new-year-fortune"}));
   return <div data-store-home-v2 className="mx-auto w-full max-w-[35rem] lg:max-w-[40rem]">
     <h1 className="sr-only">운보다 무료 사주와 맞춤 운세 분석, AI 상담</h1>
     <HomeStoreHero slides={slides}/>
@@ -37,6 +34,6 @@ export default function HomeStorefrontV2({freeHref,categories,profileId,personal
       <p className="mt-2 break-keep text-xs leading-6 text-[#65536f]">{personal.description}</p>
       <div className="mt-3 flex flex-wrap items-center gap-3"><Link href={personal.primaryHref} className="rounded-xl bg-[#7545bd] px-4 py-3 text-xs font-bold text-white">{personal.primary}</Link><Link href={personal.secondaryHref} className="text-xs font-bold text-[#654191] underline">{personal.secondary}</Link></div>
     </section>:null}
-    <StructuredData data={{"@context":"https://schema.org","@type":"ItemList",name:"지금 주목할 사주",itemListElement:FEATURED_SEARCH_PRODUCTS.map((p,i)=>({ "@type":"ListItem",position:i+1,name:p.id==="new-year-fortune"?year+"년 신년운세":p.label,url:SITE_ORIGIN+p.path,...(getPublicProductPreview(p.id,year)?{image:SITE_ORIGIN+getPublicProductPreview(p.id,year)!.url}:{}) }))}}/>
+    <StructuredData data={{"@context":"https://schema.org","@type":"ItemList",name:"지금 주목할 사주",itemListElement:cards.map((card,i)=>({"@type":"ListItem",position:i+1,name:card.title,url:SITE_ORIGIN+card.canonicalPath,image:SITE_ORIGIN+card.image.url}))}}/>
   </div>;
 }

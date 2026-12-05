@@ -254,10 +254,12 @@ const featuredSource = readFileSync("app/components/PublicFeaturedSearchProducts
 assert(featuredSource.includes("href={product.path}") && featuredSource.includes("alt={product.image.alt}"));
 assert(readFileSync("app/components/HomeExperience.tsx","utf8").includes('!storeHomeEnabled && state.kind === "guest" ? <PublicFeaturedSearchProducts /> : null'));
 const storeSource=readFileSync("app/components/HomeStorefrontV2.tsx","utf8");
-assert(storeSource.includes("FEATURED_SEARCH_PRODUCTS") && storeSource.includes("StructuredData") && storeSource.includes("SITE_ORIGIN+p.path"));
+assert(storeSource.includes("cards.map((card,i)") && storeSource.includes("StructuredData") && storeSource.includes("SITE_ORIGIN+card.canonicalPath"));
+const seasonalPublicCards=Array.from({length:12},(_,i)=>getStoreCards(undefined,"2027-"+String(i+1).padStart(2,"0")+"-16")).flat();
+for(const card of seasonalPublicCards)assert(urls.has(SITE_ORIGIN+card.canonicalPath),"seasonal card must retain a canonical sitemap URL: "+card.canonicalPath);
 
 for (const item of FEATURED_SEARCH_PRODUCTS) {
-  assert(getStoreCards().some(card=>card.id===item.id && card.href===item.path), "new storefront must expose canonical public link: "+item.path);
+  assert(seasonalPublicCards.some(card=>card.id===item.id && card.href===item.path), "seasonal storefront retains featured public links across the annual schedule: "+item.path);
   assert(urls.has(SITE_ORIGIN + item.path), "featured preview must be a canonical sitemap URL: " + item.path);
   const preview = getPublicProductPreview(item.id,2027);
   assert(preview && preview.alt && preview.url.startsWith("/images/"), "missing approved cover: " + item.id);

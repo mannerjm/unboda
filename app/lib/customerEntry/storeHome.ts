@@ -3,10 +3,13 @@ import { isProfileId } from "../profiles/types";
 import { getPremiumProduct } from "../premiumProductRegistry";
 import { resolveLaunchPurchasableProduct } from "../purchases/products";
 import { getReadablePaidQuestion } from "../premiumQuestionDisplay";
-import { FEATURED_SEARCH_PRODUCTS, getPublicProductPreview } from "../publicProductPreview";
+import { getPublicProductPreview } from "../publicProductPreview";
+import { getLaunchProductIds } from "../paidAnalysisTopicConfig";
+import { COMPATIBILITY_GUIDE_SLUGS,getCompatibilityPublicGuide,getCompatibilityPublicGuidePath } from "../compatibilityPublicGuides";
+import { selectSeasonalStoreIds } from "./storeSeason";
 import { newYearTargetYear } from "../newYearFortune";
 import { getServerAnchorDate, parseAnchorDate } from "../analysisReferencePeriod";
-import { COMPATIBILITY_ROMANTIC_PRODUCT, COMPATIBILITY_ROMANTIC_PRODUCT_ID, getCompatibilityPairEntryPath } from "../specialAnalysisProducts";
+import { isCompatibilityPairProductId,getCompatibilityPairEntryPath } from "../specialAnalysisProducts";
 
 /** Presentation-only rollout flag. It never opens a purchase or consultation gate. */
 export function isStoreHomeEnabled(env:Record<string,string|undefined>):boolean {
@@ -25,19 +28,32 @@ type Category={label:string;icon:string;href:string};
 export function buildStoreCategories(existing:readonly Category[],freeHref:string):Category[]{
   return [{label:"무료 사주",icon:"✨",href:freeHref},...existing];
 }
-/** Editorial selections, not sales or popularity rankings. */
-export const STORE_FEATURED_IDS=["new-year-fortune",COMPATIBILITY_ROMANTIC_PRODUCT.id,"wealth","relationship","career","study-learning-strategy","business-startup-readiness","yearly-current"] as const;
-export type StoreCard={id:string;title:string;question:string;href:string;amount:number;image:{url:string;alt:string}};
-export function getStoreCards(profileId?:string):StoreCard[]{
+/** Fallback editorial pool; not a fixed display order. */
+export const STORE_CARD_COUNT=8;
+export const STORE_FEATURED_IDS=["new-year-fortune","compatibility-romantic","wealth","relationship","career","study-learning-strategy","business-startup-readiness","yearly-current"] as const;
+export type StoreCard={id:string;title:string;question:string;href:string;canonicalPath:string;amount:number;image:{url:string;alt:string}};
+const guides=COMPATIBILITY_GUIDE_SLUGS.map(slug=>getCompatibilityPublicGuide(slug)!);
+export function getStoreCards(profileId?:string,anchorDate=getServerAnchorDate()):StoreCard[]{
   const profileQuery=isProfileId(profileId)?"?profileId="+encodeURIComponent(profileId):"";
-  return STORE_FEATURED_IDS.flatMap(id=>{
+  const year=newYearTargetYear(parseAnchorDate(anchorDate));
+  function resolveCard(id:string):StoreCard|undefined{
     const resolved=resolveLaunchPurchasableProduct(id);
-    const year=newYearTargetYear(parseAnchorDate(getServerAnchorDate()));
     const image=getPublicProductPreview(id,year);
-    if(!resolved.ok||resolved.productId!==id||!image)return [];
-    if(id===COMPATIBILITY_ROMANTIC_PRODUCT.id)return [{id,title:COMPATIBILITY_ROMANTIC_PRODUCT.title,question:"두 사람은 어떤 부분에서 잘 맞을까요?",href:profileQuery?getCompatibilityPairEntryPath(COMPATIBILITY_ROMANTIC_PRODUCT_ID):FEATURED_SEARCH_PRODUCTS.find(p=>p.id===id)!.path,amount:resolved.amount,image}];
+    if(!resolved.ok||resolved.productId!==id||!image)return;
+    const guide=guides.find(item=>item.product.id===id);
+    if(guide){
+      const canonicalPath=getCompatibilityPublicGuidePath(guide.slug);
+      // Keep existing selected-profile pair entry, and family guide's explicit relation selector.
+      const href=profileQuery&&isCompatibilityPairProductId(id)?getCompatibilityPairEntryPath(id):canonicalPath;
+      return {id,title:guide.product.title,question:id==="compatibility-romantic"?"두 사람은 어떤 부분에서 잘 맞을까요?":guide.questions[0],href,canonicalPath,amount:resolved.amount,image};
+    }
     const product=getPremiumProduct(id);
-    if(!product)return [];
-    return [{id,title:id==="new-year-fortune"?year+"년 신년운세":product.title,question:getReadablePaidQuestion(id,product.description),href:"/paid-analysis/"+id+profileQuery,amount:resolved.amount,image}];
-  });
+    if(!product)return;
+    const canonicalPath="/paid-analysis/"+id;
+    return {id,title:id==="new-year-fortune"?year+"년 신년운세":product.title,question:getReadablePaidQuestion(id,product.description),href:canonicalPath+profileQuery,canonicalPath,amount:resolved.amount,image};
+  }
+  const pool=[...new Set([...STORE_FEATURED_IDS,...getLaunchProductIds(),...guides.map(g=>g.product.id)])];
+  const available=new Map(pool.flatMap(id=>{const card=resolveCard(id);return card?[[id,card] as const]:[];}));
+  return selectSeasonalStoreIds(anchorDate,id=>available.has(id),pool).map(id=>available.get(id)!);
 }
+export function getStoreHeroCards(cards:readonly StoreCard[]):StoreCard[]{return cards.slice(0,4);}

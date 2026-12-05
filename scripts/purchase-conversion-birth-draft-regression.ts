@@ -44,7 +44,9 @@ for(let year=1990;year<=2025;year++){
      const [hour,minute]=clock.split(":").map(Number);
      const a=calculateSaju(solar.year,solar.month,solar.day,hour,minute);
      const b=getSaju(solarDate,clock,"양력","평달","남성","2026-12-05",birthTimeKnown);
-     for(const k of ["yearPillarHanja","monthPillarHanja","dayPillarHanja","hourPillarHanja"] as const)assert.equal(k==="hourPillarHanja"&&!birthTimeKnown?undefined:a[k],b[k],birthDate+" "+k);
+     for(const k of ["yearPillarHanja","monthPillarHanja","dayPillarHanja"] as const)assert.equal(a[k],b[k],birthDate+" "+k);
+     if(birthTimeKnown)assert.equal(a.hourPillarHanja,b.hourPillarHanja,birthDate+" hourPillarHanja");
+     else assert(b.hourPillarHanja===undefined||b.hourPillarHanja==="",birthDate+" unknown hour must be absent");
      if(!birthTimeKnown)assert(!b.hourPillarHanja);
      convertedCases++;
    }

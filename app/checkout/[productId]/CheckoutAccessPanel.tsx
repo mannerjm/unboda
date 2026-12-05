@@ -47,6 +47,8 @@ type CheckoutAccessPanelProps = {
   editionLabel?: string;
   freeAnalysisStatus?: ProfileFreeAnalysisStatus | null;
   profileEntryHref?: string;
+  directConfirmation?: string;
+  directError?: string;
 };
 
 type AccountStatusResponse = {
@@ -70,6 +72,8 @@ export default function CheckoutAccessPanel({
   editionLabel,
   freeAnalysisStatus,
   profileEntryHref,
+  directConfirmation,
+  directError,
 }: CheckoutAccessPanelProps) {
   const [authState, setAuthState] = useState<AuthState>(guestAuthState);
   const [accountStatus, setAccountStatus] = useState<AccountStatusResponse | null>(null);
@@ -143,7 +147,7 @@ export default function CheckoutAccessPanel({
 
   async function handlePayment() {
     if (authState.status !== "authenticated" || !profileId || isPaying) return;
-    if (!isFreeAnalysisFoundationReady(freeAnalysisStatus)) {
+    if (!isFreeAnalysisFoundationReady(freeAnalysisStatus) && !directConfirmation) {
       setErrorMessage("현재 분석 대상의 무료 사주를 먼저 확인해 주세요.");
       return;
     }
@@ -183,6 +187,7 @@ export default function CheckoutAccessPanel({
           productId: canonicalProductId,
           profileId,
           immediateGenerationAcknowledged: true,
+          ...(directConfirmation ? { directConfirmation } : {}),
           ...(isPairCompatibility ? { compatibilityPartner } : {}),
           ...(isFamilyParentChild ? { familyParentChild } : {}),
         }),
@@ -243,7 +248,13 @@ export default function CheckoutAccessPanel({
           <p className="mt-4 text-sm leading-7 text-slate-600">상품 정보는 자유롭게 볼 수 있습니다. 실제 결제는 마이페이지에 저장된 분석 대상을 선택한 뒤 진행합니다.</p>
           <Link href={profileEntryHref ?? "/mypage"} className="mt-6 inline-flex w-full justify-center rounded-2xl bg-[#6f5ce7] px-5 py-4 text-sm font-bold text-white">마이페이지에서 분석 대상 선택</Link>
         </>
-      ) : !isFreeAnalysisFoundationReady(freeAnalysisStatus) ? (
+      ) : directError ? (
+        <>
+          <h2 className="text-2xl font-bold">분석 정보를 확인해 주세요</h2>
+          <p className="mt-4 text-sm text-slate-600">{directError}</p>
+          <Link href={profileEntryHref ?? "/mypage"} className="mt-6 inline-flex rounded-xl bg-[#6f5ce7] px-5 py-3 font-bold text-white">사주 프로필 확인하기</Link>
+        </>
+      ) : !isFreeAnalysisFoundationReady(freeAnalysisStatus) && !directConfirmation ? (
         <>
           <p className="text-xs font-semibold tracking-[0.2em] text-slate-500">FREE ANALYSIS REQUIRED</p>
           <h2 className="mt-3 text-2xl font-bold text-[#11162d]">유료 분석 전에 무료 사주를 먼저 확인해 주세요</h2>
@@ -303,6 +314,7 @@ export default function CheckoutAccessPanel({
             {profileId ? "인증과 분석 대상을 확인했습니다. 아래 내용을 확인한 뒤 결제를 계속해 주세요." : "분석 대상을 선택한 뒤 결제를 계속 진행할 수 있습니다."}
           </p>
 
+          {directConfirmation ? <p className="mt-3 rounded-xl bg-[#f3f1ff] p-3 text-sm text-[#5143b0]">위 분석 대상과 출생정보를 확인해 주세요. 정보 변경 또는 확인 시간 만료 시 결제 화면을 다시 확인해야 합니다.</p> : null}
           <div className="mt-5 grid gap-2 text-xs sm:grid-cols-3" aria-label="결제 준비 상태">
             <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2.5 font-semibold text-emerald-700">계정 인증 확인</div>
             <div className={`rounded-xl border px-3 py-2.5 font-semibold ${profileId ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "border-[#dce1ef] bg-[#f7f8fc] text-slate-500"}`}>분석 대상 {profileId ? "확인" : "선택 필요"}</div>

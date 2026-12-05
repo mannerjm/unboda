@@ -1,4 +1,5 @@
 import { resolveLaunchPurchasableProduct } from "../purchases/products";
+import { getSpecialAnalysisProduct } from "../specialAnalysisProducts";
 import { getPremiumProduct } from "../premiumProductRegistry";
 import { isProfileId, validateProfileInput, type ProfileDto } from "../profiles/types";
 import { resolveAnalysisEditionForOrder } from "../analysisEditionForOrder";
@@ -20,7 +21,7 @@ export function isDirectProductPilotEnabled(env: Record<string, string | undefin
 
 export function isSupportedDirectProduct(productId: string): boolean {
   const product = resolveLaunchPurchasableProduct(productId);
-  return product.ok && product.productId === productId && Boolean(getPremiumProduct(productId));
+  return product.ok && product.productId === productId && !getSpecialAnalysisProduct(productId) && Boolean(getPremiumProduct(productId));
 }
 
 export class DirectProductBirthTimeRequiredError extends Error {
@@ -35,7 +36,7 @@ export class DirectProductBirthTimeRequiredError extends Error {
  * Computation-only preflight using a trusted, server-fetched profile.
  * Not an authorization function, not a payment route, and never takes raw browser birth data.
  * Must be called only after the existing authenticated ownership/active-profile checks.
- * The current stage does not connect this to checkout or order mutations.
+ * The checkout and order callers must independently enforce account, ownership, isolation and payment eligibility.
  */
 export async function prepareDirectProductInput(input: {
   userId: string; profile: ProfileDto; productId: string; anchorDate?: string;

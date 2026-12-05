@@ -14,7 +14,7 @@ import { newYearTargetYear, isNewYearSalePending } from "../app/lib/newYearFortu
 
 const profile = "123e4567-e89b-42d3-a456-426614174000";
 const read = (path: string) => readFileSync(path, "utf8");
-const baseline = new Map(read("docs/purchase-conversion-stage02-catalog-preflight.md").split("\n").filter(line => /^\| [a-z][a-z-]* \| [a-z]+ \|/.test(line)).map(line => {
+const baseline = new Map(read("docs/purchase-conversion-stage02-catalog-preflight.md").split("\n").filter(line => /^\| [a-z][a-z0-9-]* \| [a-z]+ \|/.test(line)).map(line => {
   const [id, category, title, amount, canonical] = line.split("|").slice(1,6).map(v=>v.trim());
   return [id, {category,title,amount:Number(amount),canonical}] as const;
 }));

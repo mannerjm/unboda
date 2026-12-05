@@ -4,7 +4,7 @@ import { getPremiumProduct } from "../premiumProductRegistry";
 import { resolveLaunchPurchasableProduct } from "../purchases/products";
 import { getReadablePaidQuestion } from "../premiumQuestionDisplay";
 import { getPublicProductPreview } from "../publicProductPreview";
-import { COMPATIBILITY_ROMANTIC_PRODUCT, getCompatibilityPairEntryPath } from "../specialAnalysisProducts";
+import { COMPATIBILITY_ROMANTIC_PRODUCT, COMPATIBILITY_ROMANTIC_PRODUCT_ID, getCompatibilityPairEntryPath } from "../specialAnalysisProducts";
 
 /** Presentation-only preview flag. It never opens a purchase or consultation gate. */
 export function isStoreHomeEnabled(env:Record<string,string|undefined>):boolean {
@@ -32,7 +32,7 @@ export function getStoreCards(profileId?:string):StoreCard[]{
     const resolved=resolveLaunchPurchasableProduct(id);
     const image=getPublicProductPreview(id);
     if(!resolved.ok||resolved.productId!==id||!image)return [];
-    if(id===COMPATIBILITY_ROMANTIC_PRODUCT.id)return [{id,title:COMPATIBILITY_ROMANTIC_PRODUCT.title,question:"두 사람은 어떤 부분에서 잘 맞을까요?",href:getCompatibilityPairEntryPath(id),amount:resolved.amount,image}];
+    if(id===COMPATIBILITY_ROMANTIC_PRODUCT.id)return [{id,title:COMPATIBILITY_ROMANTIC_PRODUCT.title,question:"두 사람은 어떤 부분에서 잘 맞을까요?",href:getCompatibilityPairEntryPath(COMPATIBILITY_ROMANTIC_PRODUCT_ID),amount:resolved.amount,image}];
     const product=getPremiumProduct(id);
     if(!product)return [];
     return [{id,title:product.title,question:getReadablePaidQuestion(id,product.description),href:"/paid-analysis/"+id+profileQuery,amount:resolved.amount,image}];

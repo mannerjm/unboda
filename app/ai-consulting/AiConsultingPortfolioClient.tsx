@@ -981,7 +981,7 @@ export default function AiConsultingPortfolioClient({
 
         {(!portfolio || isLoading) ? managementMenu : null}
 
-        <section id="undam-guide" hidden={managementPanel !== "guide"} aria-label="이용 안내" className="mt-3 rounded-2xl border border-[#e1d3f3] bg-white p-4"><h2 className="font-bold text-[#6841aa]">이용 안내</h2><div className="mt-2"><TrustPrinciplesCard compact /><p className="mt-2 text-sm leading-6 text-slate-600">현재 연결된 상담 분석 {portfolio ? `${portfolio.analyses.length}개` : "확인 중"} · 무료 사주 분석과 성인인증을 완료하면 리포트 구매 여부와 관계없이 질문권으로 상담할 수 있습니다. 관련 구매 분석이 있으면 참고하며, 없으면 현재 사주를 기반으로 답변합니다.</p><p className="mt-2 text-sm leading-6 text-slate-600">유료 리포트 열람 권한은 별도입니다. 출생 정보가 다른 시기의 해석은 섞지 않습니다. 운담 선생님은 AI 캐릭터입니다. 명리 해석은 참고용입니다.</p></div></section>
+        <section id="undam-guide" hidden={managementPanel !== "guide"} aria-label="이용 안내" className="mt-3 rounded-2xl border border-[#e1d3f3] bg-white p-4"><h2 className="font-bold text-[#6841aa]">이용 안내</h2><div className="mt-2"><TrustPrinciplesCard compact /></div></section>
         {memoryError ? (
           <p className="mt-5 rounded-2xl bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-900">{memoryError}</p>
         ) : null}

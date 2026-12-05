@@ -8,7 +8,7 @@ const route = readFileSync("app/api/account/status/route.ts", "utf8");
 
 assert.equal((source.match(/fetch\("\/api\/account\/status"\)/g) ?? []).length, 1,
   "mypage must request account/status only once on mount");
-assert(source.includes('if (!response.ok) {\n          router.replace("/auth/login?returnTo=/mypage&origin=guest-navigation");'),
+assert(source.includes('if (!response.ok) {\n          router.replace(getCustomerProfileLoginHref(new URLSearchParams(window.location.search).get("entryReturnTo")));') && readFileSync("app/lib/customerEntry/returnTo.ts","utf8").includes("/auth/login?returnTo=/mypage&origin=guest-navigation"),
   "unauthenticated account must still be redirected to login");
 assert(source.includes('setIsAuthChecked(true);'), "authenticated screen gate must remain");
 assert(source.includes('void response.json()') && source.includes('setAccountStatus(status)'),

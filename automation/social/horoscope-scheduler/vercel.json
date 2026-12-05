@@ -12,5 +12,10 @@
       "path": "/api/nextday",
       "schedule": "25 14 * * *"
     }
-  ]
+  ],
+  "git": {
+    "deploymentEnabled": {
+      "feat/unboda-unified-customer-entry-20261205": false
+    }
+  }
 }

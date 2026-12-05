@@ -41,6 +41,9 @@ assert(refundWorkflow.includes("requestFullRefund(") && refundWorkflow.includes(
 assert(terms.includes("주관적 기대") && terms.includes("고객지원 센터(/support)") && terms.includes("소급하여 제한하지 않습니다"), "terms describe the same intake and retain previous legal rights");
 assert(refundPolicy.includes("제공 개시") && refundPolicy.includes("실제 열람") && refundPolicy.includes("고객지원 센터(/support)") && refundPolicy.includes("소급하여 제한되지 않습니다"), "refund policy distinguishes delivery stages and preserves lawful rights");
 assert(checkout.includes("구매 전 확인해 주세요") && checkout.includes("단순 변심에 따른 청약철회") && checkout.includes('href="/refund"'), "checkout shows compact pre-payment disclosure");
-assert(checkout.includes("disabled={isPaying || !immediateGenerationAcknowledged}") && checkout.includes("immediateGenerationAcknowledged: true"), "checkout continues to block payment until acknowledgement");
+assert(checkout.includes("disabled={isPaying || !immediateGenerationAcknowledged || (directSpecialPilot && !compatibilityToken)}") && checkout.includes("immediateGenerationAcknowledged: true") && checkout.includes("if (!immediateGenerationAcknowledged)"), "checkout continues to block payment until acknowledgement and direct compatibility confirmation");
+const familyCheckout = read("app/checkout/[productId]/FamilyExtendedCheckoutAccessPanel.tsx");
+assert(familyCheckout.includes("disabled={isPaying || !acknowledged || (directSpecialPilot && !compatibilityToken)}") && familyCheckout.includes("if (!acknowledged)"), "family checkout retains both acknowledgement and direct confirmation");
+assert(read("app/api/orders/family-extended/route.ts").includes("requestBody?.immediateGenerationAcknowledged !== true"), "family API still rejects missing acknowledgement");
 assert(orderApi.includes("requestBody?.immediateGenerationAcknowledged !== true"), "backend still rejects orders lacking acknowledgement");
 console.log("refund-support-checkout-policy-regression: OK");

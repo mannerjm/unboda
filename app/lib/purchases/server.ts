@@ -25,6 +25,7 @@ import { parseAnalysisInputSnapshot } from "../analysisInputSnapshot";
 import { compareEditionKeys } from "../analysisEditionLabel";
 import type { ProfileDto } from "../profiles/types";
 import { assertPaidPurchaseEligibility } from "../accounts/server";
+import { DirectOrderChangedError, matchesDirectEdition, matchesDirectPendingOrder, type DirectOrderExpectation } from "../customerEntry/directOrderContract";
 
 type OrderRow = {
   id: string;
@@ -488,6 +489,7 @@ export async function createPendingOrder(input: {
   profileId: string;
   productId: string;
   paymentProvider?: string;
+  directExpectation?: DirectOrderExpectation;
 }): Promise<OrderRecord> {
   await assertPaidPurchaseEligibility(input.userId);
 
@@ -498,6 +500,9 @@ export async function createPendingOrder(input: {
   }
 
   if (isNewYearSalePending(resolved.productId, resolved.productId === "new-year-fortune" && input.paymentProvider === "toss" && isNewYearCheckoutAllowed(input.userId))) throw new InvalidProductError(input.productId);
+
+  const direct = input.directExpectation;
+  if (direct && (input.paymentProvider !== "toss" || direct.userId !== input.userId || direct.profileId !== input.profileId || direct.productId !== resolved.productId || direct.amount !== resolved.amount)) throw new DirectOrderChangedError();
 
   // Frozen here, server-side, before the order exists: never recomputed by any
   // later step (payment confirmation, purchase creation, reconciliation, refund).
@@ -511,10 +516,12 @@ export async function createPendingOrder(input: {
       profileId: input.profileId,
       productId: resolved.productId,
     });
+    if (direct && !matchesDirectEdition(direct,resolution)) throw new DirectOrderChangedError();
     analysisEditionKey = resolution.editionKey;
     analysisReferenceSnapshot = resolution.referenceSnapshot;
     analysisInputSnapshot = resolution.inputSnapshot;
-  } catch {
+  } catch (error) {
+    if (error instanceof DirectOrderChangedError) throw error;
     throw new AnalysisEditionUnavailableError(resolved.productId);
   }
 
@@ -554,6 +561,7 @@ export async function createPendingOrder(input: {
     });
 
     if (existing?.status === "pending") {
+      if (direct && !matchesDirectPendingOrder(direct,existing)) throw new DirectOrderChangedError();
       return existing;
     }
 

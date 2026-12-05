@@ -105,7 +105,9 @@ assert(checkout.includes('href="/refund"')
   "ordinary checkout must retain refund information and explicit legal acknowledgment");
 assert(familyCheckout.includes("checked={acknowledged}")
   && familyCheckout.includes("setAcknowledged(event.target.checked)")
-  && familyCheckout.includes("disabled={isPaying || !acknowledged}"),
+  && familyCheckout.includes("disabled={isPaying || !acknowledged || (directSpecialPilot && !compatibilityToken)}")
+  && familyCheckout.includes("if (!acknowledged)")
+  && familyCheckout.includes("if (directSpecialPilot && !compatibilityToken)"),
   "family checkout must retain the existing purchase acknowledgment gate");
 assert(ai.includes("<TrustPrinciplesCard compact"), "AI consulting must disclose trust rules");
 

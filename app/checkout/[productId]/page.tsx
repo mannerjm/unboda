@@ -1,4 +1,11 @@
 import Link from "next/link";
+import { isDirectCompatibilityPilotEnabled } from "@/app/lib/customerEntry/compatibilityPreparation";
+import { getActiveProfile } from "@/app/lib/profiles/activeServer";
+import { isFreeAnalysisFoundationReady } from "@/app/lib/freeAnalysisEligibility";
+import { isDirectProductPilotEnabled, isSupportedDirectProduct, prepareDirectProductInput, DirectProductBirthTimeRequiredError } from "@/app/lib/customerEntry/productPreparation";
+import { getDirectConfirmationSecret, issueDirectConfirmation } from "@/app/lib/customerEntry/directOrderContract";
+import { isCustomerEntryPreparationEnabled } from "@/app/lib/customerEntry/isolation";
+import { buildEntryProfileHref } from "@/app/lib/customerEntry/returnTo";
 import CheckoutAccessPanel from "./CheckoutAccessPanel";
 import FamilyExtendedCheckoutAccessPanel from "./FamilyExtendedCheckoutAccessPanel";
 import ProfileSelector from "@/app/components/ProfileSelector";
@@ -63,7 +70,22 @@ export default async function CheckoutPage({ params, searchParams }: CheckoutPag
     ? getReadablePaidQuestion(premiumProduct.id, premiumProduct.title)
     : null;
 
-  const edition = user && profile && premiumProduct
+  const directSecret = getDirectConfirmationSecret(process.env);
+  const directPilot = Boolean(user && premiumProduct && directSecret && isDirectProductPilotEnabled(process.env,user.id) && isSupportedDirectProduct(canonicalProductId) && !isFreeAnalysisFoundationReady(freeAnalysisStatus));
+  let directPrepared: Awaited<ReturnType<typeof prepareDirectProductInput>> | null = null;
+  let directError: string | undefined;
+  let directConfirmation: string | undefined;
+  if (directPilot && user && profile && directSecret) {
+    try {
+      if ((await getActiveProfile(user.id))?.id !== profile.id) throw new Error("PROFILE_BOUNDARY_MISMATCH");
+      directPrepared = await prepareDirectProductInput({ userId:user.id, profile, productId:canonicalProductId });
+      directConfirmation = issueDirectConfirmation(directSecret,{userId:user.id,profileId:profile.id,productId:canonicalProductId,amount:resolved.amount,edition:directPrepared.edition});
+    } catch (error) {
+      directPrepared = null;
+      directError = error instanceof DirectProductBirthTimeRequiredError ? error.message : "현재 분석 대상과 출생 정보를 다시 확인해 주세요.";
+    }
+  }
+  const edition = directPilot ? directPrepared?.edition ?? null : user && profile && premiumProduct
     ? await resolveAnalysisEditionForOrder({
         userId: user.id,
         profileId: profile.id,
@@ -93,6 +115,7 @@ export default async function CheckoutPage({ params, searchParams }: CheckoutPag
         ? "/special-analysis/compatibility"
         : `/paid-analysis/${canonicalProductId}${profileId ? `?profileId=${profileId}` : ""}`;
 
+  const directSpecialPilot=Boolean(user && specialProduct && directSecret && isDirectCompatibilityPilotEnabled(process.env,user.id) && !isFreeAnalysisFoundationReady(freeAnalysisStatus));
   const accessPanelProps = {
     productId: canonicalProductId,
     profileId,
@@ -101,6 +124,11 @@ export default async function CheckoutPage({ params, searchParams }: CheckoutPag
     priceLabel: `${resolved.amount.toLocaleString("ko-KR")}원`,
     editionLabel: checkoutEditionLabel,
     freeAnalysisStatus,
+    directConfirmation,
+    directError,
+    directSpecialPilot,
+    profileEntryHref: (premiumProduct || directSpecialPilot) && isCustomerEntryPreparationEnabled(process.env)
+      ? buildEntryProfileHref({ kind: "product", productId: canonicalProductId }) : undefined,
   };
 
   return (
@@ -161,7 +189,7 @@ export default async function CheckoutPage({ params, searchParams }: CheckoutPag
                 <p className="text-xs font-bold tracking-[0.14em] text-[#6f5ce7]">ANALYSIS SUBJECT</p>
                 <h2 id="checkout-subject-heading" className="mt-2 text-lg font-bold text-[#11162d]">분석 대상 확인</h2>
               </div>
-              <Link href="/mypage" className="text-xs font-semibold text-slate-500 underline decoration-slate-300 underline-offset-4">
+              <Link href={accessPanelProps.profileEntryHref ?? "/mypage"} className="text-xs font-semibold text-slate-500 underline decoration-slate-300 underline-offset-4">
                 마이페이지에서 변경
               </Link>
             </div>
@@ -169,6 +197,7 @@ export default async function CheckoutPage({ params, searchParams }: CheckoutPag
               <div className="rounded-xl bg-[#f7f8fc] px-4 py-3">
                 <dt className="text-xs font-semibold text-slate-500">현재 분석 대상</dt>
                 <dd className="mt-1 font-bold text-slate-900">{profile.label}</dd>
+                {directPilot ? <dd className="mt-1 text-xs text-slate-600">{profile.birthDate} · {profile.calendarType}{profile.isLeapMonth ? " 윤달" : ""} · {profile.birthTimeKnown === true ? profile.birthTime : "출생시간 미확인"} · {profile.gender}</dd> : null}
               </div>
               <div className="rounded-xl bg-[#f7f8fc] px-4 py-3">
                 <dt className="text-xs font-semibold text-slate-500">분석 기준</dt>
@@ -187,7 +216,7 @@ export default async function CheckoutPage({ params, searchParams }: CheckoutPag
         ) : null}
         {user && !profileId && specialProduct ? (
           <div className="mt-6 rounded-2xl border border-[#dce1ef] bg-white p-5 text-sm leading-7 text-slate-600 shadow-sm">
-            궁합 분석은 현재 선택된 내 프로필을 기준으로 진행합니다. <Link href="/mypage" className="font-semibold text-[#5e4bd1] underline underline-offset-4">마이페이지에서 프로필을 선택해 주세요.</Link>
+            궁합 분석은 현재 선택된 내 프로필을 기준으로 진행합니다. <Link href={accessPanelProps.profileEntryHref ?? "/mypage"} className="font-semibold text-[#5e4bd1] underline underline-offset-4">마이페이지에서 프로필을 선택해 주세요.</Link>
           </div>
         ) : null}
       </div>

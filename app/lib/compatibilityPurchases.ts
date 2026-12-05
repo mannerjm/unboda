@@ -1,3 +1,4 @@
+import { DirectOrderChangedError, matchesDirectEdition, matchesDirectPendingOrder, type ConfirmedOrderExpectation } from "./customerEntry/directOrderContract";
 import type { PaymentStatus } from "./payment";
 import { assertPaidPurchaseEligibility } from "./accounts/server";
 import { buildAnalysisInputSnapshot } from "./analysisInputSnapshot";
@@ -86,6 +87,7 @@ export async function createCompatibilityPendingOrder(input: {
   profile: ProfileDto;
   snapshot: CompatibilityPaidInputSnapshot;
   paymentProvider?: string;
+  directExpectation?: ConfirmedOrderExpectation;
 }): Promise<OrderRecord> {
   await assertPaidPurchaseEligibility(input.userId);
 
@@ -115,6 +117,8 @@ export async function createCompatibilityPendingOrder(input: {
   }
 
   const analysisInputSnapshot = buildAnalysisInputSnapshot(input.profile);
+  const direct=input.directExpectation;
+  if(direct && (input.paymentProvider!=="toss" || direct.userId!==input.userId || direct.profileId!==input.profile.id || direct.productId!==productId || direct.amount!==resolved.amount || !matchesDirectEdition(direct,{editionKey:analysisEditionKey,inputSnapshot:analysisInputSnapshot,referenceSnapshot:input.snapshot}))) throw new DirectOrderChangedError();
   const supabase = createAdminClient();
   const { data, error } = await supabase
     .from("orders")
@@ -139,7 +143,10 @@ export async function createCompatibilityPendingOrder(input: {
       productId,
       analysisEditionKey,
     });
-    if (existing?.status === "pending") return existing;
+    if (existing?.status === "pending") {
+      if(direct && !matchesDirectPendingOrder(direct,existing)) throw new DirectOrderChangedError();
+      return existing;
+    }
     if (existing?.status === "paid") throw new ActiveEditionOrderAlreadyPaidError(existing.id);
   }
 

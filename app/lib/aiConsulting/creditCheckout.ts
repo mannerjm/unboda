@@ -1,5 +1,7 @@
 import { isGeneralConsultingSource } from "./generalSource";
-import { requireConsultingAdult, requireConsultingFoundation } from "./consultingFoundation";
+import { requireConsultingAdult } from "./consultingFoundation";
+import { isCustomerEntryPaymentEnvironmentAllowed } from "../customerEntry/isolation";
+import { requireCustomerConsultingFoundation } from "../customerEntry/consultingPreparationServer";
 import { assertPaidPurchaseEligibility } from "../accounts/server";
 import { getCanonicalPremiumProductId } from "../premiumProductRegistry";
 import { getPaidReport } from "../paidReports/server";
@@ -135,7 +137,7 @@ async function assertEligibleAnalysisContext(input: {
   analysisEditionKey: string;
 }): Promise<string> {
   if (isGeneralConsultingSource(input.productId, input.analysisEditionKey)) {
-    // Profile ownership and current free foundation are checked before order creation.
+    // Profile ownership and verified current chart foundation are checked before order creation.
     return input.productId;
   }
   const productId = getCanonicalPremiumProductId(input.productId);
@@ -183,7 +185,8 @@ export async function createPendingAiConsultingCreditOrder(input: {
 
   await assertPaidPurchaseEligibility(input.userId);
   await requireConsultingAdult(input.userId);
-  await requireConsultingFoundation(input.userId, input.profileId);
+  const foundation=await requireCustomerConsultingFoundation(input.userId, input.profileId);
+  if(foundation.mode==="direct" && !isCustomerEntryPaymentEnvironmentAllowed(process.env,checkoutConfig.environment))throw new Error("AI_CONSULTING_CREDIT_CHECKOUT_DISABLED");
   const bundle = requireBundle(input.bundleId);
   await assertEligibleAnalysisContext({
     userId: input.userId,

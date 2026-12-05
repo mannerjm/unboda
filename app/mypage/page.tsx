@@ -13,6 +13,8 @@ import { profileDeleteBlockMessages } from "@/app/lib/profiles/types";
 import { createClient } from "@/app/lib/supabase/client";
 import { GUEST_BIRTH_DATE_MIN, getGuestBirthDateMax } from "@/app/lib/guestFreeAnalyses/date";
 import AppShell from "@/app/components/AppShell";
+import CustomerEntryContinuation from "./CustomerEntryContinuation";
+import { getCustomerProfileLoginHref } from "@/app/lib/customerEntry/returnTo";
 import { hasCanonicalAnalysisInputChanged } from "@/app/lib/analysisInputIdentity";
 
 function formatProfileBirthDate(birthDate: string): string {
@@ -256,7 +258,7 @@ export default function MyPage() {
     void fetch("/api/account/status")
       .then((response) => {
         if (!response.ok) {
-          router.replace("/auth/login?returnTo=/mypage&origin=guest-navigation");
+          router.replace(getCustomerProfileLoginHref(new URLSearchParams(window.location.search).get("entryReturnTo")));
           return;
         }
         setIsAuthChecked(true);
@@ -267,7 +269,7 @@ export default function MyPage() {
           .then((status: AccountStatus) => setAccountStatus(status))
           .catch(() => {});
       })
-      .catch(() => router.replace("/auth/login?returnTo=/mypage&origin=guest-navigation"));
+      .catch(() => router.replace(getCustomerProfileLoginHref(new URLSearchParams(window.location.search).get("entryReturnTo"))));
   }, [router]);
 
   useEffect(() => {
@@ -660,6 +662,7 @@ export default function MyPage() {
               ) : null}
             </div>
           </header>
+          <CustomerEntryContinuation activeProfileId={activeProfileId} activeProfileLabel={profiles.find(profile => profile.id === activeProfileId)?.label ?? null} selectionPending={Boolean(pendingProfileSwitchId)} />
           <section className="mt-7 rounded-[2rem] border border-[#dce1ef] bg-white p-6 shadow-sm sm:p-8" aria-labelledby="account-status-heading">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
               <div>

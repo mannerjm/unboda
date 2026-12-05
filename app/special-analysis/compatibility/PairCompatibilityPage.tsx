@@ -1,4 +1,7 @@
 import Link from "next/link";
+import { isDirectCompatibilityPilotEnabled } from "@/app/lib/customerEntry/compatibilityPreparation";
+import { getDirectConfirmationSecret } from "@/app/lib/customerEntry/directOrderContract";
+import { parseEntryDestination, buildEntryProfileHref } from "@/app/lib/customerEntry/returnTo";
 import { redirect } from "next/navigation";
 import AppShell from "@/app/components/AppShell";
 import PaidCompatibilityAnalysisClient from "@/app/components/PaidCompatibilityAnalysisClient";
@@ -23,6 +26,8 @@ export default async function PairCompatibilityPage({
   }
 
   const activeProfile = await getActiveProfile(user.id);
+  const continuation=parseEntryDestination(entryPath);
+  const profileHref=continuation && getDirectConfirmationSecret(process.env) && isDirectCompatibilityPilotEnabled(process.env,user.id)?buildEntryProfileHref(continuation):"/mypage";
   if (!activeProfile) {
     return (
       <AppShell>
@@ -32,7 +37,7 @@ export default async function PairCompatibilityPage({
             <section className="mt-8 rounded-3xl border border-[#dce1ef] bg-white p-8 text-center">
               <h1 className="text-2xl font-bold text-[#11162d]">{config.title}</h1>
               <p className="mt-4 text-sm leading-7 text-slate-600">분석할 내 프로필을 먼저 선택해 주세요.</p>
-              <Link href="/mypage" className="mt-5 inline-flex rounded-2xl bg-[#171a3d] px-5 py-3 text-sm font-bold text-white">마이페이지에서 프로필 선택</Link>
+              <Link href={profileHref} className="mt-5 inline-flex rounded-2xl bg-[#171a3d] px-5 py-3 text-sm font-bold text-white">마이페이지에서 프로필 선택</Link>
             </section>
           </div>
         </main>

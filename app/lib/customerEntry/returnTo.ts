@@ -1,0 +1,49 @@
+/** Strict new-entry destinations. Never accept birth data or arbitrary redirects. */
+const COMPATIBILITY_PATHS = ["/special-analysis/compatibility/romantic","/special-analysis/compatibility/workplace","/special-analysis/compatibility/friend","/special-analysis/compatibility/business","/special-analysis/compatibility/family/parent-child"] as const;
+type CompatibilityPath = typeof COMPATIBILITY_PATHS[number];
+export type EntryDestination = { kind: "product"; productId: string } | { kind: "consulting" } | { kind:"compatibility"; path:CompatibilityPath };
+const PRODUCT_ID = /^[a-z0-9][a-z0-9-]{0,79}$/;
+const PROFILE_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+export function parseEntryDestination(value: unknown): EntryDestination | null {
+  if (typeof value !== "string" || value.length > 128 || /[\s\x00-\x1f\x7f]/.test(value)) return null;
+  if (value === "/ai-consulting") return { kind: "consulting" };
+  const compatibilityPath=COMPATIBILITY_PATHS.find(path=>path===value);
+  if(compatibilityPath) return {kind:"compatibility",path:compatibilityPath};
+  const match = /^\/checkout\/([a-z0-9][a-z0-9-]{0,79})$/.exec(value);
+  return match ? { kind: "product", productId: match[1] } : null;
+}
+export function buildEntryReturnPath(destination: EntryDestination, profileId: string): string {
+  if (!PROFILE_ID.test(profileId)) throw new Error("PROFILE_REQUIRED");
+  if (destination.kind === "consulting") return "/ai-consulting?entryProfileId=" + encodeURIComponent(profileId);
+  if (destination.kind === "compatibility" && COMPATIBILITY_PATHS.includes(destination.path)) return destination.path;
+  if (destination.kind !== "product" || !PRODUCT_ID.test(destination.productId)) throw new Error("INVALID_DESTINATION");
+  return "/checkout/" + destination.productId + "?profileId=" + encodeURIComponent(profileId);
+}
+
+/** Safe My Page entry for canonical product, plain consulting or an exact compatibility form. */
+export function buildEntryProfileHref(destination: EntryDestination): string {
+  const target = destination.kind === "consulting" ? "/ai-consulting" : destination.kind==="compatibility"?destination.path:"/checkout/" + destination.productId;
+  if (!parseEntryDestination(target)) throw new Error("INVALID_DESTINATION");
+  return "/mypage?entryReturnTo=" + target;
+}
+
+/** Strict continuation allowlist, no birth information or arbitrary query strings. */
+export function getCustomerContinuation(value:unknown):string|null {
+  if(typeof value!=="string" || value.length>240 || /[\s%\\#\x00-\x1f\x7f]/.test(value)) return null;
+  if(parseEntryDestination(value)) return value;
+  const checkout=/^(\/checkout\/[a-z0-9][a-z0-9-]{0,79})\?profileId=([0-9a-f-]+)$/i.exec(value);
+  if(checkout && parseEntryDestination(checkout[1]) && PROFILE_ID.test(checkout[2])) return value;
+  const consulting=/^\/ai-consulting\?entryProfileId=([0-9a-f-]+)$/i.exec(value);
+  if(consulting && PROFILE_ID.test(consulting[1])) return value;
+  const mypage="/mypage?entryReturnTo=";
+  if(value.startsWith(mypage) && parseEntryDestination(value.slice(mypage.length))) return value;
+  return null;
+}
+export function buildCustomerAccountHref(returnTo:string):string {
+  const target=getCustomerContinuation(returnTo);
+  return target?"/account?entryReturnTo="+encodeURIComponent(target):"/account";
+}
+export function getCustomerProfileLoginHref(entryReturnTo:unknown):string {
+  const destination=parseEntryDestination(entryReturnTo);
+  return destination?"/auth/login?returnTo="+encodeURIComponent(buildEntryProfileHref(destination)):"/auth/login?returnTo=/mypage&origin=guest-navigation";
+}

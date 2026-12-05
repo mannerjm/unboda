@@ -77,7 +77,8 @@ for (const category of ["PAYMENT_REFUND", "PAID_ANALYSIS", "ACCOUNT_ACCESS", "PR
   assert.ok(supportPage.includes(category), `support self-service category missing: ${category}`);
 }
 assert.match(supportPage, /비밀번호 재설정/);
-assert.match(supportPage, /진행 중 문의는 최대 3건/);
+assert.match(supportPage, /일반 문의는 진행 중 최대 3건/);
+assert.match(server, /\(count \?\? 0\) >= MAX_ACTIVE_REQUESTS && !\(input\.category === "PAYMENT_REFUND" && orderId\)/, "normal requests remain capped; verified order-linked refund requests retain their dedicated path");
 assert.match(supportPage, /비밀번호, 카드번호, 결제키/);
 
 assert.match(appShell, /href: "\/support", label: "고객지원 센터"/);

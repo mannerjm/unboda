@@ -6,6 +6,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { ProfileInput, ProfileRelationshipType } from "@/app/lib/profiles/types";
 import { GUEST_BIRTH_DATE_MIN, getGuestBirthDateMax } from "@/app/lib/guestFreeAnalyses/date";
+import GuestBirthDatePicker from "@/app/components/GuestBirthDatePicker";
+import { isSelectableBirthDate } from "@/app/lib/guestFreeAnalyses/calendarPicker";
 import { BIRTH_TIME_RANGES, getBirthTimeOptions } from "@/app/lib/guestFreeAnalyses/birthTimeRanges";
 
 const relationshipOptions: Array<{ value: ProfileRelationshipType; label: string }> = [
@@ -74,7 +76,12 @@ export default function GuestSajuPage() {
       document.getElementById("guest-age-confirmation")?.focus();
       return;
     }
-    if (input.birthTimeKnown !== false && (!/^([01]\d|2[0-3]):[0-5]\d$/.test(input.birthTime) || !birthTimeRange || (birthTimeRange !== "exact" && !getBirthTimeOptions(birthTimeRange).includes(input.birthTime)))) {
+    if (!isSelectableBirthDate(input.birthDate,GUEST_BIRTH_DATE_MIN,getGuestBirthDateMax())) {
+      setError("생년월일을 선택해 주세요.");
+      document.getElementById("guest-birth-date")?.focus();
+      return;
+    }
+    if (input.birthTimeKnown !== false && (!/^([01]\d|2[0-3]):[0-5]\d$/.test(input.birthTime) || !birthTimeRange || !getBirthTimeOptions(birthTimeRange).includes(input.birthTime))) {
       setError("정확한 출생 시각을 선택하거나 출생 시간 모름을 확인해 주세요.");
       return;
     }
@@ -157,38 +164,27 @@ export default function GuestSajuPage() {
           </div>
 
           <label className="block text-sm font-bold">이름 또는 구분
-            <input value={input.label} onChange={(event) => setInput({ ...input, label: event.target.value })} placeholder="이름 또는 구분" className="mt-2 block box-border w-full min-w-0 max-w-full rounded-xl border border-[#d8ddea] bg-[#fbfcff] px-4 py-3 text-base outline-none transition focus:border-[#7a67e8] focus:ring-4 focus:ring-[#7a67e8]/10 sm:text-sm" required />
+            <input value={input.label} onChange={(event) => setInput({ ...input, label: event.target.value })} placeholder="이름 또는 구분" className="mt-2 block box-border h-11 w-full min-w-0 max-w-full rounded-xl border border-[#d8ddea] bg-[#fbfcff] px-3 text-base outline-none transition focus:border-[#7a67e8] focus:ring-4 focus:ring-[#7a67e8]/10 sm:text-sm" required />
           </label>
           <label className="block text-sm font-bold">관계
-            <select value={input.relationshipType} onChange={(event) => setInput({ ...input, relationshipType: event.target.value as ProfileRelationshipType })} className="mt-2 w-full rounded-xl border border-[#d8ddea] bg-[#fbfcff] px-4 py-3 outline-none transition focus:border-[#7a67e8] focus:ring-4 focus:ring-[#7a67e8]/10">
+            <select value={input.relationshipType} onChange={(event) => setInput({ ...input, relationshipType: event.target.value as ProfileRelationshipType })} className="mt-2 box-border h-11 w-full min-w-0 rounded-xl border border-[#d8ddea] bg-[#fbfcff] px-3 text-base outline-none transition focus:border-[#7a67e8] focus:ring-4 focus:ring-[#7a67e8]/10 sm:text-sm">
               {relationshipOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
             </select>
           </label>
           <div className="grid grid-cols-1 items-start gap-5 sm:grid-cols-2">
             <div className="flex min-w-0 flex-col gap-2">
               <label className="block text-sm font-bold leading-5" htmlFor="guest-birth-date">생년월일</label>
-              {/* On iOS Safari the native date control can paint wider than its CSS width.
-                  Keep the usable native picker inside a clipped, fixed-width visible field. */}
-              <span className="relative block h-14 w-full min-w-0 max-w-full overflow-hidden rounded-xl border border-[#d8ddea] bg-[#fbfcff] focus-within:border-[#7a67e8] focus-within:ring-4 focus-within:ring-[#7a67e8]/10">
-                <span aria-hidden="true" className="pointer-events-none flex h-full w-full min-w-0 items-center justify-between gap-2 px-4">
-                  <span className={input.birthDate ? "min-w-0 truncate text-base font-medium text-[#11162d]" : "min-w-0 truncate text-base font-medium text-[#7b8299]"}>
-                    {input.birthDate ? input.birthDate.replaceAll("-", ". ") : "연도 · 월 · 일 선택"}
-                  </span>
-                  <span className="shrink-0 text-xs font-semibold text-[#7768c7]">선택 ▾</span>
-                </span>
-                <input id="guest-birth-date" type="date" min={GUEST_BIRTH_DATE_MIN} max={getGuestBirthDateMax()} value={input.birthDate} onChange={(event) => setInput({ ...input, birthDate: event.target.value })} onClick={(event) => { try { event.currentTarget.showPicker?.(); } catch { /* Native picker tap still works on older Safari. */ } }} className="absolute inset-0 z-10 block h-full w-full min-w-0 max-w-full cursor-pointer opacity-0" required />
-              </span>
+              <GuestBirthDatePicker id="guest-birth-date" value={input.birthDate} min={GUEST_BIRTH_DATE_MIN} max={getGuestBirthDateMax()} onChange={birthDate=>{setInput(previous=>({...previous,birthDate}));if(!hasStartedForm.current){hasStartedForm.current=true;emitMarketingEvent("FREE_FORM_STARTED");}}}/>
             </div>
             <div className="flex min-w-0 flex-col gap-2">
-              <label className="block text-sm font-bold leading-5" htmlFor="guest-birth-range">태어난 시간</label>
-              <select id="guest-birth-range" value={input.birthTimeKnown===false?"":birthTimeRange} disabled={input.birthTimeKnown===false} required={input.birthTimeKnown!==false} onChange={event=>{setBirthTimeRange(event.target.value);setInput(previous=>({...previous,birthTime:""}));}} className="block h-14 w-full min-w-0 max-w-full rounded-xl border border-[#d8ddea] bg-[#fbfcff] px-4 text-base font-medium text-[#11162d] outline-none focus:border-[#7a67e8] focus:ring-4 focus:ring-[#7a67e8]/10 disabled:bg-slate-100">
-                <option value="">{input.birthTimeKnown===false?"출생 시간 모름":"태어난 시간대 선택"}</option>
+              <label className="block text-sm font-bold leading-5" htmlFor="guest-birth-range">시간대</label>
+              <select id="guest-birth-range" value={input.birthTimeKnown===false?"":birthTimeRange} disabled={input.birthTimeKnown===false} required={input.birthTimeKnown!==false} onChange={event=>{setBirthTimeRange(event.target.value);setInput(previous=>({...previous,birthTime:""}));}} className="block box-border h-11 w-full min-w-0 max-w-full rounded-xl border border-[#d8ddea] bg-[#fbfcff] px-3 text-base font-medium text-[#11162d] outline-none focus:border-[#7a67e8] focus:ring-4 focus:ring-[#7a67e8]/10 disabled:bg-slate-100 sm:text-sm">
+                <option value="" disabled hidden>{input.birthTimeKnown===false?"출생 시간 모름":"시간대 선택"}</option>
                 {BIRTH_TIME_RANGES.map(range=><option key={range.id} value={range.id}>{range.label}</option>)}
-                <option value="exact">정확한 시각 직접 입력</option>
               </select>
               {input.birthTimeKnown!==false&&birthTimeRange?<div className="min-w-0 space-y-2">
                 <label htmlFor="guest-birth-time" className="block text-xs font-semibold text-[#685a7b]">정확한 출생 시각</label>
-                {birthTimeRange==="exact"?<input id="guest-birth-time" type="time" value={input.birthTime} onChange={event=>setInput(previous=>({...previous,birthTime:event.target.value}))} className="block h-12 w-full min-w-0 max-w-full rounded-xl border border-[#d8ddea] bg-[#fbfcff] px-3 text-base" required />:<select id="guest-birth-time" value={input.birthTime} onChange={event=>setInput(previous=>({...previous,birthTime:event.target.value}))} className="block h-12 w-full min-w-0 max-w-full rounded-xl border border-[#d8ddea] bg-[#fbfcff] px-3 text-base" required><option value="">시 · 분 선택</option>{getBirthTimeOptions(birthTimeRange).map(time=><option key={time} value={time}>{time}</option>)}</select>}
+                <select id="guest-birth-time" value={input.birthTime} onChange={event=>setInput(previous=>({...previous,birthTime:event.target.value}))} className="block box-border h-11 w-full min-w-0 max-w-full rounded-xl border border-[#d8ddea] bg-[#fbfcff] px-3 text-base sm:text-sm" required><option value="">시 · 분 선택</option>{getBirthTimeOptions(birthTimeRange).map(time=><option key={time} value={time}>{time}</option>)}</select>
                 <p className="text-xs leading-5 text-[#685a7b]">정확한 시각을 모르면 아래 ‘출생 시간 모름’을 선택해 주세요.</p>
               </div>:null}
               <label className="flex min-h-11 items-center gap-2 text-sm font-semibold">
@@ -200,10 +196,10 @@ export default function GuestSajuPage() {
           </div>
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
             <label className="block text-sm font-bold">성별
-              <select value={input.gender} onChange={(event) => setInput({ ...input, gender: event.target.value as ProfileInput["gender"] })} className="mt-2 w-full rounded-xl border border-[#d8ddea] bg-[#fbfcff] px-4 py-3 outline-none transition focus:border-[#7a67e8] focus:ring-4 focus:ring-[#7a67e8]/10"><option value="남성">남성</option><option value="여성">여성</option></select>
+              <select value={input.gender} onChange={(event) => setInput({ ...input, gender: event.target.value as ProfileInput["gender"] })} className="mt-2 box-border h-11 w-full min-w-0 rounded-xl border border-[#d8ddea] bg-[#fbfcff] px-3 text-base outline-none transition focus:border-[#7a67e8] focus:ring-4 focus:ring-[#7a67e8]/10 sm:text-sm"><option value="남성">남성</option><option value="여성">여성</option></select>
             </label>
             <label className="block text-sm font-bold">달력
-              <select value={input.calendarType} onChange={(event) => setInput({ ...input, calendarType: event.target.value as ProfileInput["calendarType"], isLeapMonth: event.target.value === "양력" ? false : input.isLeapMonth })} className="mt-2 w-full rounded-xl border border-[#d8ddea] bg-[#fbfcff] px-4 py-3 outline-none transition focus:border-[#7a67e8] focus:ring-4 focus:ring-[#7a67e8]/10"><option value="양력">양력</option><option value="음력">음력</option></select>
+              <select value={input.calendarType} onChange={(event) => setInput({ ...input, calendarType: event.target.value as ProfileInput["calendarType"], isLeapMonth: event.target.value === "양력" ? false : input.isLeapMonth })} className="mt-2 box-border h-11 w-full min-w-0 rounded-xl border border-[#d8ddea] bg-[#fbfcff] px-3 text-base outline-none transition focus:border-[#7a67e8] focus:ring-4 focus:ring-[#7a67e8]/10 sm:text-sm"><option value="양력">양력</option><option value="음력">음력</option></select>
             </label>
           </div>
           {input.calendarType === "음력" ? <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={input.isLeapMonth} onChange={(event) => setInput({ ...input, isLeapMonth: event.target.checked })} className="accent-[#6f5ce7]" /> 윤달</label> : null}

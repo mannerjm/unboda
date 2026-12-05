@@ -29,6 +29,29 @@ if sys.argv[1]=='voice':
     assert 2<=len(audio)/sr<=8 and np.isfinite(audio).all() and np.max(np.abs(audio))>.01,'VOICE_INVALID'
     subprocess.run(['ffmpeg','-y','-v','error','-i',str(OUT/'raw.wav'),'-ac','1','-ar','16000','-c:a','pcm_s16le',str(OUT/'hook.wav')],check=True)
     print(json.dumps({'stage':'VOICE_SMOKE','seconds':round(len(audio)/sr,3),'audioSha256':sha(OUT/'hook.wav'),'voiceModelSha256':sha(pathlib.Path(checkpoint)),'humanReview':False}),flush=True)
+elif sys.argv[1]=='face-check':
+    import numpy as np
+    from ampixa_talkinghead.detector import FaceLandmarks
+    with Image.open(PORTRAIT) as im:
+        rgb=np.asarray(im.convert('RGB'))
+    detector=FaceLandmarks()
+    try:
+        landmarks=detector.crop_landmarks(rgb)
+        assert landmarks is not None and landmarks.shape==(203,2),'NO_FACE_FOUND_IN_ORIGINAL_PORTRAIT'
+        assert np.isfinite(landmarks).all(),'INVALID_LANDMARKS'
+        # Use the actual avatar registration in a separate check below instead
+        # of trusting a non-empty image or substituting a different face.
+        print(json.dumps({'stage':'FACE_LANDMARKS_READY','width':rgb.shape[1],'height':rgb.shape[0],'landmarks':len(landmarks),'sha256':sha(PORTRAIT)}),flush=True)
+    finally:
+        detector.close()
+    import torch
+    from ampixa_talkinghead import Avatar
+    torch.set_num_threads(2)
+    with Image.open(PORTRAIT) as im:
+        im.convert('RGB').save(OUT/'geumun.png')
+    avatar=Avatar(OUT/'geumun.png',renderer='realtime',network_backend='onnx')
+    assert avatar.network_backend=='onnx'
+    print(json.dumps({'stage':'FACE_PREFLIGHT_REGISTERED','networkBackend':avatar.network_backend}),flush=True)
 elif sys.argv[1]=='motion':
     from ampixa_talkinghead import Avatar
     with Image.open(PORTRAIT) as im:
@@ -57,4 +80,4 @@ elif sys.argv[1]=='motion':
     hashes={line.split(',')[-1].strip() for line in raw.splitlines() if line and not line.startswith('#')}
     assert len(hashes)>10,'NO_CHANGING_FRAMES'
     print(json.dumps({'stage':'MOTION_SMOKE','seconds':dur,'width':v['width'],'height':v['height'],'videoCodec':v['codec_name'],'audioCodec':a['codec_name'],'uniqueFrames':len(hashes),'wallSeconds':round(time.monotonic()-start,1),'videoSha256':sha(p),'humanLipSyncReview':False,'commercialApproval':False,'publishAllowed':False}),flush=True)
-else: raise SystemExit('voice or motion required')
+else: raise SystemExit('voice, face-check or motion required')

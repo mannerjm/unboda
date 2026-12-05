@@ -25,7 +25,13 @@ const ui=readFileSync("app/components/HomeStorefrontV2.tsx","utf8");
 assert(shell.includes("storeHomeEnabled ? <HomeStorefrontV2")&&shell.includes(": <HomeMarketplaceContent copy={copy}"));
 assert(shell.includes("<PublicFeaturedSearchProducts />")&&shell.includes("<Header state={state}/>")&&shell.includes("<Footer/>"));
 assert(ui.includes("grid-cols-4")&&ui.includes("grid-cols-2")&&ui.includes("aspect-[4/3]"));
-for(const path of ["/deep-analysis","/ai-consulting","/purchased-analyses","/mypage","/today"])assert(ui.includes(path));
+assert(ui.includes("/deep-analysis") && ui.includes("지금 주목할 사주"));
+assert(!ui.includes('aria-label="기존 서비스"') && !ui.includes('aria-label="무료 사주, 상품 분석, AI 상담 바로가기"'));
+assert(shell.includes('!storeHomeEnabled && state.kind === "guest" ? <PublicFeaturedSearchProducts /> : null') && shell.includes('personal={state.kind==="guest"?undefined:'));
+const hero=readFileSync("app/components/HomeStoreHero.tsx","utf8");assert(hero.includes("snap-x")&&hero.includes("snap-center")&&hero.includes("object-cover")&&!hero.includes("이전 배너")&&!hero.includes("다음 배너"));
+assert(ui.indexOf("지금 주목할 사주")<ui.indexOf("기존 분석 이어보기"));
+assert(ui.includes("StructuredData")&&ui.includes("FEATURED_SEARCH_PRODUCTS"));
+
 assert(!/requestPayment\(|createAdminClient\(|generatePaidReport\(|50%|판매량 1위/.test(ui));
 console.log("store home v2 regression: PASS (12 categories, "+cards.length+" canonical cards, isolated flag and existing SEO shell)");
 

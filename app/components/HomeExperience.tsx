@@ -268,8 +268,8 @@ function HomeShell({ state, copy, todayViewed: _todayViewed, returning }: { stat
     <div className="mx-auto flex w-full max-w-[1510px] flex-1 flex-col px-4 pb-2 pt-3 sm:px-8 lg:px-10 lg:pt-5">
       <Header state={state}/>
       <PwaInstallGuide/>
-      {storeHomeEnabled ? <HomeStorefrontV2 freeHref={freeHref} categories={HOME_SALE_CATEGORY_LINKS} profileId={profileId} personal={state.storePersonal??buildStorePersonalCard({kind:state.kind})}/> : <HomeMarketplaceContent copy={copy} profileLabel={returning?.profileLabel} statusLabel={statusLabel}/> }
-      {state.kind === "guest" ? <PublicFeaturedSearchProducts /> : null}
+      {storeHomeEnabled ? <HomeStorefrontV2 freeHref={freeHref} categories={HOME_SALE_CATEGORY_LINKS} profileId={profileId} personal={state.kind==="guest"?undefined:state.storePersonal??buildStorePersonalCard({kind:state.kind})}/> : <HomeMarketplaceContent copy={copy} profileLabel={returning?.profileLabel} statusLabel={statusLabel}/> }
+      {!storeHomeEnabled && state.kind === "guest" ? <PublicFeaturedSearchProducts /> : null}
     </div>
     <Footer/>
   </main>;

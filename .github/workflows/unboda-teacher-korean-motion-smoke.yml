@@ -1,0 +1,155 @@
+name: UNBODA one-shot Korean teacher motion smoke (encrypted review only)
+on:
+  pull_request:
+    paths:
+      - 'automation/social/teacher-curiosity-pilot/korean-motion-smoke.py'
+      - 'automation/social/teacher-curiosity-pilot/review-export.py'
+      - 'automation/social/teacher-curiosity-pilot/voice-success-constraints.txt'
+      - '.github/workflows/unboda-teacher-korean-motion-smoke.yml'
+permissions:
+  contents: read
+concurrency:
+  group: teacher-korean-motion-smoke
+  cancel-in-progress: true
+jobs:
+  smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      OMP_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+      HF_HUB_DISABLE_XET: '1'
+      HF_HUB_DISABLE_TELEMETRY: '1'
+      HF_HUB_DOWNLOAD_TIMEOUT: '90'
+      TOKENIZERS_PARALLELISM: 'false'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+      - name: Install verified FFmpeg and FFprobe
+        run: |
+          set -euo pipefail
+          # Shaka GPL FFmpeg+FFprobe generic x64 binaries, without Ubuntu24 VAAPI link requirements.
+          # Exact release/tag and SHA256s checked before any media processing.
+          bin="$RUNNER_TEMP/unboda-shaka-ffmpeg"
+          mkdir -p "$bin"
+          for item in \
+            ffmpeg:9eac5b2b5076db5ff853a6fa0dcd6b8de7d0cac8481eadda6c47cd935825f1ee \
+            ffprobe:065d3c56926052a76e884c4e4b51b7d95248da9391ab7effdcca6b94ceab98cf; do
+            exe="$(printf '%s' "$item" | cut -d: -f1)"
+            digest="$(printf '%s' "$item" | cut -d: -f2)"
+            if test -s "$bin/$exe" && printf '%s  %s\n' "$digest" "$bin/$exe" | sha256sum -c -; then
+              echo "SHARED_PINNED_FFMPEG_BINARY_CACHE_HIT:$exe"
+            else
+              curl --fail --silent --show-error --location --retry 2 --retry-delay 3 \
+                --connect-timeout 15 --max-time 240 \
+                "https://github.com/shaka-project/static-ffmpeg-binaries/releases/download/n8.1.2-2/$exe-linux-x64" \
+                --output "$bin/$exe"
+              printf '%s  %s\n' "$digest" "$bin/$exe" | sha256sum -c - || {
+                echo "UNTRUSTED_FFMPEG_BINARY_CHECKSUM" >&2
+                exit 1
+              }
+            fi
+            chmod 0755 "$bin/$exe"
+          done
+          "$bin/ffmpeg" -hide_banner -encoders > "$bin/encoders.txt"
+          grep -q 'libx264' "$bin/encoders.txt" || { echo "FFMPEG_H264_ENCODER_MISSING"; exit 1; }
+          "$bin/ffprobe" -hide_banner -version >/dev/null
+          echo "$bin" >> "$GITHUB_PATH"
+          echo "PINNED_FFMPEG_FFPROBE_SHA256_VERIFIED"
+      - name: Inspect public teacher asset and tools
+        run: |
+          set -euo pipefail
+          test -s public/teachers/geumun-full-v4.webp
+          ffmpeg -version > "$RUNNER_TEMP/ffmpeg-version.txt"
+          sed -n '1p' "$RUNNER_TEMP/ffmpeg-version.txt"
+          ffprobe -version > "$RUNNER_TEMP/ffprobe-version.txt"
+          sed -n '1p' "$RUNNER_TEMP/ffprobe-version.txt"
+          python -m py_compile automation/social/teacher-curiosity-pilot/korean-motion-smoke.py
+      - name: Install and verify CPU face detection system libraries
+        run: |
+          set -euo pipefail
+          # MediaPipe's native library links EGL/GL even for CPU face detection.
+          timeout 120s sudo apt-get -o Acquire::Retries=2 update -qq
+          timeout 180s sudo apt-get install -y --no-install-recommends libegl1 libegl-mesa0 libgl1 libgles2 libopengl0 libgbm1 libglib2.0-0t64 libx11-6 libxext6 libxcb1
+          python - <<'PY'
+          import ctypes
+          for name in ('libEGL.so.1','libGL.so.1','libGLESv2.so.2','libOpenGL.so.0','libgbm.so.1'):
+              ctypes.CDLL(name)
+          print('CPU_NATIVE_GRAPHICS_LIBRARIES_READY')
+          PY
+      - name: Install pinned Apache-2.0 experimental avatar candidate
+        run: |
+          set -euo pipefail
+          python -m venv "$RUNNER_TEMP/face"
+          source "$RUNNER_TEMP/face/bin/activate"
+          # Separate environment: this revision has ONNX feature networks but torch CPU rasterization.
+          timeout 120s python -m pip install --no-cache-dir --index-url https://pypi.org/simple 'pip==25.3' 'filelock==3.20.0' 'typing-extensions==4.12.2' 'networkx==3.4.2' 'jinja2==3.1.6' 'fsspec==2025.10.0' 'sympy==1.13.1'
+          timeout 240s python -m pip install --no-cache-dir --no-deps 'torch==2.5.1+cpu' --index-url https://download.pytorch.org/whl/cpu
+          timeout 180s python -m pip install --no-cache-dir 'git+https://github.com/Ampixa/talkinghead.git@887c7fc0581cd58ec68ab5f3951722befa861109' 'Pillow==11.3.0'
+          python -c "import torch,onnxruntime; assert torch.version.cuda is None and 'CPUExecutionProvider' in onnxruntime.get_available_providers(); print('FACE_CPU_BACKENDS_READY',torch.__version__,onnxruntime.__version__)"
+      - name: Test the complete encrypted export path before expensive rendering
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/face/bin/activate"
+          python automation/social/teacher-curiosity-pilot/review-export.py --self-test
+      - name: Verify face detection before voice synthesis
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/face/bin/activate"
+          python - <<'PY'
+          import pathlib, subprocess, mediapipe
+          root=pathlib.Path(mediapipe.__file__).parent
+          libs=list(root.rglob('libmediapipe.so'))+list(root.rglob('libmediapipe_c.so'))
+          if not libs:
+              libs=list(root.rglob('*mediapipe*.so'))
+          for lib in libs:
+              result=subprocess.run(['ldd',str(lib)],capture_output=True,text=True,check=True)
+              missing=[line.strip() for line in result.stdout.splitlines() if 'not found' in line]
+              if missing: raise RuntimeError(str(lib)+': '+str(missing))
+          print('MEDIAPIPE_SHARED_LIBRARY_CHECK',len(libs))
+          PY
+          timeout 150s python automation/social/teacher-curiosity-pilot/korean-motion-smoke.py face-check "$RUNNER_TEMP/teacher-smoke"
+      - name: Install the previously used pinned CPU Korean voice stack
+        run: |
+          set -euo pipefail
+          python -m venv "$RUNNER_TEMP/voice"
+          source "$RUNNER_TEMP/voice/bin/activate"
+          # Resolve ordinary dependencies from PyPI; the CPU wheel index is not a general package index.
+          timeout 120s python -m pip install --no-cache-dir --index-url https://pypi.org/simple 'pip==25.3' 'filelock==3.20.0' 'typing-extensions==4.12.2' 'networkx==3.4.2' 'jinja2==3.1.6' 'fsspec==2025.10.0' 'sympy==1.13.1'
+          timeout 240s python -m pip install --no-cache-dir --no-deps 'torch==2.5.1+cpu' 'torchaudio==2.5.1+cpu' --index-url https://download.pytorch.org/whl/cpu
+          python -c "import torch,torchaudio; assert torch.version.cuda is None; print('CPU_TORCH_READY',torch.__version__,torchaudio.__version__)"
+          # Run 8 reached the download deadline while still downloading valid wheels.
+          # Keep the known-good dependency versions and allow slow networks a bounded window.
+          timeout 900s python -m pip install --no-cache-dir --disable-pip-version-check --retries 3 --timeout 60 -c automation/social/teacher-curiosity-pilot/voice-success-constraints.txt 'git+https://github.com/myshell-ai/MeloTTS.git@209145371cff8fc3bd60d7be902ea69cbdb7965a' 'huggingface_hub==0.36.2' 'Pillow==11.3.0'
+          timeout 180s python -m unidic download
+          python -c "import torch, numpy, soundfile; assert torch.version.cuda is None; print('VOICE_CPU_DEPENDENCIES_READY',torch.__version__,numpy.__version__,soundfile.__version__)"
+      - name: Synthesize exact hook and full review narration with measured captions
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/voice/bin/activate"
+          timeout 300s python automation/social/teacher-curiosity-pilot/korean-motion-smoke.py voice "$RUNNER_TEMP/teacher-smoke"
+      - name: Attempt one Korean hook face animation on CPU
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/face/bin/activate"
+          timeout 600s python automation/social/teacher-curiosity-pilot/korean-motion-smoke.py motion "$RUNNER_TEMP/teacher-smoke"
+      - name: Encrypt review-only media locally before transport
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/face/bin/activate"
+          python automation/social/teacher-curiosity-pilot/review-export.py "$RUNNER_TEMP/teacher-smoke" "$RUNNER_TEMP/teacher-encrypted"
+      - name: Transfer ciphertext only (one-day retention, no plaintext)
+        uses: actions/upload-artifact@v4
+        with:
+          name: unboda-geumun-encrypted-review
+          path: ${{ runner.temp }}/teacher-encrypted/geumun-review.cms
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+      - name: Remove all experimental media after encrypted-only transfer
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/teacher-smoke" "$RUNNER_TEMP/voice" "$RUNNER_TEMP/face" "$RUNNER_TEMP/teacher-encrypted"

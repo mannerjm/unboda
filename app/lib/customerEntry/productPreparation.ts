@@ -2,6 +2,7 @@ import { resolveLaunchPurchasableProduct } from "../purchases/products";
 import { getPremiumProduct } from "../premiumProductRegistry";
 import { isProfileId, validateProfileInput, type ProfileDto } from "../profiles/types";
 import { resolveAnalysisEditionForOrder } from "../analysisEditionForOrder";
+import { getAnalysisEditionPolicy } from "../analysisEditionPolicy";
 import { getServerAnchorDate } from "../analysisReferencePeriod";
 import { resolveAnalysisInputProfileVersion } from "../analysisInputSnapshot";
 import { buildPaidAnalysisInputFromProfile } from "../paidAnalysisProfileInput";
@@ -20,6 +21,14 @@ export function isDirectProductPilotEnabled(env: Record<string, string | undefin
 export function isSupportedDirectProduct(productId: string): boolean {
   const product = resolveLaunchPurchasableProduct(productId);
   return product.ok && product.productId === productId && Boolean(getPremiumProduct(productId));
+}
+
+export class DirectProductBirthTimeRequiredError extends Error {
+  readonly code = "DIRECT_PRODUCT_BIRTH_TIME_REQUIRED";
+  constructor() {
+    super("대운 분석은 출생시간이 확인된 프로필에서 이용할 수 있습니다.");
+    this.name = "DirectProductBirthTimeRequiredError";
+  }
 }
 
 /**
@@ -43,6 +52,11 @@ export async function prepareDirectProductInput(input: {
     calculate: buildVerifiedConsultingChart,
     fingerprint: p => JSON.stringify([p.birthDate, p.birthTime, p.birthTimeKnown, p.calendarType, p.isLeapMonth, p.gender]),
   }, profile.id, "product");
+  // Existing engine deliberately withholds DAEUN facts when birth time is unknown.
+  // Do not synthesize an edition or charge for an analysis the engine cannot produce.
+  if (getAnalysisEditionPolicy(input.productId) === "DAEUN" && foundation.profile.birthTimeKnown !== true) {
+    throw new DirectProductBirthTimeRequiredError();
+  }
   const anchorDate = input.anchorDate ?? getServerAnchorDate();
   const edition = await resolveAnalysisEditionForOrder({
     userId: input.userId, profileId: profile.id, productId: input.productId, profile, anchorDate,

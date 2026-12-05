@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { getLaunchProductIds } from "../app/lib/paidAnalysisTopicConfig";
-import { prepareDirectProductInput, isDirectProductPilotEnabled, isSupportedDirectProduct } from "../app/lib/customerEntry/productPreparation";
+import { prepareDirectProductInput, isDirectProductPilotEnabled, isSupportedDirectProduct, DirectProductBirthTimeRequiredError } from "../app/lib/customerEntry/productPreparation";
+import { getAnalysisEditionPolicy } from "../app/lib/analysisEditionPolicy";
 import { resolveAnalysisInputProfileVersion } from "../app/lib/analysisInputSnapshot";
 import type { ProfileDto } from "../app/lib/profiles/types";
 
@@ -11,6 +12,7 @@ const fixtures: Array<{ name:string; profile:ProfileDto }> = [
   { name:"solar-known", profile:base },
   { name:"solar-unknown", profile:{...base,birthTimeKnown:false} },
   { name:"lunar-known", profile:{...base,calendarType:"음력",gender:"여성"} },
+  { name:"lunar-unknown", profile:{...base,calendarType:"음력",gender:"여성",birthTimeKnown:false} },
 ];
 const env = { CUSTOMER_ENTRY_PREPARE_ENABLED:"true", DIRECT_PRODUCT_ENTRY_ENABLED:"true", VERCEL_ENV:"preview", NEXT_PUBLIC_SUPABASE_URL:"https://xdiitqyysmhicjcytckm.supabase.co", TOSS_ENVIRONMENT:"sandbox", TOSS_REVIEW_MODE:"enabled", TOSS_CLIENT_KEY:"test_ck_fixture", TOSS_SECRET_KEY:"test_sk_fixture", TOSS_REVIEW_ACCOUNT_IDS:userId, TOSS_ALLOW_LIVE:"false", TOSS_HYBRID_ROUTING_ENABLED:"false", SOCIAL_PUBLISH_ENABLED:"false" };
 async function main() {
@@ -24,10 +26,15 @@ async function main() {
   const ids=getLaunchProductIds();
   assert(ids.length>0);
   assert.equal(new Set(ids).size,ids.length);
-  let count=0;
+  let count=0, blocked=0;
   for(const productId of ids) for(const {name,profile} of fixtures) {
     try {
       assert(isSupportedDirectProduct(productId));
+      if (getAnalysisEditionPolicy(productId) === "DAEUN" && profile.birthTimeKnown === false) {
+        await assert.rejects(prepareDirectProductInput({userId,profile,productId,anchorDate:"2026-12-05"}), (error: unknown) => error instanceof DirectProductBirthTimeRequiredError && error.code === "DIRECT_PRODUCT_BIRTH_TIME_REQUIRED");
+        blocked++;
+        continue;
+      }
       const out=await prepareDirectProductInput({userId,profile,productId,anchorDate:"2026-12-05"});
       assert.equal(out.paidInput.productId,productId);
       assert.equal(resolveAnalysisInputProfileVersion(out.edition.inputSnapshot,profile),"current");
@@ -39,6 +46,8 @@ async function main() {
       count++;
     } catch(error) { throw new Error("direct product input failed: "+productId+" / "+name,{cause:error}); }
   }
-  console.log("direct-product preflight regression: PASS "+count+" product/profile cases ("+ids.length+" products)");
+  assert.equal(blocked,ids.filter(id=>getAnalysisEditionPolicy(id)==="DAEUN").length*2);
+  assert.equal(count+blocked,ids.length*fixtures.length);
+  console.log("direct-product preflight regression: PASS "+count+" ready + "+blocked+" expected blocks ("+ids.length+" products, "+fixtures.length+" profiles)");
 }
 void main().catch(error=>{console.error(error);process.exitCode=1;});

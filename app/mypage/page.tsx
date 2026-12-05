@@ -14,6 +14,7 @@ import { createClient } from "@/app/lib/supabase/client";
 import { GUEST_BIRTH_DATE_MIN, getGuestBirthDateMax } from "@/app/lib/guestFreeAnalyses/date";
 import AppShell from "@/app/components/AppShell";
 import CustomerEntryContinuation from "./CustomerEntryContinuation";
+import { getCustomerProfileLoginHref } from "@/app/lib/customerEntry/returnTo";
 import { hasCanonicalAnalysisInputChanged } from "@/app/lib/analysisInputIdentity";
 
 function formatProfileBirthDate(birthDate: string): string {
@@ -257,7 +258,7 @@ export default function MyPage() {
     void fetch("/api/account/status")
       .then((response) => {
         if (!response.ok) {
-          router.replace("/auth/login?returnTo=/mypage&origin=guest-navigation");
+          router.replace(getCustomerProfileLoginHref(new URLSearchParams(window.location.search).get("entryReturnTo")));
           return;
         }
         setIsAuthChecked(true);
@@ -268,7 +269,7 @@ export default function MyPage() {
           .then((status: AccountStatus) => setAccountStatus(status))
           .catch(() => {});
       })
-      .catch(() => router.replace("/auth/login?returnTo=/mypage&origin=guest-navigation"));
+      .catch(() => router.replace(getCustomerProfileLoginHref(new URLSearchParams(window.location.search).get("entryReturnTo"))));
   }, [router]);
 
   useEffect(() => {

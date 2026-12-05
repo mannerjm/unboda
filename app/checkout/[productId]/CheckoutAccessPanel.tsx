@@ -2,6 +2,7 @@
 import { CompatibilityConfirmationPanel } from "./CompatibilityConfirmationPanel";
 import { getTossCheckoutClientKey } from "@/app/lib/toss/checkoutClient";
 import Link from "next/link";
+import { buildCustomerAccountHref } from "@/app/lib/customerEntry/returnTo";
 import { useEffect, useRef, useState } from "react";
 import {
   guestAuthState,
@@ -221,6 +222,7 @@ export default function CheckoutAccessPanel({
   }
 
   const returnTo = `/checkout/${productId}${profileId ? `?profileId=${profileId}` : ""}`;
+  const accountHref=buildCustomerAccountHref(returnTo);
 
   return (
     <section className="mt-6 rounded-[2rem] border border-[#d9deed] bg-white p-6 shadow-[0_16px_45px_rgba(33,40,83,0.07)] sm:p-8">
@@ -245,7 +247,7 @@ export default function CheckoutAccessPanel({
         <>
           <h2 className="text-2xl font-bold text-[#11162d]">계정 상태를 확인하지 못했습니다</h2>
           <p className="mt-4 text-sm leading-7 text-slate-600">잠시 후 새로고침하거나 계정 정보에서 인증 상태를 확인해 주세요.</p>
-          <Link href="/account" className="mt-6 inline-flex rounded-2xl border border-[#cfd5e6] px-5 py-3 text-sm font-semibold text-slate-800">계정 정보 확인</Link>
+          <Link href={accountHref} className="mt-6 inline-flex rounded-2xl border border-[#cfd5e6] px-5 py-3 text-sm font-semibold text-slate-800">계정 정보 확인</Link>
         </>
       ) : !profileId ? (
         <>
@@ -283,7 +285,7 @@ export default function CheckoutAccessPanel({
           <p className="text-xs font-semibold tracking-[0.2em] text-slate-500">EMAIL VERIFICATION</p>
           <h2 className="mt-3 text-2xl font-bold text-[#11162d]">결제 전에 이메일 인증을 완료해 주세요</h2>
           <p className="mt-4 text-sm leading-7 text-slate-600">무료 분석과 상품 탐색에는 영향이 없으며, 유료 결제를 시작할 때만 확인합니다.</p>
-          <Link href="/account" className="mt-6 inline-flex w-full justify-center rounded-2xl bg-[#6f5ce7] px-5 py-4 text-sm font-bold text-white transition hover:bg-[#5f4fd2]">이메일 인증 확인하기</Link>
+          <Link href={accountHref} className="mt-6 inline-flex w-full justify-center rounded-2xl bg-[#6f5ce7] px-5 py-4 text-sm font-bold text-white transition hover:bg-[#5f4fd2]">이메일 인증 확인하기</Link>
         </>
       ) : accountStatus.account.paidEligibilityStatus !== "VERIFIED_ADULT" ? (
         <>

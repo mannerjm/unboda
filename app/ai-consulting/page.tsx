@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { isIsolatedEntryPreparationEnabled } from "@/app/lib/customerEntry/isolation";
-import { buildEntryProfileHref } from "@/app/lib/customerEntry/returnTo";
+import { buildCustomerAccountHref, buildEntryProfileHref } from "@/app/lib/customerEntry/returnTo";
 import { isGeneralConsultingSource } from "@/app/lib/aiConsulting/generalSource";
 import { redirect } from "next/navigation";
 import AppShell from "@/app/components/AppShell";
@@ -62,7 +62,7 @@ export default async function AiConsultingPage({
   }
   const account = await getAccountLifecycle(user.id);
   if (account?.status !== "ACTIVE" || account.paidEligibilityStatus !== "VERIFIED_ADULT") {
-    return <AppShell activeProfileId={activeProfile.id}><main className="min-h-screen bg-[#f5f0fb] px-5 py-10"><section className="mx-auto max-w-xl rounded-3xl border border-[#ded0f5] bg-white p-8 text-center"><h1 className="text-2xl font-black">AI 상담 이용을 위한 성인인증</h1><p className="mt-3 leading-7 text-slate-600">성인인증을 완료하면 질문권으로 운담 선생님과 상담할 수 있습니다.</p><Link href="/account" className="mt-6 inline-flex rounded-xl bg-[#713bd6] px-5 py-3 font-bold text-white">계정 정보 및 성인인증 확인</Link></section></main></AppShell>;
+    return <AppShell activeProfileId={activeProfile.id}><main className="min-h-screen bg-[#f5f0fb] px-5 py-10"><section className="mx-auto max-w-xl rounded-3xl border border-[#ded0f5] bg-white p-8 text-center"><h1 className="text-2xl font-black">AI 상담 이용을 위한 성인인증</h1><p className="mt-3 leading-7 text-slate-600">성인인증을 완료하면 질문권으로 운담 선생님과 상담할 수 있습니다.</p><Link href={preparedEntry?buildCustomerAccountHref("/ai-consulting?entryProfileId="+activeProfile.id):"/account"} className="mt-6 inline-flex rounded-xl bg-[#713bd6] px-5 py-3 font-bold text-white">계정 정보 및 성인인증 확인</Link></section></main></AppShell>;
   }
   // A report entry must start from the exact purchased report, never infer it
   // from a URL alone or silently switch to another active profile.

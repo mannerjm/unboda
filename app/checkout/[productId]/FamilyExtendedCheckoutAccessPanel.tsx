@@ -3,6 +3,7 @@ import { CompatibilityConfirmationPanel } from "./CompatibilityConfirmationPanel
 import { getTossCheckoutClientKey } from "@/app/lib/toss/checkoutClient";
 
 import Link from "next/link";
+import { buildCustomerAccountHref } from "@/app/lib/customerEntry/returnTo";
 import { useEffect, useRef, useState } from "react";
 import NiceAdultVerificationButton from "@/app/account/NiceAdultVerificationButton";
 import { isFreeAnalysisFoundationReady } from "@/app/lib/freeAnalysisEligibility";
@@ -177,6 +178,7 @@ export default function FamilyExtendedCheckoutAccessPanel({
   }
 
   const returnTo = `/checkout/${productId}${profileId ? `?profileId=${profileId}` : ""}`;
+  const accountHref=buildCustomerAccountHref(returnTo);
   const familyBackHref = "/special-analysis/compatibility/family/parent-child#family-relationship-selector";
 
   return (
@@ -194,7 +196,7 @@ export default function FamilyExtendedCheckoutAccessPanel({
       ) : accountStatusLoading ? (
         <><p className="text-xs font-semibold tracking-[0.2em] text-slate-500">PURCHASE CHECK</p><h2 className="mt-3 text-2xl font-bold">결제 가능 상태를 확인하고 있습니다</h2></>
       ) : !accountStatus ? (
-        <><h2 className="text-2xl font-bold">계정 상태를 확인하지 못했습니다</h2><Link href="/account" className="mt-6 inline-flex rounded-2xl border border-[#cfd5e6] px-5 py-3 text-sm font-semibold">계정 정보 확인</Link></>
+        <><h2 className="text-2xl font-bold">계정 상태를 확인하지 못했습니다</h2><Link href={accountHref} className="mt-6 inline-flex rounded-2xl border border-[#cfd5e6] px-5 py-3 text-sm font-semibold">계정 정보 확인</Link></>
       ) : !profileId ? (
         <>
           <p className="text-xs font-semibold tracking-[0.2em] text-slate-500">ANALYSIS SUBJECT REQUIRED</p>
@@ -216,7 +218,7 @@ export default function FamilyExtendedCheckoutAccessPanel({
           </Link>
         </>
       ) : !accountStatus.emailVerified ? (
-        <><p className="text-xs font-semibold tracking-[0.2em] text-slate-500">EMAIL VERIFICATION</p><h2 className="mt-3 text-2xl font-bold">결제 전에 이메일 인증을 완료해 주세요</h2><Link href="/account" className="mt-6 inline-flex w-full justify-center rounded-2xl bg-[#6f5ce7] px-5 py-4 text-sm font-bold text-white transition hover:bg-[#5f4fd2]">이메일 인증 확인하기</Link></>
+        <><p className="text-xs font-semibold tracking-[0.2em] text-slate-500">EMAIL VERIFICATION</p><h2 className="mt-3 text-2xl font-bold">결제 전에 이메일 인증을 완료해 주세요</h2><Link href={accountHref} className="mt-6 inline-flex w-full justify-center rounded-2xl bg-[#6f5ce7] px-5 py-4 text-sm font-bold text-white transition hover:bg-[#5f4fd2]">이메일 인증 확인하기</Link></>
       ) : accountStatus.account.paidEligibilityStatus !== "VERIFIED_ADULT" ? (
         <>
           <p className="text-xs font-semibold tracking-[0.2em] text-slate-500">PAYMENT VERIFICATION</p>

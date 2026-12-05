@@ -1,5 +1,6 @@
 import { createClient } from "@/app/lib/supabase/server";
 import { getSafeReturnTo } from "@/app/lib/auth";
+import { getCustomerContinuation } from "@/app/lib/customerEntry/returnTo";
 import { isSignupPolicyComplete } from "@/app/lib/signupPolicy/server";
 import { NextResponse, type NextRequest } from "next/server";
 
@@ -31,5 +32,8 @@ export async function GET(request: NextRequest) {
   }
 
   // Code missing or exchange failed — redirect to login with error param
-  return NextResponse.redirect(new URL("/auth/login?error=auth_failed", request.url));
+  const loginUrl=new URL("/auth/login?error=auth_failed",request.url);
+  const continuation=getCustomerContinuation(safeRedirect);
+  if(continuation) loginUrl.searchParams.set("returnTo",continuation);
+  return NextResponse.redirect(loginUrl);
 }

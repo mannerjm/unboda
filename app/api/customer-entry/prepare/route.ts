@@ -30,8 +30,12 @@ export async function POST(request: Request) {
     const specialAllowed=Boolean(user && getSpecialAnalysisProduct(destination.productId) && getDirectConfirmationSecret(process.env) && isDirectCompatibilityPilotEnabled(process.env,user.id));
     if (!product.ok || product.productId !== destination.productId || (!getPremiumProduct(product.productId) && !specialAllowed)) return reply({ error: "지원하지 않는 상품입니다." }, 400);
   }
+  if(destination.kind==="compatibility") {
+    const user=await getCurrentUser();
+    if(!user || !getDirectConfirmationSecret(process.env) || !isDirectCompatibilityPilotEnabled(process.env,user.id)) return reply({error:"준비 중인 기능입니다."},404);
+  }
   try {
-    await prepareProfileFoundation(profileId, destination.kind);
+    await prepareProfileFoundation(profileId, destination.kind==="consulting"?"consulting":"product");
     return reply({ returnTo: buildEntryReturnPath(destination, profileId) });
   } catch (error) {
     if (error instanceof AccountAccessError) return reply({ error: "로그인 및 이메일 인증 상태를 확인해 주세요." }, 403);

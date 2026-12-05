@@ -2,19 +2,21 @@ import Link from "next/link";
 import PwaInstallGuide from "./PwaInstallGuide";
 import BrandMark from "./BrandMark";
 import HomeWeatherLine from "./HomeWeatherLine";
-import HomeMarketplaceContent, { HOME_SALE_CATEGORY_LINKS } from "./HomeMarketplaceContent";
+import HomeMarketplaceContent from "./HomeMarketplaceContent";
+import { HOME_SALE_CATEGORY_LINKS } from "./HomeMarketplaceContent";
+import {buildStorePersonalCard,type StorePersonalCard} from "@/app/lib/customerEntry/storePersonalization";
 import HomeStorefrontV2 from "./HomeStorefrontV2";
 import { isStoreHomeEnabled, resolveStoreFreeHref } from "@/app/lib/customerEntry/storeHome";
 import PublicFeaturedSearchProducts from "./PublicFeaturedSearchProducts";
 
-type LandingState =
+type LandingState = (
   | { kind: "guest" }
   | { kind: "no_profiles" }
   | { kind: "needs_profile_selection" }
   | { kind: "analysis_ready"; profileId: string }
   | { kind: "analysis_in_progress"; profileId: string; profileLabel: string }
   | { kind: "analysis_stale"; profileId: string; profileLabel: string }
-  | { kind: "analysis_complete"; profileId: string; profileLabel: string; status: "completed" | "needs_retry"; customerStage: "free_only" | "paid_preparing" | "paid_failed" | "paid_ready" | "consulting_active"; userId: string };
+  | { kind: "analysis_complete"; profileId: string; profileLabel: string; status: "completed" | "needs_retry"; customerStage: "free_only" | "paid_preparing" | "paid_failed" | "paid_ready" | "consulting_active"; userId: string }) & {storePersonal?:StorePersonalCard};
 
 type LandingCopy = {
   eyebrow: string;
@@ -266,7 +268,7 @@ function HomeShell({ state, copy, todayViewed: _todayViewed, returning }: { stat
     <div className="mx-auto flex w-full max-w-[1510px] flex-1 flex-col px-4 pb-2 pt-3 sm:px-8 lg:px-10 lg:pt-5">
       <Header state={state}/>
       <PwaInstallGuide/>
-      {storeHomeEnabled ? <HomeStorefrontV2 freeHref={freeHref} categories={HOME_SALE_CATEGORY_LINKS} profileId={profileId} personal={returning?{label:returning.profileLabel,statusLabel,copy}:undefined}/> : <HomeMarketplaceContent copy={copy} profileLabel={returning?.profileLabel} statusLabel={statusLabel}/> }
+      {storeHomeEnabled ? <HomeStorefrontV2 freeHref={freeHref} categories={HOME_SALE_CATEGORY_LINKS} profileId={profileId} personal={state.storePersonal??buildStorePersonalCard({kind:state.kind})}/> : <HomeMarketplaceContent copy={copy} profileLabel={returning?.profileLabel} statusLabel={statusLabel}/> }
       {state.kind === "guest" ? <PublicFeaturedSearchProducts /> : null}
     </div>
     <Footer/>

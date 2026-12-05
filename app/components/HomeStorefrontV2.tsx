@@ -5,13 +5,13 @@ import {buildStoreCategories,getStoreCards} from "@/app/lib/customerEntry/storeH
 import {getPublicProductPreview} from "@/app/lib/publicProductPreview";
 import {newYearTargetYear} from "@/app/lib/newYearFortune";
 import {getServerAnchorDate,parseAnchorDate} from "@/app/lib/analysisReferencePeriod";
-type Copy={eyebrow:string;title:string;description:string;primary:string;primaryHref:string;secondary:string;secondaryHref:string};
-export default function HomeStorefrontV2({freeHref,categories,profileId,personal}:{freeHref:string;categories:readonly {label:string;icon:string;href:string}[];profileId?:string;personal?:{label:string;statusLabel:string|null;copy:Copy}}){
+import type {StorePersonalCard} from "@/app/lib/customerEntry/storePersonalization";
+export default function HomeStorefrontV2({freeHref,categories,profileId,personal}:{freeHref:string;categories:readonly {label:string;icon:string;href:string}[];profileId?:string;personal:StorePersonalCard}){
   const year=newYearTargetYear(parseAnchorDate(getServerAnchorDate()));
   const slides:StoreSlide[]=[
     {label:"다가오는 한 해",title:year+"년 신년운세",description:"한 해의 흐름과 분야별 운세를 미리 살펴보세요.",action:"신년운세 자세히 보기",href:"/paid-analysis/new-year-fortune",image:getPublicProductPreview("new-year-fortune",year),tone:"violet"},
     {label:"두 사람의 이야기",title:"우리의 궁합은 어떨까요?",description:"연애, 직장, 친구, 가족 관계에 맞는 궁합 분석을 찾아보세요.",action:"궁합 살펴보기",href:"/special-analysis/compatibility",image:getPublicProductPreview("compatibility-romantic"),tone:"rose"},
-    {label:"회원가입 없이도 시작",title:"나의 사주, 무료로 확인",description:"출생 정보를 바탕으로 내 사주와 운의 흐름을 알아보세요.",action:"무료 사주 보기",href:freeHref,tone:"cream"},
+    {label:freeHref==="/guest-saju"?"회원가입 없이도 시작":"내 분석 대상의 무료 사주",title:"나의 사주, 무료로 확인",description:"출생 정보를 바탕으로 내 사주와 운의 흐름을 알아보세요.",action:"무료 사주 보기",href:freeHref,tone:"cream"},
   ];
   const cards=getStoreCards(profileId);
   return <div data-store-home-v2 className="mx-auto w-full max-w-[35rem] lg:max-w-[40rem]">
@@ -28,9 +28,9 @@ export default function HomeStorefrontV2({freeHref,categories,profileId,personal
     </nav>
     {personal?<section aria-label="기존 분석 이어보기" className="mt-6 rounded-2xl border border-[#e3d6f3] bg-[#f9f4ff] p-4">
       <p className="text-xs font-bold text-[#744ca6]">{personal.label} · {personal.statusLabel}</p>
-      <h2 className="mt-2 break-keep text-lg font-black">{personal.copy.title}</h2>
-      <p className="mt-2 break-keep text-xs leading-6 text-[#65536f]">{personal.copy.description}</p>
-      <div className="mt-3 flex flex-wrap items-center gap-3"><Link href={personal.copy.primaryHref} className="rounded-xl bg-[#7545bd] px-4 py-3 text-xs font-bold text-white">{personal.copy.primary}</Link><Link href={personal.copy.secondaryHref} className="text-xs font-bold text-[#654191] underline">{personal.copy.secondary}</Link></div>
+      <h2 className="mt-2 break-keep text-lg font-black">{personal.title}</h2>
+      <p className="mt-2 break-keep text-xs leading-6 text-[#65536f]">{personal.description}</p>
+      <div className="mt-3 flex flex-wrap items-center gap-3"><Link href={personal.primaryHref} className="rounded-xl bg-[#7545bd] px-4 py-3 text-xs font-bold text-white">{personal.primary}</Link><Link href={personal.secondaryHref} className="text-xs font-bold text-[#654191] underline">{personal.secondary}</Link></div>
     </section>:null}
     <section aria-label="추천 분석 상품" className="mt-7">
       <div className="flex items-end justify-between gap-2"><h2 className="text-lg font-black tracking-tight">지금 살펴볼 추천 분석</h2><Link href="/deep-analysis" className="shrink-0 text-xs font-bold text-[#7545bd]">전체 상품 →</Link></div>

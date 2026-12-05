@@ -1,0 +1,35 @@
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {buildStorePersonalCard,hasUnusedPurchasedLot,type StoreCreditLot,type StoreSignals} from "../app/lib/customerEntry/storePersonalization";
+const a="123e4567-e89b-42d3-a456-426614174000",b="123e4567-e89b-42d3-a456-426614174001";
+const now=Date.parse("2026-12-05T00:00:00Z");
+const lot:StoreCreditLot={profile_id:a,purchased_quantity:10,consumed_quantity:2,held_quantity:0,refunded_quantity:0,expired_quantity:0,expires_at:"2027-12-05T00:00:00Z"};
+const empty:StoreSignals={paid:[],historyProfileId:null,lots:[],now};
+const input={kind:"analysis_ready",profileId:a,profileLabel:"fixture A",signals:empty};
+assert.equal(buildStorePersonalCard({kind:"guest"}).primaryHref,"/guest-saju");
+assert.equal(buildStorePersonalCard({kind:"no_profiles"}).primaryHref,"/mypage");
+assert.equal(buildStorePersonalCard({kind:"needs_profile_selection"}).primaryHref,"/mypage");
+assert.equal(buildStorePersonalCard(input).statusLabel,"프로필 등록");
+assert.equal(buildStorePersonalCard({...input,kind:"analysis_complete"}).primaryHref,"/result?profileId="+a);
+assert.equal(buildStorePersonalCard({...input,kind:"analysis_in_progress"}).primaryHref,"/loading?profileId="+a);
+assert.equal(buildStorePersonalCard({...input,kind:"analysis_stale"}).primaryHref,"/saju");
+assert.equal(buildStorePersonalCard({...input,kind:"analysis_complete",freeStatus:"needs_retry"}).statusLabel,"무료 분석 확인 필요");
+for(const status of ["completed","generating","none","failed"] as const){
+  const signals={...empty,paid:[{profileId:a,reportStatus:status}]};
+  assert.equal(buildStorePersonalCard({...input,signals}).primaryHref,"/purchased-analyses");
+  assert.equal(buildStorePersonalCard({...input,profileId:b,profileLabel:"fixture B",signals}).statusLabel,"프로필 등록");
+}
+assert.equal(buildStorePersonalCard({...input,signals:{...empty,historyProfileId:a}}).primaryHref,"/ai-consulting");
+assert.equal(buildStorePersonalCard({...input,profileId:b,signals:{...empty,historyProfileId:a}}).statusLabel,"프로필 등록");
+assert(hasUnusedPurchasedLot(a,[lot],now));assert(!hasUnusedPurchasedLot(b,[lot],now));
+for(const changed of [{...lot,expires_at:"2026-12-04T00:00:00Z"},{...lot,held_quantity:8},{...lot,refunded_quantity:8},{...lot,expired_quantity:8},{...lot,consumed_quantity:10},{...lot,held_quantity:-1},{...lot,expires_at:"bad"}])assert(!hasUnusedPurchasedLot(a,[changed],now));
+assert.equal(buildStorePersonalCard({...input,signals:{...empty,lots:[lot]}}).statusLabel,"질문권 구매 내역");
+assert.equal(buildStorePersonalCard({...input,profileId:b,signals:{...empty,lots:[lot]}}).statusLabel,"프로필 등록");
+assert.equal(buildStorePersonalCard({...input,signals:{...empty,lookupIncomplete:true}}).statusLabel,"이용 내역 확인");
+assert.equal(buildStorePersonalCard({...input,profileId:"bad"}).primaryHref,"/mypage");
+const server=readFileSync("app/lib/customerEntry/storePersonalizationServer.ts","utf8");
+assert.equal((server.match(/\.eq\("user_id",userId\)\.eq\("profile_id",profileId\)/g)||[]).length,2);
+assert(server.includes("latest.id!==profileId")&&server.includes("getProfileFingerprint(latest)!==getProfileFingerprint(profile)"));
+assert(!/\.rpc\(|\.insert\(|\.update\(|\.delete\(|\.upsert\(|await getAiConsultingCreditBalance\(/.test(server));
+const page=readFileSync("app/page.tsx","utf8");assert(page.includes("if(isStoreHomeEnabled(process.env))")&&page.includes("loadStorePersonalCard(user.id,activeProfile"));
+console.log("store personalization regression: PASS (guest/member, direct purchases, history, credit lots, A/B isolation, read-only)");

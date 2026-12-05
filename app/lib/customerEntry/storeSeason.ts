@@ -16,7 +16,7 @@ export const MONTHLY_STORE_PRODUCTS: Readonly<Record<number, readonly string[]>>
   11:["study-exam-preparation","new-year-fortune","career-job-fit","study-credential-decision","money-saving-discipline","monthly-next"],
   12:["new-year-fortune","wealth","compatibility-romantic","career","money-saving-discipline","business-startup-readiness"],
 };
-export const STORE_EVERGREEN_IDS=["wealth","relationship","career","compatibility-romantic","yearly-current"] as const;
+export const STORE_EVERGREEN_IDS=["wealth","relationship","career","compatibility-romantic","yearly-current","study-learning-strategy","business-startup-readiness","health-energy-recovery"] as const;
 
 // Dates officially announced by the Ministry of Education (calendar year of exam).
 // Future unannounced years use the November preparation campaign, not an invented exam date.

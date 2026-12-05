@@ -9,7 +9,7 @@ const frame="mx-auto w-full max-w-[760px] min-w-0 rounded-3xl bg-white text-[#2e
 export function ConversionIntroDesign({model}:{model:ConversionDesignModel}) {
   return <article data-conversion-design="intro" className={frame}>
     <header className="overflow-hidden rounded-t-3xl bg-[#2e2044] text-white">
-      <div data-conversion-cover="contain" className="relative aspect-[4/3] w-full overflow-hidden bg-[#241a35]">
+      <div data-conversion-cover="contain" className={`relative w-full overflow-hidden bg-[#241a35] ${model.id==="new-year-fortune"?"aspect-[16/7]":"aspect-[4/3]"}`}>
         <Image src={model.image.url} alt={model.image.alt} fill sizes="(max-width: 760px) 100vw, 760px" className="object-contain object-center"/>
       </div>
       <div className="space-y-3 px-5 py-6 sm:px-8 sm:py-8">

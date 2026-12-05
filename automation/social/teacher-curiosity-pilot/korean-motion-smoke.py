@@ -35,11 +35,16 @@ elif sys.argv[1]=='motion':
         print(json.dumps({'stage':'PORTRAIT','width':im.width,'height':im.height,'sha256':sha(PORTRAIT)}),flush=True)
         im.convert('RGB').save(OUT/'geumun.png')
     start=time.monotonic()
-    # On Linux, automatic network selection defaults to torch even with an ONNX renderer.
-    avatar=Avatar(OUT/'geumun.png',renderer='onnx-cpu',network_backend='onnx')
+    # This pinned release supports ONNX feature/motion networks but only torch CPU rendering on Linux.
+    import torch
+    torch.set_num_threads(2)
+    assert torch.version.cuda is None,'CPU_ONLY'
+    avatar=Avatar(OUT/'geumun.png',renderer='realtime',network_backend='onnx')
     assert avatar.network_backend=='onnx','UNEXPECTED_NETWORK_BACKEND'
-    print(json.dumps({'stage':'AVATAR_REGISTERED','networkBackend':avatar.network_backend,'renderer':'onnx-cpu'}),flush=True)
+    print(json.dumps({'stage':'AVATAR_REGISTERED','networkBackend':avatar.network_backend,'renderer':'realtime'}),flush=True)
     avatar.speak(OUT/'hook.wav',OUT/'hook-motion.mp4')
+    assert avatar.backend=='torch-cpu','UNEXPECTED_RENDER_BACKEND:'+str(avatar.backend)
+    print(json.dumps({'stage':'RENDER_BACKEND','backend':avatar.backend}),flush=True)
     p=OUT/'hook-motion.mp4'
     meta=json.loads(run('ffprobe','-v','error','-show_streams','-show_format','-of','json',str(p)))
     v=next(s for s in meta['streams'] if s['codec_type']=='video')

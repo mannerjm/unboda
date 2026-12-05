@@ -1,0 +1,52 @@
+"""One short experimental Korean talking-portrait smoke test. No publish/upload."""
+import hashlib, json, pathlib, subprocess, sys, time, wave
+from PIL import Image
+ROOT=pathlib.Path(__file__).resolve().parent
+OUT=pathlib.Path(sys.argv[2]).resolve()
+OUT.mkdir(parents=True,exist_ok=True)
+LIB=json.loads((ROOT/'library.json').read_text())
+E=LIB['episodes'][0]
+assert E['id']=='teacher-v1-01' and LIB['automatedPublicationAllowed'] is False
+PORTRAIT=ROOT.parents[2]/LIB['teachers']['money']['portrait']
+def sha(p):
+    return hashlib.sha256(p.read_bytes()).hexdigest()
+def run(*args):
+    return subprocess.check_output(args,text=True,stderr=subprocess.STDOUT)
+if sys.argv[1]=='voice':
+    from huggingface_hub import hf_hub_download
+    from melo.api import TTS
+    import soundfile as sf
+    import numpy as np
+    import torch
+    torch.set_num_threads(2)
+    torch.manual_seed(42)
+    rev='0207e5adfc90129a51b6b03d89be6d84360ed323'
+    config=hf_hub_download('myshell-ai/MeloTTS-Korean','config.json',revision=rev)
+    checkpoint=hf_hub_download('myshell-ai/MeloTTS-Korean','checkpoint.pth',revision=rev)
+    voice=TTS(language='KR',device='cpu',config_path=config,ckpt_path=checkpoint)
+    voice.tts_to_file(E['hook'],voice.hps.data.spk2id['KR'],str(OUT/'raw.wav'),speed=1.0,quiet=True)
+    audio,sr=sf.read(OUT/'raw.wav')
+    assert 2<=len(audio)/sr<=8 and np.isfinite(audio).all() and np.max(np.abs(audio))>.01,'VOICE_INVALID'
+    subprocess.run(['ffmpeg','-y','-v','error','-i',str(OUT/'raw.wav'),'-ac','1','-ar','16000','-c:a','pcm_s16le',str(OUT/'hook.wav')],check=True)
+    print(json.dumps({'stage':'VOICE_SMOKE','seconds':round(len(audio)/sr,3),'audioSha256':sha(OUT/'hook.wav'),'voiceModelSha256':sha(pathlib.Path(checkpoint)),'humanReview':False}),flush=True)
+elif sys.argv[1]=='motion':
+    from ampixa_talkinghead import Avatar
+    with Image.open(PORTRAIT) as im:
+        print(json.dumps({'stage':'PORTRAIT','width':im.width,'height':im.height,'sha256':sha(PORTRAIT)}),flush=True)
+        im.convert('RGB').save(OUT/'geumun.png')
+    start=time.monotonic()
+    avatar=Avatar(OUT/'geumun.png',renderer='onnx-cpu')
+    avatar.speak(OUT/'hook.wav',OUT/'hook-motion.mp4')
+    p=OUT/'hook-motion.mp4'
+    meta=json.loads(run('ffprobe','-v','error','-show_streams','-show_format','-of','json',str(p)))
+    v=next(s for s in meta['streams'] if s['codec_type']=='video')
+    a=next(s for s in meta['streams'] if s['codec_type']=='audio')
+    dur=float(meta['format']['duration'])
+    with wave.open(str(OUT/'hook.wav')) as w: expected=w.getnframes()/w.getframerate()
+    assert 2<=dur<=9 and abs(dur-expected)<.5,'VIDEO_AUDIO_LENGTH_MISMATCH'
+    assert int(v['width'])>=128 and int(v['height'])>=128,'VIDEO_TOO_SMALL'
+    raw=run('ffmpeg','-v','error','-i',str(p),'-an','-f','framemd5','-')
+    hashes={line.split(',')[-1].strip() for line in raw.splitlines() if line and not line.startswith('#')}
+    assert len(hashes)>10,'NO_CHANGING_FRAMES'
+    print(json.dumps({'stage':'MOTION_SMOKE','seconds':dur,'width':v['width'],'height':v['height'],'videoCodec':v['codec_name'],'audioCodec':a['codec_name'],'uniqueFrames':len(hashes),'wallSeconds':round(time.monotonic()-start,1),'videoSha256':sha(p),'humanLipSyncReview':False,'commercialApproval':False,'publishAllowed':False}),flush=True)
+else: raise SystemExit('voice or motion required')

@@ -1,0 +1,63 @@
+name: UNBODA one-shot Korean teacher motion smoke (no upload)
+on:
+  pull_request:
+    paths:
+      - 'automation/social/teacher-curiosity-pilot/korean-motion-smoke.py'
+      - '.github/workflows/unboda-teacher-korean-motion-smoke.yml'
+permissions:
+  contents: read
+concurrency:
+  group: teacher-korean-motion-smoke
+  cancel-in-progress: false
+jobs:
+  smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      OMP_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+      HF_HUB_DISABLE_XET: '1'
+      HF_HUB_DISABLE_TELEMETRY: '1'
+      HF_HUB_DOWNLOAD_TIMEOUT: '90'
+      TOKENIZERS_PARALLELISM: 'false'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+      - name: Inspect public teacher asset and tools
+        run: |
+          set -euo pipefail
+          test -s public/teachers/geumun-full-v4.webp
+          ffmpeg -version | head -n 1
+          ffprobe -version | head -n 1
+          python -m py_compile automation/social/teacher-curiosity-pilot/korean-motion-smoke.py
+      - name: Install the previously used pinned CPU Korean voice stack
+        run: |
+          set -euo pipefail
+          python -m venv "$RUNNER_TEMP/voice"
+          source "$RUNNER_TEMP/voice/bin/activate"
+          timeout 240s python -m pip install --no-cache-dir torch==2.5.1 torchaudio==2.5.1 --index-url https://download.pytorch.org/whl/cpu
+          timeout 240s python -m pip install --no-cache-dir 'git+https://github.com/myshell-ai/MeloTTS.git@209145371cff8fc3bd60d7be902ea69cbdb7965a' 'huggingface_hub==0.36.2' 'Pillow==11.3.0'
+          timeout 90s python -m unidic download
+      - name: Synthesize only the exact Korean opening sentence
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/voice/bin/activate"
+          timeout 150s python automation/social/teacher-curiosity-pilot/korean-motion-smoke.py voice "$RUNNER_TEMP/teacher-smoke"
+      - name: Install pinned Apache-2.0 experimental avatar candidate
+        run: |
+          set -euo pipefail
+          python -m venv "$RUNNER_TEMP/face"
+          source "$RUNNER_TEMP/face/bin/activate"
+          timeout 180s python -m pip install --no-cache-dir 'git+https://github.com/Ampixa/talkinghead.git@887c7fc0581cd58ec68ab5f3951722befa861109'
+      - name: Attempt one Korean hook face animation on CPU
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/face/bin/activate"
+          timeout 240s python automation/social/teacher-curiosity-pilot/korean-motion-smoke.py motion "$RUNNER_TEMP/teacher-smoke"
+      - name: Remove experimental media without artifact upload
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/teacher-smoke" "$RUNNER_TEMP/voice" "$RUNNER_TEMP/face"

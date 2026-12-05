@@ -1,4 +1,4 @@
-name: UNBODA one-shot Korean teacher motion smoke (no upload)
+name: UNBODA one-shot Korean teacher motion smoke (encrypted review only)
 on:
   pull_request:
     paths:
@@ -12,7 +12,7 @@ concurrency:
 jobs:
   smoke:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 35
     env:
       OMP_NUM_THREADS: '2'
       MKL_NUM_THREADS: '2'
@@ -117,16 +117,41 @@ jobs:
           python -c "import torch,torchaudio; assert torch.version.cuda is None; print('CPU_TORCH_READY',torch.__version__,torchaudio.__version__)"
           timeout 240s python -m pip install --no-cache-dir 'git+https://github.com/myshell-ai/MeloTTS.git@209145371cff8fc3bd60d7be902ea69cbdb7965a' 'huggingface_hub==0.36.2' 'Pillow==11.3.0'
           timeout 90s python -m unidic download
-      - name: Synthesize only the exact Korean opening sentence
+      - name: Synthesize exact hook and full review narration with measured captions
         run: |
           set -euo pipefail
           source "$RUNNER_TEMP/voice/bin/activate"
-          timeout 150s python automation/social/teacher-curiosity-pilot/korean-motion-smoke.py voice "$RUNNER_TEMP/teacher-smoke"
+          timeout 300s python automation/social/teacher-curiosity-pilot/korean-motion-smoke.py voice "$RUNNER_TEMP/teacher-smoke"
       - name: Attempt one Korean hook face animation on CPU
         run: |
           set -euo pipefail
           source "$RUNNER_TEMP/face/bin/activate"
           timeout 600s python automation/social/teacher-curiosity-pilot/korean-motion-smoke.py motion "$RUNNER_TEMP/teacher-smoke"
-      - name: Remove experimental media without artifact upload
+      - name: Encrypt review-only media locally before transport
+        run: |
+          set -euo pipefail
+          umask 077
+          d="$RUNNER_TEMP/teacher-smoke"
+          cert="automation/social/teacher-curiosity-pilot/review-transport-public.crt"
+          test "$(openssl x509 -in "$cert" -noout -fingerprint -sha256 | cut -d= -f2)" = "35:59:A5:65:FD:77:03:7A:19:A8:B1:7B:0E:1A:45:F4:40:65:ED:63:53:38:6A:5E:5C:97:B1:48:C1:AA:30:27"
+          ffmpeg -v error -y -i "$d/hook-motion.mp4" -frames:v 1 "$d/hook-first-frame.png"
+          test -s "$d/hook-motion.mp4"
+          test -s "$d/full-narration.wav"
+          test -s "$d/captions.srt"
+          tar -C "$d" -czf "$d/review.tar.gz" hook-motion.mp4 hook.wav hook-first-frame.png full-narration.wav captions.srt review-manifest.json
+          test "$(stat -c %s "$d/review.tar.gz")" -lt 5000000
+          mkdir -p "$RUNNER_TEMP/teacher-encrypted"
+          openssl cms -encrypt -binary -aes-256-gcm -in "$d/review.tar.gz" -outform DER -out "$RUNNER_TEMP/teacher-encrypted/geumun-review.cms" "$cert"
+          test -s "$RUNNER_TEMP/teacher-encrypted/geumun-review.cms"
+          echo "ENCRYPTED_REVIEW_ONLY_READY"
+      - name: Transfer ciphertext only (one-day retention, no plaintext)
+        uses: actions/upload-artifact@v4
+        with:
+          name: unboda-geumun-encrypted-review
+          path: ${{ runner.temp }}/teacher-encrypted/geumun-review.cms
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+      - name: Remove all experimental media after encrypted-only transfer
         if: always()
-        run: rm -rf "$RUNNER_TEMP/teacher-smoke" "$RUNNER_TEMP/voice" "$RUNNER_TEMP/face"
+        run: rm -rf "$RUNNER_TEMP/teacher-smoke" "$RUNNER_TEMP/voice" "$RUNNER_TEMP/face" "$RUNNER_TEMP/teacher-encrypted"

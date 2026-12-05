@@ -29,6 +29,32 @@ if sys.argv[1]=='voice':
     assert 2<=len(audio)/sr<=8 and np.isfinite(audio).all() and np.max(np.abs(audio))>.01,'VOICE_INVALID'
     subprocess.run(['ffmpeg','-y','-v','error','-i',str(OUT/'raw.wav'),'-ac','1','-ar','16000','-c:a','pcm_s16le',str(OUT/'hook.wav')],check=True)
     print(json.dumps({'stage':'VOICE_SMOKE','seconds':round(len(audio)/sr,3),'audioSha256':sha(OUT/'hook.wav'),'voiceModelSha256':sha(pathlib.Path(checkpoint)),'humanReview':False}),flush=True)
+    # Prepare the complete narration and sentence-timed captions in the same model session.
+    # This is review material, not a claim of final lip sync or a rendered full-length video.
+    chunks=[audio]
+    intervals=[(0,len(audio),E['hook'])]
+    offset=len(audio)
+    for i,line in enumerate([E['answer'],E['example'],E['cta']],start=1):
+        pause=np.zeros(round(sr*.18),dtype=np.float32)
+        chunks.append(pause); offset+=len(pause)
+        fn=OUT/f'voice-line-{i}.wav'
+        voice.tts_to_file(line,voice.hps.data.spk2id['KR'],str(fn),speed=1.0,quiet=True)
+        samples,rate=sf.read(fn)
+        assert rate==sr and samples.ndim==1 and np.isfinite(samples).all() and np.max(np.abs(samples))>.01,'INVALID_NARRATION_LINE'
+        intervals.append((offset,offset+len(samples),line))
+        chunks.append(samples);offset+=len(samples)
+    full=np.concatenate(chunks)
+    assert 15<=len(full)/sr<=40,'FULL_NARRATION_OUTSIDE_REVIEW_RANGE'
+    sf.write(OUT/'full-narration.wav',full,sr,subtype='PCM_16')
+    def ts(n):
+        ms=round(n*1000/sr)
+        return f'{ms//3600000:02}:{ms//60000%60:02}:{ms//1000%60:02},{ms%1000:03}'
+    def wrap(line):
+        import textwrap
+        return '\n'.join(textwrap.wrap(line,width=24,break_long_words=False,break_on_hyphens=False))
+    (OUT/'captions.srt').write_text('\n\n'.join(f'{i}\n{ts(a)} --> {ts(b)}\n{wrap(line)}' for i,(a,b,line) in enumerate(intervals,1))+'\n',encoding='utf-8')
+    (OUT/'review-manifest.json').write_text(json.dumps({'episodeId':E['id'],'portraitSha256':sha(PORTRAIT),'sourceResolution':[128,258],'fullNarrationSeconds':round(len(full)/sr,3),'captions':'sentence audio boundaries; not word-aligned','fullVideoRendered':False,'humanReview':False,'commercialApproval':False,'publishAllowed':False},ensure_ascii=False,indent=2),encoding='utf-8')
+    print(json.dumps({'stage':'FULL_NARRATION_REVIEW','seconds':round(len(full)/sr,3),'sentences':len(intervals),'sha256':sha(OUT/'full-narration.wav'),'fullVideoRendered':False}),flush=True)
 elif sys.argv[1]=='face-check':
     import numpy as np
     from ampixa_talkinghead.detector import FaceLandmarks

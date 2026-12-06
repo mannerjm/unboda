@@ -57,3 +57,25 @@ for(const id of ids){
 const emptyMember=renderToStaticMarkup(<ConversionPreviewDesign model={pilot} memberProfiles={[]}/>);
 assert(emptyMember.includes("아직 등록된 분석 대상이 없습니다.")&&!emptyMember.includes('data-conversion-birth-draft="true"'));
 console.log("purchase conversion member prototype: PASS 58 member previews, 7 separate compatibility previews, empty state and no implicit choice (static markup only)");
+
+import {ConversionChartPreview} from "../app/components/purchaseConversion/ConversionChartPreview";
+import {buildConversionChart} from "../app/lib/purchaseConversion/chartPreview";
+const emptyChart=renderToStaticMarkup(<ConversionChartPreview chart={null}/>);
+assert(emptyChart.includes('data-conversion-chart="empty"')&&!emptyChart.includes("가중치 기준"));
+const computed=buildConversionChart(syntheticSelf,"wealth",new Date("2026-12-05T12:00:00Z"));assert(computed);
+const resultMarkup=renderToStaticMarkup(<ConversionChartPreview chart={computed}/>);
+assert(resultMarkup.includes('data-conversion-chart="calculated"')&&resultMarkup.includes("오행 분포 (가중치 기준)"));
+for(const pillar of Object.values(computed.pillars))if(pillar)assert(resultMarkup.includes(pillar));
+for(const percentage of Object.values(computed.percentages))assert(resultMarkup.includes(percentage.toFixed(1)+"%"));
+const unknownChart=buildConversionChart({...syntheticSelf,birthTimeKnown:false},"wealth",new Date("2026-12-05T12:00:00Z"));assert(unknownChart);
+const unknownMarkup=renderToStaticMarkup(<ConversionChartPreview chart={unknownChart}/>);
+assert(unknownMarkup.includes("시간 미상")&&unknownMarkup.includes("시주와 그 오행 가중치는 제외"));
+for(const id of ids){
+ const model=buildConversionDesignModel(id,id==="new-year-fortune"?2027:undefined)!;
+ for(const memberProfiles of [undefined,[syntheticSelf,syntheticSpouse]]){
+  const html=renderToStaticMarkup(<ConversionPreviewDesign model={model} memberProfiles={memberProfiles}/>);
+  assert.equal((html.match(/data-conversion-chart="empty"/g)??[]).length,model.kind==="compatibility"?0:1,id);
+  assert(!html.includes('data-conversion-chart="calculated"'),id);
+ }
+}
+console.log("purchase conversion natal rendering: PASS calculated/empty/unknown-time states and no chart before explicit confirmation");

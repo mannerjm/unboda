@@ -1,4 +1,5 @@
 import React from "react";
+import type {GuestSaveAction} from "../../lib/purchaseConversion/guestPilotContract";
 import type {MemberPreviewAction} from "../../lib/purchaseConversion/memberPreviewContract";
 import { ConversionLockedTopics,ConversionPurchaseBar } from "./ConversionPurchaseOutline";
 import { ConversionBirthInput } from "./ConversionBirthInput";
@@ -59,7 +60,7 @@ export function ConversionIntroDesign({model,pilotPreviewHref,pilotCatalogHref}:
 /** No fake chart, hidden result, order action or customer information.
  * Offline natal calculation only; no live route or customer account connection.
  */
-export function ConversionPreviewDesign({model,memberProfiles,pilotIntroHref,confirmOnServer}:{model:ConversionDesignModel;memberProfiles?:readonly ProfileDto[];pilotIntroHref?:string;confirmOnServer?:MemberPreviewAction}) {
+export function ConversionPreviewDesign({model,memberProfiles,pilotIntroHref,confirmOnServer,saveForLogin}:{model:ConversionDesignModel;memberProfiles?:readonly ProfileDto[];pilotIntroHref?:string;confirmOnServer?:MemberPreviewAction;saveForLogin?:GuestSaveAction}) {
   return <article data-conversion-design="preview" className={frame}>
     <div className="space-y-3 p-3 sm:space-y-4 sm:p-5">
       {pilotIntroHref?<nav aria-label="미리보기 상품 경로" className="flex items-center justify-between gap-2"><a href={pilotIntroHref} className="inline-flex min-h-10 items-center rounded-full border border-[#dcc9f3] bg-white px-3 text-xs font-bold text-[#7040ac]">‹ 상품 설명</a><span className="text-right text-xs font-bold text-[#7951ab]">{getConversionTeacher(model)?.label??model.category} · 미리보기</span></nav>:null}
@@ -71,7 +72,7 @@ export function ConversionPreviewDesign({model,memberProfiles,pilotIntroHref,con
       </header>
       <section data-preview-placeholder="profile" className="rounded-2xl border border-[#e5dcef] bg-white/70 p-3 sm:p-4">
         <h2 className="text-lg font-bold"><span className="mr-2 inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#7040ac] text-sm text-white">1</span>내 사주 정보</h2>
-        {model.kind==="compatibility"?<p className="mt-2 text-sm leading-6">궁합은 두 사람의 생일과 태어난 시간이 필요해요.</p>:memberProfiles!==undefined?<ConversionMemberProfileInput key={model.id} productId={model.id} profiles={memberProfiles} confirmOnServer={confirmOnServer}/>:<ConversionBirthInput key={model.id} productId={model.id}/> }
+        {model.kind==="compatibility"?<p className="mt-2 text-sm leading-6">궁합은 두 사람의 생일과 태어난 시간이 필요해요.</p>:memberProfiles!==undefined?<ConversionMemberProfileInput key={model.id} productId={model.id} profiles={memberProfiles} confirmOnServer={confirmOnServer}/>:<ConversionBirthInput key={model.id} productId={model.id} saveForLogin={saveForLogin}/> }
       </section>
       {model.kind==="compatibility"?<section data-preview-placeholder="chart" className="rounded-2xl border border-[#e5dcef] p-4">
         <h2 className="text-lg font-bold">사주팔자와 오행</h2>

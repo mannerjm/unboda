@@ -8,6 +8,7 @@ on:
       - 'scripts/purchase-conversion-media-regression.tsx'
       - 'scripts/purchase-conversion-legacy-story-regression.tsx'
       - 'scripts/purchase-conversion-birth-draft-regression.ts'
+      - 'scripts/refund-purchase-edition-regression.cjs'
       - 'app/lib/purchaseConversion/**'
       - 'app/components/purchaseConversion/**'
       - '.github/workflows/purchase-conversion-offline-catalog.yml'

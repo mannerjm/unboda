@@ -317,6 +317,8 @@ const rangeContext={label:base.label,relationshipType:base.relationshipType,gend
 const readBack=readRangeAnalysisEvidence(storedRange.row,rangeContext,"wealth",now);
 assert(readBack.valid);
 assert.deepEqual(readBack,buildRangeAnalysisEvidence(rangeFixture,"wealth",now));
+assert.deepEqual(readRangeAnalysisEvidence({...storedRange.row,birth_time:"12:00:00"},rangeContext,"wealth",now),readBack);
+assert(!readRangeAnalysisEvidence({...storedRange.row,birth_time:"12:00:01"},rangeContext,"wealth",now).valid);
 for(const patch of [
  {birth_time_known:true},{birth_time:"12:30"},{birth_range_start_minute:690},
  {birth_range_preview_minute:751},{birth_date:"1990-01-02"},

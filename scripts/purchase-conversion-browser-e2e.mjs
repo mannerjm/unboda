@@ -183,6 +183,19 @@ try{
      await page.getByRole("link",{name:"‹ 상품 설명",exact:true}).click();
      await page.getByRole("link",{name:"‹ 상품 목록",exact:true}).click();await catalog.waitFor();
    }
+   // Confirmed member can start checkout; fixture denies duplicate purchase, no network.
+   await page.goto(origin+"/?shell=1&view=member-checkout&product=money-shared-finance");
+   await expectChart("empty");
+   assert(await button("결제하고 전체 풀이 보기").isDisabled());
+   await page.getByRole("button",{name:"테스트 배우자 배우자",exact:true}).click();
+   assert(await button("결제하고 전체 풀이 보기").isDisabled());
+   await button("이 사람 사주 보기").click();await expectChart("calculated");
+   await button("결제하고 전체 풀이 보기").click();
+   await page.getByRole("alert").filter({hasText:"이미 구매한 풀이예요."}).waitFor();
+   assert.equal(await page.evaluate(()=>document.documentElement.dataset.checkoutProfile),"123e4567-e89b-42d3-a456-426614174001");
+   assert.equal(await page.evaluate(()=>document.documentElement.dataset.checkoutProduct),"money-shared-finance");
+   await button("다른 사람 보기 ›").click();await expectChart("empty");
+   assert(await button("결제하고 전체 풀이 보기").isDisabled());
    // Guest introduction -> birth input -> personal result -> explicit purchase intent only.
    await page.goto(origin+"/?shell=1&view=guest&product=money-shared-finance");
    await page.locator('[data-conversion-design="intro"]').waitFor();

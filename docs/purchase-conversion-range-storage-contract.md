@@ -16,3 +16,9 @@ Status: offline candidate only. Do not deploy a DB migration or enable range-onl
 5. Review migration and rollback on synthetic data before applying to production. Do not enable a general customer purchase route until the representative products pass real authenticated TEST checkout.
  
 Until then the existing registration flow asks for actual exact time when the preview used a range; an explicit unknown-time selection remains supported under the existing contract. Range-only original input is not discarded or silently relabeled as exact by the candidate.
+
+## Review-only SQL and mapping implementation
+- `scripts/purchase-conversion-range-storage-candidate.sql`: additive nullable columns and database constraints. Existing rows are not backfilled. A range row carries explicit precision, validated canonical range bounds, original calendar provenance and a distinct preview minute. The legacy clock is a 12:00 placeholder with birth_time_known=false, not an exact time.
+- `app/lib/purchaseConversion/rangeStorageCandidate.ts`: validated draft-to-row mapping only, not a live write API. Never accept browser-supplied row data.
+- `scripts/purchase-conversion-range-storage-regression.sql`: actual PostgreSQL candidate execution in disposable CI, using the baseline profiles migration and a synthetic nullable birth_time_known column. Checks old row preservation, all 13 ranges, invalid writes, and owner isolation. It does not simulate the complete production database or actual checkout.
+- The candidate must remain outside the active migrations directory until all downstream readers, commercial snapshots and report generation explicitly handle range precision. Do not activate merely because the SQL check passes.

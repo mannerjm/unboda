@@ -35,10 +35,6 @@ export function ConversionIntroDesign({model,pilotPreviewHref,pilotCatalogHref,b
     </header>
     <div className="space-y-3 pt-3 sm:space-y-4 sm:pt-4">
       <ConversionTeacherCard model={model}/>
-      <section data-conversion-recommendations="true" className="rounded-2xl border border-[#e8dcf5] bg-[#f7f0ff] p-4 sm:p-5">
-        <h2 className="text-base font-black">이런 분들께 추천드려요</h2>
-        <ul className="mt-3 space-y-2">{model.concerns.slice(0,3).map((item,i)=><li key={i} className="flex items-start gap-2 break-keep text-sm leading-6"><span aria-hidden="true" className="mt-1 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#8a55ca] text-xs text-white">✓</span><span>{item}</span></li>)}</ul>
-      </section>
       <ConversionLegacyStory model={model}/>
       <section data-conversion-preview-cta="true" className="rounded-2xl border border-[#dac4f2] bg-[linear-gradient(140deg,#faf3ff,#e9dbfa)] p-4 text-center sm:p-6">
         <p className="text-sm font-bold text-[#8247bf]">내 사주로 확인하는 맞춤 {category} 분석</p>
@@ -60,7 +56,7 @@ export function ConversionIntroDesign({model,pilotPreviewHref,pilotCatalogHref,b
 /** No fake chart, hidden result, order action or customer information.
  * Offline natal calculation only; no live route or customer account connection.
  */
-export function ConversionPreviewDesign({model,memberProfiles,pilotIntroHref,confirmOnServer,personalPreview,purchaseAction,purchasePending,purchaseNotice,previewReady}:{model:ConversionDesignModel;memberProfiles?:readonly ProfileDto[];pilotIntroHref?:string;confirmOnServer?:MemberPreviewAction;personalPreview?:React.ReactNode;purchaseAction?:()=>void;purchasePending?:boolean;purchaseNotice?:React.ReactNode;previewReady?:boolean}) {
+export function ConversionPreviewDesign({model,activeProfile,pilotIntroHref,confirmOnServer,personalPreview,purchaseAction,purchasePending,purchaseNotice,previewReady}:{model:ConversionDesignModel;activeProfile?:ProfileDto|null;pilotIntroHref?:string;confirmOnServer?:MemberPreviewAction;personalPreview?:React.ReactNode;purchaseAction?:()=>void;purchasePending?:boolean;purchaseNotice?:React.ReactNode;previewReady?:boolean}) {
   return <article data-conversion-design="preview" className={frame}>
     <div className="space-y-3 p-3 sm:space-y-4 sm:p-5">
       {pilotIntroHref?<nav aria-label="미리보기 상품 경로" className="flex items-center justify-between gap-2"><a href={pilotIntroHref} className="inline-flex min-h-10 items-center rounded-full border border-[#dcc9f3] bg-white px-3 text-xs font-bold text-[#7040ac]">‹ 상품 설명</a><span className="text-right text-xs font-bold text-[#7951ab]">{getConversionTeacher(model)?.label??model.category} · 미리보기</span></nav>:null}
@@ -72,16 +68,14 @@ export function ConversionPreviewDesign({model,memberProfiles,pilotIntroHref,con
       </header>
       <section data-preview-placeholder="profile" className="rounded-2xl border border-[#e5dcef] bg-white/70 p-3 sm:p-4">
         <h2 className="text-lg font-bold"><span className="mr-2 inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#7040ac] text-sm text-white">1</span>내 사주 정보</h2>
-        {personalPreview??(model.kind==="compatibility"?<p className="mt-2 text-sm leading-6">궁합은 두 사람의 생일과 태어난 시간이 필요해요.</p>:memberProfiles!==undefined?<ConversionMemberProfileInput key={model.id} productId={model.id} profiles={memberProfiles} confirmOnServer={confirmOnServer}/>:<ConversionBirthInput key={model.id} productId={model.id}/>)}
+        {personalPreview??(model.kind==="compatibility"?<p className="mt-2 text-sm leading-6">궁합은 두 사람의 생일과 태어난 시간이 필요해요.</p>:activeProfile!==undefined?<ConversionMemberProfileInput key={model.id} productId={model.id} profile={activeProfile} confirmOnServer={confirmOnServer}/>:<ConversionBirthInput key={model.id} productId={model.id}/>)}
       </section>
       {model.kind==="compatibility"?<section data-preview-placeholder="chart" className="rounded-2xl border border-[#e5dcef] p-4">
         <h2 className="text-lg font-bold">사주팔자와 오행</h2>
         <p className="mt-2 text-sm leading-6">두 사람의 사주를 확인하는 기능은 아직 준비 중이에요.</p>
       </section>:null}
       <section aria-label="풀이 미리보기" className="space-y-3"><h2 className="text-lg font-black"><span className="mr-2 inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#7040ac] text-sm text-white">2</span>풀이 미리보기</h2><ConversionLockedTopics model={model}/></section>
-      <section className="rounded-2xl border border-[#e4d4f3] bg-[#f3e8fc] p-3 sm:p-4"><h2 className="font-black">결제 후 이런 내용을 모두 확인할 수 있어요!</h2><ul className="mt-2 space-y-1 text-sm leading-6">{model.lockedTopics.slice(0,4).map((topic,i)=><li key={i}>✓ {topic}</li>)}</ul></section>
-      <p className="text-sm leading-6 text-[#645677]">{model.disclaimer}</p>
-      <p className="text-sm leading-6">AI 상담에는 질문권이 따로 필요할 수 있어요.</p>
+
     </div>
     <ConversionPurchaseBar amount={model.amount} onPurchase={purchaseAction} pending={purchasePending} notice={purchaseNotice}/>
   </article>;

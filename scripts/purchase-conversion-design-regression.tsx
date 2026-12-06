@@ -48,7 +48,7 @@ for(const id of ids){
  assert.equal(member.includes('data-conversion-member-profile="true"'),model.kind!=="compatibility",id);
  assert(!member.includes('data-conversion-birth-draft="true"'),id);
  if(model.kind!=="compatibility"){
-   assert(member.includes("테스트 본인")&&member.includes("현재 선택한 사주")&&member.includes("1990-01-15")&&member.includes('href="/mypage"'),id);
+   assert(member.includes("테스트 본인")&&member.includes("현재 선택한 사주")&&member.includes("1990-01-15")&&!member.includes('href="/mypage"'),id);
    assert(!member.includes("테스트 배우자")&&!member.includes("이 사람 사주 보기")&&!member.includes("다른 사람 보기")&&!member.includes("aria-pressed="),id+" active profile only");
  }else assert(!member.includes("테스트 본인"),id);
  assert(!/href="\/(checkout|api|auth)\//.test(member),id);
@@ -64,6 +64,7 @@ assert(emptyChart.includes('data-conversion-chart="empty"')&&!emptyChart.include
 const computed=buildConversionChart(syntheticSelf,"wealth",new Date("2026-12-05T12:00:00Z"));assert(computed);
 const resultMarkup=renderToStaticMarkup(<ConversionChartPreview chart={computed}/>);
 assert(resultMarkup.includes('data-conversion-chart="calculated"')&&resultMarkup.includes("나의 오행 구성"));
+for(const word of ["숫자를 반올림해서","지금은 사주를 미리 보는 화면이에요.","자세한 풀이는 아직 볼 수 없어요."])assert(!resultMarkup.includes(word),word);
 for(const pillar of Object.values(computed.pillars))if(pillar)assert(resultMarkup.includes(pillar));
 for(const percentage of Object.values(computed.percentages))assert(resultMarkup.includes(percentage.toFixed(1)+"%"));
 const unknownChart=buildConversionChart({...syntheticSelf,birthTimeKnown:false},"wealth",new Date("2026-12-05T12:00:00Z"));assert(unknownChart);

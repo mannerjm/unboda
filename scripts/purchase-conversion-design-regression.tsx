@@ -220,7 +220,7 @@ assert(personal.includes("테스트 본인님의 사주")&&personal.includes("�
 assert(!personal.includes("AI가 생성")&&!personal.includes("결제 완료"));
 console.log("personal preview: PASS ten day stems, exact computed wealth element share, distinct two-product reading and unknown-hour scope");
 
-import {isConversionCheckoutPilotEnabled,prepareMemberCheckoutHandoff} from "../app/lib/purchaseConversion/memberCheckoutContract";
+import {isConversionCheckoutPilotEnabled,prepareMemberCheckoutHandoff,conversionCheckoutBackHref} from "../app/lib/purchaseConversion/memberCheckoutContract";
 const checkoutEnv={...pilotEnv,PURCHASE_CONVERSION_CHECKOUT_PILOT_ENABLED:"true",DIRECT_PRODUCT_ENTRY_ENABLED:"true",DIRECT_PRODUCT_CONFIRMATION_SECRET:"synthetic-secret-only-for-regression-123456"};
 assert(!isConversionCheckoutPilotEnabled(pilotEnv));
 assert(isConversionCheckoutPilotEnabled(checkoutEnv));
@@ -230,14 +230,14 @@ assert(!isConversionCheckoutPilotEnabled({...checkoutEnv,TOSS_ALLOW_LIVE:"true"}
 async function checkoutHandoffRegression(){
  const input={productId:"wealth",profileId:syntheticSelf.id,updatedAt:syntheticSelf.updatedAt};
  const deps={loadOwned:async(id:string)=>id===syntheticSelf.id?syntheticSelf:null,loadActive:async()=>syntheticSelf,checkSale:async()=> "ready" as const};
- assert.deepEqual(await prepareMemberCheckoutHandoff(input,checkoutEnv,pilotUser,deps),{ok:true,href:"/checkout/wealth?profileId="+syntheticSelf.id});
- assert.deepEqual(await prepareMemberCheckoutHandoff({...input,productId:"money-shared-finance"},checkoutEnv,pilotUser,deps),{ok:true,href:"/checkout/money-shared-finance?profileId="+syntheticSelf.id});
+ assert.deepEqual(await prepareMemberCheckoutHandoff(input,checkoutEnv,pilotUser,deps),{ok:true,href:"/checkout/wealth?profileId="+syntheticSelf.id+"&source=conversion"});
+ assert.deepEqual(await prepareMemberCheckoutHandoff({...input,productId:"money-shared-finance"},checkoutEnv,pilotUser,deps),{ok:true,href:"/checkout/money-shared-finance?profileId="+syntheticSelf.id+"&source=conversion"});
  assert.deepEqual(await prepareMemberCheckoutHandoff(input,pilotEnv,pilotUser,deps),{ok:false,reason:"UNAVAILABLE"});
  assert.deepEqual(await prepareMemberCheckoutHandoff(input,checkoutEnv,syntheticSelf.id,deps),{ok:false,reason:"UNAVAILABLE"});
  assert.deepEqual(await prepareMemberCheckoutHandoff({...input,profileId:syntheticSpouse.id},checkoutEnv,pilotUser,deps),{ok:false,reason:"UNAVAILABLE"});
  assert.deepEqual(await prepareMemberCheckoutHandoff({...input,updatedAt:"old"},checkoutEnv,pilotUser,deps),{ok:false,reason:"PROFILE_CHANGED"});
  assert.deepEqual(await prepareMemberCheckoutHandoff(input,checkoutEnv,pilotUser,{...deps,loadActive:async()=>syntheticSpouse}),{ok:false,reason:"ACTIVE_PROFILE_REQUIRED"});
- assert.deepEqual(await prepareMemberCheckoutHandoff(input,checkoutEnv,pilotUser,{...deps,checkSale:async()=> "owned"}),{ok:false,reason:"ALREADY_OWNED"});
+ assert.deepEqual(await prepareMemberCheckoutHandoff(input,checkoutEnv,pilotUser,{...deps,checkSale:async()=> ({ownedEdition:"YEAR:2026"})}),{ok:false,reason:"ALREADY_OWNED",reportHref:"/paid-analysis/wealth/report?profileId="+syntheticSelf.id+"&edition=YEAR%3A2026"});
  assert.deepEqual(await prepareMemberCheckoutHandoff(input,checkoutEnv,pilotUser,{...deps,checkSale:async()=> "blocked"}),{ok:false,reason:"UNAVAILABLE"});
  let reads=0;
  assert.deepEqual(await prepareMemberCheckoutHandoff(input,checkoutEnv,pilotUser,{...deps,loadOwned:async()=>++reads===1?syntheticSelf:{...syntheticSelf,birthDate:"1990-01-16"}}),{ok:false,reason:"PROFILE_CHANGED"});
@@ -269,10 +269,18 @@ for(const id of ["wealth","money-shared-finance"]){
  const model=buildConversionDesignModel(id)!;
  const introHtml=renderToStaticMarkup(<ConversionIntroDesign model={model}/>);
  assert(!introHtml.includes(model.disclaimer)&&!introHtml.includes("AI 상담에는 질문권이 따로 필요할 수 있어요."));
- const ownedHtml=renderToStaticMarkup(<ConversionPreviewDesign model={model} activeProfile={syntheticSelf} owned/>);
- assert(ownedHtml.includes("구매 완료")&&ownedHtml.includes("구매한 풀이 보기")&&ownedHtml.includes('href="/purchased-analyses"'));
+ const ownedHtml=renderToStaticMarkup(<ConversionPreviewDesign model={model} activeProfile={syntheticSelf} owned ownedHref={`/paid-analysis/${id}/report?profileId=${syntheticSelf.id}&edition=YEAR%3A2026`}/>);
+ assert(ownedHtml.includes("구매 완료")&&ownedHtml.includes("구매한 풀이 보기")&&ownedHtml.includes(`/paid-analysis/${id}/report?profileId=${syntheticSelf.id}&amp;edition=YEAR%3A2026`));
  assert(!ownedHtml.includes("결제하고 전체 풀이 보기")&&!ownedHtml.includes("결제할 금액")&&!ownedHtml.includes("data-conversion-locked-cover"));
  const newHtml=renderToStaticMarkup(<ConversionPreviewDesign model={model} activeProfile={syntheticSelf}/>);
  assert(newHtml.includes("결제하고 전체 풀이 보기")&&newHtml.includes("결제할 금액")&&!newHtml.includes("구매 완료"));
 }
 console.log("owned purchase presentation: PASS purchased vs unpaid, no duplicate purchase price or lock; intro footer removed");
+
+assert.equal(conversionCheckoutBackHref("conversion","wealth",productionTestEnv,pilotUser),"/internal/purchase-conversion/wealth?view=preview");
+assert.equal(conversionCheckoutBackHref("conversion","money-shared-finance",productionTestEnv,pilotUser),"/internal/purchase-conversion/wealth?product=money-shared-finance&view=preview");
+assert.equal(conversionCheckoutBackHref(undefined,"wealth",productionTestEnv,pilotUser),null);
+assert.equal(conversionCheckoutBackHref("conversion","wealth",productionTestEnv,syntheticSelf.id),null);
+assert.equal(conversionCheckoutBackHref("https://outside.invalid","wealth",productionTestEnv,pilotUser),null);
+assert.equal(conversionCheckoutBackHref("conversion","unknown",productionTestEnv,pilotUser),null);
+console.log("navigation contract: PASS exact report edition, pilot checkout origin and no arbitrary or non-TEST return");

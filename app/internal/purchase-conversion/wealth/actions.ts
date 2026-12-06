@@ -81,7 +81,7 @@ export async function preparePilotCheckout(input:MemberPreviewRequest):Promise<C
     const prepared=await prepareDirectProductInput({userId:user.id,profile,productId});
     const {count,error}=await createAdminClient().from("entitlements").select("id",{head:true,count:"exact"}).eq("user_id",user.id).eq("profile_id",profile.id).eq("resource_id",productId).eq("resource_type",PAID_ANALYSIS_RESOURCE_TYPE).eq("analysis_edition_key",prepared.edition.editionKey).eq("is_active",true).or("service_expires_at.is.null,service_expires_at.gt."+new Date().toISOString());
     if(error||count===null)return "blocked";
-    if(count>0)return "owned";
+    if(count>0)return {ownedEdition:prepared.edition.editionKey};
     if(isConversionProductionTestEnvironment(process.env)&&!isFreeAnalysisFoundationReady(await getProfileFreeAnalysisFoundationStatus(user.id,profile)))return "blocked";
     return "ready";
    }

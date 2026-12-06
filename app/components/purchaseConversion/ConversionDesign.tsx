@@ -49,22 +49,21 @@ export function ConversionIntroDesign({model,pilotPreviewHref,pilotCatalogHref,b
           <p className="break-keep text-xs font-bold leading-5 sm:text-sm">{label}</p>
         </div>)}
       </section>
-      <p className="px-1 text-xs leading-6 text-[#645677]">{model.disclaimer}{model.kind!=="compatibility"?" AI 상담에는 질문권이 따로 필요할 수 있어요.":""}</p>
     </div>
   </article>;
 }
 /** No fake chart, hidden result, order action or customer information.
  * Offline natal calculation only; no live route or customer account connection.
  */
-export function ConversionPreviewDesign({model,activeProfile,pilotIntroHref,confirmOnServer,personalPreview,purchaseAction,purchasePending,purchaseNotice,previewReady}:{model:ConversionDesignModel;activeProfile?:ProfileDto|null;pilotIntroHref?:string;confirmOnServer?:MemberPreviewAction;personalPreview?:React.ReactNode;purchaseAction?:()=>void;purchasePending?:boolean;purchaseNotice?:React.ReactNode;previewReady?:boolean}) {
+export function ConversionPreviewDesign({model,activeProfile,pilotIntroHref,confirmOnServer,personalPreview,purchaseAction,purchasePending,purchaseNotice,previewReady,owned=false}:{model:ConversionDesignModel;activeProfile?:ProfileDto|null;pilotIntroHref?:string;confirmOnServer?:MemberPreviewAction;personalPreview?:React.ReactNode;purchaseAction?:()=>void;purchasePending?:boolean;purchaseNotice?:React.ReactNode;previewReady?:boolean;owned?:boolean}) {
   return <article data-conversion-design="preview" className={frame}>
     <div className="space-y-3 p-3 sm:space-y-4 sm:p-5">
       {pilotIntroHref?<nav aria-label="미리보기 상품 경로" className="flex items-center justify-between gap-2"><a href={pilotIntroHref} className="inline-flex min-h-10 items-center rounded-full border border-[#dcc9f3] bg-white px-3 text-xs font-bold text-[#7040ac]">‹ 상품 설명</a><span className="text-right text-xs font-bold text-[#7951ab]">{getConversionTeacher(model)?.label??model.category} · 미리보기</span></nav>:null}
-      <nav data-conversion-steps="true" aria-label="구매 진행 단계" className="relative grid grid-cols-3 gap-1 text-center text-xs font-bold text-[#7046a5] before:absolute before:left-[16.7%] before:right-[16.7%] before:top-3.5 before:h-px before:bg-[#dbc7f1] before:content-['']">{["내 사주 확인","풀이 미리보기","결제하고 보기"].map((label,i)=><div key={label} aria-current={i===((previewReady??Boolean(personalPreview))?1:0)?"step":undefined} className="relative flex flex-col items-center gap-2"><span className={"z-[1] flex h-7 w-7 items-center justify-center rounded-full "+(i===((previewReady??Boolean(personalPreview))?1:0)?"bg-[#7040ac] text-white":"bg-[#eadbf9]")}>{i+1}</span>{label}</div>)}</nav>
+      <nav data-conversion-steps="true" aria-label="구매 진행 단계" className="relative grid grid-cols-3 gap-1 text-center text-xs font-bold text-[#7046a5] before:absolute before:left-[16.7%] before:right-[16.7%] before:top-3.5 before:h-px before:bg-[#dbc7f1] before:content-['']">{["내 사주 확인","풀이 미리보기",owned?"구매한 풀이":"결제하고 보기"].map((label,i)=><div key={label} aria-current={i===(owned?2:(previewReady??Boolean(personalPreview))?1:0)?"step":undefined} className="relative flex flex-col items-center gap-2"><span className={"z-[1] flex h-7 w-7 items-center justify-center rounded-full "+(i===((previewReady??Boolean(personalPreview))?1:0)?"bg-[#7040ac] text-white":"bg-[#eadbf9]")}>{i+1}</span>{label}</div>)}</nav>
       <header className="px-2 pb-1 pt-1 text-center text-[#382052] sm:px-4 sm:pb-2">
         <p className="text-sm text-[#7951ab]">{model.teacher} 선생님의 맞춤 분석</p>
         <h1 className="mt-2 break-keep text-xl font-black leading-snug sm:text-2xl">내 사주로 미리 보는 {model.title}</h1>
-        <p className="mt-2 text-sm leading-6 text-[#645677]">내 사주를 확인하고 결제하면 어떤 내용을 볼 수 있는지 살펴보세요.</p>
+        <p className="mt-2 text-sm leading-6 text-[#645677]">{owned?"이미 구매한 풀이를 이어서 볼 수 있어요.":"내 사주를 확인하고 결제하면 어떤 내용을 볼 수 있는지 살펴보세요."}</p>
       </header>
       <section data-preview-placeholder="profile" className="rounded-2xl border border-[#e5dcef] bg-white/70 p-3 sm:p-4">
         <h2 className="text-lg font-bold"><span className="mr-2 inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#7040ac] text-sm text-white">1</span>내 사주 정보</h2>
@@ -74,9 +73,9 @@ export function ConversionPreviewDesign({model,activeProfile,pilotIntroHref,conf
         <h2 className="text-lg font-bold">사주팔자와 오행</h2>
         <p className="mt-2 text-sm leading-6">두 사람의 사주를 확인하는 기능은 아직 준비 중이에요.</p>
       </section>:null}
-      <section aria-label="풀이 미리보기" className="space-y-3"><h2 className="text-lg font-black"><span className="mr-2 inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#7040ac] text-sm text-white">2</span>풀이 미리보기</h2><ConversionLockedTopics model={model}/></section>
+      <section aria-label="풀이 미리보기" className="space-y-3"><h2 className="text-lg font-black"><span className="mr-2 inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#7040ac] text-sm text-white">2</span>풀이 미리보기</h2><ConversionLockedTopics model={model} owned={owned}/></section>
 
     </div>
-    <ConversionPurchaseBar amount={model.amount} onPurchase={purchaseAction} pending={purchasePending} notice={purchaseNotice}/>
+    <ConversionPurchaseBar amount={model.amount} onPurchase={purchaseAction} pending={purchasePending} notice={purchaseNotice} owned={owned}/>
   </article>;
 }

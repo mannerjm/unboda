@@ -78,11 +78,12 @@ export async function preparePilotCheckout(input:MemberPreviewRequest):Promise<C
   const result=await prepareMemberCheckoutHandoff(input,process.env,user.id,{
    loadOwned:id=>getUserProfile(id,user.id),loadActive:()=>getActiveProfile(user.id),
    checkSale:async(profile,productId)=>{
-    if(isConversionProductionTestEnvironment(process.env)&&!isFreeAnalysisFoundationReady(await getProfileFreeAnalysisFoundationStatus(user.id,profile)))return "blocked";
     const prepared=await prepareDirectProductInput({userId:user.id,profile,productId});
     const {count,error}=await createAdminClient().from("entitlements").select("id",{head:true,count:"exact"}).eq("user_id",user.id).eq("profile_id",profile.id).eq("resource_id",productId).eq("resource_type",PAID_ANALYSIS_RESOURCE_TYPE).eq("analysis_edition_key",prepared.edition.editionKey).eq("is_active",true).or("service_expires_at.is.null,service_expires_at.gt."+new Date().toISOString());
     if(error||count===null)return "blocked";
-    return count>0?"owned":"ready";
+    if(count>0)return "owned";
+    if(isConversionProductionTestEnvironment(process.env)&&!isFreeAnalysisFoundationReady(await getProfileFreeAnalysisFoundationStatus(user.id,profile)))return "blocked";
+    return "ready";
    }
   });
   const latest=await getCurrentUser();

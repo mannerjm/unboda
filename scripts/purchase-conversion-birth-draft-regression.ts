@@ -322,3 +322,29 @@ assert(rangeAudit.reduce((sum,row)=>sum+row.minutes,0)>300);
 console.log("range paid/consulting canonical audit: "+JSON.stringify(rangeAudit));
 // No assertion that a stable natal range implies stable full input.
 // Do not persist a representative minute as exact based on this audit.
+
+import {prepareConversionProfileStorage} from "../app/lib/purchaseConversion/profileBirthStorage";
+import {BIRTH_TIME_RANGES} from "../app/lib/guestFreeAnalyses/birthTimeRanges";
+for(const item of BIRTH_TIME_RANGES){
+ const draft={...base,birthDate:"1990-01-15",range:item.id,rangeOnly:true,birthTime:conversionRangePreviewTime(item.id)};
+ const candidate=prepareConversionProfileStorage(draft,"wealth",now);assert(candidate.valid);
+ const plan=candidate.plan;assert(plan.requiresPrecisionAwareConsumers);
+ assert.equal(plan.profileInput.birthTime,"12:00");assert.equal(plan.profileInput.birthTimeKnown,false);
+ assert(plan.provenance?.precision==="range");
+ assert.equal(plan.provenance.rangeId,item.id);assert.equal(plan.provenance.startMinute,item.start);assert.equal(plan.provenance.endMinute,item.end);
+ assert.equal(plan.provenance.originalDate,draft.birthDate);assert(!("representativeTime" in plan.provenance));
+ assert(!prepareConversionProfileStorage(draft,"daeun-current",now).valid);
+}
+const legacyStorage=prepareConversionProfileStorage(base,"wealth",now);assert(legacyStorage.valid);assert.equal(legacyStorage.plan.provenance,null);assert.equal(legacyStorage.plan.requiresPrecisionAwareConsumers,false);
+let originalStorageTested=false;
+for(let year=1990;year<=2025&&!originalStorageTested;year++){
+ const draft={...base,calendarType:"음력" as const,birthDate:year+"-02-30"};
+ const pending=validateConversionBirthDraft(draft,"wealth",now);
+ if(pending.valid||!pending.solarConfirmation)continue;
+ assert(!prepareConversionProfileStorage(draft,"wealth",now).valid);
+ const accepted=prepareConversionProfileStorage(draft,"wealth",now,pending.solarConfirmation.solarDate);assert(accepted.valid);
+ assert.equal(accepted.plan.provenance?.originalDate,draft.birthDate);assert.equal(accepted.plan.provenance?.originalCalendar,"lunar");assert.equal(accepted.plan.provenance?.representation,"confirmed-solar");assert.equal(accepted.plan.profileInput.birthDate,pending.solarConfirmation.solarDate);
+ assert(accepted.plan.requiresPrecisionAwareConsumers);originalStorageTested=true;
+}
+assert(originalStorageTested);
+console.log("durable birth provenance storage candidate: PASS all 13 civil ranges, legacy shape, explicit lunar normalization, no exact representative minute");

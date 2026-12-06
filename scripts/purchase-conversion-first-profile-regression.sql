@@ -19,7 +19,7 @@ create table public.account_lifecycles(user_id uuid references auth.users(id), g
 grant select,update on public.account_lifecycles to service_role;
 \ir purchase-conversion-first-profile-draft.sql
 do $$
-declare f text:='public.register_conversion_first_profile(uuid,text,date,time,boolean,text,text,boolean)';
+declare f text:='public.register_conversion_first_profile(uuid,text,date,time,boolean,text,text,boolean,jsonb)';
 begin
  if has_function_privilege('anon',f,'EXECUTE') or has_function_privilege('authenticated',f,'EXECUTE') or not has_function_privilege('service_role',f,'EXECUTE') then raise exception 'unexpected first-profile privileges'; end if;
 end $$;
@@ -56,5 +56,30 @@ begin
  if (select count(*) from public.profiles where user_id=a)<>1 or not exists(select 1 from public.profiles where id=id_a and label='exact') or (select count(*) from public.profiles where user_id=d)<>1 then raise exception 'existing profile modified'; end if;
 end $$;
 reset role;
+insert into auth.users values('10000000-0000-4000-8000-000000000007'),('10000000-0000-4000-8000-000000000008'),('10000000-0000-4000-8000-000000000009');
+insert into public.account_lifecycles select id,1,'ACTIVE' from auth.users where id in ('10000000-0000-4000-8000-000000000007','10000000-0000-4000-8000-000000000008','10000000-0000-4000-8000-000000000009');
+set local role service_role;
+do $$
+declare a uuid:='10000000-0000-4000-8000-000000000007'; b uuid:='10000000-0000-4000-8000-000000000008'; c uuid:='10000000-0000-4000-8000-000000000009'; p uuid; q uuid;
+ r jsonb:='{"version":1,"precision":"range","representation":"as-entered","originalDate":"1990-01-15","originalCalendar":"solar","originalLeap":false,"calculationDate":"1990-01-15","calculationCalendar":"solar","calculationLeap":false,"rangeId":"wu","startMinute":691,"endMinute":810}';
+ l jsonb:='{"version":1,"precision":"unknown","representation":"confirmed-solar","originalDate":"2024-02-30","originalCalendar":"lunar","originalLeap":false,"calculationDate":"2024-04-08","calculationCalendar":"solar","calculationLeap":false}';
+begin
+ -- The SQL layer proves structural preservation, not lunar conversion accuracy.
+ p:=public.register_conversion_first_profile(a,'range','1990-01-15','12:00',false,'male','solar',false,r);
+ if not exists(select 1 from public.profiles f join public.active_profiles ap on ap.profile_id=f.id and ap.user_id=f.user_id where f.id=p and not f.birth_time_known and f.birth_time=time '12:00' and f.conversion_birth_provenance=r) then raise exception 'range not preserved';end if;
+ q:=public.register_conversion_first_profile(b,'lunar-original','2024-04-08','12:00',false,'female','solar',false,l);
+ if not exists(select 1 from public.profiles where id=q and conversion_birth_provenance=l) then raise exception 'original lunar not preserved';end if;
+ begin perform public.register_conversion_first_profile(c,'bad','1990-01-15','12:30',true,'male','solar',false,r);raise exception 'range stored as exact';exception when check_violation then null;end;
+ begin perform public.register_conversion_first_profile(c,'bad','1990-01-15','12:00',false,'male','solar',false,r||'{"startMinute":690}');raise exception 'invalid range bounds accepted';exception when check_violation then null;end;
+ begin perform public.register_conversion_first_profile(c,'bad','1990-01-15','12:00',false,'male','solar',false,r||'{"representativeTime":"12:30"}');raise exception 'extra field accepted';exception when check_violation then null;end;
+ begin perform public.register_conversion_first_profile(c,'bad','1990-01-15','12:00',false,'male','solar',false,r-'originalDate');raise exception 'missing original accepted';exception when check_violation then null;end;
+ begin update public.profiles set birth_date='1990-01-16' where id=p;raise exception 'legacy range edit accepted';exception when raise_exception then if sqlerrm<>'CONVERSION_BIRTH_PROVENANCE_EDIT_REQUIRED' then raise;end if;end;
+ begin update public.profiles set conversion_birth_provenance=null where id=q;raise exception 'original lost';exception when raise_exception then if sqlerrm<>'CONVERSION_BIRTH_PROVENANCE_EDIT_REQUIRED' then raise;end if;end;
+ update public.profiles set label='range renamed' where id=p;
+ if not exists(select 1 from public.profiles where id=p and label='range renamed' and conversion_birth_provenance=r) then raise exception 'ordinary label edit failed';end if;
+ if exists(select 1 from public.profiles where user_id=c) or exists(select 1 from public.active_profiles where user_id=c) then raise exception 'invalid input partially saved';end if;
+ if not exists(select 1 from public.profiles where label='exact' and conversion_birth_provenance is null) then raise exception 'legacy row shape changed';end if;
+end $$;
+reset role;
 rollback;
-\echo PASS first-profile SQL fixture: exact, unknown, duplicate, closed account, existing profile, rollback, privileges
+\echo PASS first-profile SQL fixture: exact, unknown, duplicate, closed account, existing profile, rollback, privileges, range/original provenance and legacy edit protection

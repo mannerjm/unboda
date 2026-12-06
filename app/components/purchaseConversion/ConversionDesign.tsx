@@ -1,5 +1,7 @@
 import React from "react";
 import { ConversionBirthInput } from "./ConversionBirthInput";
+import { ConversionMemberProfileInput } from "./ConversionMemberProfileInput";
+import type { ProfileDto } from "../../lib/profiles/types";
 import Image from "next/image";
 import { ConversionTeacherCard } from "./ConversionTeacherCard";
 import { ConversionLegacyStory } from "./ConversionLegacyStory";
@@ -51,7 +53,7 @@ export function ConversionIntroDesign({model}:{model:ConversionDesignModel}) {
 /** No fake chart, hidden result, order action or customer information.
  * Actual input and verified chart calculation are later stages.
  */
-export function ConversionPreviewDesign({model}:{model:ConversionDesignModel}) {
+export function ConversionPreviewDesign({model,memberProfiles}:{model:ConversionDesignModel;memberProfiles?:readonly ProfileDto[]}) {
   return <article data-conversion-design="preview" className={frame}>
     <div className="space-y-6 p-4 sm:p-8">
       <header className="rounded-2xl bg-[#302043] p-5 text-white sm:p-7">
@@ -61,7 +63,7 @@ export function ConversionPreviewDesign({model}:{model:ConversionDesignModel}) {
       </header>
       <section data-preview-placeholder="profile" className="rounded-2xl border border-[#e5dcef] p-4">
         <h2 className="text-lg font-bold">분석 대상 및 출생 정보</h2>
-        {model.kind==="compatibility"?<p className="mt-2 text-sm leading-6">궁합은 두 사람의 입력과 관계 선택을 별도로 연결합니다.</p>:<ConversionBirthInput key={model.id} productId={model.id}/> }
+        {model.kind==="compatibility"?<p className="mt-2 text-sm leading-6">궁합은 두 사람의 입력과 관계 선택을 별도로 연결합니다.</p>:memberProfiles!==undefined?<ConversionMemberProfileInput key={model.id} productId={model.id} profiles={memberProfiles}/>:<ConversionBirthInput key={model.id} productId={model.id}/> }
       </section>
       <section data-preview-placeholder="chart" className="rounded-2xl border border-[#e5dcef] p-4">
         <h2 className="text-lg font-bold">사주팔자와 오행</h2>

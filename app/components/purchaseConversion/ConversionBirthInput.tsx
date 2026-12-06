@@ -1,7 +1,9 @@
 "use client";
 import React,{useId,useState} from "react";
 import type {ProfileInput} from "../../lib/profiles/types";
-export type GuestPreviewSelection={draft:ConversionBirthDraft;confirmedSolarDate?:string;birth:ProfileInput;chart:ConversionChart};
+import {buildRangeAnalysisEvidence,type RangeAnalysisEvidence} from "../../lib/purchaseConversion/rangeAnalysisEvidence";
+import {ConversionRangePreview} from "./ConversionRangePreview";
+export type GuestPreviewSelection={draft:ConversionBirthDraft;confirmedSolarDate?:string;birth:ProfileInput}&({chart:ConversionChart;rangeEvidence?:never}|{chart:null;rangeEvidence:RangeAnalysisEvidence});
 import { buildConversionChart,type ConversionChart } from "../../lib/purchaseConversion/chartPreview";
 import { ConversionChartPreview } from "./ConversionChartPreview";
 import GuestBirthDatePicker from "../GuestBirthDatePicker";
@@ -20,22 +22,31 @@ export function ConversionBirthInput({productId,onPreview}:{productId:string;onP
  const [draft,setDraft]=useState(emptyConversionBirthDraft);
  const [lunarParts,setLunarParts]=useState(["","",""]);
  const [chart,setChart]=useState<ConversionChart|null>(null);
+ const [rangeEvidence,setRangeEvidence]=useState<RangeAnalysisEvidence|null>(null);
  const [result,setResult]=useState<"valid"|"invalid"|null>(null);
  const [message,setMessage]=useState("");
  const [confirmation,setConfirmation]=useState<{originalBirthDate:string;isLeapMonth:boolean;solarDate:string}|null>(null);
  const [approvedSolarDate,setApprovedSolarDate]=useState<string|undefined>();
  const max=getGuestBirthDateMax();
  const requiresTime=getAnalysisEditionPolicy(productId)==="DAEUN";
- function patch(value:Partial<ConversionBirthDraft>){setChart(null);setConfirmation(null);setApprovedSolarDate(undefined);setResult(null);setMessage("");setDraft(old=>({...old,...value}));}
+ function patch(value:Partial<ConversionBirthDraft>){setChart(null);setRangeEvidence(null);setConfirmation(null);setApprovedSolarDate(undefined);setResult(null);setMessage("");setDraft(old=>({...old,...value}));}
  function lunarPart(index:number,value:string){
    const next=lunarParts.map((v,i)=>i===index?value:v);setLunarParts(next);
    patch({birthDate:next.every(Boolean)?next[0]+"-"+pad(next[1])+"-"+pad(next[2]):""});
  }
- function clear(){setChart(null);setConfirmation(null);setApprovedSolarDate(undefined);setDraft(emptyConversionBirthDraft());setLunarParts(["","",""]);setResult(null);setMessage("");}
+ function clear(){setChart(null);setRangeEvidence(null);setConfirmation(null);setApprovedSolarDate(undefined);setDraft(emptyConversionBirthDraft());setLunarParts(["","",""]);setResult(null);setMessage("");}
  return <form data-conversion-birth-draft="true" autoComplete="off" className="mt-4 space-y-4" onSubmit={event=>{
    event.preventDefault();
    const checked=validateConversionBirthDraft(draft,productId,new Date(),approvedSolarDate);
    setConfirmation(checked.valid?null:checked.solarConfirmation??null);
+   setRangeEvidence(null);
+   if(checked.valid&&draft.rangeOnly){
+     const range=buildRangeAnalysisEvidence(draft,productId,new Date(),approvedSolarDate);
+     setChart(null);
+     if(!range.valid){setResult("invalid");setMessage(range.error);return;}
+     if(onPreview){onPreview({draft:{...draft},confirmedSolarDate:approvedSolarDate,birth:checked.value,chart:null,rangeEvidence:range.evidence});return;}
+     setRangeEvidence(range.evidence);setResult("valid");setMessage("시간대 전체의 사주를 확인했어요.");return;
+   }
    const calculated=checked.valid?buildConversionChart(checked.value,productId):null;
    if(checked.valid&&calculated&&onPreview){onPreview({draft:{...draft},confirmedSolarDate:approvedSolarDate,birth:checked.value,chart:calculated});return;}
    setChart(calculated);
@@ -51,17 +62,17 @@ export function ConversionBirthInput({productId,onPreview}:{productId:string;onP
    <div className="space-y-2"><label htmlFor={prefix+"range"} className="text-sm font-bold">태어난 시각</label><select id={prefix+"range"} className={field} value={draft.range} disabled={!draft.birthTimeKnown} onChange={e=>patch({range:e.target.value,birthTime:requiresTime?"":conversionRangePreviewTime(e.target.value),rangeOnly:!requiresTime&&Boolean(e.target.value)})}><option value="">태어난 시각 선택</option>{BIRTH_TIME_RANGES.map(v=><option key={v.id} value={v.id}>{v.label}</option>)}</select>
    {requiresTime&&draft.birthTimeKnown&&draft.range?<><label htmlFor={prefix+"time"} className="text-sm font-bold">정확한 시 · 분</label><select id={prefix+"time"} value={draft.birthTime} className={field} onChange={e=>patch({birthTime:e.target.value})}><option value="">시 · 분 선택</option>{getBirthTimeOptions(draft.range).map(v=><option key={v}>{v}</option>)}</select></>:null}
    <label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" disabled={requiresTime} checked={!draft.birthTimeKnown} onChange={e=>patch({birthTimeKnown:!e.target.checked,range:"",birthTime:"",rangeOnly:false})}/>태어난 시간 모름</label>
-   <p className="text-xs leading-5 text-[#645677]">{requiresTime?"이 상품은 정확히 몇 시에 태어났는지 알아야 볼 수 있어요.":draft.birthTimeKnown?"선택한 시간대의 가운데 시각으로 미리 계산해요.":"태어난 시간을 모르면 시간에 해당하는 사주 글자는 보여주지 않아요."}</p></div>
+   <p className="text-xs leading-5 text-[#645677]">{requiresTime?"이 상품은 정확히 몇 시에 태어났는지 알아야 볼 수 있어요.":draft.birthTimeKnown?"선택한 시간대 전체를 계산하고, 공통 결과와 달라질 수 있는 결과를 구분해요.":"태어난 시간을 모르면 시간에 해당하는 사주 글자는 보여주지 않아요."}</p></div>
    {confirmation?<section aria-label="양력 변환 확인" className="space-y-3 rounded-xl border border-[#dac4f2] bg-[#faf3ff] p-4 text-sm leading-6">
      <p className="font-bold">음력과 양력 날짜 확인</p>
      <p>입력한 음력: {confirmation.originalBirthDate} {confirmation.isLeapMonth?"(윤달)":"(평달)"}</p>
      <p>같은 날의 양력: {confirmation.solarDate}</p>
      <p>같은 날의 양력 생일로 저장할 준비를 해요. 이미 저장한 생일은 바뀌지 않아요.</p>
-     <label className="flex min-h-11 items-start gap-2"><input type="checkbox" className="mt-1" checked={approvedSolarDate===confirmation.solarDate} onChange={e=>{setChart(null);setApprovedSolarDate(e.target.checked?confirmation.solarDate:undefined);setResult(null);setMessage("");}}/>위 양력 생일로 준비해 주세요.</label>
+     <label className="flex min-h-11 items-start gap-2"><input type="checkbox" className="mt-1" checked={approvedSolarDate===confirmation.solarDate} onChange={e=>{setChart(null);setRangeEvidence(null);setApprovedSolarDate(e.target.checked?confirmation.solarDate:undefined);setResult(null);setMessage("");}}/>위 양력 생일로 준비해 주세요.</label>
    </section>:null}
    <div className="flex gap-2"><button type="button" onClick={clear} className="min-h-11 rounded-xl border border-[#dccdea] px-4 text-sm font-bold">다시 입력</button><button type="submit" className="min-h-11 flex-1 rounded-xl bg-[#704ad0] px-3 py-2 font-bold text-white">사주 미리 보기</button></div>
    <p role="status" aria-live="polite" className={"text-sm leading-6 "+(result==="invalid"?"text-red-700":"text-[#645677]")}>{message}</p>
-   {onPreview?null:<ConversionChartPreview chart={chart}/>}
+   {onPreview?null:rangeEvidence?<ConversionRangePreview evidence={rangeEvidence} productId={productId} label={draft.label}/>:<ConversionChartPreview chart={chart}/>}
    </fieldset>
 
  </form>;

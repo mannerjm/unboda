@@ -313,3 +313,36 @@ for(const productId of ["wealth","money-shared-finance"]){
  assert(authMarkup.includes("구매 진행 중")&&authMarkup.includes("9,900원"));
 }
 console.log("guest authentication return paths and range provenance: PASS");
+
+import {isConversionProductionDirectHandoffReady,isConversionFirstProfileReady} from "../app/lib/purchaseConversion/entryReadiness";
+import {sealGuestPreview,openGuestPreview,guestPreviewRevision,planProductionFirstProfile} from "../app/lib/purchaseConversion/productionGuestContinuation";
+import {ConversionFirstProfileReview} from "../app/components/purchaseConversion/ConversionFirstProfileReview";
+const readyEnv={...twoTestEnv,CUSTOMER_ENTRY_PUBLIC_ENABLED:"true",CUSTOMER_ENTRY_PREPARE_ENABLED:"true",DIRECT_PRODUCT_ENTRY_ENABLED:"true",DIRECT_PRODUCT_CONFIRMATION_SECRET:"synthetic-secret-only-for-regression-123456",PURCHASE_CONVERSION_DIRECT_HANDOFF_READY:"true",PURCHASE_CONVERSION_FIRST_PROFILE_READY:"true"};
+assert(isConversionProductionDirectHandoffReady(readyEnv,pilotUser,"wealth"));
+assert(isConversionProductionDirectHandoffReady(readyEnv,newConversionTestId,"money-shared-finance"));
+assert(isConversionFirstProfileReady(readyEnv,newConversionTestId,"wealth"));
+assert(!isConversionFirstProfileReady(readyEnv,pilotUser,"wealth"));
+assert(!isConversionFirstProfileReady(readyEnv,syntheticSelf.id,"wealth"));
+assert(!isConversionProductionDirectHandoffReady(readyEnv,newConversionTestId,"invalid"));
+for(const key of ["CUSTOMER_ENTRY_PUBLIC_ENABLED","CUSTOMER_ENTRY_PREPARE_ENABLED","DIRECT_PRODUCT_ENTRY_ENABLED","DIRECT_PRODUCT_CONFIRMATION_SECRET","PURCHASE_CONVERSION_DIRECT_HANDOFF_READY","PURCHASE_CONVERSION_FIRST_PROFILE_READY","TOSS_CONVERSION_NEW_TEST_ACCOUNT_ID"])assert(!isConversionFirstProfileReady({...readyEnv,[key]:undefined},newConversionTestId,"wealth"),key);
+const firstNow=new Date("2026-12-06T03:00:00Z"),firstSecret="synthetic-cookie-secret-for-regression-123456";
+const sealedFirst=sealGuestPreview(firstSecret,"wealth",rangeDraft,undefined,firstNow)!;
+const firstIntent=openGuestPreview(firstSecret,sealedFirst,"wealth",firstNow)!;
+assert(firstIntent);
+assert(!planProductionFirstProfile(firstIntent,[],null,true,undefined,firstNow).ok);
+assert(!planProductionFirstProfile(firstIntent,[],null,true,"13:31",firstNow).ok);
+assert(!planProductionFirstProfile(firstIntent,[],null,false,"12:11",firstNow).ok);
+assert(!planProductionFirstProfile(firstIntent,[syntheticSelf],null,true,"12:11",firstNow).ok);
+assert(!planProductionFirstProfile(firstIntent,[],syntheticSelf,true,"12:11",firstNow).ok);
+assert(!planProductionFirstProfile(firstIntent,[],null,true,"12:11",new Date(firstNow.getTime()+3600000)).ok);
+const firstPlan=planProductionFirstProfile(firstIntent,[],null,true,"12:11",firstNow);
+assert(firstPlan.ok&&firstPlan.input.birthTime==="12:11"&&firstPlan.input.birthTimeKnown===true);
+const unknownFirst=sealGuestPreview(firstSecret,"wealth",{...rangeDraft,birthTimeKnown:false,birthTime:"",range:"",rangeOnly:false},undefined,firstNow)!;
+const unknownIntent=openGuestPreview(firstSecret,unknownFirst,"wealth",firstNow)!;
+const unknownPlan=planProductionFirstProfile(unknownIntent,[],null,true,undefined,firstNow);
+assert(unknownPlan.ok&&unknownPlan.input.birthTimeKnown===false&&unknownPlan.input.birthTime==="12:00");
+assert(!planProductionFirstProfile(unknownIntent,[],null,true,"12:11",firstNow).ok);
+assert.notEqual(guestPreviewRevision(sealedFirst),guestPreviewRevision(unknownFirst));
+const firstMarkup=renderToStaticMarkup(<ConversionFirstProfileReview productId="wealth" revision={guestPreviewRevision(sealedFirst)} timeOptions={["12:11","12:12"]} register={async()=>({ok:false})}/>);
+assert(firstMarkup.includes("최초 사주 등록")&&firstMarkup.includes("정확한 시각 선택")&&firstMarkup.includes("disabled")&&!firstMarkup.includes(sealedFirst));
+console.log("first-profile candidate and direct handoff: PASS synthetic exact/unknown, explicit consent, stale/changed account blocked; no database writes");

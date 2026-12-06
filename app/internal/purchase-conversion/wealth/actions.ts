@@ -65,6 +65,9 @@ import {isConversionCheckoutPilotEnabled,prepareMemberCheckoutHandoff,type Check
 import {getProfileFreeAnalysisFoundationStatus,isFreeAnalysisFoundationReady} from "../../../lib/freeAnalysisEligibility";
 import {getActiveProfile} from "../../../lib/profiles/activeServer";
 import {prepareDirectProductInput} from "../../../lib/customerEntry/productPreparation";
+import {isConversionProductionDirectHandoffReady,isConversionFirstProfileReady} from "../../../lib/purchaseConversion/entryReadiness";
+import {requireVerifiedEmailAccount} from "../../../lib/accounts/server";
+import {toProfileDbGender,toProfileDbCalendarType} from "../../../lib/profiles/types";
 import {getTossConfigForAccount,isTossCheckoutUserAllowed} from "../../../lib/toss/config";
 import {createAdminClient} from "../../../lib/supabase/admin";
 import {PAID_ANALYSIS_RESOURCE_TYPE} from "../../../lib/purchases/types";
@@ -82,7 +85,7 @@ export async function preparePilotCheckout(input:MemberPreviewRequest):Promise<C
     const {count,error}=await createAdminClient().from("entitlements").select("id",{head:true,count:"exact"}).eq("user_id",user.id).eq("profile_id",profile.id).eq("resource_id",productId).eq("resource_type",PAID_ANALYSIS_RESOURCE_TYPE).eq("analysis_edition_key",prepared.edition.editionKey).eq("is_active",true).or("service_expires_at.is.null,service_expires_at.gt."+new Date().toISOString());
     if(error||count===null)return "blocked";
     if(count>0)return {ownedEdition:prepared.edition.editionKey};
-    if(isConversionProductionTestEnvironment(process.env)&&!isFreeAnalysisFoundationReady(await getProfileFreeAnalysisFoundationStatus(user.id,profile)))return "blocked";
+    if(isConversionProductionTestEnvironment(process.env)&&!isFreeAnalysisFoundationReady(await getProfileFreeAnalysisFoundationStatus(user.id,profile))&&!isConversionProductionDirectHandoffReady(process.env,user.id,productId))return "blocked";
     return "ready";
    }
   });
@@ -113,7 +116,8 @@ export async function linkPilotGuestCheckout(input:Parameters<GuestLinkAction>[0
  }catch{return {ok:false};}
 }
 
-import {GUEST_PREVIEW_COOKIE,GUEST_PREVIEW_COOKIE_OPTIONS,sealGuestPreview} from "../../../lib/purchaseConversion/productionGuestContinuation";
+import {GUEST_PREVIEW_COOKIE,GUEST_PREVIEW_COOKIE_OPTIONS,sealGuestPreview,openGuestPreview,guestPreviewRevision,planProductionFirstProfile} from "../../../lib/purchaseConversion/productionGuestContinuation";
+import {conversionPilotHref} from "../../../lib/purchaseConversion/memberPilot";
 /** Production TEST flow, encrypted cookie only; no profile creation or order. */
 export async function saveProductionGuestPreview(input:Parameters<GuestSaveAction>[0]):ReturnType<GuestSaveAction>{
  if(!isConversionProductionTestEnvironment(process.env))return {ok:false};
@@ -128,4 +132,39 @@ export async function saveProductionGuestPreview(input:Parameters<GuestSaveActio
 }
 export async function clearProductionGuestPreview():Promise<void>{
  if(isConversionProductionTestEnvironment(process.env))(await cookies()).delete(GUEST_PREVIEW_COOKIE);
+}
+
+/** Explicit first-profile registration for the new named TEST account only.
+ * RPC must be separately verified and installed before enabling this flag.
+ * Never creates a free result, order, entitlement or changes an existing profile. */
+export async function registerProductionFirstProfile(input:{productId:string;revision:string;consent:boolean;exactTime?:string}):Promise<{ok:true;href:string}|{ok:false}>{
+ const blocked={ok:false} as const;
+ try{
+  if(!input||!isConversionPilotProduct(input.productId)||input.consent!==true||typeof input.revision!=="string"||!/^[0-9a-f]{64}$/.test(input.revision))return blocked;
+  // Check isolation before account bootstrap or any writes.
+  if(!isConversionProductionTestEnvironment(process.env)||process.env.PURCHASE_CONVERSION_FIRST_PROFILE_READY!=="true")return blocked;
+  const current=await getCurrentUser();
+  if(!current||!isConversionFirstProfileReady(process.env,current.id,input.productId))return blocked;
+  if(getTossConfigForAccount(current.id).environment!=="sandbox"||!isTossCheckoutUserAllowed(current.id))return blocked;
+  const user=await requireVerifiedEmailAccount();
+  if(user.id!==current.id)return blocked;
+  const jar=await cookies(),token=jar.get(GUEST_PREVIEW_COOKIE)?.value;
+  if(!token||guestPreviewRevision(token)!==input.revision)return blocked;
+  const intent=openGuestPreview(process.env.SUPABASE_SERVICE_ROLE_KEY,token,input.productId);
+  if(!intent)return blocked;
+  const [owned,active]=await Promise.all([listUserProfiles(user.id),getActiveProfile(user.id)]);
+  const plan=planProductionFirstProfile(intent,owned,active,input.consent,input.exactTime);
+  if(!plan.ok)return blocked;
+  const b=plan.input;
+  const {data,error}=await createAdminClient().rpc("register_conversion_first_profile",{p_user:user.id,p_label:b.label,p_date:b.birthDate,p_time:b.birthTime,p_known:b.birthTimeKnown,p_gender:toProfileDbGender(b.gender),p_calendar:toProfileDbCalendarType(b.calendarType),p_leap:b.isLeapMonth});
+  if(error||!isProfileId(data))return blocked;
+  const latest=await getCurrentUser(),profile=await getUserProfile(data,user.id);
+  if(latest?.id!==user.id||(await getAccountLifecycle(user.id))?.status!=="ACTIVE"||!profile||(await getActiveProfile(user.id))?.id!==data)return blocked;
+  const review=planGuestProfileReview([profile],b,input.productId);
+  if(review.kind!=="choose-existing"||!review.profileIds.includes(data))return blocked;
+  const href=conversionPilotHref(input.productId,"preview");
+  if(!href)return blocked;
+  jar.delete(GUEST_PREVIEW_COOKIE);
+  return {ok:true,href};
+ }catch{return blocked;}
 }

@@ -1,8 +1,11 @@
-import {createCipheriv,createDecipheriv,hkdfSync,randomBytes} from "node:crypto";
+import {createCipheriv,createDecipheriv,createHash,hkdfSync,randomBytes} from "node:crypto";
 import {isConversionPilotProduct,conversionPilotHref} from "./memberPilot";
 import {validateConversionBirthDraft,conversionRangePreviewTime,type ConversionBirthDraft} from "./birthDraft";
 import {BIRTH_TIME_RANGES} from "../guestFreeAnalyses/birthTimeRanges";
-import type {ProfileDto} from "../profiles/types";
+import type {ProfileDto,ProfileInput} from "../profiles/types";
+import {prepareConversionBirthRecord} from "./birthProvenance";
+import {planGuestProfileReview} from "./accountContinuity";
+import {buildConversionChart} from "./chartPreview";
 
 export const GUEST_PREVIEW_COOKIE="unboda_conversion_guest_v1";
 const TTL=60*60*1000;
@@ -60,3 +63,28 @@ export function matchesActiveGuestBirth(intent:Intent,profile:ProfileDto|null,no
  return Boolean(range&&/^([01]\d|2[0-3]):[0-5]\d$/.test(profile.birthTime)&&h*60+m>=range.start&&h*60+m<=range.end);
 }
 export function guestPreviewResumeHref(product:unknown):string|null{return conversionPilotHref(product,"resume");}
+
+/** Opaque revision of the sealed preview, not the cookie credential or birth data. */
+export function guestPreviewRevision(token:string):string{
+ return createHash("sha256").update(token).digest("hex");
+}
+
+/** No writes: first self profile only. Range-only and exceptional lunar inputs
+ * are not silently converted to exact-time or solar profile records. If the
+ * customer actually knows the exact time, require an explicit selection and
+ * recompute the member preview before purchase. */
+export function planProductionFirstProfile(intent:Intent,owned:readonly ProfileDto[],active:ProfileDto|null,consent:unknown,exactTime:unknown,now=new Date()):{ok:true;input:ProfileInput}|{ok:false}{
+ const blocked={ok:false} as const;
+ if(consent!==true||owned.length!==0||active!==null||intent.draft.relationshipType!=="self"||!validate(intent,now))return blocked;
+ const draft={...intent.draft};
+ if(draft.rangeOnly){
+  if(typeof exactTime!=="string"||!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(exactTime))return blocked;
+  draft.birthTime=exactTime;
+  draft.rangeOnly=false;
+ }else if(exactTime!==undefined&&exactTime!=="")return blocked;
+ const prepared=prepareConversionBirthRecord(draft,intent.productId,now,intent.confirmedSolarDate);
+ if(!prepared.valid||prepared.record.representation!=="as-entered")return blocked;
+ const input=prepared.record.calculationInput;
+ if(planGuestProfileReview(owned,input,intent.productId).kind!=="new-profile-review"||!buildConversionChart(input,intent.productId))return blocked;
+ return {ok:true,input};
+}

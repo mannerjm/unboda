@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { lunarToSolar, calculateSaju } from "@fullstackfamily/manseryeok";
 import { getSaju } from "../app/lib/manse";
+import { prepareConversionBirthRecord } from "../app/lib/purchaseConversion/birthProvenance";
 import { emptyConversionBirthDraft,validateConversionBirthDraft } from "../app/lib/purchaseConversion/birthDraft";
 import { BIRTH_TIME_RANGES,getBirthTimeOptions } from "../app/lib/guestFreeAnalyses/birthTimeRanges";
 const now=new Date("2026-12-05T12:00:00Z");
@@ -35,6 +36,14 @@ for(let year=1990;year<=2025;year++){
    for(const [birthTime,birthTimeKnown,range] of [["00:00",true,"early-zi"],["",false,""]] as const){
      const draft={...raw,birthTime,birthTimeKnown,range};
      const accepted=validateConversionBirthDraft(draft,"wealth",now,solarDate);
+     assert(!prepareConversionBirthRecord(draft,"wealth",now).valid);
+     assert(!prepareConversionBirthRecord(draft,"wealth",now,"1990-01-01").valid);
+     const record=prepareConversionBirthRecord(draft,"wealth",now,solarDate);
+     assert(record.valid);
+     assert.deepEqual(record.record.original,{birthDate,calendarType:"음력",isLeapMonth:leap});
+     assert.equal(record.record.representation,"confirmed-solar");
+     assert.equal(record.record.calculationInput.birthDate,solarDate);
+     assert.equal(record.record.calculationInput.birthTimeKnown,birthTimeKnown);
      assert(accepted.valid);assert.equal(accepted.value.birthDate,solarDate);
      assert.equal(accepted.value.calendarType,"양력");assert.equal(accepted.value.isLeapMonth,false);
      assert.deepEqual(accepted.normalizedFrom,{birthDate,isLeapMonth:leap});
@@ -84,3 +93,12 @@ const full=[self,...Array.from({length:9},(_,i)=>makeProfile(i+10,{relationshipT
 assert.deepEqual(planGuestProfileReview(full,{...fixture.value,relationshipType:"parent"},"wealth"),{kind:"blocked",reason:"PROFILE_LIMIT_REACHED"});
 assert.deepEqual(planGuestProfileReview(full,fixture.value,"wealth"),{kind:"choose-existing",profileIds:[self.id]});
 console.log("purchase conversion account continuity: PASS synthetic selection, foreign ID exclusion, relationship identity, explicit birth time, duplicate review, self conflict, 10-profile limit and lunar provenance gate");
+
+const entered=prepareConversionBirthRecord(base,"wealth",now);
+assert(entered.valid&&entered.record.representation==="as-entered");
+assert.deepEqual(entered.record.original,{birthDate:base.birthDate,calendarType:"양력",isLeapMonth:false});
+const lunarRecord=prepareConversionBirthRecord({...base,calendarType:"음력",birthDate:"2023-02-01",isLeapMonth:true},"wealth",now);
+assert(lunarRecord.valid&&lunarRecord.record.representation==="as-entered");
+assert.deepEqual(lunarRecord.record.original,{birthDate:"2023-02-01",calendarType:"음력",isLeapMonth:true});
+assert(!prepareConversionBirthRecord({...base,calendarType:"음력",birthDate:"2024-01-01",isLeapMonth:true},"wealth",now).valid);
+console.log("purchase conversion birth provenance: PASS original calendar, leap flag, explicit conversion and calculation representation; no persistence");

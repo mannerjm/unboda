@@ -51,7 +51,7 @@ export function ConversionIntroDesign({model}:{model:ConversionDesignModel}) {
   </article>;
 }
 /** No fake chart, hidden result, order action or customer information.
- * Actual input and verified chart calculation are later stages.
+ * Offline natal calculation only; no live route or customer account connection.
  */
 export function ConversionPreviewDesign({model,memberProfiles}:{model:ConversionDesignModel;memberProfiles?:readonly ProfileDto[]}) {
   return <article data-conversion-design="preview" className={frame}>
@@ -65,10 +65,10 @@ export function ConversionPreviewDesign({model,memberProfiles}:{model:Conversion
         <h2 className="text-lg font-bold">분석 대상 및 출생 정보</h2>
         {model.kind==="compatibility"?<p className="mt-2 text-sm leading-6">궁합은 두 사람의 입력과 관계 선택을 별도로 연결합니다.</p>:memberProfiles!==undefined?<ConversionMemberProfileInput key={model.id} productId={model.id} profiles={memberProfiles}/>:<ConversionBirthInput key={model.id} productId={model.id}/> }
       </section>
-      <section data-preview-placeholder="chart" className="rounded-2xl border border-[#e5dcef] p-4">
+      {model.kind==="compatibility"?<section data-preview-placeholder="chart" className="rounded-2xl border border-[#e5dcef] p-4">
         <h2 className="text-lg font-bold">사주팔자와 오행</h2>
-        <p className="mt-2 text-sm leading-6">출생 정보가 확인되면 기존 명리 엔진의 실제 계산 결과를 표시합니다. 현재 계산 결과는 없습니다.</p>
-      </section>
+        <p className="mt-2 text-sm leading-6">궁합은 두 사람의 명식을 별도 검증한 후 표시합니다.</p>
+      </section>:null}
       <section aria-label="구매 후 제공되는 분석 항목" className="overflow-hidden rounded-2xl border border-[#e5dcef]">
         <div className="bg-[#302043] p-5 text-white">
           <h2 className="text-xl font-bold">구매 후 확인할 분석 내용</h2>

@@ -9,7 +9,7 @@ import { notFound } from "next/navigation";
 import { getCurrentUser } from "../../../lib/supabase/auth";
 import { getAccountLifecycle } from "../../../lib/accounts/server";
 import { listUserProfiles } from "../../../lib/profiles/server";
-import { isConversionMemberPilotEnvironment,isConversionMemberPilotAccount,MEMBER_PILOT_PATH,conversionPilotHref,conversionPilotLoginHref,isConversionGuestPilotEnvironment } from "../../../lib/purchaseConversion/memberPilot";
+import { isConversionMemberPilotEnvironment,isConversionMemberPilotAccount,MEMBER_PILOT_PATH,conversionPilotHref,conversionPilotLoginHref,isConversionGuestPilotEnvironment,isConversionProductionTestEnvironment } from "../../../lib/purchaseConversion/memberPilot";
 import { buildConversionDesignModel } from "../../../lib/purchaseConversion/designModel";
 import { confirmPilotMemberPreview,savePilotGuestDraft,resumePilotGuestDraft,preparePilotCheckout,linkPilotGuestCheckout } from "./actions";
 import { ConversionIntroDesign,ConversionPreviewDesign } from "../../../components/purchaseConversion/ConversionDesign";
@@ -18,8 +18,7 @@ export const dynamic="force-dynamic";
 export const revalidate=0;
 export const metadata:Metadata={title:"운보다 재물운 격리 검증",robots:{index:false,follow:false}};
 
-/** Read-only, explicitly allowlisted test account route. No account creation,
- * active profile updates, payment, AI generation or guest persistence. */
+/** Private named TEST account pilot in production; guest persistence remains staging-only. */
 export default async function WealthMemberPilotPage({searchParams}:{searchParams:Promise<{view?:string;product?:string}>}){
   if(!isConversionMemberPilotEnvironment(process.env))notFound();
   const {view,product}=await searchParams;
@@ -27,7 +26,8 @@ export default async function WealthMemberPilotPage({searchParams}:{searchParams
   const loginHref=conversionPilotLoginHref(productId,view);
   if(!loginHref)notFound();
   const user=await getCurrentUser();
-  const guestEnabled=isConversionGuestPilotEnvironment(process.env);
+  const productionTest=isConversionProductionTestEnvironment(process.env);
+  const guestEnabled=!productionTest&&isConversionGuestPilotEnvironment(process.env);
   const checkoutEnabled=isConversionCheckoutPilotEnabled(process.env);
   if(view==="resume"&&!guestEnabled)notFound();
   if(!user&&(!guestEnabled||view==="resume"))return <main className="mx-auto max-w-md space-y-4 px-4 py-12 text-[#382052]"><h1 className="text-2xl font-black">운보다에 로그인해 주세요</h1><p className="text-sm leading-6">테스트 회원으로 로그인하면 보고 있던 상품으로 돌아갈 수 있어요.</p><a className="block rounded-xl bg-[#704ad0] px-4 py-3 text-center font-bold text-white" href={loginHref}>로그인하기</a></main>;

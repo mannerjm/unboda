@@ -79,11 +79,13 @@ try{
    await page.getByLabel("이름 또는 별명",{exact:true}).fill("합성 테스트");
    await button("남성").click();
    await page.getByRole("button",{name:"생년월일",exact:true}).click();
+   const calendar=page.getByRole("dialog",{name:"생년월일 선택"});
+   assert((await calendar.boundingBox()).width<=341,"compact calendar width");
    await page.getByLabel("출생 연도",{exact:true}).selectOption("1990");
    await page.getByLabel("출생 월",{exact:true}).selectOption("1");
    await button("1990-01-15").click();
-   await page.getByLabel("시간대",{exact:true}).selectOption("early-zi");
-   await page.getByLabel("태어난 시각",{exact:true}).selectOption("00:00");
+   await page.getByLabel("태어난 시각",{exact:true}).selectOption("early-zi");
+   assert.equal(await page.getByLabel("정확한 시 · 분",{exact:true}).count(),0);
    await button("사주 미리 보기").click();await expectChart("calculated");await checkWidth();
    assert((await chart.innerText()).includes("나의 오행 구성"));
    assert.deepEqual(await chart.locator("[data-conversion-element]").allTextContents(),["목 木","화 火","토 土","금 金","수 水"]);
@@ -248,9 +250,11 @@ try{
     await page.getByLabel("출생 연도",{exact:true}).selectOption("1990");
     await page.getByLabel("출생 월",{exact:true}).selectOption("1");
     await button("1990-01-15").click();
-    await page.getByLabel("태어난 시간 모름",{exact:true}).check();
+    await page.getByLabel("태어난 시각",{exact:true}).selectOption("hai");
+    assert.equal(await page.getByLabel("정확한 시 · 분",{exact:true}).count(),0);
     await button("사주 미리 보기").click();
     await page.locator("[data-conversion-guest-result]").waitFor();await expectChart("calculated");
+    assert((await page.locator("[data-conversion-guest-result]").innerText()).includes("해시(亥) (21:31 ~ 23:30) · 시간대 기준"));
     assert(await page.locator("[data-conversion-personal-fact]").isVisible());
     assert(await page.locator("[data-conversion-locked-cover]").isVisible());
     assert(await button("결제하고 전체 풀이 보기").isDisabled());

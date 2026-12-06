@@ -217,3 +217,28 @@ const personal=renderToStaticMarkup(<ConversionPersonalPreview productId="money-
 assert(personal.includes("테스트 본인님의 사주")&&personal.includes("함께 쓰는 돈")&&personal.includes("data-conversion-preview-reading"));
 assert(!personal.includes("AI가 생성")&&!personal.includes("결제 완료"));
 console.log("personal preview: PASS ten day stems, exact computed wealth element share, distinct two-product reading and unknown-hour scope");
+
+import {isConversionCheckoutPilotEnabled,prepareMemberCheckoutHandoff} from "../app/lib/purchaseConversion/memberCheckoutContract";
+const checkoutEnv={...pilotEnv,PURCHASE_CONVERSION_CHECKOUT_PILOT_ENABLED:"true",DIRECT_PRODUCT_ENTRY_ENABLED:"true",DIRECT_PRODUCT_CONFIRMATION_SECRET:"synthetic-secret-only-for-regression-123456"};
+assert(!isConversionCheckoutPilotEnabled(pilotEnv));
+assert(isConversionCheckoutPilotEnabled(checkoutEnv));
+for(const key of Object.keys(checkoutEnv))assert(!isConversionCheckoutPilotEnabled({...checkoutEnv,[key]:undefined}),key);
+assert(!isConversionCheckoutPilotEnabled({...checkoutEnv,VERCEL_ENV:"production"}));
+assert(!isConversionCheckoutPilotEnabled({...checkoutEnv,TOSS_ALLOW_LIVE:"true"}));
+async function checkoutHandoffRegression(){
+ const input={productId:"wealth",profileId:syntheticSelf.id,updatedAt:syntheticSelf.updatedAt};
+ const deps={loadOwned:async(id:string)=>id===syntheticSelf.id?syntheticSelf:null,loadActive:async()=>syntheticSelf,checkSale:async()=> "ready" as const};
+ assert.deepEqual(await prepareMemberCheckoutHandoff(input,checkoutEnv,pilotUser,deps),{ok:true,href:"/checkout/wealth?profileId="+syntheticSelf.id});
+ assert.deepEqual(await prepareMemberCheckoutHandoff({...input,productId:"money-shared-finance"},checkoutEnv,pilotUser,deps),{ok:true,href:"/checkout/money-shared-finance?profileId="+syntheticSelf.id});
+ assert.deepEqual(await prepareMemberCheckoutHandoff(input,pilotEnv,pilotUser,deps),{ok:false,reason:"UNAVAILABLE"});
+ assert.deepEqual(await prepareMemberCheckoutHandoff(input,checkoutEnv,syntheticSelf.id,deps),{ok:false,reason:"UNAVAILABLE"});
+ assert.deepEqual(await prepareMemberCheckoutHandoff({...input,profileId:syntheticSpouse.id},checkoutEnv,pilotUser,deps),{ok:false,reason:"UNAVAILABLE"});
+ assert.deepEqual(await prepareMemberCheckoutHandoff({...input,updatedAt:"old"},checkoutEnv,pilotUser,deps),{ok:false,reason:"PROFILE_CHANGED"});
+ assert.deepEqual(await prepareMemberCheckoutHandoff(input,checkoutEnv,pilotUser,{...deps,loadActive:async()=>syntheticSpouse}),{ok:false,reason:"ACTIVE_PROFILE_REQUIRED"});
+ assert.deepEqual(await prepareMemberCheckoutHandoff(input,checkoutEnv,pilotUser,{...deps,checkSale:async()=> "owned"}),{ok:false,reason:"ALREADY_OWNED"});
+ assert.deepEqual(await prepareMemberCheckoutHandoff(input,checkoutEnv,pilotUser,{...deps,checkSale:async()=> "blocked"}),{ok:false,reason:"UNAVAILABLE"});
+ let reads=0;
+ assert.deepEqual(await prepareMemberCheckoutHandoff(input,checkoutEnv,pilotUser,{...deps,loadOwned:async()=>++reads===1?syntheticSelf:{...syntheticSelf,birthDate:"1990-01-16"}}),{ok:false,reason:"PROFILE_CHANGED"});
+ console.log("checkout handoff: PASS both products, default-deny, owner/active/revision checks, duplicate entitlement blocked");
+}
+checkoutHandoffRegression().catch(e=>{console.error(e);process.exitCode=1;});

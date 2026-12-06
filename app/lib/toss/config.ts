@@ -103,6 +103,19 @@ export function isTossHybridRoutingEnabled() {
     && process.env.TOSS_HYBRID_ROUTING_ENABLED === "true";
 }
 
+/** Explicit second account for first-purchase verification; unset by default.
+ * Only configure a newly registered account with no LIVE order history.
+ * The original owner TEST account and reviewer allowlist remain unchanged. */
+export function isConversionNewTestAccount(env: Record<string,string|undefined>, userId: unknown): boolean {
+  const primary = env.TOSS_TEST_ACCOUNT_ID?.trim().toLowerCase() ?? "";
+  const extra = env.TOSS_CONVERSION_NEW_TEST_ACCOUNT_ID?.trim().toLowerCase() ?? "";
+  return env.TOSS_HYBRID_ROUTING_ENABLED === "true"
+    && env.TOSS_ENVIRONMENT === "sandbox" && env.TOSS_REVIEW_MODE === "enabled"
+    && env.TOSS_ALLOW_LIVE !== "true"
+    && TOSS_REVIEW_UUID.test(primary) && TOSS_REVIEW_UUID.test(extra) && extra !== primary
+    && typeof userId === "string" && userId.toLowerCase() === extra;
+}
+
 function isTossLivePilotAccount(userId: string): boolean {
   if (process.env.TOSS_LIVE_PILOT_ENABLED !== "true") return false;
   return (process.env.TOSS_LIVE_PILOT_ACCOUNT_IDS ?? "")
@@ -126,6 +139,16 @@ export function getTossConfigForAccount(userId: string, purpose: "checkout" | "s
     if (!allowlisted) throw new Error("TOSS_TEST_ACCOUNT_ALLOWLIST_MISMATCH");
     return config;
   }
+  if (isConversionNewTestAccount(process.env,userId)) {
+    // The original owner rail must remain valid; never silently fall back to LIVE.
+    const config = getTossConfigForAccount(testId, purpose);
+    if (config.environment !== "sandbox") throw new Error("TOSS_TEST_ACCOUNT_MUST_USE_SANDBOX");
+    return config;
+  }
+  // A designated but misconfigured account must not fall through to LIVE.
+  if (userId.toLowerCase() === process.env.TOSS_CONVERSION_NEW_TEST_ACCOUNT_ID?.trim().toLowerCase()) {
+    throw new Error("TOSS_CONVERSION_NEW_TEST_ACCOUNT_MISCONFIGURED");
+  }
   if (purpose === "checkout" && process.env.TOSS_LIVE_CHECKOUT_ENABLED !== "true" && !isTossLivePilotAccount(userId)) {
     throw new Error("TOSS_LIVE_CHECKOUT_NOT_APPROVED");
   }
@@ -143,7 +166,7 @@ export function isTossCheckoutUserAllowed(userId: string): boolean {
   if (isTossHybridRoutingEnabled()) {
     const config = getTossConfigForAccount(userId, "settlement");
     return (config.environment === "production" && (process.env.TOSS_LIVE_CHECKOUT_ENABLED === "true" || isTossLivePilotAccount(userId))) ||
-      userId.toLowerCase() === process.env.TOSS_TEST_ACCOUNT_ID?.trim().toLowerCase();
+      (config.environment === "sandbox" && (userId.toLowerCase() === process.env.TOSS_TEST_ACCOUNT_ID?.trim().toLowerCase() || isConversionNewTestAccount(process.env,userId)));
   }
   const config = getTossConfig();
   if (process.env.NODE_ENV !== "production" || config.environment !== "sandbox") return true;

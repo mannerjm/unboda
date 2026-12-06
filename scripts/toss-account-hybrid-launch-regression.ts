@@ -7,7 +7,7 @@ const testId = "f131d7ca-4024-4e91-a766-d81722f78c51";
 const buyerId = "aeb73ee0-15e1-4f4c-80a7-ce3a5a39a22d";
 const keys = [
   "NODE_ENV","TOSS_ENVIRONMENT","TOSS_REVIEW_MODE","TOSS_ALLOW_LIVE",
-  "TOSS_REVIEW_ACCOUNT_IDS","TOSS_TEST_ACCOUNT_ID","TOSS_REVIEW_EXTRA_TEST_ACCOUNT_ID",
+  "TOSS_REVIEW_ACCOUNT_IDS","TOSS_TEST_ACCOUNT_ID","TOSS_REVIEW_EXTRA_TEST_ACCOUNT_ID","TOSS_CONVERSION_NEW_TEST_ACCOUNT_ID",
   "TOSS_CLIENT_KEY","TOSS_SECRET_KEY",
   "TOSS_LIVE_CLIENT_KEY","TOSS_LIVE_SECRET_KEY",
   "TOSS_HYBRID_ROUTING_ENABLED","TOSS_LIVE_CHECKOUT_ENABLED",
@@ -20,6 +20,7 @@ function fails(fn: () => unknown): void {
 }
 try {
   delete env.NEW_YEAR_LIVE_CHECKOUT_ENABLED;
+  delete env.TOSS_CONVERSION_NEW_TEST_ACCOUNT_ID;
   env.NODE_ENV = "production";
   env.TOSS_ENVIRONMENT = "sandbox";
   env.TOSS_REVIEW_MODE = "enabled";
@@ -114,6 +115,22 @@ try {
   fails(() => getTossConfigForAccount(buyerId));
   assert.equal(getTossConfigForAccount(buyerId,"settlement").environment, "production",
     "existing live orders must remain confirmable/refundable after new live sales pause");
+
+  // New verification account: existing owner stays TEST; ordinary buyer stays LIVE.
+  const newId = "a1b2c3d4-1234-4abc-8def-123456789abc";
+  env.TOSS_LIVE_CHECKOUT_ENABLED = "true";
+  env.TOSS_CONVERSION_NEW_TEST_ACCOUNT_ID = newId;
+  assert.equal(getTossConfigForAccount(newId).environment,"sandbox");
+  assert.equal(getTossConfigForAccount(newId,"settlement").environment,"sandbox");
+  assert.equal(isTossCheckoutUserAllowed(newId),true);
+  assert.equal(getTossConfigForAccount(testId).environment,"sandbox");
+  assert.equal(getTossConfigForAccount(buyerId).environment,"production");
+  assert.equal(isNewYearCheckoutAllowed(newId),false);
+  env.TOSS_REVIEW_MODE = "disabled";
+  fails(() => getTossConfigForAccount(newId));
+  env.TOSS_REVIEW_MODE = "enabled";
+  delete env.TOSS_CONVERSION_NEW_TEST_ACCOUNT_ID;
+  assert.equal(getTossConfigForAccount(newId).environment,"production");
 
   env.TOSS_TEST_ACCOUNT_ID = "";
   fails(() => getTossConfigForAccount(testId));

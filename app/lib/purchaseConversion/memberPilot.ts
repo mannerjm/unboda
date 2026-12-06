@@ -1,5 +1,6 @@
 import { isIsolatedEntryPreparationEnabled, isDirectEntryAccountEnabled } from "../customerEntry/isolation";
 import { isProfileId } from "../profiles/types";
+import { isConversionNewTestAccount } from "../toss/config";
 
 export const MEMBER_PILOT_PATH = "/internal/purchase-conversion/wealth";
 
@@ -27,7 +28,7 @@ export function isConversionMemberPilotEnvironment(env:Record<string,string|unde
 }
 export function isConversionMemberPilotAccount(env:Record<string,string|undefined>,userId:unknown):boolean{
   if(!isProfileId(userId))return false;
-  if(isConversionProductionTestEnvironment(env))return userId.toLowerCase()===env.TOSS_TEST_ACCOUNT_ID?.trim().toLowerCase();
+  if(isConversionProductionTestEnvironment(env))return userId.toLowerCase()===env.TOSS_TEST_ACCOUNT_ID?.trim().toLowerCase()||isConversionNewTestAccount(env,userId);
   return isConversionMemberPilotEnvironment(env)&&isDirectEntryAccountEnabled(env,userId);
 }
 

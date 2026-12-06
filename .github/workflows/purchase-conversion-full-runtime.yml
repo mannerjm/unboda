@@ -1,7 +1,7 @@
 name: Purchase conversion full Next runtime safety
 on:
   push:
-    branches: [feat/purchase-conversion-20261205]
+    branches: [feat/purchase-conversion-20261205, 'fix/purchase-conversion-*']
     paths:
       - '.github/workflows/purchase-conversion-full-runtime.yml'
       - 'app/internal/purchase-conversion/**'

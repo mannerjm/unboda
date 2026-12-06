@@ -44,19 +44,18 @@ const syntheticSelf:ProfileDto={id:"123e4567-e89b-42d3-a456-426614174000",label:
 const syntheticSpouse:ProfileDto={...syntheticSelf,id:"123e4567-e89b-42d3-a456-426614174001",label:"테스트 배우자",relationshipType:"spouse",gender:"여성"};
 for(const id of ids){
  const model=buildConversionDesignModel(id,id==="new-year-fortune"?2027:undefined)!;
- const member=renderToStaticMarkup(<ConversionPreviewDesign model={model} memberProfiles={[syntheticSelf,syntheticSpouse]}/>);
+ const member=renderToStaticMarkup(<ConversionPreviewDesign model={model} activeProfile={syntheticSelf}/>);
  assert.equal(member.includes('data-conversion-member-profile="true"'),model.kind!=="compatibility",id);
  assert(!member.includes('data-conversion-birth-draft="true"'),id);
  if(model.kind!=="compatibility"){
-   assert(member.includes("테스트 본인")&&member.includes("테스트 배우자")&&member.includes("이 사람 사주 보기"),id);
-   assert(!member.includes('aria-pressed="true"')&&!member.includes("1990-01-15"),id+" no auto-selection or birth display");
-   assert(/<button[^>]*disabled[^>]*>이 사람 사주 보기/.test(member),id+" explicit selection required");
+   assert(member.includes("테스트 본인")&&member.includes("현재 선택한 사주")&&member.includes("1990-01-15")&&member.includes('href="/mypage"'),id);
+   assert(!member.includes("테스트 배우자")&&!member.includes("이 사람 사주 보기")&&!member.includes("다른 사람 보기")&&!member.includes("aria-pressed="),id+" active profile only");
  }else assert(!member.includes("테스트 본인"),id);
  assert(!/href="\/(checkout|api|auth)\//.test(member),id);
 }
-const emptyMember=renderToStaticMarkup(<ConversionPreviewDesign model={pilot} memberProfiles={[]}/>);
-assert(emptyMember.includes("아직 저장한 사람이 없어요.")&&!emptyMember.includes('data-conversion-birth-draft="true"'));
-console.log("purchase conversion member prototype: PASS 58 member previews, 7 separate compatibility previews, empty state and no implicit choice (static markup only)");
+const emptyMember=renderToStaticMarkup(<ConversionPreviewDesign model={pilot} activeProfile={null}/>);
+assert(emptyMember.includes("마이페이지에서 사주를 선택해 주세요.")&&!emptyMember.includes('data-conversion-birth-draft="true"'));
+console.log("purchase conversion member prototype: PASS 58 member previews, 7 separate compatibility previews, empty state and My Page active profile only (static markup only)");
 
 import {ConversionChartPreview} from "../app/components/purchaseConversion/ConversionChartPreview";
 import {buildConversionChart} from "../app/lib/purchaseConversion/chartPreview";
@@ -72,13 +71,14 @@ const unknownMarkup=renderToStaticMarkup(<ConversionChartPreview chart={unknownC
 assert(unknownMarkup.includes("시간 모름")&&unknownMarkup.includes("시간에 해당하는 두 글자는 빼고 계산했어요"));
 for(const id of ids){
  const model=buildConversionDesignModel(id,id==="new-year-fortune"?2027:undefined)!;
- for(const memberProfiles of [undefined,[syntheticSelf,syntheticSpouse]]){
-  const html=renderToStaticMarkup(<ConversionPreviewDesign model={model} memberProfiles={memberProfiles}/>);
-  assert.equal((html.match(/data-conversion-chart="empty"/g)??[]).length,model.kind==="compatibility"?0:1,id);
-  assert(!html.includes('data-conversion-chart="calculated"'),id);
+ for(const activeProfile of [undefined,syntheticSelf]){
+  const html=renderToStaticMarkup(<ConversionPreviewDesign model={model} activeProfile={activeProfile}/>);
+  const calculated=activeProfile&&model.kind!=="compatibility"&&Boolean(buildConversionChart(activeProfile,id));
+  assert.equal((html.match(/data-conversion-chart="empty"/g)??[]).length,model.kind==="compatibility"||calculated?0:1,id);
+  assert.equal(html.includes('data-conversion-chart="calculated"'),Boolean(calculated),id);
  }
 }
-console.log("purchase conversion natal rendering: PASS calculated/empty/unknown-time states and no chart before explicit confirmation");
+console.log("purchase conversion natal rendering: PASS calculated/empty/unknown-time states and automatic active profile preview");
 
 import {ConversionLockedTopics,ConversionPurchaseBar} from "../app/components/purchaseConversion/ConversionPurchaseOutline";
 for(const id of ids){
@@ -115,14 +115,15 @@ console.log("purchase conversion member pilot: PASS default-deny staging/account
 for(const id of ids){
  const model=buildConversionDesignModel(id,id==="new-year-fortune"?2027:undefined)!;
  const a=renderToStaticMarkup(<ConversionIntroDesign model={model}/>), b=renderToStaticMarkup(<ConversionPreviewDesign model={model}/>);
- assert(a.includes('data-conversion-recommendations="true"'),id);
- assert(a.indexOf("data-conversion-recommendations")<a.indexOf("data-conversion-legacy-story"),id);
+ assert(!a.includes("data-conversion-recommendations")&&!a.includes("이런 분들께 추천드려요"),id);
+ assert(a.includes("data-conversion-legacy-story"),id);
+ assert(!b.includes("AI 상담에는 질문권이 따로 필요할 수 있어요.")&&!b.includes(model.disclaimer)&&!b.includes("결제 후 이런 내용을 모두 확인할 수 있어요!"),id);
  assert(b.includes('data-conversion-steps="true"')&&b.includes("내 사주 확인")&&b.includes("풀이 미리보기")&&b.includes("결제하고 보기"),id);
  assert.equal((b.match(/<details\b/g)??[]).length,model.lockedTopics.length,id);
  assert(b.includes("결제하고 전체 풀이 보기")&&b.includes("나만의 풀이는 결제 후에 볼 수 있어요."),id);
  assert(!b.includes("/checkout/"),id);
 }
-console.log("reference layout: PASS all 65 public models, compact intro recommendations, stage indicators, accordion and locked purchase bar");
+console.log("reference layout: PASS all 65 public models, no duplicate recommendations, stage indicators, accordion and locked purchase bar");
 
 // Customer-facing new common UI should avoid internal engineering terms.
 const easyChart=renderToStaticMarkup(<ConversionChartPreview chart={computed}/>);
@@ -258,3 +259,7 @@ assert(!isConversionProductionTestEnvironment({...productionTestEnv,TOSS_CLIENT_
 assert(!isConversionProductionTestEnvironment({...productionTestEnv,TOSS_SECRET_KEY:"live_sk_fixture"}));
 assert(!isConversionProductionTestEnvironment({...productionTestEnv,TOSS_REVIEW_ACCOUNT_IDS:syntheticSelf.id}));
 console.log("production named TEST pilot: PASS exact account, sandbox only, no global social/live flag changes, production guest writes denied");
+
+assert.deepEqual(pilot.lockedTopics,["나는 돈을 어떻게 벌고 쓰는 사람일까요?","언제 돈이 잘 모이고, 언제 새기 쉬울까요?","지금 내게 맞는 돈 관리 방법은 무엇일까요?"]);
+for(const word of ["재정 운영 구조","통제 압력","축적·손실 통제","AI 상담에는 질문권이 따로 필요할 수 있어요."])assert(!preview.includes(word),word);
+console.log("customer corrections: PASS plain preview questions, no repeated sections or product profile selector");

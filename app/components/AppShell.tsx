@@ -16,6 +16,7 @@ function Link(props:ComponentProps<typeof NextLink>){
   const pilot=useContext(PilotNavigationContext);
   if(!pilot)return <NextLink {...props}/>;
   const href=typeof props.href==="string"?props.href:"";
+  if(href==="/mypage")return <a href="/mypage" className={props.className} aria-current={props["aria-current"]}>{props.children}</a>;
   if(href==="/deep-analysis"||href==="/deep-analysis?mode=topic&category=money"){
     return <a href={pilot.catalogHref} className={props.className} aria-current={props["aria-current"]}>{props.children}</a>;
   }

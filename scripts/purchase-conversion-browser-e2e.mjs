@@ -107,29 +107,30 @@ try{
    assert.notEqual(await outline.innerText(),wealthOutline);
    assert(await button("결제하고 전체 풀이 보기").isDisabled());
    await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));await barInViewport();await checkWidth();
-   await button("재물운 시험").click();await button("회원 시험").click();await expectChart("empty");
+   await button("재물운 시험").click();await button("회원 시험").click();await expectChart("calculated");
    assert.equal(await outline.innerText(),wealthOutline);
-   const confirm=button("이 사람 사주 보기");
-   assert(await confirm.isDisabled());
-   await page.getByRole("button",{name:"테스트 본인 본인",exact:true}).click();await confirm.click();await expectChart("calculated");
+   const member=page.locator("[data-conversion-member-profile]");
+   assert(await member.getByText("테스트 본인 (본인)",{exact:true}).isVisible());
+   assert.equal(await member.locator("button").count(),0);
+   assert.equal(await member.getByRole("link",{name:"마이페이지에서 변경 ›"}).getAttribute("href"),"/mypage");
    const own=await chart.innerText();
-   assert(await page.locator("[data-conversion-confirmed-profile]").isVisible());
-   await button("다른 사람 보기 ›").click();await expectChart("empty");
-   await page.getByRole("button",{name:"테스트 배우자 배우자",exact:true}).click();await expectChart("empty");
-   await confirm.click();await expectChart("calculated");
+   await button("마이페이지 배우자 선택 시험").click();await expectChart("calculated");
+   assert(await member.getByText("테스트 배우자 (배우자)",{exact:true}).isVisible());
    assert.notEqual(await chart.innerText(),own);
    await checkWidth();await barInViewport();await page.screenshot({path:join(artifacts,"member-"+viewport.width+".png"),fullPage:true});
-   await button("다른 사람 보기 ›").click();await expectChart("empty");
-   await page.getByRole("button",{name:"테스트 본인 본인",exact:true}).click();await confirm.click();await expectChart("calculated");
-   await button("프로필 변경 시험").click();await expectChart("empty");assert(await confirm.isDisabled());
-   await button("프로필 변경 시험").click();await expectChart("empty");assert(await confirm.isDisabled());
-   await page.getByRole("button",{name:"시간 미확인 기타",exact:true}).click();assert(await confirm.isDisabled());await expectChart("empty");
+   await button("마이페이지 본인 선택 시험").click();await expectChart("calculated");
+   await button("프로필 변경 시험").click();await expectChart("calculated");assert.notEqual(await chart.innerText(),own);
+   await button("프로필 변경 시험").click();await expectChart("calculated");
+   await button("마이페이지 선택 해제 시험").click();await expectChart("empty");
+   assert(await member.getByRole("link",{name:"마이페이지로 이동 ›"}).isVisible());
+   await button("마이페이지 시간 미확인 시험").click();await expectChart("empty");
    assert(await button("결제하고 전체 풀이 보기").isDisabled());
    // Full intro and preview, both products; use actual public image files.
    for(const product of ["wealth","money-shared-finance"]){
      await page.goto(origin+"/?view=intro&product="+product);
      const intro=page.locator('[data-conversion-design="intro"]');await intro.waitFor();
      const story=intro.locator("[data-conversion-legacy-story]");
+     assert.equal(await intro.locator("[data-conversion-recommendations]").count(),0);
      assert((await story.innerText()).includes("내 이야기처럼 느껴지는 순간"));
      assert((await story.innerText()).includes("이 분석에서 살펴볼 이야기"));
      if(product==="money-shared-finance")for(const value of ["생활비를 함께 쓰는데, 부담은 한쪽으로 쏠리나요?","큰 지출을 결정할 때, 서로의 의견이 엇갈리나요?","수입이 달라졌는데도 예전 약속 그대로인가요?","누가 맞는지보다,","무엇을 함께 정하면 좋을지","누가 결정하나요?","언제, 누가 부담하나요?","상황이 달라지면 어떻게 하나요?"])assert((await story.innerText()).includes(value),value);
@@ -140,8 +141,7 @@ try{
      await page.waitForURL("**/?view=preview&product="+product);
      await expectChart("empty");assert(await page.locator("[data-conversion-steps]").isVisible());
      assert.equal(await page.locator("[data-conversion-legacy-story]").count(),0);
-     await button("회원 시험").click();
-     await page.getByRole("button",{name:"테스트 본인 본인",exact:true}).click();await button("이 사람 사주 보기").click();await expectChart("calculated");
+     await button("회원 시험").click();await expectChart("calculated");
      assert(await button("결제하고 전체 풀이 보기").isDisabled());await checkWidth();await barInViewport();
      await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));
      await barInViewport();await checkPurchasePrice();
@@ -169,9 +169,8 @@ try{
      await checkWidth();
      await page.screenshot({path:join(artifacts,"shell-"+product+"-intro-"+viewport.width+".png"),fullPage:true});
      await page.getByRole("link",{name:/내 분석 미리보기/}).click();
-     await expectChart("empty");
-     await page.getByRole("button",{name:"테스트 본인 본인",exact:true}).click();
-     await button("이 사람 사주 보기").click();await expectChart("calculated");
+     await expectChart("calculated");
+     assert.equal(await page.locator("[data-conversion-member-profile] button").count(),0);
      assert(await button("결제하고 전체 풀이 보기").isDisabled());
      assert(await page.locator("[data-conversion-preview-reading]").isVisible());
      assert((await page.locator("[data-conversion-personal-fact]").innerText()).includes(product==="wealth"?"내 사주에 맞는 돈 관리 방법은 무엇일까요?":"함께 쓰는 돈, 나는 어떤 기준을 세우면 좋을까요?"));
@@ -185,17 +184,14 @@ try{
    }
    // Confirmed member can start checkout; fixture denies duplicate purchase, no network.
    await page.goto(origin+"/?shell=1&view=member-checkout&product=money-shared-finance");
-   await expectChart("empty");
-   assert(await button("결제하고 전체 풀이 보기").isDisabled());
-   await page.getByRole("button",{name:"테스트 배우자 배우자",exact:true}).click();
-   assert(await button("결제하고 전체 풀이 보기").isDisabled());
-   await button("이 사람 사주 보기").click();await expectChart("calculated");
+   await expectChart("calculated");
+   assert(await page.locator("[data-conversion-member-profile]").getByText("테스트 배우자 (배우자)",{exact:true}).isVisible());
+   assert.equal(await page.locator("[data-conversion-member-profile] button").count(),0);
    await button("결제하고 전체 풀이 보기").click();
    await page.getByRole("alert").filter({hasText:"이미 구매한 풀이예요."}).waitFor();
    assert.equal(await page.evaluate(()=>document.documentElement.dataset.checkoutProfile),"123e4567-e89b-42d3-a456-426614174001");
    assert.equal(await page.evaluate(()=>document.documentElement.dataset.checkoutProduct),"money-shared-finance");
-   await button("다른 사람 보기 ›").click();await expectChart("empty");
-   assert(await button("결제하고 전체 풀이 보기").isDisabled());
+   assert.equal(await page.locator("[data-conversion-member-profile]").getByRole("link",{name:"마이페이지에서 변경 ›"}).getAttribute("href"),"/mypage");
    // Guest introduction -> birth input -> personal result -> explicit purchase intent only.
    await page.goto(origin+"/?shell=1&view=guest&product=money-shared-finance");
    await page.locator('[data-conversion-design="intro"]').waitFor();
@@ -249,7 +245,7 @@ try{
       console.error("Synthetic browser failure at "+viewport.width, {errors,forbidden});
       throw error;
    }finally{await context.close();}
-   console.log("PASS isolated Chromium "+viewport.width+": solar/lunar validation, unknown hour, reset, product and member switching, stale profile, disabled checkout, no external requests/storage/JS errors");
+   console.log("PASS isolated Chromium "+viewport.width+": solar/lunar validation, unknown hour, reset, product and My Page active profile changes, disabled checkout, no external requests/storage/JS errors");
  }
 }finally{
  if(browser)await browser.close();

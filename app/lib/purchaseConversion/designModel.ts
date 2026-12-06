@@ -8,6 +8,11 @@ import { getWealthStorefrontCopy } from "../wealthStorefrontCopy";
 import { getTopicTeacher } from "../topicTeachers";
 import { COMPATIBILITY_GUIDE_SLUGS, getCompatibilityPublicGuide, getCompatibilityPublicGuidePath } from "../compatibilityPublicGuides";
 
+// Customer-facing questions only; internal report scope and the existing story stay intact.
+const EASY_PREVIEW_QUESTIONS:Readonly<Record<string,readonly string[]>>={
+ wealth:["나는 돈을 어떻게 벌고 쓰는 사람일까요?","언제 돈이 잘 모이고, 언제 새기 쉬울까요?","지금 내게 맞는 돈 관리 방법은 무엇일까요?"],
+ "money-shared-finance":["함께 쓰는 돈에서 나는 무엇을 중요하게 생각할까요?","왜 돈 이야기를 할 때 마음이 불편해질까요?","어떻게 돈과 부담을 나누면 좋을까요?"],
+};
 export const CONVERSION_DESIGN_PILOT_ID = "wealth";
 export type ConversionDesignModel = {
   id:string; seasonalYear?:number; kind:"topic"|"period"|"compatibility"; category:string;
@@ -43,6 +48,6 @@ export function buildConversionDesignModel(id:string, seasonalYear?:number):Conv
     question:getReadablePaidQuestion(id,product.title),description:copy?.description??product.description,
     amount:resolved.amount,image,teacher,canonicalPath:"/paid-analysis/"+id,
     concerns:copy?.topics??preview.topics.slice(0,3),
-    lockedTopics:preview.topics,
+    lockedTopics:EASY_PREVIEW_QUESTIONS[id]??copy?.topics??preview.topics,
     disclaimer:product.category==="health"?"사주 풀이는 병을 알아내거나 치료하는 일을 대신할 수 없어요.":product.category==="money"||product.category==="business"?"사주 풀이는 참고용이에요. 돈이나 사업에서 어떤 결과가 나올지 약속할 수 없으며 전문가의 상담을 대신할 수 없어요.":"사주 풀이는 참고용이에요. 앞으로 어떤 일이 꼭 일어난다는 뜻은 아니에요."};
 }

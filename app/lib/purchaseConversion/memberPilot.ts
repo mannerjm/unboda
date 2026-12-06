@@ -1,9 +1,10 @@
 import { isIsolatedEntryPreparationEnabled, isDirectEntryAccountEnabled } from "../customerEntry/isolation";
 import { isProfileId } from "../profiles/types";
+import { isNamedNewSignupTestAccount } from "../toss/config";
 
 export const MEMBER_PILOT_PATH = "/internal/purchase-conversion/wealth";
 
-/** Existing production TEST account only. No global checkout or database mode change.
+/** Existing production TEST rail, with optional explicitly designated fresh TEST account. No global mode change.
  * Existing hybrid routing must already designate this exact account for sandbox. */
 export function isConversionProductionTestEnvironment(env:Record<string,string|undefined>):boolean{
  const id=env.TOSS_TEST_ACCOUNT_ID?.trim().toLowerCase();
@@ -27,7 +28,7 @@ export function isConversionMemberPilotEnvironment(env:Record<string,string|unde
 }
 export function isConversionMemberPilotAccount(env:Record<string,string|undefined>,userId:unknown):boolean{
   if(!isProfileId(userId))return false;
-  if(isConversionProductionTestEnvironment(env))return userId.toLowerCase()===env.TOSS_TEST_ACCOUNT_ID?.trim().toLowerCase();
+  if(isConversionProductionTestEnvironment(env))return userId.toLowerCase()===env.TOSS_TEST_ACCOUNT_ID?.trim().toLowerCase() || isNamedNewSignupTestAccount(env,userId);
   return isConversionMemberPilotEnvironment(env)&&isDirectEntryAccountEnabled(env,userId);
 }
 

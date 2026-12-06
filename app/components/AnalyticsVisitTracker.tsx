@@ -117,6 +117,7 @@ function getFirstAcquisition(isNewVisitor: boolean): Acquisition | null {
 
 function isOperatorNavigation(): boolean {
   if (window.location.pathname.startsWith("/admin")) return true;
+  if (window.location.pathname === "/internal/purchase-conversion/wealth" || window.location.pathname.startsWith("/internal/purchase-conversion/")) return true;
   if (window.location.pathname !== "/auth/login") return false;
   const returnTo = new URLSearchParams(window.location.search).get("returnTo");
   return returnTo === "/admin" || returnTo?.startsWith("/admin/") === true;

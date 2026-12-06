@@ -1,0 +1,258 @@
+import assert from "node:assert/strict";
+import {createRequire} from "node:module";
+import {createServer} from "node:http";
+import {mkdtemp,readFile,writeFile,rm,mkdir} from "node:fs/promises";
+import {tmpdir} from "node:os";
+import {join,resolve} from "node:path";
+
+const require=createRequire(import.meta.url);
+const esbuild=createRequire(require.resolve("tsx/package.json"))("esbuild");
+const postcss=require("postcss");
+const tailwind=require("@tailwindcss/postcss");
+const toolRoot=process.env.PURCHASE_BROWSER_TOOLS;
+assert(toolRoot,"isolated Playwright tool directory required");
+const {chromium}=createRequire(join(toolRoot,"package.json"))("playwright");
+for(const name of Object.keys(process.env))assert(!/^(NEXT_PUBLIC_SUPABASE|SUPABASE_|OPENAI_API_KEY|TOSS_(SECRET|CLIENT)_KEY|VERCEL_TOKEN)/.test(name),"unexpected provider credential in harness environment");
+const dir=await mkdtemp(join(tmpdir(),"purchase-browser-"));
+const artifacts=resolve("purchase-browser-artifacts");
+await mkdir(artifacts,{recursive:true});
+let server,browser;
+// Public images only: no arbitrary file reads or network requests.
+const assetPath=path=>/^\/(images|teachers)\/[a-zA-Z0-9_./-]+\.(png|jpe?g|webp|svg)$/i.test(path)&&!path.includes("..");
+const assetMime=path=>path.endsWith(".svg")?"image/svg+xml":path.endsWith(".webp")?"image/webp":/\.jpe?g$/i.test(path)?"image/jpeg":"image/png";
+try{
+ await esbuild.build({entryPoints:["scripts/purchase-conversion-browser-harness.tsx"],outfile:join(dir,"app.js"),bundle:true,platform:"browser",format:"iife",jsx:"automatic",define:{"process.env.NODE_ENV":'"production"'},logLevel:"warning",plugins:[{name:"isolated-next-navigation",setup(build){build.onResolve({filter:/^next\/(link|navigation)$/},args=>({path:args.path,namespace:"shell-shim"}));build.onLoad({filter:/.*/,namespace:"shell-shim"},args=>({loader:"jsx",resolveDir:process.cwd(),contents:args.path==="next/link"?'import React from "react"; export default function Link({href,children,...props}){return <a href={href} {...props}>{children}</a>}':'export function usePathname(){return window.location.pathname} export function useSearchParams(){return new URLSearchParams(window.location.search)}'}));}},{name:"isolated-next-image",setup(build){build.onResolve({filter:/^next\/image$/},()=>({path:"local-image",namespace:"harness"}));build.onLoad({filter:/.*/,namespace:"harness"},()=>({loader:"jsx",resolveDir:process.cwd(),contents:'import React from "react"; export default function LocalImage({fill,sizes,style,...props}){return <img {...props} sizes={sizes} style={{...style,...(fill?{position:"absolute",inset:0,width:"100%",height:"100%"}:{})}}/>}'}));}}]});
+ const css=await postcss([tailwind({base:process.cwd()})]).process(await readFile("app/globals.css","utf8"),{from:resolve("app/globals.css"),to:join(dir,"app.css")});
+ await writeFile(join(dir,"app.css"),css.css);
+ const html='<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>격리 검사</title><link rel="stylesheet" href="/app.css"><div id="root"></div><script src="/app.js"></script></html>';
+ const files={"/":[html,"text/html; charset=utf-8"],"/app.js":[await readFile(join(dir,"app.js")),"text/javascript"],"/app.css":[await readFile(join(dir,"app.css")),"text/css"]};
+ server=createServer(async(req,res)=>{
+   const path=new URL(req.url,"http://127.0.0.1").pathname;
+   if(req.method==="GET"&&assetPath(path)){try{const bytes=await readFile(join(process.cwd(),"public",path));res.writeHead(200,{"Content-Type":assetMime(path),"Cache-Control":"no-store"}).end(bytes);}catch{res.writeHead(404).end();}return;}
+   const entry=Object.hasOwn(files,path)?files[path]:null;
+   if(req.method!=="GET"||!entry){res.writeHead(404).end();return;}
+   res.writeHead(200,{"Content-Type":entry[1],"Cache-Control":"no-store","Content-Security-Policy":"default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'none'; img-src 'self' data:; font-src 'self'; base-uri 'none'; form-action 'none'"}).end(entry[0]);
+ });
+ await new Promise((resolve,reject)=>{server.once("error",reject);server.listen(0,"127.0.0.1",resolve);});
+ const origin="http://127.0.0.1:"+server.address().port;
+ browser=await chromium.launch({headless:true});
+ for(const viewport of [{width:390,height:844},{width:1280,height:900}]){
+   const context=await browser.newContext({viewport,locale:"ko-KR",timezoneId:"Asia/Seoul",serviceWorkers:"block"});
+   const page=await context.newPage();
+   const errors=[],forbidden=[];
+   page.on("pageerror",e=>errors.push(e.message));
+   page.on("console",m=>{if(m.type()==="error")errors.push(m.text());});
+   await context.route("**/*",route=>{
+      const url=new URL(route.request().url());
+      if(url.origin!==origin||(!["/","/app.js","/app.css","/favicon.ico"].includes(url.pathname)&&!assetPath(url.pathname))||route.request().method()!=="GET"){forbidden.push(url.origin+url.pathname);return route.abort();}
+      if(url.pathname==="/favicon.ico")return route.fulfill({status:204,body:""});
+      return route.continue();
+   });
+   const button=name=>page.getByRole("button",{name,exact:true});
+   const chart=page.locator("[data-conversion-chart]");
+   const expectChart=async state=>{await page.locator('[data-conversion-chart="'+state+'"]').waitFor();};
+   const checkWidth=async()=>assert(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),"horizontal overflow "+viewport.width);
+   page.setDefaultTimeout(12000);
+   try{
+   await page.goto(origin);await expectChart("empty");
+   assert(await button("결제하고 전체 풀이 보기").isDisabled());
+   const outline=page.locator("[data-conversion-locked-topics]");
+   const bar=page.locator('[data-conversion-design="purchase-bar"]');
+   assert((await outline.innerText()).includes("나만의 풀이는 결제 후에 볼 수 있어요."));
+   const firstPart=outline.locator("details").first();
+   await firstPart.locator("summary").click();
+   assert(await firstPart.evaluate(el=>el.open));
+   assert((await firstPart.innerText()).includes("결제하면 내 사주에 맞춘 풀이를 볼 수 있어요."));
+   await firstPart.locator("summary").click();
+   assert(!(await firstPart.evaluate(el=>el.open)));
+   const wealthOutline=await outline.innerText();
+   assert(await outline.locator("[data-locked-topic]").count()>0);
+   assert((await bar.innerText()).includes("9,900원"));
+   const barInViewport=async()=>assert(await bar.evaluate(el=>{const r=el.getBoundingClientRect();return r.bottom<=innerHeight+1&&r.top>=0;}),"purchase bar outside viewport");
+   const checkPurchasePrice=async()=>{
+     const amount=bar.locator("[data-conversion-amount]");
+     assert(await amount.evaluate(el=>{const r=document.createRange();r.selectNodeContents(el);const text=r.getBoundingClientRect();const rect=el.getBoundingClientRect();const style=getComputedStyle(el);const lh=parseFloat(style.lineHeight)||parseFloat(style.fontSize)*1.5;return text.height<=lh+2&&text.width<=rect.width+1&&style.whiteSpace==="nowrap";}),"price must stay on one line");
+     const priceRect=await amount.boundingBox();const buttonRect=await button("결제하고 전체 풀이 보기").boundingBox();
+     assert(priceRect&&buttonRect&&priceRect.x+priceRect.width<=buttonRect.x+1,"price and checkout button must not overlap");
+   };
+   await barInViewport();await checkPurchasePrice();
+   await page.getByLabel("이름 또는 별명",{exact:true}).fill("합성 테스트");
+   await button("남성").click();
+   await page.getByRole("button",{name:"생년월일",exact:true}).click();
+   await page.getByLabel("출생 연도",{exact:true}).selectOption("1990");
+   await page.getByLabel("출생 월",{exact:true}).selectOption("1");
+   await button("1990-01-15").click();
+   await page.getByLabel("시간대",{exact:true}).selectOption("early-zi");
+   await page.getByLabel("태어난 시각",{exact:true}).selectOption("00:00");
+   await button("사주 미리 보기").click();await expectChart("calculated");await checkWidth();
+   assert((await chart.innerText()).includes("나의 오행 구성"));
+   assert.deepEqual(await chart.locator("[data-conversion-element]").allTextContents(),["목 木","화 火","토 土","금 金","수 水"]);
+   assert((await chart.innerText()).includes("오행은 목·화·토·금·수"));
+   await page.screenshot({path:join(artifacts,"guest-"+viewport.width+".png"),fullPage:true});
+   await page.getByLabel("태어난 시간 모름",{exact:true}).check();await expectChart("empty");
+   await button("사주 미리 보기").click();await expectChart("calculated");
+   assert((await chart.innerText()).includes("시간에 해당하는 두 글자는 빼고 계산했어요"));
+   await button("다시 입력").click();await expectChart("empty");
+   await page.getByLabel("이름 또는 별명",{exact:true}).fill("합성 음력");
+   await button("여성").click();await button("음력").click();
+   await page.getByLabel("음력 연도").selectOption("2024");await page.getByLabel("음력 월").selectOption("1");await page.getByLabel("음력 일").selectOption("1");
+   await page.getByLabel("윤달",{exact:true}).check();await page.getByLabel("태어난 시간 모름",{exact:true}).check();
+   await button("사주 미리 보기").click();await expectChart("empty");
+   const lunarError=page.getByRole("status");
+   await lunarError.filter({hasText:/음력 생일이나 윤달이 맞지 않아요\. 다시 확인해 주세요\.|이 음력 날짜로는 사주를 볼 수 없어요\. 생일을 다시 확인해 주세요\./}).waitFor({state:"visible"});
+   assert.match(await lunarError.innerText(),/^(음력 생일이나 윤달이 맞지 않아요\. 다시 확인해 주세요\.|이 음력 날짜로는 사주를 볼 수 없어요\. 생일을 다시 확인해 주세요\.)$/);
+   assert.equal(await page.locator('[data-conversion-chart="calculated"]').count(),0);
+   await page.getByLabel("윤달",{exact:true}).uncheck();await button("사주 미리 보기").click();await expectChart("calculated");
+   await button("대운 시험").click();await expectChart("empty");assert(await page.getByLabel("태어난 시간 모름",{exact:true}).isDisabled());
+   assert.notEqual(await outline.innerText(),wealthOutline);
+   assert(await button("결제하고 전체 풀이 보기").isDisabled());
+   await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));await barInViewport();await checkWidth();
+   await button("재물운 시험").click();await button("회원 시험").click();await expectChart("empty");
+   assert.equal(await outline.innerText(),wealthOutline);
+   const confirm=button("이 사람 사주 보기");
+   assert(await confirm.isDisabled());
+   await page.getByRole("button",{name:"테스트 본인 본인",exact:true}).click();await confirm.click();await expectChart("calculated");
+   const own=await chart.innerText();
+   assert(await page.locator("[data-conversion-confirmed-profile]").isVisible());
+   await button("다른 사람 보기 ›").click();await expectChart("empty");
+   await page.getByRole("button",{name:"테스트 배우자 배우자",exact:true}).click();await expectChart("empty");
+   await confirm.click();await expectChart("calculated");
+   assert.notEqual(await chart.innerText(),own);
+   await checkWidth();await barInViewport();await page.screenshot({path:join(artifacts,"member-"+viewport.width+".png"),fullPage:true});
+   await button("다른 사람 보기 ›").click();await expectChart("empty");
+   await page.getByRole("button",{name:"테스트 본인 본인",exact:true}).click();await confirm.click();await expectChart("calculated");
+   await button("프로필 변경 시험").click();await expectChart("empty");assert(await confirm.isDisabled());
+   await button("프로필 변경 시험").click();await expectChart("empty");assert(await confirm.isDisabled());
+   await page.getByRole("button",{name:"시간 미확인 기타",exact:true}).click();assert(await confirm.isDisabled());await expectChart("empty");
+   assert(await button("결제하고 전체 풀이 보기").isDisabled());
+   // Full intro and preview, both products; use actual public image files.
+   for(const product of ["wealth","money-shared-finance"]){
+     await page.goto(origin+"/?view=intro&product="+product);
+     const intro=page.locator('[data-conversion-design="intro"]');await intro.waitFor();
+     const story=intro.locator("[data-conversion-legacy-story]");
+     assert((await story.innerText()).includes("내 이야기처럼 느껴지는 순간"));
+     assert((await story.innerText()).includes("이 분석에서 살펴볼 이야기"));
+     if(product==="money-shared-finance")for(const value of ["생활비를 함께 쓰는데, 부담은 한쪽으로 쏠리나요?","큰 지출을 결정할 때, 서로의 의견이 엇갈리나요?","수입이 달라졌는데도 예전 약속 그대로인가요?","누가 맞는지보다,","무엇을 함께 정하면 좋을지","누가 결정하나요?","언제, 누가 부담하나요?","상황이 달라지면 어떻게 하나요?"])assert((await story.innerText()).includes(value),value);
+     await intro.locator("img").evaluateAll(imgs=>Promise.all(imgs.map(img=>img.decode())));
+     assert(await intro.locator("img").evaluateAll(imgs=>imgs.length>=2&&imgs.every(img=>img.naturalWidth>0)));
+     await checkWidth();await page.screenshot({path:join(artifacts,product+"-intro-"+viewport.width+".png"),fullPage:true});
+     await intro.getByRole("link",{name:/내 분석 미리보기/}).click();
+     await page.waitForURL("**/?view=preview&product="+product);
+     await expectChart("empty");assert(await page.locator("[data-conversion-steps]").isVisible());
+     assert.equal(await page.locator("[data-conversion-legacy-story]").count(),0);
+     await button("회원 시험").click();
+     await page.getByRole("button",{name:"테스트 본인 본인",exact:true}).click();await button("이 사람 사주 보기").click();await expectChart("calculated");
+     assert(await button("결제하고 전체 풀이 보기").isDisabled());await checkWidth();await barInViewport();
+     await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));
+     await barInViewport();await checkPurchasePrice();
+     await page.screenshot({path:join(artifacts,product+"-preview-"+viewport.width+".png"),fullPage:true});
+     if(viewport.width===390){await page.setViewportSize({width:320,height:844});await checkPurchasePrice();await barInViewport();await page.setViewportSize(viewport);}
+     await page.getByRole("link",{name:"‹ 상품 설명",exact:true}).click();
+     await page.waitForURL("**/?view=intro&product="+product);
+     await page.locator('[data-conversion-design="intro"]').waitFor();
+   }
+   // Exercise the actual shared shell around the read-only pilot; never visit other app routes.
+   await page.goto(origin+"/?shell=1&view=list");
+   const shell=page.locator('[data-conversion-shell="pilot"]');
+   await shell.waitFor();
+   const catalog=page.locator("[data-conversion-pilot-catalog]");
+   await catalog.waitFor();
+   assert.equal(await catalog.locator("[data-conversion-pilot-product]").count(),2);
+   assert.equal(await shell.locator('a[href^="/checkout"],a[href^="/api"],a[href^="/auth"]').count(),0);
+   const shellNav=viewport.width>=1024?page.getByRole("navigation",{name:"메인 네비게이션"}):page.getByRole("navigation",{name:"모바일 네비게이션"});
+   assert(await shellNav.isVisible());
+   assert(await shellNav.locator('[aria-disabled="true"]').count()>0);
+   if(viewport.width>=1024)assert.equal(await shellNav.getByRole("link",{name:"재물운",exact:true}).getAttribute("aria-current"),"page");
+   for(const product of ["wealth","money-shared-finance"]){
+     await catalog.locator('[data-conversion-pilot-product="'+product+'"]').click();
+     await page.locator('[data-conversion-design="intro"]').waitFor();
+     await checkWidth();
+     await page.screenshot({path:join(artifacts,"shell-"+product+"-intro-"+viewport.width+".png"),fullPage:true});
+     await page.getByRole("link",{name:/내 분석 미리보기/}).click();
+     await expectChart("empty");
+     await page.getByRole("button",{name:"테스트 본인 본인",exact:true}).click();
+     await button("이 사람 사주 보기").click();await expectChart("calculated");
+     assert(await button("결제하고 전체 풀이 보기").isDisabled());
+     assert(await page.locator("[data-conversion-preview-reading]").isVisible());
+     assert((await page.locator("[data-conversion-personal-fact]").innerText()).includes(product==="wealth"?"내 사주에 맞는 돈 관리 방법은 무엇일까요?":"함께 쓰는 돈, 나는 어떤 기준을 세우면 좋을까요?"));
+     const checkNavOverlap=async()=>{await barInViewport();await checkPurchasePrice();if(await page.getByRole("navigation",{name:"모바일 네비게이션"}).isVisible()){const navRect=await page.getByRole("navigation",{name:"모바일 네비게이션"}).boundingBox(),barRect=await bar.boundingBox();assert(navRect&&barRect&&barRect.y+barRect.height<=navRect.y+1,"purchase bar overlaps mobile navigation");}};
+     await checkNavOverlap();await checkWidth();
+     await page.screenshot({path:join(artifacts,"shell-"+product+"-preview-"+viewport.width+".png"),fullPage:false});
+     await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));await checkNavOverlap();
+     if(viewport.width===390){await page.setViewportSize({width:320,height:844});await checkNavOverlap();await checkWidth();await page.setViewportSize(viewport);}
+     await page.getByRole("link",{name:"‹ 상품 설명",exact:true}).click();
+     await page.getByRole("link",{name:"‹ 상품 목록",exact:true}).click();await catalog.waitFor();
+   }
+   // Confirmed member can start checkout; fixture denies duplicate purchase, no network.
+   await page.goto(origin+"/?shell=1&view=member-checkout&product=money-shared-finance");
+   await expectChart("empty");
+   assert(await button("결제하고 전체 풀이 보기").isDisabled());
+   await page.getByRole("button",{name:"테스트 배우자 배우자",exact:true}).click();
+   assert(await button("결제하고 전체 풀이 보기").isDisabled());
+   await button("이 사람 사주 보기").click();await expectChart("calculated");
+   await button("결제하고 전체 풀이 보기").click();
+   await page.getByRole("alert").filter({hasText:"이미 구매한 풀이예요."}).waitFor();
+   assert.equal(await page.evaluate(()=>document.documentElement.dataset.checkoutProfile),"123e4567-e89b-42d3-a456-426614174001");
+   assert.equal(await page.evaluate(()=>document.documentElement.dataset.checkoutProduct),"money-shared-finance");
+   await button("다른 사람 보기 ›").click();await expectChart("empty");
+   assert(await button("결제하고 전체 풀이 보기").isDisabled());
+   // Guest introduction -> birth input -> personal result -> explicit purchase intent only.
+   await page.goto(origin+"/?shell=1&view=guest&product=money-shared-finance");
+   await page.locator('[data-conversion-design="intro"]').waitFor();
+   assert(await page.locator("[data-conversion-legacy-story]").isVisible());
+   assert.equal(await page.getByRole("button",{name:"로그인하고 이어서 보기",exact:true}).count(),0);
+   assert.equal(await page.locator("[data-conversion-chart]").count(),0);
+   await page.getByLabel("이름 또는 별명",{exact:true}).fill("합성 미리보기");
+   await button("남성").click();
+   await page.getByRole("button",{name:"생년월일",exact:true}).click();
+   await page.getByLabel("출생 연도",{exact:true}).selectOption("1990");
+   await page.getByLabel("출생 월",{exact:true}).selectOption("1");
+   await button("1990-01-15").click();
+   await page.getByLabel("태어난 시간 모름",{exact:true}).check();
+   await button("사주 미리 보기").click();
+   await page.locator("[data-conversion-guest-result]").waitFor();
+   await expectChart("calculated");
+   assert((await page.locator("[data-conversion-personal-fact]").innerText()).includes("합성 미리보기님의 사주"));
+   assert(await page.locator("[data-conversion-locked-cover]").isVisible());
+   assert((await page.locator("[data-conversion-preview-reading]").innerText()).includes("태어난 시간을 뺀 사주에서"));
+   assert((await page.locator("[data-conversion-personal-fact]").innerText()).includes("함께 쓰는 돈, 나는 어떤 기준을 세우면 좋을까요?"));
+   assert.equal(await page.locator("[data-conversion-birth-draft]").count(),0);
+   assert.equal(await page.getByText("로그인 후 이어서 볼 수 있도록 임시 보관하는 데 동의해요.").count(),0);
+   assert.equal(await page.evaluate(()=>document.documentElement.dataset.purchaseIntent),undefined);
+   assert(!page.url().includes("1990")&&!page.url().includes(encodeURIComponent("합성 미리보기")));
+   await checkWidth();await barInViewport();await checkPurchasePrice();
+   await page.screenshot({path:join(artifacts,"guest-purchase-first-"+viewport.width+".png"),fullPage:true});
+   await button("결제하고 전체 풀이 보기").click();
+   await page.getByRole("alert").filter({hasText:"구매를 준비하지 못했어요."}).waitFor();
+   assert.equal(await page.evaluate(()=>document.documentElement.dataset.purchaseIntent),"confirmed");
+   await button("다시 입력 ›").click();
+   await page.locator('[data-conversion-design="intro"]').waitFor();
+   assert.equal(await page.locator("[data-conversion-guest-result]").count(),0);
+   // Automatically restore the post-login birth data, then require explicit selection/checkout.
+   for(const fresh of [false,true]){
+    await page.goto(origin+"/?shell=1&view=guest-resume&product=money-shared-finance"+(fresh?"&new=1":""));
+    const resume=page.locator("[data-conversion-guest-resume]");await resume.getByText("테스트 본인님의 사주",{exact:true}).waitFor();
+    assert((await resume.innerText()).includes("1990-01-15"));
+    assert.equal(await button("전에 입력한 사주 확인하기").count(),0);
+    const pay=button("이 사주로 결제하기");
+    if(!fresh){assert(await pay.isDisabled());await resume.getByRole("radio",{name:"테스트 배우자"}).check();}
+    assert(await pay.isEnabled());
+    assert.equal(await page.evaluate(()=>document.documentElement.dataset.guestLink),undefined);
+    await pay.click();await resume.getByRole("alert").waitFor();
+    assert.deepEqual(JSON.parse(await page.evaluate(()=>document.documentElement.dataset.guestLink)),{productId:"money-shared-finance",profileId:fresh?null:"123e4567-e89b-42d3-a456-426614174001"});
+    await checkWidth();
+   }
+   assert.deepEqual(await page.evaluate(()=>[localStorage.length,sessionStorage.length,document.cookie]),[0,0,""]);
+   assert.deepEqual(forbidden,[]);assert.deepEqual(errors,[]);
+   }catch(error){
+      await page.screenshot({path:join(artifacts,"failure-"+viewport.width+".png"),fullPage:true}).catch(()=>{});
+      console.error("Synthetic browser failure at "+viewport.width, {errors,forbidden});
+      throw error;
+   }finally{await context.close();}
+   console.log("PASS isolated Chromium "+viewport.width+": solar/lunar validation, unknown hour, reset, product and member switching, stale profile, disabled checkout, no external requests/storage/JS errors");
+ }
+}finally{
+ if(browser)await browser.close();
+ if(server)await new Promise(resolve=>server.close(resolve));
+ await rm(dir,{recursive:true,force:true});
+}

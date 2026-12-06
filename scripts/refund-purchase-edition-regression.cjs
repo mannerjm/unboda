@@ -190,7 +190,7 @@ function harness(options = {}) {
     return module.exports;
   }
   const directContract = load("app/lib/customerEntry/directOrderContract.ts", {"node:crypto":crypto});
-  const resolveProduct = productId => ({ok:true,productId,amount:9900});
+  const resolveProduct = options.resolveProduct || (productId => ({ok:true,productId,amount:9900}));
   const purchases = load("app/lib/purchases/server.ts", {
     ...shared, "../newYearFortune": load("app/lib/newYearFortune.ts", {}), "./products": {resolveLaunchPurchasableProduct:resolveProduct,resolvePurchasableProduct:resolveProduct}, "./types": { PAID_ANALYSIS_RESOURCE_TYPE: "paid_analysis" },
     "../premiumProductRegistry": {}, "../analysisEditionForOrder": {resolveAnalysisEditionForOrder:async input => { if(!options.directEdition) throw Error("Unexpected edition computation"); return typeof options.directEdition==="function"?options.directEdition(input):options.directEdition; }},
@@ -404,6 +404,80 @@ async function check(name, run) {
     assert.equal(h.state.tables.purchases.filter(p=>p.order_id===orderA.id).length,1);
     assert.equal(h.state.tables.purchases.filter(p=>p.order_id===orderB.id).length,1);
     assert.equal(await h.purchases.getOrderForUser(orderA.id,OTHER_USER),null);
+  });
+  await check("wealth pilot: guest preview to claimed profile to signed checkout to scoped settlement",async()=>{
+    // Register the existing pinned tsx loader; no app server, auth or provider is started.
+    require("tsx/cjs");
+    const {issuePurchaseContinuation,proposePurchaseContinuationClaim,reviewClaimedPurchaseContinuation}=require("../app/lib/purchaseConversion/purchaseContinuation.ts");
+    const {buildConversionChart}=require("../app/lib/purchaseConversion/chartPreview.ts");
+    const {planMemberProfileSelection}=require("../app/lib/purchaseConversion/accountContinuity.ts");
+    const {prepareDirectProductInput}=require("../app/lib/customerEntry/productPreparation.ts");
+    const {issueConversionCheckoutReview,confirmConversionCheckoutReview}=require("../app/lib/purchaseConversion/checkoutReview.ts");
+    const {issueDirectConfirmation,verifyDirectConfirmation}=require("../app/lib/customerEntry/directOrderContract.ts");
+    const {resolveLaunchPurchasableProduct}=require("../app/lib/purchases/products.ts");
+    const productId="wealth", clock=new Date("2026-12-05T12:00:00Z"), ms=clock.getTime();
+    const draft={label:"synthetic-self",relationshipType:"self",birthDate:"1990-01-15",birthTime:"00:00",birthTimeKnown:true,gender:"남성",calendarType:"양력",isLeapMonth:false,range:"early-zi"};
+    const guest=issuePurchaseContinuation(draft,productId,clock);assert(guest.ok);
+    const self={...guest.row.birth.calculationInput,id:PROFILE,createdAt:"2026-01-01",updatedAt:"2026-01-01"};
+    const spouse={...self,id:OTHER_PROFILE,label:"synthetic-spouse",relationshipType:"spouse",birthDate:"1992-05-20",gender:"여성"};
+    const chart=buildConversionChart(guest.row.birth.calculationInput,productId,clock);assert(chart);
+    assert.deepEqual(chart,buildConversionChart(self,productId,clock));
+    assert.notDeepEqual(chart,buildConversionChart(spouse,productId,clock));
+    assert.equal(proposePurchaseContinuationClaim(guest.row,guest.credential,productId,null,clock).ok,false);
+    const claim=proposePurchaseContinuationClaim(guest.row,guest.credential,productId,BUYER,clock);assert(claim.ok);
+    assert.equal(reviewClaimedPurchaseContinuation(claim.next,guest.credential,productId,OTHER_USER,[self],clock).ok,false);
+    const review=reviewClaimedPurchaseContinuation(claim.next,guest.credential,productId,BUYER,[self,spouse],clock);
+    assert(review.ok);assert.deepEqual(review.decision,{kind:"choose-existing",profileIds:[PROFILE]});
+    assert.deepEqual(reviewClaimedPurchaseContinuation(claim.next,guest.credential,productId,BUYER,[],clock).decision,{kind:"new-profile-review"});
+    assert.equal(planMemberProfileSelection([self,spouse],PROFILE,productId).kind,"selected");
+    const selfPrepared=await prepareDirectProductInput({userId:BUYER,profile:self,productId,anchorDate:"2026-12-05"});
+    const spousePrepared=await prepareDirectProductInput({userId:BUYER,profile:spouse,productId,anchorDate:"2026-12-05"});
+    const price=resolveLaunchPurchasableProduct(productId);assert(price.ok);assert.equal(price.amount,9900);
+    assert.equal(selfPrepared.edition.editionKey,"YEAR:2026");
+    assert.equal(spousePrepared.edition.editionKey,selfPrepared.edition.editionKey);
+    const h=harness({resolveProduct:resolveLaunchPurchasableProduct,directEdition:ctx=>ctx.profileId===PROFILE?selfPrepared.edition:spousePrepared.edition});
+    const env={CUSTOMER_ENTRY_PREPARE_ENABLED:"true",VERCEL_ENV:"preview",NEXT_PUBLIC_SUPABASE_URL:"https://xdiitqyysmhicjcytckm.supabase.co",TOSS_ENVIRONMENT:"sandbox",TOSS_REVIEW_MODE:"enabled",TOSS_CLIENT_KEY:"test_ck_fixture",TOSS_SECRET_KEY:"test_sk_fixture",TOSS_REVIEW_ACCOUNT_IDS:BUYER,TOSS_ALLOW_LIVE:"false",TOSS_HYBRID_ROUTING_ENABLED:"false",SOCIAL_PUBLISH_ENABLED:"false",DIRECT_PRODUCT_ENTRY_ENABLED:"true",DIRECT_PRODUCT_CONFIRMATION_SECRET:"synthetic-only-secret-never-for-production-12345"};
+    const lookup=(id,owner=BUYER)=>h.purchases.getActiveEntitlementForProfileEdition(owner,id,productId,selfPrepared.edition.editionKey);
+    const state={userId:BUYER,activeProfileId:PROFILE,profile:self,productId,edition:selfPrepared.edition,saleAllowed:true,accountEligible:true,alreadyOwned:Boolean(await lookup(PROFILE))};
+    const spouseState={...state,activeProfileId:OTHER_PROFILE,profile:spouse,edition:spousePrepared.edition};
+    const issued=issueConversionCheckoutReview(state,env,ms);assert(issued.ok);
+    assert.equal(confirmConversionCheckoutReview(spouseState,env,issued.confirmation,ms).ok,false);
+    assert.equal(confirmConversionCheckoutReview(state,{...env,TOSS_ALLOW_LIVE:"true"},issued.confirmation,ms).ok,false);
+    const handoff=confirmConversionCheckoutReview(state,env,issued.confirmation,ms);assert(handoff.ok);
+    assert.equal(handoff.checkoutHref,"/checkout/wealth?profileId="+PROFILE);
+    const expected={userId:BUYER,profileId:PROFILE,productId,amount:price.amount,edition:selfPrepared.edition};
+    // Preview signature cannot substitute for the existing checkout's own signature.
+    assert(!verifyDirectConfirmation(env.DIRECT_PRODUCT_CONFIRMATION_SECRET,issued.confirmation,expected,ms));
+    const checkoutToken=issueDirectConfirmation(env.DIRECT_PRODUCT_CONFIRMATION_SECRET,expected,ms);
+    assert(verifyDirectConfirmation(env.DIRECT_PRODUCT_CONFIRMATION_SECRET,checkoutToken,expected,ms));
+    const input={userId:BUYER,profileId:PROFILE,productId,paymentProvider:"toss",directExpectation:expected};
+    const settle=async order=>{
+      const paid=await h.purchases.markOrderPaid(order,"fixture-wealth-"+order.id);
+      const purchase=await h.purchases.createPurchaseFromPaidOrder(paid);
+      const entitlement=await h.purchases.grantEntitlement({userId:paid.userId,profileId:paid.profileId,resourceId:paid.productId,analysisEditionKey:purchase.analysisEditionKey,purchaseId:purchase.id,source:"purchase"});
+      assert.equal(paid.profileId,order.profileId);assert.equal(purchase.profileId,order.profileId);
+      assert.equal(entitlement.profileId,order.profileId);
+      assert.deepEqual(JSON.parse(JSON.stringify(purchase.analysisInputSnapshot)),JSON.parse(JSON.stringify(order.analysisInputSnapshot)));
+      return {purchase,entitlement};
+    };
+    assert.equal(await lookup(PROFILE),null);assert.equal(await lookup(OTHER_PROFILE),null);
+    const order=await h.purchases.createPendingOrder(input);assert.equal(order.amount,price.amount);
+    assert.equal(order.analysisEditionKey,selfPrepared.edition.editionKey);
+    const a=await settle(order);
+    assert.equal((await lookup(PROFILE)).id,a.entitlement.id);
+    assert.equal(await lookup(OTHER_PROFILE),null);assert.equal(await lookup(PROFILE,OTHER_USER),null);
+    assert.deepEqual(confirmConversionCheckoutReview({...state,alreadyOwned:Boolean(await lookup(PROFILE))},env,issued.confirmation,ms),{ok:false,reason:"ALREADY_OWNED"});
+    await assert.rejects(h.purchases.createPendingOrder(input),{name:"AlreadyOwnedError"});
+    const spouseReview=issueConversionCheckoutReview(spouseState,env,ms);assert(spouseReview.ok);
+    assert.equal(confirmConversionCheckoutReview(spouseState,env,spouseReview.confirmation,ms).checkoutHref,"/checkout/wealth?profileId="+OTHER_PROFILE);
+    const otherInput={...input,profileId:OTHER_PROFILE,directExpectation:{...expected,profileId:OTHER_PROFILE,edition:spousePrepared.edition}};
+    const otherOrder=await h.purchases.createPendingOrder(otherInput);const b=await settle(otherOrder);
+    assert.notEqual(a.purchase.id,b.purchase.id);
+    assert.equal((await settle(order)).purchase.id,a.purchase.id);
+    assert.equal((await lookup(PROFILE)).purchaseId,a.purchase.id);
+    assert.equal((await lookup(OTHER_PROFILE)).purchaseId,b.purchase.id);
+    assert.equal(h.state.tables.purchases.filter(p=>p.product_id===productId).length,2);
+    assert.equal(h.state.cancelCalls,0);assert.equal(h.state.lookupCalls,0);
   });
   console.log("refund-purchase-edition-regression: PASS (" + count + " scenarios; no network, real DB or money)");
 })().catch(error => { console.error(error); process.exitCode = 1; });

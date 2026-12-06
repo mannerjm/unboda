@@ -14,7 +14,8 @@
   ],
   "git": {
     "deploymentEnabled": {
-      "feat/unboda-unified-customer-entry-20261205": false
+      "feat/unboda-unified-customer-entry-20261205": false,
+      "feat/purchase-conversion-20261205": true
     }
   }
 }

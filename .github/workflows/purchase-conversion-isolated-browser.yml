@@ -1,0 +1,43 @@
+name: Purchase conversion isolated browser E2E
+on:
+  push:
+    branches: [feat/purchase-conversion-20261205]
+    paths:
+      - 'app/components/purchaseConversion/**'
+      - 'app/components/AppShell.tsx'
+      - 'app/lib/purchaseConversion/**'
+      - 'app/components/GuestBirthDatePicker.tsx'
+      - 'scripts/purchase-conversion-browser-*'
+      - '.github/workflows/purchase-conversion-isolated-browser.yml'
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      TOSS_ALLOW_LIVE: 'false'
+      SOCIAL_PUBLISH_ENABLED: 'false'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Install pinned browser test tool in temporary directory
+        run: |
+          npm install --prefix "$RUNNER_TEMP/purchase-browser-tools" --no-audit --no-fund --ignore-scripts --save-exact playwright@1.56.1
+          "$RUNNER_TEMP/purchase-browser-tools/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Run synthetic browser tests
+        run: |
+          PURCHASE_BROWSER_TOOLS="$RUNNER_TEMP/purchase-browser-tools" node scripts/purchase-conversion-browser-e2e.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: purchase-browser-synthetic-screenshots
+          path: purchase-browser-artifacts/*.png
+          retention-days: 7
+          if-no-files-found: ignore

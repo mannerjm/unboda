@@ -1,12 +1,26 @@
 "use client";
 
-import Link from "next/link";
+import NextLink from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 import { Suspense } from "react";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import MonthlyFreeAnalysisRefreshNotice from "@/app/components/MonthlyFreeAnalysisRefreshNotice";
 import BrandMark from "@/app/components/BrandMark";
+
+/** Read-only pilot: display the actual navigation, but keep unrelated routes inert.
+ * Only a server-gated pilot page may opt in. Default callers retain Next Link. */
+type PurchaseConversionPilot = { catalogHref:string };
+const PilotNavigationContext=createContext<PurchaseConversionPilot|null>(null);
+function Link(props:ComponentProps<typeof NextLink>){
+  const pilot=useContext(PilotNavigationContext);
+  if(!pilot)return <NextLink {...props}/>;
+  const href=typeof props.href==="string"?props.href:"";
+  if(href==="/deep-analysis"||href==="/deep-analysis?mode=topic&category=money"){
+    return <a href={pilot.catalogHref} className={props.className} aria-current={props["aria-current"]}>{props.children}</a>;
+  }
+  return <span aria-disabled="true" className={props.className}>{props.children}</span>;
+}
 
 type NavItem = {
   href: string;
@@ -110,17 +124,20 @@ function isActivePath(pathname: string, href: string): boolean {
 }
 
 function AppShellContent({ children, activeProfileId }: { children: ReactNode; activeProfileId?: string | null }) {
-  const pathname = usePathname();
+  const actualPathname = usePathname();
+  const pilot = useContext(PilotNavigationContext);
+  const pathname = pilot ? "/deep-analysis" : actualPathname;
   const searchParams = useSearchParams();
   // My Page mounts AppShell only after its authenticated account-status gate succeeds.
   // Seed that known state so a fast first click cannot be misrouted through a Guest login link.
-  const [isGuest, setIsGuest] = useState<boolean | null>(pathname === "/mypage" ? false : null);
+  const [isGuest, setIsGuest] = useState<boolean | null>(pilot || pathname === "/mypage" ? false : null);
   const [hasGuestResult, setHasGuestResult] = useState(false);
   const [footerProfile, setFooterProfile] = useState<{id:string; label:string} | null>(null);
   const [aiCreditBalance, setAiCreditBalance] = useState<number | null>(null);
   const [aiCreditBalanceError, setAiCreditBalanceError] = useState(false);
 
   useEffect(() => {
+    if (pilot) return;
     let cancelled = false;
     void fetch("/api/account/status")
       .then((response) => {
@@ -149,10 +166,10 @@ function AppShellContent({ children, activeProfileId }: { children: ReactNode; a
         }
       });
     return () => { cancelled = true; };
-  }, []);
+  }, [pilot]);
 
-  const profileId = searchParams.get("profileId") || activeProfileId || null;
-  const footerProfileId = activeProfileId || profileId;
+  const profileId = pilot ? null : searchParams.get("profileId") || activeProfileId || null;
+  const footerProfileId = pilot ? null : activeProfileId || profileId;
 
   useEffect(() => {
     let cancelled = false;
@@ -208,8 +225,8 @@ function AppShellContent({ children, activeProfileId }: { children: ReactNode; a
   const isDeepCatalog = pathname === "/deep-analysis";
   const isPeriodCatalog = pathname === "/period-analysis";
   const periodAnalysisHref = profileId ? `/period-analysis?profileId=${encodeURIComponent(profileId)}` : "/period-analysis";
-  const selectedDeepMode = searchParams.get("mode") === "period" ? "period" : "topic";
-  const selectedDeepCategory = searchParams.get("category") || "money";
+  const selectedDeepMode = !pilot && searchParams.get("mode") === "period" ? "period" : "topic";
+  const selectedDeepCategory = pilot ? "money" : searchParams.get("category") || "money";
   const selectedDeepProduct = searchParams.get("productId");
   const deepCatalogHref = (mode: "topic" | "period", id: string): string => {
     const key = mode === "topic" ? "category" : "productId";
@@ -256,7 +273,7 @@ function AppShellContent({ children, activeProfileId }: { children: ReactNode; a
       : null;
 
   return (
-    <div className="unboda-detail-theme min-h-screen bg-[#f5f7fc] text-[#11162d]">
+    <div data-conversion-shell={pilot?"pilot":undefined} className={"unboda-detail-theme min-h-screen bg-[#f5f7fc] text-[#11162d]"+(pilot?" [--conversion-purchase-bottom:calc(5.5rem+env(safe-area-inset-bottom))] lg:[--conversion-purchase-bottom:0px]":"")}>
       <div className="flex min-h-screen">
         <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 shrink-0 overflow-y-auto border-r border-[#e9ddf6] bg-[linear-gradient(170deg,#ffffff_0%,#f8f3ff_52%,#efe7ff_100%)] px-4 py-6 text-[#281744] shadow-[8px_0_30px_rgba(111,74,169,0.07)] lg:flex lg:flex-col">
           <div className="mb-5">
@@ -422,10 +439,10 @@ function AppShellContent({ children, activeProfileId }: { children: ReactNode; a
   );
 }
 
-export default function AppShell({ children, activeProfileId, seoFallback }: { children: ReactNode; activeProfileId?: string | null; seoFallback?: ReactNode }) {
+export default function AppShell({ children, activeProfileId, seoFallback, purchaseConversionPilot }: { children: ReactNode; activeProfileId?: string | null; seoFallback?: ReactNode; purchaseConversionPilot?:PurchaseConversionPilot }) {
   return (
     <Suspense fallback={seoFallback ?? <div className="min-h-screen bg-[#f5f7fc]" />}>
-      <AppShellContent activeProfileId={activeProfileId}>{children}</AppShellContent>
+      <PilotNavigationContext.Provider value={purchaseConversionPilot??null}><AppShellContent activeProfileId={activeProfileId}>{children}</AppShellContent></PilotNavigationContext.Provider>
     </Suspense>
   );
 }

@@ -1,0 +1,67 @@
+name: Purchase conversion full Next runtime safety
+on:
+  push:
+    branches: [feat/purchase-conversion-20261205]
+    paths:
+      - '.github/workflows/purchase-conversion-full-runtime.yml'
+      - 'app/internal/purchase-conversion/**'
+      - 'app/lib/purchaseConversion/**'
+      - 'app/components/purchaseConversion/**'
+      - 'app/components/AppShell.tsx'
+      - 'next.config.ts'
+      - 'middleware.ts'
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+      NEXT_PUBLIC_SUPABASE_URL: 'http://127.0.0.1:9'
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_synthetic_runtime'
+      SUPABASE_SERVICE_ROLE_KEY: 'synthetic_no_real_service_access'
+      CUSTOMER_ENTRY_PUBLIC_ENABLED: 'false'
+      CUSTOMER_ENTRY_PREPARE_ENABLED: 'false'
+      PURCHASE_CONVERSION_MEMBER_PILOT_ENABLED: 'false'
+      PURCHASE_CONVERSION_GUEST_PILOT_ENABLED: 'false'
+      PURCHASE_CONVERSION_CHECKOUT_PILOT_ENABLED: 'false'
+      TOSS_ALLOW_LIVE: 'false'
+      TOSS_HYBRID_ROUTING_ENABLED: 'false'
+      TOSS_LIVE_CHECKOUT_ENABLED: 'false'
+      TOSS_LIVE_PILOT_ENABLED: 'false'
+      SOCIAL_PUBLISH_ENABLED: 'false'
+      SOCIAL_PAID_GENERATION_ENABLED: 'false'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Full existing application prebuild and Next production compilation
+        run: npm run build
+      - name: Verify existing profile-scoped purchase contracts
+        run: npm run test:profile-scope
+      - name: Verify real Next server denies disabled private purchase routes
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm run start -- --hostname 127.0.0.1 --port 3107 > "$RUNNER_TEMP/purchase-next-runtime.log" 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          ready=0
+          for i in $(seq 1 40); do
+            if curl --silent --fail --max-time 3 http://127.0.0.1:3107/robots.txt >/dev/null; then ready=1; break; fi
+            if ! kill -0 "$server_pid" 2>/dev/null; then break; fi
+            sleep 1
+          done
+          test "$ready" = 1
+          for path in '/internal/purchase-conversion/wealth' '/internal/purchase-conversion/wealth?view=list' '/internal/purchase-conversion/wealth?view=preview&product=money-shared-finance' '/internal/purchase-conversion/wealth?view=resume' '/internal/purchase-conversion/wealth?product=unknown'; do
+            code=$(curl --silent --show-error --max-time 20 --output "$RUNNER_TEMP/purchase-next-body.html" --write-out '%{http_code}' "http://127.0.0.1:3107$path")
+            if [ "$code" != 404 ]; then echo "Unexpected HTTP $code on disabled pilot route"; exit 1; fi
+            if grep -q 'data-conversion-design=\|data-conversion-pilot-catalog=\|data-conversion-guest-resume=' "$RUNNER_TEMP/purchase-next-body.html"; then echo "Disabled pilot content leaked"; exit 1; fi
+          done
+          echo 'PASS real Next server: disabled pilot intro/list/preview/resume/unknown routes return 404'

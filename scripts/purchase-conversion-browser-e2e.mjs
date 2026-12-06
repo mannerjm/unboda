@@ -112,7 +112,9 @@ try{
    const member=page.locator("[data-conversion-member-profile]");
    assert(await member.getByText("테스트 본인 (본인)",{exact:true}).isVisible());
    assert.equal(await member.locator("button").count(),0);
-   assert.equal(await member.getByRole("link",{name:"마이페이지에서 변경 ›"}).getAttribute("href"),"/mypage");
+   assert.equal(await member.getByRole("link",{name:"마이페이지에서 변경 ›"}).count(),0);
+   assert(! (await chart.innerText()).includes("숫자를 반올림해서"));
+   assert(! (await chart.innerText()).includes("지금은 사주를 미리 보는 화면이에요."));
    const own=await chart.innerText();
    await button("마이페이지 배우자 선택 시험").click();await expectChart("calculated");
    assert(await member.getByText("테스트 배우자 (배우자)",{exact:true}).isVisible());
@@ -191,7 +193,7 @@ try{
    await page.getByRole("alert").filter({hasText:"이미 구매한 풀이예요."}).waitFor();
    assert.equal(await page.evaluate(()=>document.documentElement.dataset.checkoutProfile),"123e4567-e89b-42d3-a456-426614174001");
    assert.equal(await page.evaluate(()=>document.documentElement.dataset.checkoutProduct),"money-shared-finance");
-   assert.equal(await page.locator("[data-conversion-member-profile]").getByRole("link",{name:"마이페이지에서 변경 ›"}).getAttribute("href"),"/mypage");
+   assert.equal(await page.locator("[data-conversion-member-profile]").getByRole("link",{name:"마이페이지에서 변경 ›"}).count(),0);
    // Guest introduction -> birth input -> personal result -> explicit purchase intent only.
    await page.goto(origin+"/?shell=1&view=guest&product=money-shared-finance");
    await page.locator('[data-conversion-design="intro"]').waitFor();

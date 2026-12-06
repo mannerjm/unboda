@@ -129,3 +129,10 @@ export async function saveProductionGuestPreview(input:Parameters<GuestSaveActio
 export async function clearProductionGuestPreview():Promise<void>{
  if(isConversionProductionTestEnvironment(process.env))(await cookies()).delete(GUEST_PREVIEW_COOKIE);
 }
+
+import {prepareFirstConversionProfile,type FirstProfilePreparationResult} from "../../../lib/purchaseConversion/firstProfilePreparation";
+export async function prepareProductionFirstProfile(input:{productId:string;consent:boolean;exactTime?:string}):Promise<FirstProfilePreparationResult>{
+ if(!input||input.consent!==true||!isConversionPilotProduct(input.productId)||(input.exactTime!==undefined&&typeof input.exactTime!=="string"))return "blocked";
+ const token=(await cookies()).get(GUEST_PREVIEW_COOKIE)?.value;
+ return prepareFirstConversionProfile({...input,token});
+}

@@ -129,6 +129,28 @@ try {
   env.TOSS_REVIEW_MODE = "disabled";
   fails(() => getTossConfigForAccount(newId));
   env.TOSS_REVIEW_MODE = "enabled";
+  // Disabling hybrid must not send the designated second account to a global
+  // LIVE configuration, including settlement/refund or a standalone sandbox.
+  env.TOSS_HYBRID_ROUTING_ENABLED = "false";
+  fails(() => getTossConfigForAccount(newId));
+  fails(() => getTossConfigForAccount(newId,"settlement"));
+  assert.equal(isTossCheckoutUserAllowed(newId),false);
+  assert.equal(getTossConfigForAccount(testId).environment,"sandbox");
+  env.TOSS_ENVIRONMENT = "production";
+  env.TOSS_REVIEW_MODE = "disabled";
+  env.TOSS_CLIENT_KEY = "live_ck_sample";
+  env.TOSS_SECRET_KEY = "live_sk_sample";
+  assert.equal(getTossConfigForAccount(buyerId).environment,"production");
+  fails(() => getTossConfigForAccount(newId));
+  fails(() => getTossConfigForAccount(newId,"settlement"));
+  assert.equal(isTossCheckoutUserAllowed(newId),false);
+  env.TOSS_ENVIRONMENT = "sandbox";
+  env.TOSS_REVIEW_MODE = "enabled";
+  env.TOSS_CLIENT_KEY = "test_ck_sample";
+  env.TOSS_SECRET_KEY = "test_sk_sample";
+  env.TOSS_HYBRID_ROUTING_ENABLED = "true";
+  // Unsetting the designation is safe only before any TEST transaction exists.
+  // Never clear or change this ID while its TEST settlement/refund lifecycle is needed.
   delete env.TOSS_CONVERSION_NEW_TEST_ACCOUNT_ID;
   assert.equal(getTossConfigForAccount(newId).environment,"production");
 

@@ -125,8 +125,19 @@ function isTossLivePilotAccount(userId: string): boolean {
     .includes(userId.toLowerCase());
 }
 
+/** A configured second TEST account must not enter the legacy global rail
+ * when hybrid routing is disabled. Never interfere with the original owner. */
+function isDesignatedConversionNewTestAccount(userId: string): boolean {
+  const extra = process.env.TOSS_CONVERSION_NEW_TEST_ACCOUNT_ID?.trim().toLowerCase();
+  const primary = process.env.TOSS_TEST_ACCOUNT_ID?.trim().toLowerCase();
+  return Boolean(extra && extra !== primary && userId.toLowerCase() === extra);
+}
+
 export function getTossConfigForAccount(userId: string, purpose: "checkout" | "settlement" = "checkout"): TossSandboxConfig {
-  if (!isTossHybridRoutingEnabled()) return getTossConfig();
+  if (!isTossHybridRoutingEnabled()) {
+    if (isDesignatedConversionNewTestAccount(userId)) throw new Error("TOSS_CONVERSION_NEW_TEST_ACCOUNT_MISCONFIGURED");
+    return getTossConfig();
+  }
   const testId = process.env.TOSS_TEST_ACCOUNT_ID?.trim().toLowerCase();
   if (!testId || !/^[0-9a-f-]{36}$/.test(testId)) throw new Error("TOSS_TEST_ACCOUNT_ID_REQUIRED");
   if (!/^[0-9a-f-]{36}$/i.test(userId)) throw new Error("TOSS_ACCOUNT_ID_REQUIRED");
@@ -146,7 +157,7 @@ export function getTossConfigForAccount(userId: string, purpose: "checkout" | "s
     return config;
   }
   // A designated but misconfigured account must not fall through to LIVE.
-  if (userId.toLowerCase() === process.env.TOSS_CONVERSION_NEW_TEST_ACCOUNT_ID?.trim().toLowerCase()) {
+  if (isDesignatedConversionNewTestAccount(userId)) {
     throw new Error("TOSS_CONVERSION_NEW_TEST_ACCOUNT_MISCONFIGURED");
   }
   if (purpose === "checkout" && process.env.TOSS_LIVE_CHECKOUT_ENABLED !== "true" && !isTossLivePilotAccount(userId)) {
@@ -163,6 +174,7 @@ export function getTossConfigForAccount(userId: string, purpose: "checkout" | "s
 }
 
 export function isTossCheckoutUserAllowed(userId: string): boolean {
+  if (isDesignatedConversionNewTestAccount(userId) && !isTossHybridRoutingEnabled()) return false;
   if (isTossHybridRoutingEnabled()) {
     const config = getTossConfigForAccount(userId, "settlement");
     return (config.environment === "production" && (process.env.TOSS_LIVE_CHECKOUT_ENABLED === "true" || isTossLivePilotAccount(userId))) ||

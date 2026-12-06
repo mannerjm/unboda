@@ -4,6 +4,11 @@ import { ConversionMemberJourney } from "../../../components/purchaseConversion/
 import { isConversionCheckoutPilotEnabled } from "../../../lib/purchaseConversion/memberCheckoutContract";
 import { ConversionGuestJourney } from "../../../components/purchaseConversion/ConversionGuestJourney";
 import { ConversionGuestResume } from "../../../components/purchaseConversion/ConversionGuestResume";
+import { ConversionFirstProfile } from "../../../components/purchaseConversion/ConversionFirstProfile";
+import {isNamedNewSignupTestAccount} from "../../../lib/toss/config";
+import {listUserProfiles} from "../../../lib/profiles/server";
+import {planFirstConversionProfile} from "../../../lib/purchaseConversion/firstProfilePlan";
+import {getProfileFreeAnalysisFoundationStatus,isFreeAnalysisFoundationReady} from "../../../lib/freeAnalysisEligibility";
 import { ConversionPilotCatalog } from "../../../components/purchaseConversion/ConversionPilotCatalog";
 import {cookies} from "next/headers";
 import NiceAdultVerificationButton from "../../../account/NiceAdultVerificationButton";
@@ -19,7 +24,7 @@ import { getAccountLifecycle } from "../../../lib/accounts/server";
 import { getActiveProfile } from "../../../lib/profiles/activeServer";
 import { isConversionMemberPilotEnvironment,isConversionMemberPilotAccount,MEMBER_PILOT_PATH,conversionPilotHref,conversionPilotLoginHref,isConversionGuestPilotEnvironment,isConversionProductionTestEnvironment } from "../../../lib/purchaseConversion/memberPilot";
 import { buildConversionDesignModel } from "../../../lib/purchaseConversion/designModel";
-import { confirmPilotMemberPreview,savePilotGuestDraft,resumePilotGuestDraft,preparePilotCheckout,linkPilotGuestCheckout,saveProductionGuestPreview,clearProductionGuestPreview } from "./actions";
+import { confirmPilotMemberPreview,savePilotGuestDraft,resumePilotGuestDraft,preparePilotCheckout,linkPilotGuestCheckout,saveProductionGuestPreview,clearProductionGuestPreview,prepareProductionFirstProfile } from "./actions";
 import { ConversionIntroDesign,ConversionPreviewDesign } from "../../../components/purchaseConversion/ConversionDesign";
 
 export const dynamic="force-dynamic";
@@ -54,6 +59,10 @@ export default async function WealthMemberPilotPage({searchParams}:{searchParams
     const matched=matchesActiveGuestBirth(intent,active);
     const purchase=emailVerified&&matched&&active&&testAccount&&lifecycle?.status==="ACTIVE"?await preparePilotCheckout({productId,profileId:active.id,updatedAt:active.updatedAt}):null;
     const owned=purchase?.ok===false&&purchase.reason==="ALREADY_OWNED"?purchase.reportHref:null;
+    const freshTest=emailVerified&&testAccount&&lifecycle?.status==="ACTIVE"&&isNamedNewSignupTestAccount(process.env,user.id);
+    const firstPlan=freshTest&&!owned&&!purchase?.ok?planFirstConversionProfile(intent,await listUserProfiles(user.id),active?.id??null):null;
+    const needsFoundation=firstPlan?.kind==="reuse"?!isFreeAnalysisFoundationReady(await getProfileFreeAnalysisFoundationStatus(user.id,firstPlan.profile)):false;
+    const canPrepare=firstPlan?.kind==="create"||firstPlan?.kind==="exact-time-required"||(firstPlan?.kind==="reuse"&&(firstPlan.activate||needsFoundation));
     if(owned)redirect(owned);
     // The existing checkout enforces eligibility independently. Never bypass NICE.
     if(purchase?.ok&&lifecycle?.paidEligibilityStatus==="VERIFIED_ADULT")redirect(purchase.href);
@@ -62,8 +71,8 @@ export default async function WealthMemberPilotPage({searchParams}:{searchParams
       <p className="text-xs font-bold text-[#7951ab]">구매 과정 검증 · 실제 결제는 TEST 계정만 가능</p>
       <section className="space-y-3 rounded-2xl border border-[#e5dcef] bg-[#f0e5fc] p-5"><div className="flex items-center justify-between gap-2"><h1 className="text-xl font-black">{model.title}</h1><p className="font-black">{model.amount.toLocaleString("ko-KR")}원</p></div><p className="font-bold">{intent.draft.label}님의 사주</p><p className="text-sm">{intent.draft.calendarType} {intent.draft.birthDate} · {range??(intent.draft.birthTimeKnown?intent.draft.birthTime:"태어난 시간 모름")}</p></section>
       <div className="grid grid-cols-3 gap-2 text-center text-sm font-bold"><p className="rounded-lg bg-[#eee3fa] p-2">{emailVerified?"✓ ":""}이메일 인증</p><p className="rounded-lg bg-[#eee3fa] p-2">{lifecycle?.paidEligibilityStatus==="VERIFIED_ADULT"?"✓ ":""}성인인증</p><p className="rounded-lg bg-[#eee3fa] p-2">결제</p></div>
-      {!emailVerified?<section className="space-y-3 rounded-2xl border p-5"><h2 className="font-black">이메일을 확인해 주세요</h2><p className="text-sm">인증을 완료하면 이 상품의 구매를 이어갈 수 있어요.</p><a href={buildCustomerAccountHref(resume)} className="block rounded-xl bg-[#704ad0] p-3 text-center font-bold text-white">이메일 인증 확인</a></section>:lifecycle?.status!=="ACTIVE"?<p role="alert">계정 상태를 확인해 주세요.</p>:lifecycle.paidEligibilityStatus!=="VERIFIED_ADULT"?<section className="space-y-3 rounded-2xl border p-5"><h2 className="font-black">최초 구매 전 본인·성인인증</h2><p className="text-sm">인증을 마치면 이 화면으로 돌아와요.</p><NiceAdultVerificationButton accountStatus={lifecycle.status} emailVerified={emailVerified} eligibilityStatus={lifecycle.paidEligibilityStatus}/></section>:!testAccount?<p className="rounded-xl bg-[#f0e5fc] p-4 text-sm">인증 완료. 이 검증 화면의 실제 결제는 기존 TEST 계정에서만 진행할 수 있어요.</p>:!matched?<p className="rounded-xl bg-[#f0e5fc] p-4 text-sm">입력한 사주와 마이페이지에서 선택한 사주가 달라요. 기존 사주를 바꾸지 않으므로 마이페이지에서 확인해 주세요.</p>:<p role="alert">결제를 준비하지 못했어요. 기존 무료 사주 분석과 구매 조건을 확인해 주세요.</p>}
-      {testAccount&&!matched?<a href="/mypage" className="block rounded-xl border p-3 text-center font-bold">마이페이지에서 사주 확인</a>:null}
+      {!emailVerified?<section className="space-y-3 rounded-2xl border p-5"><h2 className="font-black">이메일을 확인해 주세요</h2><p className="text-sm">인증을 완료하면 이 상품의 구매를 이어갈 수 있어요.</p><a href={buildCustomerAccountHref(resume)} className="block rounded-xl bg-[#704ad0] p-3 text-center font-bold text-white">이메일 인증 확인</a></section>:lifecycle?.status!=="ACTIVE"?<p role="alert">계정 상태를 확인해 주세요.</p>:canPrepare?<ConversionFirstProfile productId={productId} rangeToConfirm={firstPlan?.kind==="exact-time-required"?intent.draft.range:undefined} prepare={prepareProductionFirstProfile}/>:lifecycle.paidEligibilityStatus!=="VERIFIED_ADULT"?<section className="space-y-3 rounded-2xl border p-5"><h2 className="font-black">최초 구매 전 본인·성인인증</h2><p className="text-sm">인증을 마치면 이 화면으로 돌아와요.</p><NiceAdultVerificationButton accountStatus={lifecycle.status} emailVerified={emailVerified} eligibilityStatus={lifecycle.paidEligibilityStatus}/></section>:!testAccount?<p className="rounded-xl bg-[#f0e5fc] p-4 text-sm">인증 완료. 이 검증 화면의 실제 결제는 기존 TEST 계정에서만 진행할 수 있어요.</p>:!matched?<p className="rounded-xl bg-[#f0e5fc] p-4 text-sm">입력한 사주와 마이페이지에서 선택한 사주가 달라요. 기존 사주를 바꾸지 않으므로 마이페이지에서 확인해 주세요.</p>:<p role="alert">결제를 준비하지 못했어요. 기존 무료 사주 분석과 구매 조건을 확인해 주세요.</p>}
+      {testAccount&&!matched&&!canPrepare?<a href="/mypage" className="block rounded-xl border p-3 text-center font-bold">마이페이지에서 사주 확인</a>:null}
       <a href={back} className="block text-center text-sm font-bold">풀이 미리보기로 돌아가기</a>
     </main>;
   }

@@ -132,8 +132,9 @@ for(const word of ["명식","가중치","천간","지장간","미상","명리 �
 for(const word of ["태어난 해","태어난 시간","오행은 목·화·토·금·수"])assert(easyChart.includes(word),word);
 assert.deepEqual([...easyChart.matchAll(/data-conversion-element="([^"]+)"/g)].map(m=>m[1]),["목","화","토","금","수"]);
 for(const [name,hanja] of [["목","木"],["화","火"],["토","土"],["금","金"],["수","水"]])assert(easyChart.includes(name+' <span class="font-normal">'+hanja+"</span>"),name);
-assert(easyChart.includes("여덟 글자"));
-console.log("plain Korean shared chart labels: PASS");
+assert(!easyChart.includes("태어난 해, 달, 날, 시간을 여덟 글자로 나타낸 거예요."));
+for(const label of ["태어난 시간","태어난 날","태어난 달","태어난 해"]){assert(easyChart.includes(`aria-label="${label} `),label);assert(!easyChart.includes(`>${label}</p>`),label);}
+console.log("requested chart wording removed; accessibility labels retained: PASS");
 
 import {ConversionPilotCatalog} from "../app/components/purchaseConversion/ConversionPilotCatalog";
 const financePilot=buildConversionDesignModel("money-shared-finance")!;

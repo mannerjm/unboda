@@ -273,3 +273,52 @@ for(let year=1990;year<=2025&&!rangeExceptional;year++){
 }
 assert(rangeExceptional);
 console.log("range provenance candidate: PASS "+rangeMinutes+" minute comparisons plus confirmed exceptional lunar date; no profile persistence or paid authorization");
+
+/** Range-only precision audit: call the existing deterministic paid-input and
+ * consulting response builders, never a model, provider, network or database.
+ * The audit is diagnostic, not a new eligibility policy. Comparing natal
+ * pillars alone is insufficient because fortune-cycle evidence may vary. */
+import {buildPaidAnalysisInputFromProfile} from "../app/lib/paidAnalysisProfileInput";
+import {buildSajuResponse} from "../app/lib/buildSajuResponse";
+const paidRangeCases=[
+ {name:"ordinary-noon",date:"1990-01-15",range:"wu"},
+ {name:"early-zi",date:"1990-01-15",range:"early-zi"},
+ {name:"late-zi",date:"1990-01-15",range:"late-zi"},
+ {name:"solar-term-boundary",date:"2024-02-04",range:"shen"},
+];
+const rangeAudit: {name:string;minutes:number;natal:number;paidCore:number;paidTiming:number;paidEvidence:number;paidInput:number;consulting:number;startAges:number[]}[]=[];
+const savedConsole={log:console.log,info:console.info,debug:console.debug};
+try{
+ // Canonical getSaju logs verbose deterministic details. Suppress only in
+ // this synthetic audit loop; assertion errors still propagate.
+ console.log=()=>{};console.info=()=>{};console.debug=()=>{};
+ for(const item of paidRangeCases){
+  const draft={...base,birthDate:item.date,range:item.range,rangeOnly:true,birthTime:conversionRangePreviewTime(item.range)};
+  const prepared=prepareConversionRangeBirthRecord(draft,"wealth",now);assert(prepared.valid);
+  const options=getBirthTimeOptions(item.range);
+  const core=new Set<string>(),timing=new Set<string>(),evidence=new Set<string>(),full=new Set<string>(),consulting=new Set<string>(),startAge=new Set<number>();
+  for(const birthTime of options){
+   const profile:ProfileDto={...self,birthDate:item.date,birthTime,birthTimeKnown:true};
+   const a=buildPaidAnalysisInputFromProfile(profile,"wealth","2026-12-05");
+   const b=buildPaidAnalysisInputFromProfile(profile,"money-shared-finance","2026-12-05");
+   // Compare both representative products, not just a manually selected
+   // subset of the evidence fields used by the prompt.
+   core.add(JSON.stringify([a.originalChart,a.coreInterpretation,b.originalChart,b.coreInterpretation]));
+   timing.add(JSON.stringify([a.fortuneTiming,a.v4Context?.currentTiming,b.fortuneTiming,b.v4Context?.currentTiming]));
+   evidence.add(JSON.stringify([a.evidenceFacts,b.evidenceFacts]));
+   full.add(JSON.stringify([a,b]));
+   const saju=getSaju(profile.birthDate,profile.birthTime,profile.calendarType,"평달",profile.gender,"2026-12-05",profile.birthTimeKnown);
+   consulting.add(JSON.stringify(buildSajuResponse(saju)));
+   if(typeof saju.daeunAnalysis?.startAge==="number")startAge.add(saju.daeunAnalysis.startAge);
+  }
+  rangeAudit.push({name:item.name,minutes:options.length,natal:prepared.record.preview.distinctNatalCharts,paidCore:core.size,paidTiming:timing.size,paidEvidence:evidence.size,paidInput:full.size,consulting:consulting.size,startAges:[...startAge].sort((a,b)=>a-b)});
+ }
+}finally{console.log=savedConsole.log;console.info=savedConsole.info;console.debug=savedConsole.debug;}
+for(const row of rangeAudit){
+ for(const count of [row.natal,row.paidCore,row.paidTiming,row.paidEvidence,row.paidInput,row.consulting])assert(Number.isInteger(count)&&count>=1&&count<=row.minutes);
+ assert(row.startAges.length>=1);
+}
+assert(rangeAudit.reduce((sum,row)=>sum+row.minutes,0)>300);
+console.log("range paid/consulting canonical audit: "+JSON.stringify(rangeAudit));
+// No assertion that a stable natal range implies stable full input.
+// Do not persist a representative minute as exact based on this audit.

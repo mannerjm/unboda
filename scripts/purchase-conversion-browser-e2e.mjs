@@ -105,11 +105,15 @@ try{
    assert(await confirm.isDisabled());
    await page.getByRole("button",{name:"테스트 본인 본인",exact:true}).click();await confirm.click();await expectChart("calculated");
    const own=await chart.innerText();
+   assert(await page.locator("[data-conversion-confirmed-profile]").isVisible());
+   await button("대상 변경 ›").click();await expectChart("empty");
    await page.getByRole("button",{name:"테스트 배우자 배우자",exact:true}).click();await expectChart("empty");
    await confirm.click();await expectChart("calculated");
    assert.notEqual(await chart.innerText(),own);
    await checkWidth();await barInViewport();await page.screenshot({path:join(artifacts,"member-"+viewport.width+".png"),fullPage:true});
+   await button("대상 변경 ›").click();await expectChart("empty");
    await page.getByRole("button",{name:"테스트 본인 본인",exact:true}).click();await confirm.click();await expectChart("calculated");
+   await button("프로필 변경 시험").click();await expectChart("empty");assert(await confirm.isDisabled());
    await button("프로필 변경 시험").click();await expectChart("empty");assert(await confirm.isDisabled());
    await page.getByRole("button",{name:"시간 미확인 기타",exact:true}).click();assert(await confirm.isDisabled());await expectChart("empty");
    assert(await button("지금 구매하고 전체 리포트 보기").isDisabled());
@@ -131,6 +135,8 @@ try{
      await button("회원 시험").click();
      await page.getByRole("button",{name:"테스트 본인 본인",exact:true}).click();await button("선택한 분석 대상 확인").click();await expectChart("calculated");
      assert(await button("지금 구매하고 전체 리포트 보기").isDisabled());await checkWidth();await barInViewport();
+     await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));
+     await barInViewport();
      await page.screenshot({path:join(artifacts,product+"-preview-"+viewport.width+".png"),fullPage:true});
    }
    assert.deepEqual(await page.evaluate(()=>[localStorage.length,sessionStorage.length,document.cookie]),[0,0,""]);

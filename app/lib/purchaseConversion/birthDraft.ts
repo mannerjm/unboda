@@ -2,9 +2,9 @@ import { lunarToSolar, solarToLunar } from "@fullstackfamily/manseryeok";
 import { validateProfileInput, type ProfileInput } from "../profiles/types";
 import { GUEST_BIRTH_DATE_MIN, getGuestBirthDateMax } from "../guestFreeAnalyses/date";
 import { isSelectableBirthDate } from "../guestFreeAnalyses/calendarPicker";
-import { getBirthTimeOptions } from "../guestFreeAnalyses/birthTimeRanges";
+import { BIRTH_TIME_RANGES,getBirthTimeOptions } from "../guestFreeAnalyses/birthTimeRanges";
 import { getAnalysisEditionPolicy } from "../analysisEditionPolicy";
-export type ConversionBirthDraft=Omit<ProfileInput,"gender"|"birthTimeKnown">&{gender:ProfileInput["gender"]|"";birthTimeKnown:boolean;range:string};
+export type ConversionBirthDraft=Omit<ProfileInput,"gender"|"birthTimeKnown">&{gender:ProfileInput["gender"]|"";birthTimeKnown:boolean;range:string;rangeOnly?:boolean};
 export const emptyConversionBirthDraft=():ConversionBirthDraft=>({label:"",relationshipType:"self",birthDate:"",birthTime:"",birthTimeKnown:true,gender:"",calendarType:"양력",isLeapMonth:false,range:""});
 /** Local validation only: not ownership, eligibility or purchase authorization. */
 export function validateConversionBirthDraft(draft:ConversionBirthDraft,productId:string,now:Date=new Date(),confirmedSolarDate?:string):
@@ -37,4 +37,12 @@ export function validateConversionBirthDraft(draft:ConversionBirthDraft,productI
    return {valid:true,value:checked.value,normalizedFrom:{birthDate:draft.birthDate,isLeapMonth:draft.isLeapMonth}};
  }
  return checked;
+}
+
+/** Representative minute for preview only, never a verified exact birth time. */
+export function conversionRangePreviewTime(id:string):string{
+ const range=BIRTH_TIME_RANGES.find(r=>r.id===id);
+ if(!range)return "";
+ const minute=Math.floor((range.start+range.end)/2);
+ return String(Math.floor(minute/60)).padStart(2,"0")+":"+String(minute%60).padStart(2,"0");
 }

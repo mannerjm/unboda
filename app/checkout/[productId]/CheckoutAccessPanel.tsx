@@ -49,6 +49,7 @@ type CheckoutAccessPanelProps = {
   editionLabel?: string;
   freeAnalysisStatus?: ProfileFreeAnalysisStatus | null;
   profileEntryHref?: string;
+  conversionOrigin?: boolean;
   directConfirmation?: string;
   directError?: string;
   directSpecialPilot?: boolean;
@@ -75,6 +76,7 @@ export default function CheckoutAccessPanel({
   editionLabel,
   freeAnalysisStatus,
   profileEntryHref,
+  conversionOrigin=false,
   directConfirmation,
   directError,
   directSpecialPilot=false,
@@ -221,7 +223,7 @@ export default function CheckoutAccessPanel({
     }
   }
 
-  const returnTo = `/checkout/${productId}${profileId ? `?profileId=${profileId}` : ""}`;
+  const returnTo = `/checkout/${productId}${profileId ? `?profileId=${profileId}${conversionOrigin?"&source=conversion":""}` : ""}`;
   const accountHref=buildCustomerAccountHref(returnTo);
 
   return (

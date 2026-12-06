@@ -1,8 +1,8 @@
 "use client";
 import { useEffect,useRef,useState } from "react";
 import { birthCalendarCells,birthCalendarDate,isSelectableBirthDate } from "@/app/lib/guestFreeAnalyses/calendarPicker";
-type Props={id:string;value:string;min:string;max:string;onChange:(value:string)=>void};
-export default function GuestBirthDatePicker({id,value,min,max,onChange}:Props){
+type Props={id:string;value:string;min:string;max:string;onChange:(value:string)=>void;compact?:boolean};
+export default function GuestBirthDatePicker({id,value,min,max,onChange,compact=false}:Props){
   const [open,setOpen]=useState(false);
   const [year,setYear]=useState(Number((value||max).slice(0,4)));
   const [month,setMonth]=useState(Number((value||max).slice(5,7)));
@@ -42,20 +42,20 @@ export default function GuestBirthDatePicker({id,value,min,max,onChange}:Props){
       <span className={value?"flex-1 truncate text-[#11162d]":"flex-1 truncate text-[#7b8299]"}>{value?value.replaceAll("-",". "):"생년월일 선택"}</span>
       <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" className="h-3.5 w-3.5 shrink-0 text-[#7768c7]"><path d="m4 6 4 4 4-4" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/></svg>
     </button>
-    {open?<div id={id+"-calendar"} role="dialog" aria-label="생년월일 선택" className="absolute left-0 top-full z-30 mt-2 w-full min-w-0 rounded-2xl border border-[#e3d4f5] bg-white p-3 shadow-[0_12px_35px_rgba(93,58,150,.19)]">
+    {open?<div id={id+"-calendar"} role="dialog" aria-label="생년월일 선택" className={"absolute left-0 top-full z-30 mt-2 w-full min-w-0 rounded-2xl border border-[#e3d4f5] bg-white p-3 shadow-[0_12px_35px_rgba(93,58,150,.19)] "+(compact?"max-w-[340px]":"")}>
       <div className="mb-3 flex items-center justify-between gap-2">
-        <p className="text-xs font-bold text-[#7768c7]">생년월일 선택</p>
+        <p className={compact?"text-sm font-bold text-[#7768c7]":"text-xs font-bold text-[#7768c7]"}>생년월일 선택</p>
         <button type="button" onClick={close} aria-label="달력 닫기" className="rounded-lg px-2 py-1 text-sm font-bold text-[#7768c7] hover:bg-[#f5f0fc]">✕</button>
       </div>
       <div className="mb-3 flex items-center gap-1">
         <button type="button" aria-label="이전 달" disabled={birthCalendarDate(year,month,1).slice(0,7)<=min.slice(0,7)} onClick={()=>step(-1)} className="h-9 w-7 shrink-0 rounded-lg text-[#7750c6] hover:bg-[#f5f0fc] disabled:opacity-25">‹</button>
-        <select ref={yearRef} aria-label="출생 연도" value={year} onChange={e=>changeYear(Number(e.target.value))} className="h-9 min-w-0 flex-1 rounded-lg border border-[#e3d4f5] bg-[#faf7ff] px-1 text-xs font-bold text-[#281744]">{Array.from({length:maxYear-minYear+1},(_,i)=>maxYear-i).map(y=><option key={y} value={y}>{y}년</option>)}</select>
-        <select aria-label="출생 월" value={month} onChange={e=>setMonth(Number(e.target.value))} className="h-9 min-w-0 flex-1 rounded-lg border border-[#e3d4f5] bg-[#faf7ff] px-1 text-xs font-bold text-[#281744]">{Array.from({length:maxMonth-minMonth+1},(_,i)=>minMonth+i).map(m=><option key={m} value={m}>{m}월</option>)}</select>
+        <select ref={yearRef} aria-label="출생 연도" value={year} onChange={e=>changeYear(Number(e.target.value))} className={"h-9 min-w-0 flex-1 rounded-lg border border-[#e3d4f5] bg-[#faf7ff] px-1 font-bold text-[#281744] "+(compact?"text-base":"text-xs")}>{Array.from({length:maxYear-minYear+1},(_,i)=>maxYear-i).map(y=><option key={y} value={y}>{y}년</option>)}</select>
+        <select aria-label="출생 월" value={month} onChange={e=>setMonth(Number(e.target.value))} className={"h-9 min-w-0 flex-1 rounded-lg border border-[#e3d4f5] bg-[#faf7ff] px-1 font-bold text-[#281744] "+(compact?"text-base":"text-xs")}>{Array.from({length:maxMonth-minMonth+1},(_,i)=>minMonth+i).map(m=><option key={m} value={m}>{m}월</option>)}</select>
         <button type="button" aria-label="다음 달" disabled={birthCalendarDate(year,month,1).slice(0,7)>=max.slice(0,7)} onClick={()=>step(1)} className="h-9 w-7 shrink-0 rounded-lg text-[#7750c6] hover:bg-[#f5f0fc] disabled:opacity-25">›</button>
       </div>
       <div className="grid grid-cols-7 gap-0.5 text-center">
-        {["일","월","화","수","목","금","토"].map((day,i)=><span key={day} className={"py-1 text-xs font-medium "+(i===0?"text-rose-500":i===6?"text-indigo-500":"text-[#7b8299]")}>{day}</span>)}
-        {birthCalendarCells(year,month).map((date,i)=>date?<button key={date} type="button" aria-label={date} aria-pressed={date===value} disabled={!isSelectableBirthDate(date,min,max)} onClick={()=>{onChange(date);close();}} className={"aspect-square min-w-0 rounded-lg text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-[#8452d2] disabled:cursor-not-allowed disabled:opacity-25 "+(date===value?"bg-[#8452d2] text-white":"text-[#281744] hover:bg-[#eee5fc]")}>{Number(date.slice(-2))}</button>:<span key={"empty-"+i}/>)}
+        {["일","월","화","수","목","금","토"].map((day,i)=><span key={day} className={"py-1 font-medium "+(compact?"text-sm ":"text-xs ")+(i===0?"text-rose-500":i===6?"text-indigo-500":"text-[#7b8299]")}>{day}</span>)}
+        {birthCalendarCells(year,month).map((date,i)=>date?<button key={date} type="button" aria-label={date} aria-pressed={date===value} disabled={!isSelectableBirthDate(date,min,max)} onClick={()=>{onChange(date);close();}} className={(compact?"h-10 text-base ":"aspect-square text-xs ")+"min-w-0 rounded-lg font-semibold transition focus-visible:outline-2 focus-visible:outline-[#8452d2] disabled:cursor-not-allowed disabled:opacity-25 "+(date===value?"bg-[#8452d2] text-white":"text-[#281744] hover:bg-[#eee5fc]")}>{Number(date.slice(-2))}</button>:<span key={"empty-"+i}/>)}
       </div>
       <p className="mt-2 text-center text-[11px] text-[#7b8299]">연도와 월을 선택한 뒤 날짜를 눌러주세요.</p>
     </div>:null}

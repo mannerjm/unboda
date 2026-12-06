@@ -112,3 +112,20 @@ export async function linkPilotGuestCheckout(input:Parameters<GuestLinkAction>[0
   return {ok:true,href:checkout.href};
  }catch{return {ok:false};}
 }
+
+import {GUEST_PREVIEW_COOKIE,GUEST_PREVIEW_COOKIE_OPTIONS,sealGuestPreview} from "../../../lib/purchaseConversion/productionGuestContinuation";
+/** Production TEST flow, encrypted cookie only; no profile creation or order. */
+export async function saveProductionGuestPreview(input:Parameters<GuestSaveAction>[0]):ReturnType<GuestSaveAction>{
+ if(!isConversionProductionTestEnvironment(process.env))return {ok:false};
+ try{
+  if(!input||input.consent!==true||!isConversionPilotProduct(input.productId)||await getCurrentUser())return {ok:false};
+  const loginHref=conversionPilotLoginHref(input.productId,"resume");
+  const token=sealGuestPreview(process.env.SUPABASE_SERVICE_ROLE_KEY,input.productId,input.draft,input.confirmedSolarDate);
+  if(!loginHref||!token)return {ok:false};
+  (await cookies()).set(GUEST_PREVIEW_COOKIE,token,GUEST_PREVIEW_COOKIE_OPTIONS);
+  return {ok:true,loginHref};
+ }catch{return {ok:false};}
+}
+export async function clearProductionGuestPreview():Promise<void>{
+ if(isConversionProductionTestEnvironment(process.env))(await cookies()).delete(GUEST_PREVIEW_COOKIE);
+}

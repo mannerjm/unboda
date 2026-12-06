@@ -1,3 +1,4 @@
+import {getConversionResumeProduct} from "./customerEntry/returnTo";
 import type { UserAccessLevel } from "./userAccess";
 
 export type AuthUser = {
@@ -71,6 +72,7 @@ export function getSafeReturnTo(
  */
 export function getAuthBackHref(returnTo: string | undefined, origin?: string | null): string {
   const safe = getSafeReturnTo(returnTo, "/");
+  if(getConversionResumeProduct(safe))return safe.replace("view=resume","view=preview");
   const pathname = new URL(safe, "https://internal.invalid").pathname.replace(/\/+$/, "") || "/";
   const compatibility = "/special-analysis/compatibility";
   if (pathname.startsWith(compatibility + "/")) return compatibility;

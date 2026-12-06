@@ -120,6 +120,7 @@ export default async function CheckoutPage({ params, searchParams }: CheckoutPag
   const directSpecialPilot=Boolean(user && specialProduct && directSecret && isDirectCompatibilityPilotEnabled(process.env,user.id) && !isFreeAnalysisFoundationReady(freeAnalysisStatus));
   const accessPanelProps = {
     productId: canonicalProductId,
+    conversionOrigin: Boolean(conversionBack),
     profileId,
     productTitle: displayTitle,
     profileLabel: profile?.label,

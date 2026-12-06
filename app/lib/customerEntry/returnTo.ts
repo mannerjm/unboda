@@ -27,12 +27,20 @@ export function buildEntryProfileHref(destination: EntryDestination): string {
   return "/mypage?entryReturnTo=" + target;
 }
 
+/** Exact purchase preview return paths only. No birth or authentication token in URLs. */
+export function getConversionResumeProduct(value:unknown):"wealth"|"money-shared-finance"|null{
+ if(value==="/internal/purchase-conversion/wealth?view=resume")return "wealth";
+ if(value==="/internal/purchase-conversion/wealth?product=money-shared-finance&view=resume")return "money-shared-finance";
+ return null;
+}
 /** Strict continuation allowlist, no birth information or arbitrary query strings. */
 export function getCustomerContinuation(value:unknown):string|null {
   if(typeof value!=="string" || value.length>240 || /[\s%\\#\x00-\x1f\x7f]/.test(value)) return null;
-  if(parseEntryDestination(value)) return value;
+  if(getConversionResumeProduct(value)||parseEntryDestination(value)) return value;
   const checkout=/^(\/checkout\/[a-z0-9][a-z0-9-]{0,79})\?profileId=([0-9a-f-]+)$/i.exec(value);
   if(checkout && parseEntryDestination(checkout[1]) && PROFILE_ID.test(checkout[2])) return value;
+  const conversion=/^\/checkout\/(wealth|money-shared-finance)\?profileId=([0-9a-f-]+)&source=conversion$/.exec(value);
+  if(conversion&&PROFILE_ID.test(conversion[2]))return value;
   const consulting=/^\/ai-consulting\?entryProfileId=([0-9a-f-]+)$/i.exec(value);
   if(consulting && PROFILE_ID.test(consulting[1])) return value;
   const mypage="/mypage?entryReturnTo=";

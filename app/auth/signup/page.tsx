@@ -1,6 +1,8 @@
 "use client";
 import { useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import {getConversionResumeProduct} from "@/app/lib/customerEntry/returnTo";
+import {ConversionAuthContext} from "@/app/components/purchaseConversion/ConversionAuthContext";
 import { getAuthBackHref, getSafeReturnTo } from "@/app/lib/auth";
 import { getSignupCompletionState } from "@/app/lib/signupPolicy/completion";
 import { AUTH_CAPTCHA_ENABLED, AuthCaptcha } from "@/app/auth/AuthCaptcha";
@@ -122,11 +124,12 @@ function SignupPageContent() {
             <p className="mt-4 text-sm leading-7 text-[#626b85]">
               <strong>{email}</strong> 주소로 확인 이메일을 보냈습니다.
               <br />
-              이메일의 링크를 클릭하면 로그인이 완료됩니다.
+              {getConversionResumeProduct(safeReturnTo)?"이메일의 인증 링크를 누르면 선택한 상품으로 돌아가요.":"이메일의 링크를 클릭하면 로그인이 완료됩니다."}
             </p>
             <p className="mt-4 text-xs text-[#7b8299]">
               이메일이 오지 않으면 스팸함을 확인해 주세요.
             </p>
+            {getConversionResumeProduct(safeReturnTo)?<><ConversionAuthContext returnTo={safeReturnTo}/><Link href={safeReturnTo} className="mt-4 block rounded-xl bg-[#704ad0] px-4 py-3 font-bold text-white">이메일 인증 완료했어요</Link><p className="mt-2 text-xs text-[#626b85]">사주를 입력한 브라우저에서 계속해 주세요.</p></>:null}
           </section>
         </div>
       </main>
@@ -156,6 +159,7 @@ function SignupPageContent() {
           계정을 만들어 주세요.
         </p>
 
+        <ConversionAuthContext returnTo={safeReturnTo}/>
         <section className="mt-8 overflow-hidden rounded-[2rem] border border-[#dfe3ef] bg-white shadow-[0_20px_55px_rgba(32,38,72,0.08)]"><div className="bg-[linear-gradient(135deg,#0a1128,#15183a_58%,#241b43)] px-7 py-6 text-white"><p className="text-xs font-black tracking-[0.14em] text-[#aa9cff]">운보다 계정</p><p className="mt-2 text-sm leading-6 text-[#b7bdd1]">분석과 구매 기록을 안전하게 이어서 관리해요.</p></div><div className="p-7 sm:p-9">
           <form className="space-y-6" onSubmit={(e) => { e.preventDefault(); void handleSignup(); }}>
             <div>

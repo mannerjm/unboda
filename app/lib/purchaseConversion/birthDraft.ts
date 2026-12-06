@@ -11,6 +11,7 @@ export function validateConversionBirthDraft(draft:ConversionBirthDraft,productI
  {valid:true;value:ProfileInput;normalizedFrom?:{birthDate:string;isLeapMonth:boolean}} | {valid:false;error:string;solarConfirmation?:{originalBirthDate:string;isLeapMonth:boolean;solarDate:string}}{
  const fail=(error:string)=>({valid:false as const,error});
  if(!getAnalysisEditionPolicy(productId))return fail("지금은 이 상품을 볼 수 없어요.");
+ if(draft.rangeOnly===true)return fail("태어난 시간대와 정확한 시 · 분을 골라 주세요.");
  if(typeof draft.birthTimeKnown!=="boolean")return fail("태어난 시간을 아는지 골라 주세요.");
  const max=getGuestBirthDateMax(now);
  let normalizedSolarDate:string|undefined;

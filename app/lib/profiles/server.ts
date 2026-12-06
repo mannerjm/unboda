@@ -19,7 +19,6 @@ type ProfileRow = {
   birth_date: string;
   birth_time: string;
   birth_time_known: boolean | null;
-  conversion_birth_provenance?: unknown;
   gender: "male" | "female";
   calendar_type: "solar" | "lunar";
   is_leap_month: boolean;
@@ -28,9 +27,6 @@ type ProfileRow = {
 };
 
 function toProfileDto(row: ProfileRow): ProfileDto {
-  // Temporary release barrier: legacy consumers cannot interpret a marked row.
-  // Absent/NULL provenance preserves every existing profile's behavior.
-  if (row.conversion_birth_provenance != null) throw new Error("CONVERSION_BIRTH_PRECISION_CONSUMER_REQUIRED");
   return {
     id: row.id,
     label: row.label,

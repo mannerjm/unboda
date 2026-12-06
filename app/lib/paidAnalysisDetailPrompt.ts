@@ -1337,7 +1337,6 @@ function formatEvidenceFactsForPrompt(
 
 export function buildPaidAnalysisDetailPromptV4(
   input: PaidAnalysisDetailPromptInput,
-  rangeContext?: {allowedEvidence: readonly import("./paidAnalysisDetailOutput").PaidAnalysisEvidenceKey[]},
 ): string {
   const productRules = getPaidAnalysisProductRules(
     input.analysisType,
@@ -1501,7 +1500,8 @@ ${formatEvidenceFactsForPrompt(input.evidenceFacts)}
 사용자가 지금 어떤 판단을 해야 하는지 알려주는 프리미엄 명리 리포트를 작성하는 전문가입니다.
 
 이 리포트의 목적은 정보 전달이 아니라 의사결정입니다.
-${rangeContext?"사용자는 무료 분석을 이용하지 않았을 수도 있습니다. 확인된 근거만 일상 언어로 설명하고 상품의 핵심 질문에 연결합니다.":"사용자는 이미 무료 분석에서 원국, 오행, 신강·신약, 용신, 격국, 대운, 세운을 확인했습니다.\n따라서 같은 내용을 다시 설명하면 실패한 리포트입니다."}${rangeContext?`\n[출생 시간대 분석 제한]\n- 정확한 출생 시각을 확정하지 않습니다. 모든 가능한 시각에서 일치한 근거만 제공합니다.\n- 허용 근거 key: ${rangeContext.allowedEvidence.join(", ")}. 이 목록 외에는 절대 인용하지 않습니다.\n- 확인되지 않은 원국·오행·시기·운 흐름을 보완하거나 추측하지 않습니다.\n- confidence는 높음으로 표시하지 않으며 limitations에는 시간대에 따른 분석의 한계를 명시합니다.\n- 상품별 근거와 품질 기준을 낮추지 않습니다.\n`:""}
+사용자는 이미 무료 분석에서 원국, 오행, 신강·신약, 용신, 격국, 대운, 세운을 확인했습니다.
+따라서 같은 내용을 다시 설명하면 실패한 리포트입니다.
 
 분석 종류:
 ${input.analysisType}
@@ -1673,7 +1673,7 @@ evidence 작성 규칙:
 
 - evidenceKey는 아래 목록 중에서만 선택한다. 목록에 없는 근거를 만들어내지 않는다.
 ${V4_EVIDENCE_KEY_GUIDE}
-${rangeContext?"- 시간대 분석에서는 허용 근거 key 목록에 있는 항목만 선택한다.":"- 위 [선택 가능한 결정론 근거 요약]에 나타난 항목을 우선 선택한다."}
+- 위 [선택 가능한 결정론 근거 요약]에 나타난 항목을 우선 선택한다.
 - 수치, 퍼센트, 점수, 간지, 관계 기호를 직접 만들어 쓰지 않는다. 실제 계산 값은 서버가 붙인다.
 - meaning과 linkage에는 명리 용어를 한 개도 쓰지 않는다. 계산 사실을 고객이 확인할 수 있는 현실 조건과 판단 기준으로 번역한다.
 - 같은 evidenceKey를 두 번 사용하지 않는다.

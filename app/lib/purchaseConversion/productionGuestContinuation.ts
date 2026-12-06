@@ -1,7 +1,6 @@
 import {createCipheriv,createDecipheriv,createHash,hkdfSync,randomBytes} from "node:crypto";
 import {isConversionPilotProduct,conversionPilotHref} from "./memberPilot";
-import {validateConversionBirthDraft,conversionRangePreviewTime,type ConversionBirthDraft} from "./birthDraft";
-import {BIRTH_TIME_RANGES} from "../guestFreeAnalyses/birthTimeRanges";
+import {validateConversionBirthDraft,type ConversionBirthDraft} from "./birthDraft";
 import type {ProfileDto,ProfileInput} from "../profiles/types";
 import {prepareConversionBirthRecord} from "./birthProvenance";
 import {planGuestProfileReview} from "./accountContinuity";
@@ -25,7 +24,7 @@ function validate(input:unknown,now:Date):Intent|null{
  const d=i.draft;
  if(typeof d.label!=="string"||d.label.length>100||typeof d.birthDate!=="string"||typeof d.birthTime!=="string"||typeof d.range!=="string"||typeof d.birthTimeKnown!=="boolean"||typeof d.isLeapMonth!=="boolean")return null;
  if(d.rangeOnly!==undefined&&typeof d.rangeOnly!=="boolean")return null;
- if(d.rangeOnly&&(!d.birthTimeKnown||!conversionRangePreviewTime(d.range)||d.birthTime!==conversionRangePreviewTime(d.range)))return null;
+ if(d.rangeOnly===true)return null;
  if(i.confirmedSolarDate!==undefined&&(typeof i.confirmedSolarDate!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(i.confirmedSolarDate)))return null;
  try{
   if(!validateConversionBirthDraft(d,i.productId,now,i.confirmedSolarDate).valid)return null;
@@ -49,8 +48,7 @@ export function openGuestPreview(secret:string|undefined,token:unknown,productId
   const intent=validate(decoded,now);return intent?.productId===productId?intent:null;
  }catch{return null;}
 }
-/** Never choose or change a member profile. An interval can match an already stored exact time;
- * the paid report then uses the existing profile's actual stored birth data. */
+/** Exact stored birth data must match; never change an existing profile. */
 export function matchesActiveGuestBirth(intent:Intent,profile:ProfileDto|null,now=new Date()):boolean{
  if(!profile)return false;
  const result=validateConversionBirthDraft(intent.draft,intent.productId,now,intent.confirmedSolarDate);
@@ -58,9 +56,7 @@ export function matchesActiveGuestBirth(intent:Intent,profile:ProfileDto|null,no
  const b=result.value;
  if(profile.birthDate!==b.birthDate||profile.gender!==b.gender||profile.calendarType!==b.calendarType||profile.isLeapMonth!==b.isLeapMonth||profile.relationshipType!==b.relationshipType||profile.birthTimeKnown!==b.birthTimeKnown)return false;
  if(!b.birthTimeKnown)return true;
- if(!intent.draft.rangeOnly)return profile.birthTime===b.birthTime;
- const range=BIRTH_TIME_RANGES.find(r=>r.id===intent.draft.range);const [h,m]=profile.birthTime.split(":").map(Number);
- return Boolean(range&&/^([01]\d|2[0-3]):[0-5]\d$/.test(profile.birthTime)&&h*60+m>=range.start&&h*60+m<=range.end);
+ return profile.birthTime===b.birthTime;
 }
 export function guestPreviewResumeHref(product:unknown):string|null{return conversionPilotHref(product,"resume");}
 
@@ -69,19 +65,12 @@ export function guestPreviewRevision(token:string):string{
  return createHash("sha256").update(token).digest("hex");
 }
 
-/** No writes: first self profile only. Range-only and exceptional lunar inputs
- * are not silently converted to exact-time or solar profile records. If the
- * customer actually knows the exact time, require an explicit selection and
- * recompute the member preview before purchase. */
+/** Preserve the original input without a second time selection. */
 export function planProductionFirstProfile(intent:Intent,owned:readonly ProfileDto[],active:ProfileDto|null,consent:unknown,exactTime:unknown,now=new Date()):{ok:true;input:ProfileInput}|{ok:false}{
  const blocked={ok:false} as const;
  if(consent!==true||owned.length!==0||active!==null||intent.draft.relationshipType!=="self"||!validate(intent,now))return blocked;
- const draft={...intent.draft};
- if(draft.rangeOnly){
-  if(typeof exactTime!=="string"||!/^([01]\d|2[0-3]):[0-5]\d$/.test(exactTime))return blocked;
-  draft.birthTime=exactTime;
-  draft.rangeOnly=false;
- }else if(exactTime!==undefined&&exactTime!=="")return blocked;
+ if(exactTime!==undefined&&exactTime!=="")return blocked;
+ const draft=intent.draft;
  const prepared=prepareConversionBirthRecord(draft,intent.productId,now,intent.confirmedSolarDate);
  if(!prepared.valid||prepared.record.representation!=="as-entered")return blocked;
  const input=prepared.record.calculationInput;

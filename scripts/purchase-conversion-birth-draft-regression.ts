@@ -230,3 +230,38 @@ assert.equal(purchaseContinuationLookup("invalid"),null);
 assert.notEqual(purchaseContinuationLookup(lookupDraft.credential.slice(0,-1)+(lookupDraft.credential.endsWith("A")?"B":"A"))?.secretHash,lookupDraft.row.secretHash);
 assert(!JSON.stringify(purchaseContinuationLookup(lookupDraft.credential)).includes(lookupDraft.credential.split(".")[1]));
 console.log("guest pilot cookie lookup: PASS opaque identifier and hash only");
+
+import {prepareRangeBirthProvenance} from "../app/lib/purchaseConversion/birthProvenance";
+import {conversionRangePreviewTime as rangeRepresentative} from "../app/lib/purchaseConversion/birthDraft";
+import {buildConversionChart as rangeChart} from "../app/lib/purchaseConversion/chartPreview";
+for(const productId of ["wealth","money-shared-finance"]){
+ for(const range of BIRTH_TIME_RANGES){
+  const draft={...base,range:range.id,rangeOnly:true,birthTime:rangeRepresentative(range.id)};
+  const candidate=prepareRangeBirthProvenance(draft,productId,now);
+  assert(candidate.valid,range.id);
+  const r=candidate.record;
+  assert.equal(r.precision,"range");
+  assert.deepEqual(r.range,{id:range.id,startMinute:range.start,endMinute:range.end});
+  assert.equal(r.previewRepresentativeMinute,draft.birthTime);
+  assert(!("birthTime" in r)&&!("birthTimeKnown" in r)&&!("calculationInput" in r));
+  assert(!prepareConversionBirthRecord(draft,productId,now).valid,"range must never become exact via legacy persistence");
+  const pillars=getBirthTimeOptions(range.id).map(birthTime=>{
+   const checked=validateConversionBirthDraft({...draft,birthTime,rangeOnly:false},productId,now);
+   assert(checked.valid);
+   const chart=rangeChart(checked.value,productId,now);assert(chart);
+   return JSON.stringify(chart.pillars);
+  });
+  assert.equal(r.natalPillarConsistency,new Set(pillars).size===1?"invariant":"variable");
+ }
+}
+const rangeFixture={...base,range:"wu",rangeOnly:true,birthTime:rangeRepresentative("wu")};
+assert(!prepareRangeBirthProvenance({...rangeFixture,birthTime:"12:00"},"wealth",now).valid);
+assert(!prepareRangeBirthProvenance({...rangeFixture,rangeOnly:false},"wealth",now).valid);
+assert(!prepareRangeBirthProvenance({...rangeFixture,birthTimeKnown:false},"wealth",now).valid);
+assert(!prepareRangeBirthProvenance({...rangeFixture,range:"invalid"},"wealth",now).valid);
+assert(!prepareRangeBirthProvenance(rangeFixture,"daeun-current",now).valid);
+assert(!prepareRangeBirthProvenance(rangeFixture,"unknown",now).valid);
+const lunarRange=prepareRangeBirthProvenance({...rangeFixture,calendarType:"음력",birthDate:"2023-02-01",isLeapMonth:true},"wealth",now);
+assert(lunarRange.valid&&lunarRange.record.original.isLeapMonth);
+assert(!prepareRangeBirthProvenance({...rangeFixture,calendarType:"음력",birthDate:"2024-01-01",isLeapMonth:true},"wealth",now).valid);
+console.log("range-only provenance: PASS distinct precision, canonical range bounds, all civil minutes, no exact-time persistence, lunar validation and DAEUN denial");

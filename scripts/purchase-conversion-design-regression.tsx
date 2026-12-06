@@ -23,17 +23,17 @@ assert(intro.includes("내 분석 미리보기")&&intro.includes("금운 선생�
 assert(intro.includes('data-conversion-hero="large"')&&intro.includes('data-conversion-price="hero"')&&intro.includes('data-conversion-preview-cta="true"')&&intro.includes('data-conversion-benefits="true"'));
 assert(intro.indexOf("data-conversion-hero")<intro.indexOf("data-conversion-teacher")&&intro.indexOf("data-conversion-legacy-story")<intro.indexOf("data-conversion-preview-cta"));
 assert(!intro.includes("내 분석 결과 결제하기")&&!intro.includes("사주팔자와 오행"));
-assert(preview.includes("사주팔자와 오행")&&preview.includes("구매 후 확인할 분석 내용")&&preview.includes("9,900원"));
-assert(preview.includes("sticky bottom-0")&&preview.includes("결제 기능 미연결"));
+assert(preview.includes("사주팔자와 오행")&&preview.includes("결제하면 볼 수 있는 이야기")&&preview.includes("9,900원"));
+assert(preview.includes("sticky bottom-0")&&preview.includes("아직 결제할 수 없어요"));
 assert(intro.includes("disabled")&&preview.includes("disabled"));
 assert(!/<form|<input/.test(intro));
-assert(preview.includes('data-conversion-birth-draft="true"')&&preview.includes("입력 확인"));
+assert(preview.includes('data-conversion-birth-draft="true"')&&preview.includes("사주 미리 보기"));
 for(const html of [intro,preview]) assert(!/href="\/(checkout|api|auth)\/|개인별 분석 완료/.test(html));
 for(const id of ids){
  const model=buildConversionDesignModel(id,id==="new-year-fortune"?2027:undefined)!;
  const markup=renderToStaticMarkup(<ConversionPreviewDesign model={model}/>);
  assert.equal(markup.includes('data-conversion-birth-draft="true"'),model.kind!=="compatibility",id);
- if(model.kind!=="compatibility")for(const label of ["이름 또는 구분","분석 대상","생년월일","성별","양력 · 음력","시간대","출생 시간 모름","초기화","입력 확인"])assert(markup.includes(label),id+" "+label);
+ if(model.kind!=="compatibility")for(const label of ["이름 또는 별명","누구의 사주인가요?","생년월일","성별","양력 · 음력","시간대","태어난 시간 모름","다시 입력","사주 미리 보기"])assert(markup.includes(label),id+" "+label);
  assert(!/name="(birthDate|birthTime|label)"|action="\/(api|checkout)/.test(markup),id);
 }
 for(const topic of pilot.lockedTopics) assert(preview.includes(topic));
@@ -48,14 +48,14 @@ for(const id of ids){
  assert.equal(member.includes('data-conversion-member-profile="true"'),model.kind!=="compatibility",id);
  assert(!member.includes('data-conversion-birth-draft="true"'),id);
  if(model.kind!=="compatibility"){
-   assert(member.includes("테스트 본인")&&member.includes("테스트 배우자")&&member.includes("선택한 분석 대상 확인"),id);
+   assert(member.includes("테스트 본인")&&member.includes("테스트 배우자")&&member.includes("이 사람 사주 보기"),id);
    assert(!member.includes('aria-pressed="true"')&&!member.includes("1990-01-15"),id+" no auto-selection or birth display");
-   assert(/<button[^>]*disabled[^>]*>선택한 분석 대상 확인/.test(member),id+" explicit selection required");
+   assert(/<button[^>]*disabled[^>]*>이 사람 사주 보기/.test(member),id+" explicit selection required");
  }else assert(!member.includes("테스트 본인"),id);
  assert(!/href="\/(checkout|api|auth)\//.test(member),id);
 }
 const emptyMember=renderToStaticMarkup(<ConversionPreviewDesign model={pilot} memberProfiles={[]}/>);
-assert(emptyMember.includes("아직 등록된 분석 대상이 없습니다.")&&!emptyMember.includes('data-conversion-birth-draft="true"'));
+assert(emptyMember.includes("아직 저장한 사람이 없어요.")&&!emptyMember.includes('data-conversion-birth-draft="true"'));
 console.log("purchase conversion member prototype: PASS 58 member previews, 7 separate compatibility previews, empty state and no implicit choice (static markup only)");
 
 import {ConversionChartPreview} from "../app/components/purchaseConversion/ConversionChartPreview";
@@ -64,12 +64,12 @@ const emptyChart=renderToStaticMarkup(<ConversionChartPreview chart={null}/>);
 assert(emptyChart.includes('data-conversion-chart="empty"')&&!emptyChart.includes("가중치 기준"));
 const computed=buildConversionChart(syntheticSelf,"wealth",new Date("2026-12-05T12:00:00Z"));assert(computed);
 const resultMarkup=renderToStaticMarkup(<ConversionChartPreview chart={computed}/>);
-assert(resultMarkup.includes('data-conversion-chart="calculated"')&&resultMarkup.includes("오행 분포 (가중치 기준)"));
+assert(resultMarkup.includes('data-conversion-chart="calculated"')&&resultMarkup.includes("나의 오행 구성"));
 for(const pillar of Object.values(computed.pillars))if(pillar)assert(resultMarkup.includes(pillar));
 for(const percentage of Object.values(computed.percentages))assert(resultMarkup.includes(percentage.toFixed(1)+"%"));
 const unknownChart=buildConversionChart({...syntheticSelf,birthTimeKnown:false},"wealth",new Date("2026-12-05T12:00:00Z"));assert(unknownChart);
 const unknownMarkup=renderToStaticMarkup(<ConversionChartPreview chart={unknownChart}/>);
-assert(unknownMarkup.includes("시간 미상")&&unknownMarkup.includes("시주와 그 오행 가중치는 제외"));
+assert(unknownMarkup.includes("시간 모름")&&unknownMarkup.includes("시간에 해당하는 두 글자는 빼고 계산했어요"));
 for(const id of ids){
  const model=buildConversionDesignModel(id,id==="new-year-fortune"?2027:undefined)!;
  for(const memberProfiles of [undefined,[syntheticSelf,syntheticSpouse]]){
@@ -86,7 +86,7 @@ for(const id of ids){
  const outline=renderToStaticMarkup(<ConversionLockedTopics model={model}/>);
  const bar=renderToStaticMarkup(<ConversionPurchaseBar amount={model.amount}/>);
  assert.equal((outline.match(/data-locked-topic="true"/g)??[]).length,model.lockedTopics.length,id);
- assert(outline.includes("개인별 유료 분석 결과는 아직 생성되지 않았습니다."),id);
+ assert(outline.includes("나만의 풀이는 결제 후에 볼 수 있어요."),id);
  assert(!/<button|<input|<form|<a\s/.test(outline),id);
  assert(bar.includes(model.amount.toLocaleString("ko-KR")+"원"),id);
  assert(/<button[^>]*disabled/.test(bar),id);
@@ -117,9 +117,16 @@ for(const id of ids){
  const a=renderToStaticMarkup(<ConversionIntroDesign model={model}/>), b=renderToStaticMarkup(<ConversionPreviewDesign model={model}/>);
  assert(a.includes('data-conversion-recommendations="true"'),id);
  assert(a.indexOf("data-conversion-recommendations")<a.indexOf("data-conversion-legacy-story"),id);
- assert(b.includes('data-conversion-steps="true"')&&b.includes("내 사주 확인")&&b.includes("리포트 미리보기")&&b.includes("결제 및 이용"),id);
+ assert(b.includes('data-conversion-steps="true"')&&b.includes("내 사주 확인")&&b.includes("풀이 미리보기")&&b.includes("결제하고 보기"),id);
  assert.equal((b.match(/<details\b/g)??[]).length,model.lockedTopics.length,id);
- assert(b.includes("지금 구매하고 전체 리포트 보기")&&b.includes("개인별 유료 분석 결과는 아직 생성되지 않았습니다."),id);
+ assert(b.includes("결제하고 전체 풀이 보기")&&b.includes("나만의 풀이는 결제 후에 볼 수 있어요."),id);
  assert(!b.includes("/checkout/"),id);
 }
 console.log("reference layout: PASS all 65 public models, compact intro recommendations, stage indicators, accordion and locked purchase bar");
+
+// Customer-facing new common UI should avoid internal engineering terms.
+const easyChart=renderToStaticMarkup(<ConversionChartPreview chart={computed}/>);
+for(const word of ["명식","가중치","천간","지장간","미상","명리 엔진"])assert(!easyChart.includes(word),word);
+for(const word of ["나무","불","흙","쇠","물","태어난 해","태어난 시간"])assert(easyChart.includes(word),word);
+assert(easyChart.includes("여덟 글자"));
+console.log("plain Korean shared chart labels: PASS");

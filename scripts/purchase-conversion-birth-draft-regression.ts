@@ -311,3 +311,19 @@ assert(stableEvidence+variableEvidence===13);
 assert(!buildRangeAnalysisEvidence(rangeFixture,"daeun-current",now).valid);
 assert(!buildRangeAnalysisEvidence({...rangeFixture,birthTime:"12:00"},"wealth",now).valid);
 console.log("interval evidence: PASS common facts only, no exact-time or daeun claims, stable="+stableEvidence+", variable="+variableEvidence);
+
+import {readRangeAnalysisEvidence} from "../app/lib/purchaseConversion/rangeStorageReader";
+const rangeContext={label:base.label,relationshipType:base.relationshipType,gender:base.gender};
+const readBack=readRangeAnalysisEvidence(storedRange.row,rangeContext,"wealth",now);
+assert(readBack.valid);
+assert.deepEqual(readBack,buildRangeAnalysisEvidence(rangeFixture,"wealth",now));
+for(const patch of [
+ {birth_time_known:true},{birth_time:"12:30"},{birth_range_start_minute:690},
+ {birth_range_preview_minute:751},{birth_date:"1990-01-02"},
+ {birth_range_original_calendar:"lunar"},{birth_range_original_leap:true},
+ {birth_range_representation:"confirmed-solar"},{birth_range_natal_consistency:"exact"},
+ {birth_range_id:null},{birth_time_precision:null}
+])assert(!readRangeAnalysisEvidence({...storedRange.row,...patch},rangeContext,"wealth",now).valid,JSON.stringify(patch));
+assert(!readRangeAnalysisEvidence(storedRange.row,rangeContext,"daeun-current",now).valid);
+assert(!readRangeAnalysisEvidence(null,rangeContext,"wealth",now).valid);
+console.log("range storage read-back: PASS round trip and altered/partial provenance denial");

@@ -16,9 +16,9 @@ export function ConversionLockedTopics({model}:{model:Pick<ConversionDesignModel
 }
 /** Disabled prototype: displayed price is not an order or price reservation. */
 export function ConversionPurchaseBar({amount}:{amount:number}){
- return <footer data-conversion-design="purchase-bar" className="sticky bottom-0 z-10 flex flex-wrap items-center gap-3 border-t border-[#e5dcef] bg-white p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-   <div className="min-w-0 flex-1"><p className="text-sm">최종 결제 금액</p><p className="text-xl font-black tabular-nums">{amount.toLocaleString("ko-KR")}원</p></div>
-   <button type="button" disabled className="min-h-12 max-w-full break-keep rounded-xl bg-[#704ad0] px-4 py-3 font-bold text-white disabled:opacity-60"><span aria-hidden="true">🔒 </span>지금 구매하고 전체 리포트 보기</button>
-   <p className="w-full text-xs text-[#645677]">개발 시안 · 결제 기능 미연결</p>
+ return <footer data-conversion-design="purchase-bar" className="sticky bottom-0 z-10 grid grid-cols-[max-content_minmax(0,1fr)] items-center gap-x-3 gap-y-1 rounded-b-3xl border-t border-[#e5dcef] bg-white/95 px-3 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-6px_20px_rgba(73,39,135,.06)] sm:px-5">
+   <div className="shrink-0"><p className="whitespace-nowrap text-xs text-[#645677]">최종 결제 금액</p><p data-conversion-amount="true" className="whitespace-nowrap text-xl font-black tabular-nums text-[#55238b] sm:text-2xl">{amount.toLocaleString("ko-KR")}원</p></div>
+   <button type="button" disabled className="min-h-12 min-w-0 break-keep rounded-xl bg-[linear-gradient(135deg,#8150ca,#492787)] px-2 py-2 text-sm font-bold leading-5 text-white disabled:opacity-60 sm:px-4 sm:text-base"><span aria-hidden="true">🔒 </span>지금 구매하고 전체 리포트 보기</button>
+   <p className="col-span-2 text-xs text-[#645677]">개발 시안 · 결제 기능 미연결</p>
  </footer>;
 }

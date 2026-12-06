@@ -71,7 +71,10 @@ try{
    await page.getByLabel("음력 연도").selectOption("2024");await page.getByLabel("음력 월").selectOption("1");await page.getByLabel("음력 일").selectOption("1");
    await page.getByLabel("윤달",{exact:true}).check();await page.getByLabel("출생 시간 모름",{exact:true}).check();
    await button("입력 확인").click();await expectChart("empty");
-   assert((await page.getByRole("status").innerText()).includes("존재하지 않는"));
+   const lunarError=page.getByRole("status");
+   await lunarError.filter({hasText:/존재하지 않는 음력 날짜 또는 윤달입니다\.|존재하지 않거나 지원하지 않는 음력 날짜입니다\./}).waitFor({state:"visible"});
+   assert.match(await lunarError.innerText(),/^(존재하지 않는 음력 날짜 또는 윤달입니다\.|존재하지 않거나 지원하지 않는 음력 날짜입니다\.)$/);
+   assert.equal(await page.locator('[data-conversion-chart="calculated"]').count(),0);
    await page.getByLabel("윤달",{exact:true}).uncheck();await button("입력 확인").click();await expectChart("calculated");
    await button("대운 시험").click();await expectChart("empty");assert(await page.getByLabel("출생 시간 모름",{exact:true}).isDisabled());
    await button("재물운 시험").click();await button("회원 시험").click();await expectChart("empty");

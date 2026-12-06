@@ -264,3 +264,15 @@ console.log("production named TEST pilot: PASS exact account, sandbox only, no g
 assert.deepEqual(pilot.lockedTopics,["나는 돈을 어떻게 벌고 쓰는 사람일까요?","언제 돈이 잘 모이고, 언제 새기 쉬울까요?","지금 내게 맞는 돈 관리 방법은 무엇일까요?"]);
 for(const word of ["재정 운영 구조","통제 압력","축적·손실 통제","AI 상담에는 질문권이 따로 필요할 수 있어요."])assert(!preview.includes(word),word);
 console.log("customer corrections: PASS plain preview questions, no repeated sections or product profile selector");
+
+for(const id of ["wealth","money-shared-finance"]){
+ const model=buildConversionDesignModel(id)!;
+ const introHtml=renderToStaticMarkup(<ConversionIntroDesign model={model}/>);
+ assert(!introHtml.includes(model.disclaimer)&&!introHtml.includes("AI 상담에는 질문권이 따로 필요할 수 있어요."));
+ const ownedHtml=renderToStaticMarkup(<ConversionPreviewDesign model={model} activeProfile={syntheticSelf} owned/>);
+ assert(ownedHtml.includes("구매 완료")&&ownedHtml.includes("구매한 풀이 보기")&&ownedHtml.includes('href="/purchased-analyses"'));
+ assert(!ownedHtml.includes("결제하고 전체 풀이 보기")&&!ownedHtml.includes("결제할 금액")&&!ownedHtml.includes("data-conversion-locked-cover"));
+ const newHtml=renderToStaticMarkup(<ConversionPreviewDesign model={model} activeProfile={syntheticSelf}/>);
+ assert(newHtml.includes("결제하고 전체 풀이 보기")&&newHtml.includes("결제할 금액")&&!newHtml.includes("구매 완료"));
+}
+console.log("owned purchase presentation: PASS purchased vs unpaid, no duplicate purchase price or lock; intro footer removed");

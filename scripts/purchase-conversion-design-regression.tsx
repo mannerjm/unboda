@@ -200,3 +200,20 @@ for(const model of [pilot,financePilot]){
  assert(locked.includes('data-conversion-locked-cover="true"')&&locked.includes("결제 후 전체 내용을 볼 수 있어요."));
 }
 console.log("purchase-first guest introduction and masked public report scope: PASS static markup");
+
+import {buildPersonalPreview} from "../app/lib/purchaseConversion/personalPreview";
+import {ConversionPersonalPreview} from "../app/components/purchaseConversion/ConversionPersonalPreview";
+for(const [stem,day,wealth] of [["甲","목","토"],["乙","목","토"],["丙","화","금"],["丁","화","금"],["戊","토","수"],["己","토","수"],["庚","금","목"],["辛","금","목"],["壬","수","화"],["癸","수","화"]]){
+ const chart={...computed,pillars:{...computed.pillars,day:stem+"子"}};
+ const a=buildPersonalPreview("wealth",chart),b=buildPersonalPreview("money-shared-finance",chart);
+ assert(a&&b);assert(a.fact.includes(day+" 기운"));assert(a.fact.includes("돈과 관련된 "+wealth+" 기운"));
+ const value=chart.percentages[wealth as keyof typeof chart.percentages];
+ assert(a.interpretation.includes(value.toFixed(1)+"%"));assert.notEqual(a.interpretation,b.interpretation);assert.notEqual(a.question,b.question);
+ assert(!a.interpretation.includes("반드시"));
+}
+assert.equal(buildPersonalPreview("unknown",computed),null);
+assert(buildPersonalPreview("wealth",unknownChart)?.interpretation.includes("태어난 시간을 뺀 사주"));
+const personal=renderToStaticMarkup(<ConversionPersonalPreview productId="money-shared-finance" chart={computed} label="테스트 본인"/>);
+assert(personal.includes("테스트 본인님의 사주")&&personal.includes("함께 쓰는 돈")&&personal.includes("data-conversion-preview-reading"));
+assert(!personal.includes("AI가 생성")&&!personal.includes("결제 완료"));
+console.log("personal preview: PASS ten day stems, exact computed wealth element share, distinct two-product reading and unknown-hour scope");

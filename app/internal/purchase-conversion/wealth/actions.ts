@@ -56,3 +56,31 @@ export async function resumePilotGuestDraft(productId:string):Promise<GuestResum
    return {ok:true,birth:{label,birthDate,birthTime,birthTimeKnown,calendarType,isLeapMonth},decision:review.decision.kind,matches};
  }catch{return {ok:false};}
 }
+
+import {isConversionCheckoutPilotEnabled,prepareMemberCheckoutHandoff,type CheckoutHandoffResult} from "../../../lib/purchaseConversion/memberCheckoutContract";
+import {getActiveProfile} from "../../../lib/profiles/activeServer";
+import {prepareDirectProductInput} from "../../../lib/customerEntry/productPreparation";
+import {getTossConfigForAccount,isTossCheckoutUserAllowed} from "../../../lib/toss/config";
+import {createAdminClient} from "../../../lib/supabase/admin";
+import {PAID_ANALYSIS_RESOURCE_TYPE} from "../../../lib/purchases/types";
+export async function preparePilotCheckout(input:MemberPreviewRequest):Promise<CheckoutHandoffResult>{
+ const unavailable={ok:false,reason:"UNAVAILABLE"} as const;
+ if(!isConversionCheckoutPilotEnabled(process.env))return unavailable;
+ try{
+  const user=await getCurrentUser();
+  if(!user||!isConversionMemberPilotAccount(process.env,user.id)||(await getAccountLifecycle(user.id))?.status!=="ACTIVE")return unavailable;
+  if(getTossConfigForAccount(user.id).environment!=="sandbox"||!isTossCheckoutUserAllowed(user.id))return unavailable;
+  const result=await prepareMemberCheckoutHandoff(input,process.env,user.id,{
+   loadOwned:id=>getUserProfile(id,user.id),loadActive:()=>getActiveProfile(user.id),
+   checkSale:async(profile,productId)=>{
+    const prepared=await prepareDirectProductInput({userId:user.id,profile,productId});
+    const {count,error}=await createAdminClient().from("entitlements").select("id",{head:true,count:"exact"}).eq("user_id",user.id).eq("profile_id",profile.id).eq("resource_id",productId).eq("resource_type",PAID_ANALYSIS_RESOURCE_TYPE).eq("analysis_edition_key",prepared.edition.editionKey).eq("is_active",true).or("service_expires_at.is.null,service_expires_at.gt."+new Date().toISOString());
+    if(error||count===null)return "blocked";
+    return count>0?"owned":"ready";
+   }
+  });
+  const latest=await getCurrentUser();
+  if(latest?.id!==user.id||(await getAccountLifecycle(user.id))?.status!=="ACTIVE")return unavailable;
+  return result;
+ }catch{return unavailable;}
+}

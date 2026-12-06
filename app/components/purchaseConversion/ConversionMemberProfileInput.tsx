@@ -31,7 +31,7 @@ export function ConversionMemberProfileInput({productId,profiles}:{productId:str
        <span className="block break-all font-bold">{p.label}</span><span className="block text-xs text-[#645677]">{relationships[p.relationshipType]}</span>
      </button>)}
    </div>
-   {profiles.length===0?<p className="text-sm">아직 사주를 볼 사람이 없습니다. 마이페이지에서 분석 대상을 등록해 주세요.</p>:null}
+   {profiles.length===0?<p className="text-sm">아직 저장한 사람이 없어요. 마이페이지에서 생일과 시간을 등록해 주세요.</p>:null}
    {chosen?<div className="rounded-xl border border-[#e5dcef] bg-[#fcf9ff] p-4 text-sm leading-7">
      <p className="font-bold">고른 사람: {chosen.label}</p>
      <p>{chosen.calendarType} {chosen.birthDate}{chosen.calendarType==="음력"?(chosen.isLeapMonth?" (윤달)":" (평달)"):""}</p>

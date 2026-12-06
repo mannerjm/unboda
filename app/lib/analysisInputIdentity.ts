@@ -1,4 +1,5 @@
 import type { ProfileDto, ProfileInput } from "./profiles/types";
+import {hasUnsupportedBirthPrecision} from "./profiles/legacyBirthPrecision";
 
 export type CanonicalAnalysisInput = Pick<
   ProfileInput,
@@ -18,6 +19,7 @@ export function canonicalAnalysisInputMatches(
   left: CanonicalAnalysisInput,
   right: CanonicalAnalysisInput,
 ): boolean {
+  if(hasUnsupportedBirthPrecision(left)||hasUnsupportedBirthPrecision(right))return false;
   return CANONICAL_ANALYSIS_INPUT_KEYS.every((key) => key === "birthTimeKnown"
     ? (left.birthTimeKnown ?? null) === (right.birthTimeKnown ?? null)
     : left[key] === right[key]);

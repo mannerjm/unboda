@@ -16,6 +16,9 @@ import {
   createPendingOrder,
 } from "@/app/lib/purchases/server";
 import { getUserProfile } from "@/app/lib/profiles/server";
+import {getActiveProfile} from "@/app/lib/profiles/activeServer";
+import {resolveAnalysisEditionForOrder} from "@/app/lib/analysisEditionForOrder";
+import {verifyConversionOrderConfirmation} from "@/app/lib/purchaseConversion/conversionOrderConfirmation";
 import {
   getProfileFreeAnalysisFoundationStatus,
   isFreeAnalysisFoundationReady,
@@ -83,6 +86,8 @@ export async function POST(request: Request) {
     familyParentChild?: unknown;
     directConfirmation?: unknown;
     directCompatibilityConfirmation?: unknown;
+    conversionConfirmation?:unknown;
+    source?:unknown;
   } | null;
   const rawProductId = requestBody?.productId;
   const rawProfileId = requestBody?.profileId;
@@ -151,6 +156,17 @@ export async function POST(request: Request) {
       if (error instanceof DirectProductBirthTimeRequiredError) return NextResponse.json({error:error.message,code:error.code},{status:409});
       return NextResponse.json({error:"분석 대상 또는 주문 정보가 변경되었습니다. 결제 화면을 새로고침해 주세요.",code:"DIRECT_ORDER_CHANGED"},{status:409});
     }
+  }
+  const conversionRequested=requestBody?.source==="conversion"||requestBody?.conversionConfirmation!==undefined;
+  if(conversionRequested){
+    try{
+      if(directRequested||requestBody?.directCompatibilityConfirmation!==undefined||!isFreeAnalysisFoundationReady(freeAnalysisStatus)||getTossConfigForAccount(user.id).environment!=="sandbox"||!isTossCheckoutUserAllowed(user.id))throw new DirectOrderChangedError();
+      await assertPaidPurchaseEligibility(user.id);
+      const edition=await resolveAnalysisEditionForOrder({userId:user.id,profileId:profile.id,productId:resolved.productId,profile});
+      const expectation={userId:user.id,profileId:profile.id,productId:resolved.productId,amount:resolved.amount,edition};
+      if(!verifyConversionOrderConfirmation(process.env,requestBody?.conversionConfirmation,expectation,profile,await getActiveProfile(user.id)))throw new DirectOrderChangedError();
+      directExpectation=expectation;
+    }catch{return NextResponse.json({error:"현재 분석 대상이나 TEST 결제 조건이 변경되었어요. 결제 화면을 다시 확인해 주세요.",code:"CONVERSION_ORDER_CHANGED"},{status:409});}
   }
   let compatibilityExpectation:ConfirmedOrderExpectation|undefined;
   if(requestBody?.directCompatibilityConfirmation!==undefined){
@@ -271,6 +287,7 @@ export async function POST(request: Request) {
             productId: resolved.productId,
             paymentProvider: "toss",
             directExpectation,
+            ...(conversionRequested?{requireActiveProfile:true}:{}),
           });
     emitPaymentEvent("order_created", {
       operationalClass: "NORMAL",

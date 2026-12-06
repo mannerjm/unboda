@@ -237,6 +237,32 @@ try{
    await button("다시 입력 ›").click();
    await page.locator('[data-conversion-design="intro"]').waitFor();
    assert.equal(await page.locator("[data-conversion-guest-result]").count(),0);
+   // Production-style signed-out route: no action or persistence, both representative products.
+   for(const product of ["wealth","money-shared-finance"]){
+    await page.goto(origin+"/?shell=1&view=guest-readonly&product="+product);
+    await page.locator('[data-conversion-design="intro"]').waitFor();
+    assert.equal(await page.locator("[data-conversion-chart]").count(),0);
+    await page.getByLabel("이름 또는 별명",{exact:true}).fill("비회원 검증");
+    await button("여성").click();
+    await page.getByRole("button",{name:"생년월일",exact:true}).click();
+    await page.getByLabel("출생 연도",{exact:true}).selectOption("1990");
+    await page.getByLabel("출생 월",{exact:true}).selectOption("1");
+    await button("1990-01-15").click();
+    await page.getByLabel("태어난 시간 모름",{exact:true}).check();
+    await button("사주 미리 보기").click();
+    await page.locator("[data-conversion-guest-result]").waitFor();await expectChart("calculated");
+    assert(await page.locator("[data-conversion-personal-fact]").isVisible());
+    assert(await page.locator("[data-conversion-locked-cover]").isVisible());
+    assert(await button("결제하고 전체 풀이 보기").isDisabled());
+    assert((await bar.innerText()).includes("결제는 아직 연결하지 않았어요."));
+    assert.equal(await page.locator("[data-conversion-member-profile]").count(),0);
+    assert.equal(await page.evaluate(()=>document.documentElement.dataset.purchaseIntent),undefined);
+    assert.deepEqual(await page.evaluate(()=>[localStorage.length,sessionStorage.length,document.cookie]),[0,0,""]);
+    await checkWidth();await barInViewport();await checkPurchasePrice();
+    await page.screenshot({path:join(artifacts,"guest-readonly-"+product+"-"+viewport.width+".png"),fullPage:true});
+    await button("다시 입력 ›").click();await page.locator('[data-conversion-design="intro"]').waitFor();
+    assert.equal(await page.locator("[data-conversion-guest-result]").count(),0);
+   }
    // Automatically restore the post-login birth data, then require explicit selection/checkout.
    for(const fresh of [false,true]){
     await page.goto(origin+"/?shell=1&view=guest-resume&product=money-shared-finance"+(fresh?"&new=1":""));

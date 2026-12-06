@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { conversionCheckoutBackHref } from "@/app/lib/purchaseConversion/memberCheckoutContract";
 import { isDirectCompatibilityPilotEnabled } from "@/app/lib/customerEntry/compatibilityPreparation";
 import { getActiveProfile } from "@/app/lib/profiles/activeServer";
 import { isFreeAnalysisFoundationReady } from "@/app/lib/freeAnalysisEligibility";
@@ -36,12 +37,12 @@ import Script from "next/script";
 
 type CheckoutPageProps = {
   params: Promise<{ productId: string }>;
-  searchParams: Promise<{ profileId?: string }>;
+  searchParams: Promise<{ profileId?: string; source?: string }>;
 };
 
 export default async function CheckoutPage({ params, searchParams }: CheckoutPageProps) {
   const { productId } = await params;
-  const { profileId } = await searchParams;
+  const { profileId, source } = await searchParams;
   const user = await getCurrentUser();
 
   if (profileId && !isProfileId(profileId)) notFound();
@@ -107,13 +108,14 @@ export default async function CheckoutPage({ params, searchParams }: CheckoutPag
           : undefined;
   const isFamilyExtended = isCompatibilityFamilySiblingProductId(canonicalProductId)
     || isCompatibilityFamilyOtherProductId(canonicalProductId);
-  const backHref = isCompatibilityPairProductId(canonicalProductId)
+  const conversionBack = conversionCheckoutBackHref(source, canonicalProductId, process.env, user?.id);
+  const backHref = conversionBack ?? (isCompatibilityPairProductId(canonicalProductId)
     ? getCompatibilityPairEntryPath(canonicalProductId)
     : isCompatibilityFamilyParentChildProductId(canonicalProductId) || isFamilyExtended
       ? "/special-analysis/compatibility/family/parent-child#family-relationship-selector"
       : specialProduct
         ? "/special-analysis/compatibility"
-        : `/paid-analysis/${canonicalProductId}${profileId ? `?profileId=${profileId}` : ""}`;
+        : `/paid-analysis/${canonicalProductId}${profileId ? `?profileId=${profileId}` : ""}`);
 
   const directSpecialPilot=Boolean(user && specialProduct && directSecret && isDirectCompatibilityPilotEnabled(process.env,user.id) && !isFreeAnalysisFoundationReady(freeAnalysisStatus));
   const accessPanelProps = {
@@ -139,7 +141,7 @@ export default async function CheckoutPage({ params, searchParams }: CheckoutPag
           href={backHref}
           className="inline-flex items-center rounded-full border border-[#dce1ef] bg-white px-4 py-2 text-sm font-semibold text-slate-600 shadow-sm transition hover:border-[#b9b2f6] hover:text-[#5e4bd1]"
         >
-          ← 상품 설명으로 돌아가기
+          {conversionBack ? "← 풀이 미리보기로 돌아가기" : "← 상품 설명으로 돌아가기"}
         </Link>
 
         <header className="mt-8 overflow-hidden rounded-[2rem] border border-[#d9deed] bg-[radial-gradient(circle_at_top_right,rgba(132,111,241,0.18),transparent_32%),linear-gradient(145deg,#11162d_0%,#171a3d_62%,#242957_100%)] px-6 py-7 text-white shadow-[0_18px_55px_rgba(33,40,83,0.1)] sm:px-8 sm:py-9">

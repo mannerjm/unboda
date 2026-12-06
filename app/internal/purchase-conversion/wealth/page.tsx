@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import AppShell from "../../../components/AppShell";
+import { ConversionGuestJourney } from "../../../components/purchaseConversion/ConversionGuestJourney";
 import { ConversionGuestResume } from "../../../components/purchaseConversion/ConversionGuestResume";
 import { ConversionPilotCatalog } from "../../../components/purchaseConversion/ConversionPilotCatalog";
 import { notFound } from "next/navigation";
@@ -43,9 +44,9 @@ export default async function WealthMemberPilotPage({searchParams}:{searchParams
   const profiles=view==="preview"&&user?await listUserProfiles(user.id):undefined;
   return <AppShell purchaseConversionPilot={{catalogHref}}><main className="min-h-screen bg-[#f7f2fc] px-3 py-5 sm:px-6 sm:py-8">
     <div className="mx-auto mb-4 max-w-[760px] rounded-xl border border-[#dac4f2] bg-white p-3 text-sm text-[#382052]">
-      테스트 화면입니다. 아직 결제하거나 계정에 새 사주를 저장할 수 없어요.
-      <p className="mt-1">다른 메뉴는 테스트 중에는 열리지 않아요.</p>
+      테스트 전용 화면 · 실제 결제 없음
+
     </div>
-    {view==="list"?<ConversionPilotCatalog items={items}/>:view==="resume"?<ConversionGuestResume productId={productId} title={model.title} previewHref={previewHref} resume={resumePilotGuestDraft}/>:view==="preview"?<ConversionPreviewDesign model={model} memberProfiles={profiles} pilotIntroHref={introHref} confirmOnServer={user?confirmPilotMemberPreview:undefined} saveForLogin={!user&&guestEnabled?savePilotGuestDraft:undefined}/>:<ConversionIntroDesign model={model} pilotPreviewHref={previewHref} pilotCatalogHref={catalogHref}/>}
+    {view==="list"?<ConversionPilotCatalog items={items}/>:view==="resume"?<ConversionGuestResume productId={productId} title={model.title} previewHref={previewHref} resume={resumePilotGuestDraft}/>:!user&&guestEnabled?<ConversionGuestJourney key={productId} model={model} catalogHref={catalogHref} beginPurchase={savePilotGuestDraft}/>:view==="preview"?<ConversionPreviewDesign model={model} memberProfiles={profiles} pilotIntroHref={introHref} confirmOnServer={user?confirmPilotMemberPreview:undefined}/>:<ConversionIntroDesign model={model} pilotPreviewHref={previewHref} pilotCatalogHref={catalogHref}/>}
   </main></AppShell>;
 }

@@ -13,13 +13,14 @@ export type FirstProfilePlan =
  * No representative minute or converted lunar date is persisted as exact. */
 export function planFirstConversionProfile(intent:NonNullable<ReturnType<typeof openGuestPreview>>,owned:readonly ProfileDto[],activeId:string|null,exactTime?:string,now=new Date()):FirstProfilePlan{
  if(intent.draft.relationshipType!=="self")return {kind:"blocked"};
+ const matches=(profile:ProfileDto)=>matchesActiveGuestBirth(intent,profile,now)&&(!intent.draft.rangeOnly||exactTime===undefined||profile.birthTime===exactTime);
  const active=activeId?owned.find(p=>p.id===activeId):null;
- if(activeId)return active&&matchesActiveGuestBirth(intent,active,now)?{kind:"reuse",profile:active,activate:false}:{kind:"blocked"};
+ if(activeId)return active&&matches(active)?{kind:"reuse",profile:active,activate:false}:{kind:"blocked"};
  // Only recover a single matching self profile after a partial registration;
  // never change an existing selection or choose among multiple profiles.
  if(owned.length!==0){
   const only=owned.length===1?owned[0]:null;
-  return only&&matchesActiveGuestBirth(intent,only,now)?{kind:"reuse",profile:only,activate:true}:{kind:"blocked"};
+  return only&&matches(only)?{kind:"reuse",profile:only,activate:true}:{kind:"blocked"};
  }
  let draft:ConversionBirthDraft=intent.draft;
  if(draft.rangeOnly){

@@ -348,3 +348,29 @@ for(const productId of ["wealth","money-shared-finance"]){
  assert.deepEqual(planFirstConversionProfile(firstProfileIntent({...rangeDraft,relationshipType:"spouse"},productId),[],null,undefined,firstProfileClock),{kind:"blocked"});
 }
 console.log("first profile plan: PASS explicit exact-time confirmation, unknown time, retry reuse, no existing profile overwrite or activation switch");
+
+import {issueConversionOrderConfirmation,verifyConversionOrderConfirmation} from "../app/lib/purchaseConversion/conversionOrderConfirmation";
+import {buildAnalysisInputSnapshot as buildConversionOrderSnapshot} from "../app/lib/analysisInputSnapshot";
+const conversionOrderEnv={...newSignupTestEnv,SUPABASE_SERVICE_ROLE_KEY:"synthetic-conversion-order-secret-32-bytes"};
+const conversionOrderNow=firstProfileClock.getTime();
+for(const userId of [pilotUser,newSignupTestId]){
+ for(const productId of ["wealth","money-shared-finance"]){
+  const expected={userId,productId,profileId:syntheticSelf.id,amount:9900,edition:{editionKey:"YEAR:2026",referenceSnapshot:{anchorDate:"2026-12-06"},inputSnapshot:buildConversionOrderSnapshot(syntheticSelf)}};
+  const token=issueConversionOrderConfirmation(conversionOrderEnv,expected,syntheticSelf,syntheticSelf,conversionOrderNow);
+  assert(token);
+  const verify=(patch:Partial<typeof expected>={},active:ProfileDto|null=syntheticSelf,profile:ProfileDto=syntheticSelf,env=conversionOrderEnv,clock=conversionOrderNow)=>verifyConversionOrderConfirmation(env,token,{...expected,...patch},profile,active,clock);
+  assert(verify());
+  assert(!verify({},syntheticSpouse));assert(!verify({},null));
+  assert(!verify({}, {...syntheticSelf,updatedAt:"2026-12-07"}));
+  assert(!verify({}, {...syntheticSelf,updatedAt:"2026-12-07"},{...syntheticSelf,updatedAt:"2026-12-07"}));
+  assert(!verify({profileId:syntheticSpouse.id},syntheticSpouse,syntheticSpouse));
+  assert(!verify({userId:userId===pilotUser?newSignupTestId:pilotUser}));
+  assert(!verify({amount:1}));assert(!verify({productId:productId==="wealth"?"money-shared-finance":"wealth"}));
+  assert(!verify({edition:{...expected.edition,editionKey:"YEAR:2027"}}));
+  assert(!verify({edition:{...expected.edition,inputSnapshot:buildConversionOrderSnapshot({...syntheticSelf,birthTime:"12:10"})}}));
+  assert(!verify({},syntheticSelf,syntheticSelf,{...conversionOrderEnv,TOSS_ALLOW_LIVE:"true"}));
+  assert(!verify({},syntheticSelf,syntheticSelf,conversionOrderEnv,conversionOrderNow+15*60*1000));
+  assert(!verifyConversionOrderConfirmation(conversionOrderEnv,token+"x",expected,syntheticSelf,syntheticSelf,conversionOrderNow));
+ }
+}
+console.log("conversion checkout confirmation: PASS named sandbox accounts, product/price/profile/version binding, stale active profile, tampering and expiry");

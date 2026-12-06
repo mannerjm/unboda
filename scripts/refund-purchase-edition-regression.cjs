@@ -126,6 +126,20 @@ function harness(options = {}) {
       return query;
     },
     async rpc(name, args) {
+      if(name==="create_conversion_pending_order_v1"){
+        state.activeReads++;
+        const active=options.readActiveProfile?options.readActiveProfile(state):state.activeProfile;
+        const matches=active&&active.id===args.p_profile_id&&active.updatedAt===args.p_profile_updated_at&&
+          Object.entries(args.p_input.birthData).every(([k,v])=>(active[k]??null)===(v??null));
+        if(options.atomicUnavailable)return {data:null,error:{message:"RPC unavailable"}};
+        if(!matches||args.p_generation!==1)return {data:null,error:{message:"CONVERSION_ORDER_CHANGED"}};
+        const previous=state.tables.orders.find(row=>row.user_id===args.p_user_id&&row.profile_id===args.p_profile_id&&row.product_id===args.p_product_id&&row.analysis_edition_key===args.p_edition&&["pending","paid"].includes(row.status));
+        if(previous&&(previous.status!=="pending"||previous.payment_provider!=="toss"||previous.amount!==args.p_amount||JSON.stringify(previous.analysis_input_snapshot)!==JSON.stringify(args.p_input)||JSON.stringify(previous.analysis_reference_snapshot)!==JSON.stringify(args.p_reference)))return {data:null,error:{message:"CONVERSION_ORDER_CHANGED"}};
+        const order=previous??{id:crypto.randomUUID(),user_id:args.p_user_id,profile_id:args.p_profile_id,product_id:args.p_product_id,amount:args.p_amount,status:"pending",payment_provider:"toss",analysis_edition_key:args.p_edition,analysis_input_snapshot:args.p_input,analysis_reference_snapshot:args.p_reference};
+        if(!previous)state.tables.orders.push(order);
+        if(!state.tables.toss_payment_records.some(row=>row.order_id===order.id))state.tables.toss_payment_records.push({id:crypto.randomUUID(),order_id:order.id,expected_amount:order.amount});
+        return {data:[order],error:null};
+      }
       assert.equal(name, "revoke_refund_entitlement");
       state.rpcCalls++;
       if (state.failRpc) return { data: null, error: { message: "Synthetic RPC outage" } };
@@ -197,7 +211,7 @@ function harness(options = {}) {
     "../premiumProductRegistry": {}, "../analysisEditionForOrder": {resolveAnalysisEditionForOrder:async input => { if(!options.directEdition) throw Error("Unexpected edition computation"); return typeof options.directEdition==="function"?options.directEdition(input):options.directEdition; }},
     "../analysisInputSnapshot": { parseAnalysisInputSnapshot: value => value, resolveAnalysisInputProfileVersion: (snapshot, profile) => snapshot?.version === 1 && snapshot.birthData && ["birthDate","birthTime","birthTimeKnown","calendarType","isLeapMonth","gender"].every(key => (snapshot.birthData[key] ?? null) === (profile[key] ?? null)) ? "current" : "previous" },
     "../profiles/activeServer": { getActiveProfile: async userId => { assert.equal(userId, BUYER); state.activeReads++; return options.readActiveProfile ? options.readActiveProfile(state) : state.activeProfile; } },
-    "../analysisEditionLabel": load("app/lib/analysisEditionLabel.ts",{}), "../accounts/server": {assertPaidPurchaseEligibility:async () => { if(options.denyPaid) throw Error("Synthetic paid eligibility denial"); }},
+    "../analysisEditionLabel": load("app/lib/analysisEditionLabel.ts",{}), "../accounts/server": {assertPaidPurchaseEligibility:async () => { if(options.denyPaid) throw Error("Synthetic paid eligibility denial"); return {account:{generation:1}}; }},
     "../customerEntry/directOrderContract":directContract,
   });
   const refunds = load("app/lib/refunds/server.ts", {
@@ -387,12 +401,19 @@ async function check(name, run) {
   });
   await check("conversion duplicate order rechecks active profile before returning pending order",async()=>{
     const active={id:PROFILE,updatedAt:"2026-12-06T00:00:00Z",...directEdition.inputSnapshot.birthData};
-    const h=harness({directEdition,readActiveProfile:state=>state.activeReads===3?{...active,id:OTHER_PROFILE}:active});
+    const h=harness({directEdition,readActiveProfile:state=>state.activeReads===4?{...active,id:OTHER_PROFILE}:active});
     const guarded={...input,requireActiveProfile:{updatedAt:active.updatedAt}};
     await h.purchases.createPendingOrder(guarded);
     await assert.rejects(h.purchases.createPendingOrder(guarded),{name:"DirectOrderChangedError"});
     assert.equal(h.state.tables.orders.length,3);
     assert.equal(h.state.tables.toss_payment_records.length,2);
+  });
+  await check("conversion atomic RPC unavailable never falls back to legacy insert",async()=>{
+    const active={id:PROFILE,updatedAt:"2026-12-06T00:00:00Z",...directEdition.inputSnapshot.birthData};
+    const h=harness({directEdition,activeProfile:active,atomicUnavailable:true});
+    await assert.rejects(h.purchases.createPendingOrder({...input,requireActiveProfile:{updatedAt:active.updatedAt}}),{name:"AnalysisEditionUnavailableError"});
+    assert.equal(h.state.tables.orders.length,2);
+    assert.equal(h.state.tables.toss_payment_records.length,1);
   });
   await check("direct order rejects changed server birth inputs before insert",async()=>{
     const h=harness({directEdition:{...directEdition,inputSnapshot:{...directEdition.inputSnapshot,birthData:{...directEdition.inputSnapshot.birthData,birthDate:"1990-01-16"}}}});

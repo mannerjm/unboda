@@ -69,7 +69,13 @@ try{
    assert(await outline.locator("[data-locked-topic]").count()>0);
    assert((await bar.innerText()).includes("9,900원"));
    const barInViewport=async()=>assert(await bar.evaluate(el=>{const r=el.getBoundingClientRect();return r.bottom<=innerHeight+1&&r.top>=0;}),"purchase bar outside viewport");
-   await barInViewport();
+   const checkPurchasePrice=async()=>{
+     const amount=bar.locator("[data-conversion-amount]");
+     assert(await amount.evaluate(el=>{const r=document.createRange();r.selectNodeContents(el);const text=r.getBoundingClientRect();const rect=el.getBoundingClientRect();return r.getClientRects().length===1&&text.width<=rect.width+1&&getComputedStyle(el).whiteSpace==="nowrap";}),"price must stay on one line");
+     const priceRect=await amount.boundingBox();const buttonRect=await button("지금 구매하고 전체 리포트 보기").boundingBox();
+     assert(priceRect&&buttonRect&&priceRect.x+priceRect.width<=buttonRect.x+1,"price and checkout button must not overlap");
+   };
+   await barInViewport();await checkPurchasePrice();
    await page.getByLabel("이름 또는 구분",{exact:true}).fill("합성 테스트");
    await button("남성").click();
    await page.getByRole("button",{name:"생년월일",exact:true}).click();
@@ -136,8 +142,12 @@ try{
      await page.getByRole("button",{name:"테스트 본인 본인",exact:true}).click();await button("선택한 분석 대상 확인").click();await expectChart("calculated");
      assert(await button("지금 구매하고 전체 리포트 보기").isDisabled());await checkWidth();await barInViewport();
      await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));
-     await barInViewport();
+     await barInViewport();await checkPurchasePrice();
      await page.screenshot({path:join(artifacts,product+"-preview-"+viewport.width+".png"),fullPage:true});
+     if(viewport.width===390){await page.setViewportSize({width:320,height:844});await checkPurchasePrice();await barInViewport();await page.setViewportSize(viewport);}
+     await page.getByRole("link",{name:"‹ 상품 설명",exact:true}).click();
+     await page.waitForURL("**/?view=intro&product="+product);
+     await page.locator('[data-conversion-design="intro"]').waitFor();
    }
    assert.deepEqual(await page.evaluate(()=>[localStorage.length,sessionStorage.length,document.cookie]),[0,0,""]);
    assert.deepEqual(forbidden,[]);assert.deepEqual(errors,[]);

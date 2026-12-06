@@ -1,7 +1,7 @@
 name: Purchase conversion isolated browser E2E
 on:
   push:
-    branches: [feat/purchase-conversion-20261205, 'fix/purchase-conversion-*']
+    branches: [feat/purchase-conversion-20261205, 'fix/purchase-conversion-*', fix/conversion-new-test-account-20261206]
     paths:
       - 'app/components/purchaseConversion/**'
       - 'app/components/AppShell.tsx'

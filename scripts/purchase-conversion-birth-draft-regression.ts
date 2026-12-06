@@ -323,7 +323,9 @@ console.log("range paid/consulting canonical audit: "+JSON.stringify(rangeAudit)
 // No assertion that a stable natal range implies stable full input.
 // Do not persist a representative minute as exact based on this audit.
 
-import {prepareConversionProfileStorage} from "../app/lib/purchaseConversion/profileBirthStorage";
+import {prepareConversionProfileStorage,readConversionProfileBirthProvenance,describeConversionProfileBirth} from "../app/lib/purchaseConversion/profileBirthStorage";
+import {buildConversionPrecisionSnapshot,parseConversionPrecisionSnapshot,conversionPrecisionSnapshotMatches} from "../app/lib/purchaseConversion/precisionSnapshot";
+import {parseAnalysisInputSnapshot} from "../app/lib/analysisInputSnapshot";
 for(const item of BIRTH_TIME_RANGES){
  const draft={...base,birthDate:"1990-01-15",range:item.id,rangeOnly:true,birthTime:conversionRangePreviewTime(item.id)};
  const candidate=prepareConversionProfileStorage(draft,"wealth",now);assert(candidate.valid);
@@ -347,3 +349,41 @@ for(let year=1990;year<=2025&&!originalStorageTested;year++){
 }
 assert(originalStorageTested);
 console.log("durable birth provenance storage candidate: PASS all 13 civil ranges, legacy shape, explicit lunar normalization, no exact representative minute");
+
+for(const range of BIRTH_TIME_RANGES){
+ const draft={...base,range:range.id,rangeOnly:true,birthTime:conversionRangePreviewTime(range.id)};
+ const saved=prepareConversionProfileStorage(draft,"wealth",now);assert(saved.valid&&saved.plan.provenance);
+ const profile:ProfileDto={...self,...saved.plan.profileInput};
+ const original=saved.plan.provenance;
+ assert.deepEqual(readConversionProfileBirthProvenance(profile,original,now),original);
+ assert.equal(describeConversionProfileBirth(profile,original,now)?.timeLabel,range.label);
+ const snap=buildConversionPrecisionSnapshot(profile,original,now);assert(snap);
+ assert.deepEqual(parseConversionPrecisionSnapshot(snap,now),snap);
+ assert(conversionPrecisionSnapshotMatches(snap,profile,original,now));
+ assert(!conversionPrecisionSnapshotMatches(buildAnalysisInputSnapshot(profile),profile,original,now));
+ assert.throws(()=>parseAnalysisInputSnapshot(snap));
+ assert.equal(parseConversionPrecisionSnapshot({...snap,provenance:{...original,startMinute:range.start+1}},now),null);
+ assert.equal(parseConversionPrecisionSnapshot({...snap,birthData:{...snap.birthData,birthTimeKnown:true}},now),null);
+ assert.equal(parseConversionPrecisionSnapshot({...snap,birthData:{...snap.birthData,extra:true}},now),null);
+ assert.equal(readConversionProfileBirthProvenance(profile,{...original,representativeTime:"12:30"},now),null);
+ assert(!conversionPrecisionSnapshotMatches(snap,{...profile,gender:"여성"},original,now));
+ assert(!conversionPrecisionSnapshotMatches(snap,profile,null,now));
+ const other=BIRTH_TIME_RANGES.find(x=>x.id!==range.id)!;
+ const changed=prepareConversionProfileStorage({...draft,range:other.id,birthTime:conversionRangePreviewTime(other.id)},"wealth",now);assert(changed.valid);
+ assert(!conversionPrecisionSnapshotMatches(snap,{...profile,...changed.plan.profileInput},changed.plan.provenance,now));
+}
+let lunarRead=false;
+for(let year=1990;year<=2025&&!lunarRead;year++){
+ const draft={...base,calendarType:"음력" as const,birthDate:year+"-02-30"};
+ const pending=validateConversionBirthDraft(draft,"wealth",now);
+ if(pending.valid||!pending.solarConfirmation)continue;
+ const saved=prepareConversionProfileStorage(draft,"wealth",now,pending.solarConfirmation.solarDate);assert(saved.valid&&saved.plan.provenance);
+ const p:ProfileDto={...self,...saved.plan.profileInput};
+ const presentation=describeConversionProfileBirth(p,saved.plan.provenance,now);assert(presentation);
+ assert.equal(presentation.birthDate,draft.birthDate);assert.equal(presentation.calendarType,"음력");assert.equal(presentation.calculationDate,p.birthDate);
+ const snap=buildConversionPrecisionSnapshot(p,saved.plan.provenance,now);assert(snap);
+ assert.deepEqual(parseConversionPrecisionSnapshot(snap,now),snap);
+ lunarRead=true;
+}
+assert(lunarRead);
+console.log("precision read and snapshot v2 candidate: PASS range identity, original lunar display, malformed metadata, legacy v1 isolation");

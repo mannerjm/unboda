@@ -12,11 +12,11 @@ import type { ConversionDesignModel } from "../../lib/purchaseConversion/designM
 const formatPrice=(amount:number)=>amount.toLocaleString("ko-KR")+"원";
 const frame="mx-auto w-full max-w-[760px] min-w-0 rounded-3xl border border-[#e8dcf5] bg-[#fcf9ff] text-[#2e2044] shadow-sm";
 /** Shared storefront presentation. Only the explicitly isolated pilot supplies a navigation destination. */
-export function ConversionIntroDesign({model,pilotPreviewHref}:{model:ConversionDesignModel;pilotPreviewHref?:string}) {
+export function ConversionIntroDesign({model,pilotPreviewHref,pilotCatalogHref}:{model:ConversionDesignModel;pilotPreviewHref?:string;pilotCatalogHref?:string}) {
   const category=getConversionTeacher(model)?.label??model.category;
   return <article data-conversion-design="intro" className="mx-auto w-full max-w-[760px] min-w-0 rounded-[1.75rem] border border-[#e8dcf5] bg-[#fcf9ff] p-3 text-[#2e2044] shadow-[0_12px_40px_rgba(83,54,124,.09)] sm:p-5">
     <nav aria-label="상품 경로" className="mb-4 flex min-h-11 items-center justify-between gap-2">
-      <button type="button" disabled className="min-h-11 rounded-full border border-[#d9c5f2] bg-[#f8f1ff] px-3 text-sm font-bold text-[#6840ad]">‹ 상품 목록</button>
+      {pilotCatalogHref?<a href={pilotCatalogHref} className="inline-flex min-h-11 items-center rounded-full border border-[#d9c5f2] bg-[#f8f1ff] px-3 text-sm font-bold text-[#6840ad]">‹ 상품 목록</a>:<button type="button" disabled className="min-h-11 rounded-full border border-[#d9c5f2] bg-[#f8f1ff] px-3 text-sm font-bold text-[#6840ad]">‹ 상품 목록</button>}
       <p className="break-keep text-sm font-black text-[#4c286d] sm:text-base">{category}</p>
     </nav>
     <header data-conversion-hero="large" className="overflow-hidden rounded-[1.4rem] bg-[#281a37] text-white sm:grid sm:grid-cols-[1.1fr_1fr] sm:items-center">

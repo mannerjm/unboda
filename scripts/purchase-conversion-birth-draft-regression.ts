@@ -222,3 +222,11 @@ assert.deepEqual(confirmReview({...reviewState,edition:{...reviewState.edition,e
 assert.deepEqual(confirmReview(reviewState,checkoutEnv,"forged"),{ok:false,reason:"CONFIRMATION_CHANGED"});
 assert.deepEqual(confirmReview(reviewState,checkoutEnv,checkoutReview.confirmation,reviewTime+15*60*1000),{ok:false,reason:"CONFIRMATION_CHANGED"});
 console.log("purchase conversion checkout handoff: PASS isolated signed review, canonical price, explicit active profile, sale/account/ownership/edition gates, changed state and expiration");
+
+import {purchaseContinuationLookup} from "../app/lib/purchaseConversion/purchaseContinuation";
+const lookupDraft=issuePurchaseContinuation(base,"wealth",now);assert(lookupDraft.ok);
+assert.deepEqual(purchaseContinuationLookup(lookupDraft.credential),{id:lookupDraft.row.id,secretHash:lookupDraft.row.secretHash});
+assert.equal(purchaseContinuationLookup("invalid"),null);
+assert.notEqual(purchaseContinuationLookup(lookupDraft.credential.slice(0,-1)+(lookupDraft.credential.endsWith("A")?"B":"A"))?.secretHash,lookupDraft.row.secretHash);
+assert(!JSON.stringify(purchaseContinuationLookup(lookupDraft.credential)).includes(lookupDraft.credential.split(".")[1]));
+console.log("guest pilot cookie lookup: PASS opaque identifier and hash only");

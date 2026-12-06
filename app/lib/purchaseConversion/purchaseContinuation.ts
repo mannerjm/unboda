@@ -19,6 +19,11 @@ const parseCredential=(credential:unknown)=>{
   const [id,secret,...rest]=credential.split(".");
   return !rest.length&&isProfileId(id)&&/^[A-Za-z0-9_-]{43}$/.test(secret)?{id,secret}:null;
 };
+/** Server-only lookup; the opaque cookie secret is never stored in the database. */
+export function purchaseContinuationLookup(credential:unknown):{id:string;secretHash:string}|null{
+ const parsed=parseCredential(credential);
+ return parsed?{id:parsed.id,secretHash:hash(parsed.secret)}:null;
+}
 function matchesSecret(row:PendingPurchaseContinuation,credential:unknown):boolean{
   const parsed=parseCredential(credential);
   return Boolean(parsed&&parsed.id===row.id&&/^[a-f0-9]{64}$/.test(row.secretHash)&&timingSafeEqual(Buffer.from(hash(parsed.secret),"hex"),Buffer.from(row.secretHash,"hex")));

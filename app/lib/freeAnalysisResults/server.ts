@@ -6,6 +6,7 @@ import type {
 import { MAX_MAIN_ANALYSIS_RETRY_COUNT } from "../analyzeApiTypes";
 import { createAdminClient } from "../supabase/admin";
 import type { ProfileDto } from "../profiles/types";
+import {assertLegacyBirthPrecision} from "../profiles/legacyBirthPrecision";
 
 export type FreeAnalysisResultStatus = "generating" | "completed" | "failed";
 
@@ -41,6 +42,7 @@ const STALE_GENERATING_MS = 5 * 60 * 1000;
 export const STALE_RETRY_LOCK_MS = STALE_GENERATING_MS;
 
 export function toAnalyzeProfileMetadata(profile: ProfileDto): AnalyzeProfileMetadata {
+  assertLegacyBirthPrecision(profile);
   return {
     id: profile.id,
     label: profile.label,

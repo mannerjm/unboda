@@ -181,6 +181,36 @@ try{
      await page.getByRole("link",{name:"‹ 상품 설명",exact:true}).click();
      await page.getByRole("link",{name:"‹ 상품 목록",exact:true}).click();await catalog.waitFor();
    }
+   // Guest introduction -> birth input -> personal result -> explicit purchase intent only.
+   await page.goto(origin+"/?shell=1&view=guest&product=money-shared-finance");
+   await page.locator('[data-conversion-design="intro"]').waitFor();
+   assert(await page.locator("[data-conversion-legacy-story]").isVisible());
+   assert.equal(await page.getByRole("button",{name:"로그인하고 이어서 보기",exact:true}).count(),0);
+   assert.equal(await page.locator("[data-conversion-chart]").count(),0);
+   await page.getByLabel("이름 또는 별명",{exact:true}).fill("합성 미리보기");
+   await button("남성").click();
+   await page.getByRole("button",{name:"생년월일",exact:true}).click();
+   await page.getByLabel("출생 연도",{exact:true}).selectOption("1990");
+   await page.getByLabel("출생 월",{exact:true}).selectOption("1");
+   await button("1990-01-15").click();
+   await page.getByLabel("태어난 시간 모름",{exact:true}).check();
+   await button("사주 미리 보기").click();
+   await page.locator("[data-conversion-guest-result]").waitFor();
+   await expectChart("calculated");
+   assert((await page.locator("[data-conversion-personal-fact]").innerText()).includes("합성 미리보기님의 사주"));
+   assert(await page.locator("[data-conversion-locked-cover]").isVisible());
+   assert.equal(await page.locator("[data-conversion-birth-draft]").count(),0);
+   assert.equal(await page.getByText("로그인 후 이어서 볼 수 있도록 임시 보관하는 데 동의해요.").count(),0);
+   assert.equal(await page.evaluate(()=>document.documentElement.dataset.purchaseIntent),undefined);
+   assert(!page.url().includes("1990")&&!page.url().includes(encodeURIComponent("합성 미리보기")));
+   await checkWidth();await barInViewport();await checkPurchasePrice();
+   await page.screenshot({path:join(artifacts,"guest-purchase-first-"+viewport.width+".png"),fullPage:true});
+   await button("결제하고 전체 풀이 보기").click();
+   await page.getByRole("alert").filter({hasText:"구매를 준비하지 못했어요."}).waitFor();
+   assert.equal(await page.evaluate(()=>document.documentElement.dataset.purchaseIntent),"confirmed");
+   await button("다시 입력 ›").click();
+   await page.locator('[data-conversion-design="intro"]').waitFor();
+   assert.equal(await page.locator("[data-conversion-guest-result]").count(),0);
    assert.deepEqual(await page.evaluate(()=>[localStorage.length,sessionStorage.length,document.cookie]),[0,0,""]);
    assert.deepEqual(forbidden,[]);assert.deepEqual(errors,[]);
    }catch(error){

@@ -24,7 +24,7 @@ assert(intro.includes('data-conversion-hero="large"')&&intro.includes('data-conv
 assert(intro.indexOf("data-conversion-hero")<intro.indexOf("data-conversion-teacher")&&intro.indexOf("data-conversion-legacy-story")<intro.indexOf("data-conversion-preview-cta"));
 assert(!intro.includes("내 분석 결과 결제하기")&&!intro.includes("사주팔자와 오행"));
 assert(preview.includes("사주팔자와 오행")&&preview.includes("결제하면 볼 수 있는 이야기")&&preview.includes("9,900원"));
-assert(preview.includes("sticky bottom-0")&&preview.includes("아직 결제할 수 없어요"));
+assert(preview.includes("sticky bottom-0")&&preview.includes('data-conversion-locked-cover="true"'));
 assert(intro.includes("disabled")&&preview.includes("disabled"));
 assert(!/<form|<input/.test(intro));
 assert(preview.includes('data-conversion-birth-draft="true"')&&preview.includes("사주 미리 보기"));
@@ -189,3 +189,14 @@ const resumeMarkup=renderToStaticMarkup(<ConversionGuestResume productId="money-
 assert(resumeMarkup.includes("전에 입력한 사주 확인하기"));
 assert(!resumeMarkup.includes("1990-01-15")&&!resumeMarkup.includes("/checkout/"));
 console.log("guest pilot: PASS separate default-deny gate, exact login resume path, explicit review only");
+
+import {ConversionGuestJourney} from "../app/components/purchaseConversion/ConversionGuestJourney";
+for(const model of [pilot,financePilot]){
+ const html=renderToStaticMarkup(<ConversionGuestJourney model={model} catalogHref={pilotCatalogHref} beginPurchase={async()=>({ok:false})}/>);
+ assert(html.includes('data-conversion-design="intro"')&&html.includes('data-conversion-birth-draft="true"'));
+ assert(html.indexOf("data-conversion-legacy-story")<html.indexOf("data-conversion-birth-draft"));
+ assert(!html.includes("로그인하고 이어서 보기")&&!html.includes("임시 보관하는 데 동의")&&!html.includes("data-conversion-chart"));
+ const locked=renderToStaticMarkup(<ConversionLockedTopics model={model}/>);
+ assert(locked.includes('data-conversion-locked-cover="true"')&&locked.includes("결제 후 전체 내용을 볼 수 있어요."));
+}
+console.log("purchase-first guest introduction and masked public report scope: PASS static markup");

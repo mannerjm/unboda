@@ -1,5 +1,7 @@
 import React,{useState} from "react";
 import {createRoot} from "react-dom/client";
+import AppShell from "../app/components/AppShell";
+import {ConversionPilotCatalog} from "../app/components/purchaseConversion/ConversionPilotCatalog";
 import {ConversionIntroDesign,ConversionPreviewDesign} from "../app/components/purchaseConversion/ConversionDesign";
 import {buildConversionDesignModel} from "../app/lib/purchaseConversion/designModel";
 import type {ProfileDto} from "../app/lib/profiles/types";
@@ -22,4 +24,16 @@ function Harness(){
   {view==="intro"?<ConversionIntroDesign model={model} pilotPreviewHref={"/?view=preview&product="+product}/>:<ConversionPreviewDesign key={product+mode} model={model} pilotIntroHref={"/?view=intro&product="+product} memberProfiles={mode==="guest"?undefined:[edited?{...self,birthDate:"1990-01-16",updatedAt:"2026-01-02"}:self,spouse,legacy]}/> }
  </main>;
 }
-createRoot(document.getElementById("root")!).render(<Harness/>);
+function ShellHarness(){
+ const query=new URLSearchParams(window.location.search);
+ const product=query.get("product")==="money-shared-finance"?"money-shared-finance":"wealth";
+ const model=buildConversionDesignModel(product)!;
+ const view=query.get("view")??"list";
+ const href=(v:string,id=product)=>"/?shell=1&view="+v+"&product="+id;
+ const catalogHref="/?shell=1&view=list";
+ const items=["wealth","money-shared-finance"].map(id=>({model:buildConversionDesignModel(id)!,href:href("intro",id)}));
+ return <AppShell purchaseConversionPilot={{catalogHref}}><main className="min-h-screen bg-[#f7f2fc] px-3 py-5 sm:px-6 sm:py-8">
+  {view==="list"?<ConversionPilotCatalog items={items}/>:view==="intro"?<ConversionIntroDesign model={model} pilotCatalogHref={catalogHref} pilotPreviewHref={href("preview")}/>:<ConversionPreviewDesign model={model} memberProfiles={[self,spouse,legacy]} pilotIntroHref={href("intro")}/>}
+ </main></AppShell>;
+}
+createRoot(document.getElementById("root")!).render(new URLSearchParams(window.location.search).get("shell")==="1"?<ShellHarness/>:<Harness/>);

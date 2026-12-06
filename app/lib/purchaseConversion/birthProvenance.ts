@@ -16,6 +16,7 @@ export type ConversionBirthRecord = {
  */
 export function prepareConversionBirthRecord(draft: ConversionBirthDraft, productId: string, now: Date = new Date(), confirmedSolarDate?: string):
   {valid: true; record: ConversionBirthRecord} | {valid: false; error: string} {
+  if(draft.rangeOnly)return {valid:false,error:"시간대 정보의 저장 기준을 확인해 주세요."};
   const validated = validateConversionBirthDraft(draft, productId, now, confirmedSolarDate);
   if (!validated.valid) return {valid:false,error:validated.error};
   const record: ConversionBirthRecord = {

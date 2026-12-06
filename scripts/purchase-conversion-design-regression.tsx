@@ -284,3 +284,25 @@ assert.equal(conversionCheckoutBackHref("conversion","wealth",productionTestEnv,
 assert.equal(conversionCheckoutBackHref("https://outside.invalid","wealth",productionTestEnv,pilotUser),null);
 assert.equal(conversionCheckoutBackHref("conversion","unknown",productionTestEnv,pilotUser),null);
 console.log("navigation contract: PASS exact report edition, pilot checkout origin and no arbitrary or non-TEST return");
+
+import {getConversionResumeProduct,getCustomerContinuation} from "../app/lib/customerEntry/returnTo";
+import {getAuthBackHref} from "../app/lib/auth";
+import {ConversionAuthContext} from "../app/components/purchaseConversion/ConversionAuthContext";
+import {conversionRangePreviewTime,emptyConversionBirthDraft} from "../app/lib/purchaseConversion/birthDraft";
+import {prepareConversionBirthRecord} from "../app/lib/purchaseConversion/birthProvenance";
+assert.equal(conversionRangePreviewTime("wu"),"12:30");
+assert.equal(conversionRangePreviewTime("unknown"),"");
+const rangeDraft={...emptyConversionBirthDraft(),label:"합성 검증",birthDate:syntheticSelf.birthDate,gender:syntheticSelf.gender,range:"wu",rangeOnly:true,birthTime:conversionRangePreviewTime("wu")};
+assert(!prepareConversionBirthRecord(rangeDraft,"wealth",new Date("2026-12-06T03:00:00Z")).valid);
+for(const productId of ["wealth","money-shared-finance"]){
+ const resume=conversionPilotHref(productId,"resume")!;
+ assert.equal(getConversionResumeProduct(resume),productId);
+ assert.equal(getCustomerContinuation(resume),resume);
+ assert.equal(getAuthBackHref(resume),conversionPilotHref(productId,"preview"));
+ assert.equal(getCustomerContinuation(resume+"&unexpected=1"),null);
+ const checkout="/checkout/"+productId+"?profileId="+syntheticSelf.id+"&source=conversion";
+ assert.equal(getCustomerContinuation(checkout),checkout);
+ const authMarkup=renderToStaticMarkup(<ConversionAuthContext returnTo={resume}/>);
+ assert(authMarkup.includes("구매 진행 중")&&authMarkup.includes("9,900원"));
+}
+console.log("guest authentication return paths and range provenance: PASS");

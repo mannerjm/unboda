@@ -50,6 +50,8 @@ type CheckoutAccessPanelProps = {
   freeAnalysisStatus?: ProfileFreeAnalysisStatus | null;
   profileEntryHref?: string;
   conversionOrigin?: boolean;
+  conversionGuardRequired?:boolean;
+  conversionConfirmation?:string;
   directConfirmation?: string;
   directError?: string;
   directSpecialPilot?: boolean;
@@ -77,6 +79,8 @@ export default function CheckoutAccessPanel({
   freeAnalysisStatus,
   profileEntryHref,
   conversionOrigin=false,
+  conversionGuardRequired=false,
+  conversionConfirmation,
   directConfirmation,
   directError,
   directSpecialPilot=false,
@@ -154,6 +158,7 @@ export default function CheckoutAccessPanel({
 
   async function handlePayment() {
     if (authState.status !== "authenticated" || !profileId || isPaying) return;
+    if(conversionGuardRequired&&!conversionConfirmation){setErrorMessage("분석 대상이 바뀌었어요. 결제 화면을 다시 확인해 주세요.");return;}
     if (directSpecialPilot && !compatibilityToken) {setErrorMessage("두 사람의 분석 정보를 먼저 확인해 주세요.");return;}
     if (!isFreeAnalysisFoundationReady(freeAnalysisStatus) && !directConfirmation && !compatibilityToken) {
       setErrorMessage("현재 분석 대상의 무료 사주를 먼저 확인해 주세요.");
@@ -195,6 +200,7 @@ export default function CheckoutAccessPanel({
           productId: canonicalProductId,
           profileId,
           immediateGenerationAcknowledged: true,
+          ...(conversionGuardRequired?{conversionConfirmation,source:"conversion"}:{}),
           ...(directConfirmation ? { directConfirmation } : {}),
           ...(directSpecialPilot && compatibilityToken ? {directCompatibilityConfirmation:compatibilityToken}:{}),
           ...(isPairCompatibility ? { compatibilityPartner } : {}),

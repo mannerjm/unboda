@@ -7,6 +7,10 @@ export async function middleware(request: NextRequest) {
   // Every private account, payment and consulting route still uses the existing
   // auth-token refresh middleware unchanged.
   const pathname = request.nextUrl.pathname;
+  // The required Vercel CI preview is build-only: never access real services.
+  if (process.env.VERCEL_ENV === "preview" && process.env.PURCHASE_CONVERSION_BUILD_ONLY === "true") {
+    return new NextResponse("Build validation only", { status: 404, headers: { "Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow" } });
+  }
   if (pathname === "/blog" || pathname.startsWith("/blog/") ||
       pathname === "/sitemap.xml" || pathname === "/robots.txt") {
     return NextResponse.next({ request });

@@ -44,5 +44,5 @@ export function buildConversionDesignModel(id:string, seasonalYear?:number):Conv
     amount:resolved.amount,image,teacher,canonicalPath:"/paid-analysis/"+id,
     concerns:copy?.topics??preview.topics.slice(0,3),
     lockedTopics:preview.topics,
-    disclaimer:product.category==="health"?"사주 해석은 질병 진단이나 치료를 대신하지 않습니다.":product.category==="money"||product.category==="business"?"명리 해석은 참고 자료이며 재정·사업 결과를 보장하거나 전문 자문을 대신하지 않습니다.":"명리 해석은 참고 자료이며 현실의 결과를 확정하지 않습니다."};
+    disclaimer:product.category==="health"?"사주 풀이는 병을 알아내거나 치료하는 일을 대신할 수 없어요.":product.category==="money"||product.category==="business"?"사주 풀이는 참고용이에요. 돈이나 사업에서 어떤 결과가 나올지 약속할 수 없으며 전문가의 상담을 대신할 수 없어요.":"사주 풀이는 참고용이에요. 앞으로 어떤 일이 꼭 일어난다는 뜻은 아니에요."};
 }

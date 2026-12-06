@@ -47,11 +47,13 @@ try{
    const chart=page.locator("[data-conversion-chart]");
    const expectChart=async state=>{await page.locator('[data-conversion-chart="'+state+'"]').waitFor();};
    const checkWidth=async()=>assert(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),"horizontal overflow "+viewport.width);
+   page.setDefaultTimeout(12000);
+   try{
    await page.goto(origin);await expectChart("empty");
    assert(await button("내 분석 결과 결제하기").isDisabled());
    await page.getByLabel("이름 또는 구분",{exact:true}).fill("합성 테스트");
    await button("남성").click();
-   await button("생년월일 선택").click();
+   await page.getByRole("button",{name:"생년월일",exact:true}).click();
    await page.getByLabel("출생 연도",{exact:true}).selectOption("1990");
    await page.getByLabel("출생 월",{exact:true}).selectOption("1");
    await button("1990-01-15").click();
@@ -87,7 +89,11 @@ try{
    assert(await button("내 분석 결과 결제하기").isDisabled());
    assert.deepEqual(await page.evaluate(()=>[localStorage.length,sessionStorage.length,document.cookie]),[0,0,""]);
    assert.deepEqual(forbidden,[]);assert.deepEqual(errors,[]);
-   await context.close();
+   }catch(error){
+      await page.screenshot({path:join(artifacts,"failure-"+viewport.width+".png"),fullPage:true}).catch(()=>{});
+      console.error("Synthetic browser failure at "+viewport.width, {errors,forbidden});
+      throw error;
+   }finally{await context.close();}
    console.log("PASS isolated Chromium "+viewport.width+": solar/lunar validation, unknown hour, reset, product and member switching, stale profile, disabled checkout, no external requests/storage/JS errors");
  }
 }finally{

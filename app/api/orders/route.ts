@@ -287,7 +287,7 @@ export async function POST(request: Request) {
             productId: resolved.productId,
             paymentProvider: "toss",
             directExpectation,
-            ...(conversionRequested?{requireActiveProfile:true}:{}),
+            ...(conversionRequested?{requireActiveProfile:{updatedAt:profile.updatedAt}}:{}),
           });
     emitPaymentEvent("order_created", {
       operationalClass: "NORMAL",

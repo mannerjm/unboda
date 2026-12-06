@@ -4,6 +4,7 @@ on:
     branches: [feat/purchase-conversion-20261205]
     paths:
       - 'app/components/purchaseConversion/**'
+      - 'app/components/AppShell.tsx'
       - 'app/lib/purchaseConversion/**'
       - 'app/components/GuestBirthDatePicker.tsx'
       - 'scripts/purchase-conversion-browser-*'

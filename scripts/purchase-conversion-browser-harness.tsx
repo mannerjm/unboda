@@ -19,7 +19,7 @@ function Harness(){
   <p>합성 정보 전용 · 운영 서버 및 결제 연결 없음</p>
   <nav className="flex flex-wrap gap-3 py-3"><button type="button" onClick={()=>setMode("guest")}>비회원 시험</button><button type="button" onClick={()=>setMode("member")}>회원 시험</button><button type="button" onClick={()=>setProduct("wealth")}>재물운 시험</button><button type="button" onClick={()=>setProduct("daeun-current")}>대운 시험</button><button type="button" onClick={()=>setEdited(v=>!v)}>프로필 변경 시험</button></nav>
   <nav className="flex flex-wrap gap-3 pb-3"><button type="button" onClick={()=>setProduct("money-shared-finance")}>함께 쓰는 돈 시험</button><button type="button" onClick={()=>setView("intro")}>상품 소개 시험</button><button type="button" onClick={()=>setView("preview")}>미리보기 시험</button></nav>
-  {view==="intro"?<ConversionIntroDesign model={model} pilotPreviewHref={"/?view=preview&product="+product}/>:<ConversionPreviewDesign key={product+mode} model={model} memberProfiles={mode==="guest"?undefined:[edited?{...self,birthDate:"1990-01-16",updatedAt:"2026-01-02"}:self,spouse,legacy]}/> }
+  {view==="intro"?<ConversionIntroDesign model={model} pilotPreviewHref={"/?view=preview&product="+product}/>:<ConversionPreviewDesign key={product+mode} model={model} pilotIntroHref={"/?view=intro&product="+product} memberProfiles={mode==="guest"?undefined:[edited?{...self,birthDate:"1990-01-16",updatedAt:"2026-01-02"}:self,spouse,legacy]}/> }
  </main>;
 }
 createRoot(document.getElementById("root")!).render(<Harness/>);

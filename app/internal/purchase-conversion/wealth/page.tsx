@@ -8,7 +8,7 @@ import { ConversionPilotCatalog } from "../../../components/purchaseConversion/C
 import { notFound } from "next/navigation";
 import { getCurrentUser } from "../../../lib/supabase/auth";
 import { getAccountLifecycle } from "../../../lib/accounts/server";
-import { listUserProfiles } from "../../../lib/profiles/server";
+import { getActiveProfile } from "../../../lib/profiles/activeServer";
 import { isConversionMemberPilotEnvironment,isConversionMemberPilotAccount,MEMBER_PILOT_PATH,conversionPilotHref,conversionPilotLoginHref,isConversionGuestPilotEnvironment,isConversionProductionTestEnvironment } from "../../../lib/purchaseConversion/memberPilot";
 import { buildConversionDesignModel } from "../../../lib/purchaseConversion/designModel";
 import { confirmPilotMemberPreview,savePilotGuestDraft,resumePilotGuestDraft,preparePilotCheckout,linkPilotGuestCheckout } from "./actions";
@@ -44,12 +44,12 @@ export default async function WealthMemberPilotPage({searchParams}:{searchParams
   const catalogHref=MEMBER_PILOT_PATH+"?view=list";
   const items=["wealth","money-shared-finance"].flatMap(id=>{const item=buildConversionDesignModel(id);return item?[{model:item,href:MEMBER_PILOT_PATH+(id==="wealth"?"":"?product="+id)}]:[];});
   // Do not fetch or serialize profile data on the introduction screen.
-  const profiles=view==="preview"&&user?await listUserProfiles(user.id):undefined;
+  const activeProfile=view==="preview"&&user?await getActiveProfile(user.id):undefined;
   return <AppShell purchaseConversionPilot={{catalogHref}}><main className="min-h-screen bg-[#f7f2fc] px-3 py-5 sm:px-6 sm:py-8">
     <div className="mx-auto mb-4 max-w-[760px] rounded-xl border border-[#dac4f2] bg-white p-3 text-sm text-[#382052]">
       {checkoutEnabled?"테스트 전용 화면 · 토스 TEST 결제":"테스트 전용 화면 · 실제 결제 없음"}
 
     </div>
-    {view==="list"?<ConversionPilotCatalog items={items}/>:view==="resume"?<ConversionGuestResume key={productId} productId={productId} title={model.title} previewHref={previewHref} resume={resumePilotGuestDraft} linkCheckout={checkoutEnabled&&process.env.PURCHASE_CONVERSION_GUEST_LINK_READY==="true"?linkPilotGuestCheckout:undefined}/>:!user&&guestEnabled?<ConversionGuestJourney key={productId} model={model} catalogHref={catalogHref} beginPurchase={savePilotGuestDraft}/>:view==="preview"&&user&&profiles&&checkoutEnabled?<ConversionMemberJourney key={productId} model={model} profiles={profiles} introHref={introHref} confirm={confirmPilotMemberPreview} checkout={preparePilotCheckout}/>:view==="preview"?<ConversionPreviewDesign model={model} memberProfiles={profiles} pilotIntroHref={introHref} confirmOnServer={user?confirmPilotMemberPreview:undefined}/>:<ConversionIntroDesign model={model} pilotPreviewHref={previewHref} pilotCatalogHref={catalogHref}/>}
+    {view==="list"?<ConversionPilotCatalog items={items}/>:view==="resume"?<ConversionGuestResume key={productId} productId={productId} title={model.title} previewHref={previewHref} resume={resumePilotGuestDraft} linkCheckout={checkoutEnabled&&process.env.PURCHASE_CONVERSION_GUEST_LINK_READY==="true"?linkPilotGuestCheckout:undefined}/>:!user&&guestEnabled?<ConversionGuestJourney key={productId} model={model} catalogHref={catalogHref} beginPurchase={savePilotGuestDraft}/>:view==="preview"&&user&&activeProfile!==undefined&&checkoutEnabled?<ConversionMemberJourney key={productId} model={model} profile={activeProfile} introHref={introHref} confirm={confirmPilotMemberPreview} checkout={preparePilotCheckout}/>:view==="preview"?<ConversionPreviewDesign model={model} activeProfile={activeProfile} pilotIntroHref={introHref} confirmOnServer={user?confirmPilotMemberPreview:undefined}/>:<ConversionIntroDesign model={model} pilotPreviewHref={previewHref} pilotCatalogHref={catalogHref}/>}
   </main></AppShell>;
 }

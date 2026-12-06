@@ -21,7 +21,7 @@ let server,browser;
 const assetPath=path=>/^\/(images|teachers)\/[a-zA-Z0-9_./-]+\.(png|jpe?g|webp|svg)$/i.test(path)&&!path.includes("..");
 const assetMime=path=>path.endsWith(".svg")?"image/svg+xml":path.endsWith(".webp")?"image/webp":/\.jpe?g$/i.test(path)?"image/jpeg":"image/png";
 try{
- await esbuild.build({entryPoints:["scripts/purchase-conversion-browser-harness.tsx"],outfile:join(dir,"app.js"),bundle:true,platform:"browser",format:"iife",jsx:"automatic",define:{"process.env.NODE_ENV":'"production"'},logLevel:"warning",plugins:[{name:"isolated-next-navigation",setup(build){build.onResolve({filter:/^next\/(link|navigation)$/},args=>({path:args.path,namespace:"shell-shim"}));build.onLoad({filter:/.*/,namespace:"shell-shim"},args=>({loader:"jsx",resolveDir:process.cwd(),contents:args.path==="next/link"?'import React from "react"; export default function Link({href,children,...props}){return <a href={href} {...props}>{children}</a>}':'export function usePathname(){return window.location.pathname} export function useSearchParams(){return new URLSearchParams(window.location.search)}'}));}},{name:"isolated-next-image",setup(build){build.onResolve({filter:/^next\/image$/},()=>({path:"local-image",namespace:"harness"}));build.onLoad({filter:/.*/,namespace:"harness"},()=>({loader:"jsx",resolveDir:process.cwd(),contents:'import React from "react"; export default function LocalImage({fill,sizes,style,...props}){return <img {...props} sizes={sizes} style={{...style,...(fill?{position:"absolute",inset:0,width:"100%",height:"100%"}:{})}}/>}'}));}}]});
+ await esbuild.build({entryPoints:["scripts/purchase-conversion-browser-harness.tsx"],outfile:join(dir,"app.js"),bundle:true,platform:"browser",format:"iife",jsx:"automatic",define:{"process.env.NODE_ENV":'"production"'},logLevel:"warning",plugins:[{name:"isolated-next-navigation",setup(build){build.onResolve({filter:/^next\/(link|navigation)$/},args=>({path:args.path,namespace:"shell-shim"}));build.onLoad({filter:/.*/,namespace:"shell-shim"},args=>({loader:"jsx",resolveDir:process.cwd(),contents:args.path==="next/link"?'import React from "react"; export default function Link({href,children,...props}){return <a href={href} {...props}>{children}</a>}':'export function usePathname(){return window.location.pathname} export function useSearchParams(){return new URLSearchParams(window.location.search)} export function useRouter(){return {refresh(){document.documentElement.dataset.refreshed="yes"}}}'}));}},{name:"isolated-next-image",setup(build){build.onResolve({filter:/^next\/image$/},()=>({path:"local-image",namespace:"harness"}));build.onLoad({filter:/.*/,namespace:"harness"},()=>({loader:"jsx",resolveDir:process.cwd(),contents:'import React from "react"; export default function LocalImage({fill,sizes,style,...props}){return <img {...props} sizes={sizes} style={{...style,...(fill?{position:"absolute",inset:0,width:"100%",height:"100%"}:{})}}/>}'}));}}]});
  const css=await postcss([tailwind({base:process.cwd()})]).process(await readFile("app/globals.css","utf8"),{from:resolve("app/globals.css"),to:join(dir,"app.css")});
  await writeFile(join(dir,"app.css"),css.css);
  const html='<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>격리 검사</title><link rel="stylesheet" href="/app.css"><div id="root"></div><script src="/app.js"></script></html>';
@@ -266,6 +266,24 @@ try{
     await page.screenshot({path:join(artifacts,"guest-readonly-"+product+"-"+viewport.width+".png"),fullPage:true});
     await button("다시 입력 ›").click();await page.locator('[data-conversion-design="intro"]').waitFor();
     assert.equal(await page.locator("[data-conversion-guest-result]").count(),0);
+   }
+   // First-registration UI, synthetic server responses only; no real account or provider.
+   for(const product of ["wealth","money-shared-finance"]){
+    for(const unknown of [false,true]){
+     await page.goto(origin+"/?shell=1&view=first-profile&product="+product+(unknown?"&unknown=1":""));
+     const section=page.getByRole("heading",{name:"내 사주 준비하기"});await section.waitFor();
+     const proceed=button("이 사주로 이어서 진행하기");
+     assert(await proceed.isDisabled());
+     const consent=page.getByRole("checkbox",{name:/확인한 사주를 내 계정에 저장/});
+     await consent.check();
+     if(!unknown){assert(await proceed.isDisabled());const time=page.getByLabel("실제 출생 시각");assert.equal(await time.inputValue(),"");await time.selectOption("12:10");}
+     assert(await proceed.isEnabled());assert.equal(await page.evaluate(()=>document.documentElement.dataset.firstProfile),undefined);
+     await proceed.click();await page.getByRole("status").filter({hasText:"사주를 준비하고 있어요"}).waitFor();
+     assert.deepEqual(JSON.parse(await page.evaluate(()=>document.documentElement.dataset.firstProfile)),{productId:product,consent:true,...(unknown?{}:{exactTime:"12:10"})});
+     await proceed.click();await page.getByRole("status").filter({hasText:"사주 준비를 완료했어요"}).waitFor();
+     assert.equal(await page.evaluate(()=>document.documentElement.dataset.refreshed),"yes");
+     await checkWidth();await page.screenshot({path:join(artifacts,"first-profile-"+product+"-"+unknown+"-"+viewport.width+".png"),fullPage:true});
+    }
    }
    // Automatically restore the post-login birth data, then require explicit selection/checkout.
    for(const fresh of [false,true]){

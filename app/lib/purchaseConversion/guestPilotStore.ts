@@ -28,3 +28,10 @@ export async function claimGuestPilotDraft(credential:unknown,productId:string,u
    .is("claimed_by",null).is("consumed_at",null).gt("expires_at",new Date().toISOString()).select(fields).maybeSingle<StoreRow>();
  return claimError||!claimed?null:toRecord(claimed);
 }
+
+/** Transactional service-only draft link. SQL draft must be deployed and verified before enabling. */
+export async function linkGuestPilotProfile(credential:unknown,productId:string,userId:string,profileId:string|null):Promise<string|null>{
+ const key=purchaseContinuationLookup(credential);if(!key)return null;
+ const {data,error}=await createAdminClient().rpc("link_purchase_preview_draft",{p_id:key.id,p_hash:key.secretHash,p_product:productId,p_user:userId,p_profile:profileId});
+ return error||typeof data!=="string"?null:data;
+}

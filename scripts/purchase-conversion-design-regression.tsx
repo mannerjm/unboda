@@ -339,6 +339,8 @@ for(const productId of ["wealth","money-shared-finance"]){
  const exact=planFirstConversionProfile(exactIntent,[],null,undefined,firstProfileClock);
  assert(exact.kind==="create"&&exact.input.birthTime==="12:00");
  assert.deepEqual(planFirstConversionProfile(rangeIntent,[syntheticSelf],null,undefined,firstProfileClock),{kind:"reuse",profile:syntheticSelf,activate:true});
+ assert.deepEqual(planFirstConversionProfile(rangeIntent,[syntheticSelf],null,"12:10",firstProfileClock),{kind:"blocked"});
+ assert.deepEqual(planFirstConversionProfile(rangeIntent,[syntheticSelf],syntheticSelf.id,"12:10",firstProfileClock),{kind:"blocked"});
  assert.deepEqual(planFirstConversionProfile(rangeIntent,[syntheticSelf,syntheticSpouse],syntheticSelf.id,undefined,firstProfileClock),{kind:"reuse",profile:syntheticSelf,activate:false});
  assert.deepEqual(planFirstConversionProfile(rangeIntent,[syntheticSelf,syntheticSpouse],syntheticSpouse.id,undefined,firstProfileClock),{kind:"blocked"});
  assert.deepEqual(planFirstConversionProfile(rangeIntent,[syntheticSelf,syntheticSpouse],null,undefined,firstProfileClock),{kind:"blocked"});

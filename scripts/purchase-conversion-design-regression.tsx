@@ -132,3 +132,16 @@ assert.deepEqual([...easyChart.matchAll(/data-conversion-element="([^"]+)"/g)].m
 for(const [name,hanja] of [["목","木"],["화","火"],["토","土"],["금","金"],["수","水"]])assert(easyChart.includes(name+' <span class="font-normal">'+hanja+"</span>"),name);
 assert(easyChart.includes("여덟 글자"));
 console.log("plain Korean shared chart labels: PASS");
+
+import {ConversionPilotCatalog} from "../app/components/purchaseConversion/ConversionPilotCatalog";
+const financePilot=buildConversionDesignModel("money-shared-finance")!;
+const pilotCatalogHref=MEMBER_PILOT_PATH+"?view=list";
+const pilotCatalog=renderToStaticMarkup(<ConversionPilotCatalog items={[{model:pilot,href:MEMBER_PILOT_PATH},{model:financePilot,href:MEMBER_PILOT_PATH+"?product=money-shared-finance"}]}/>);
+assert.equal((pilotCatalog.match(/data-conversion-pilot-product=/g)??[]).length,2);
+assert(pilotCatalog.includes(pilot.title)&&pilotCatalog.includes(financePilot.title));
+assert(pilotCatalog.includes(pilot.amount.toLocaleString("ko-KR")+"원")&&pilotCatalog.includes(financePilot.amount.toLocaleString("ko-KR")+"원"));
+assert(!/href="\/(checkout|auth|api)\//.test(pilotCatalog));
+const returnToCatalog=renderToStaticMarkup(<ConversionIntroDesign model={pilot} pilotCatalogHref={pilotCatalogHref}/>);
+assert(returnToCatalog.includes('href="'+pilotCatalogHref+'"'));
+assert(!intro.includes(pilotCatalogHref));
+console.log("private catalog and return link: PASS canonical titles/prices and default intro unchanged");

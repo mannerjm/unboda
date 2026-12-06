@@ -17,14 +17,19 @@ const dir=await mkdtemp(join(tmpdir(),"purchase-browser-"));
 const artifacts=resolve("purchase-browser-artifacts");
 await mkdir(artifacts,{recursive:true});
 let server,browser;
+// Public images only: no arbitrary file reads or network requests.
+const assetPath=path=>/^\/(images|teachers)\/[a-zA-Z0-9_./-]+\.(png|jpe?g|webp|svg)$/i.test(path)&&!path.includes("..");
+const assetMime=path=>path.endsWith(".svg")?"image/svg+xml":path.endsWith(".webp")?"image/webp":/\.jpe?g$/i.test(path)?"image/jpeg":"image/png";
 try{
- await esbuild.build({entryPoints:["scripts/purchase-conversion-browser-harness.tsx"],outfile:join(dir,"app.js"),bundle:true,platform:"browser",format:"iife",jsx:"automatic",define:{"process.env.NODE_ENV":'"production"'},logLevel:"warning"});
+ await esbuild.build({entryPoints:["scripts/purchase-conversion-browser-harness.tsx"],outfile:join(dir,"app.js"),bundle:true,platform:"browser",format:"iife",jsx:"automatic",define:{"process.env.NODE_ENV":'"production"'},logLevel:"warning",plugins:[{name:"isolated-next-image",setup(build){build.onResolve({filter:/^next\/image$/},()=>({path:"local-image",namespace:"harness"}));build.onLoad({filter:/.*/,namespace:"harness"},()=>({loader:"jsx",resolveDir:process.cwd(),contents:'import React from "react"; export default function LocalImage({fill,sizes,style,...props}){return <img {...props} sizes={sizes} style={{...style,...(fill?{position:"absolute",inset:0,width:"100%",height:"100%"}:{})}}/>}'}));}}]});
  const css=await postcss([tailwind({base:process.cwd()})]).process(await readFile("app/globals.css","utf8"),{from:resolve("app/globals.css"),to:join(dir,"app.css")});
  await writeFile(join(dir,"app.css"),css.css);
  const html='<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>격리 검사</title><link rel="stylesheet" href="/app.css"><div id="root"></div><script src="/app.js"></script></html>';
  const files={"/":[html,"text/html; charset=utf-8"],"/app.js":[await readFile(join(dir,"app.js")),"text/javascript"],"/app.css":[await readFile(join(dir,"app.css")),"text/css"]};
- server=createServer((req,res)=>{
-   const entry=Object.hasOwn(files,req.url)?files[req.url]:null;
+ server=createServer(async(req,res)=>{
+   const path=new URL(req.url,"http://127.0.0.1").pathname;
+   if(req.method==="GET"&&assetPath(path)){try{const bytes=await readFile(join(process.cwd(),"public",path));res.writeHead(200,{"Content-Type":assetMime(path),"Cache-Control":"no-store"}).end(bytes);}catch{res.writeHead(404).end();}return;}
+   const entry=Object.hasOwn(files,path)?files[path]:null;
    if(req.method!=="GET"||!entry){res.writeHead(404).end();return;}
    res.writeHead(200,{"Content-Type":entry[1],"Cache-Control":"no-store","Content-Security-Policy":"default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'none'; img-src 'self' data:; font-src 'self'; base-uri 'none'; form-action 'none'"}).end(entry[0]);
  });
@@ -39,7 +44,7 @@ try{
    page.on("console",m=>{if(m.type()==="error")errors.push(m.text());});
    await context.route("**/*",route=>{
       const url=new URL(route.request().url());
-      if(url.origin!==origin||!["/","/app.js","/app.css","/favicon.ico"].includes(url.pathname)||route.request().method()!=="GET"){forbidden.push(url.origin+url.pathname);return route.abort();}
+      if(url.origin!==origin||(!["/","/app.js","/app.css","/favicon.ico"].includes(url.pathname)&&!assetPath(url.pathname))||route.request().method()!=="GET"){forbidden.push(url.origin+url.pathname);return route.abort();}
       if(url.pathname==="/favicon.ico")return route.fulfill({status:204,body:""});
       return route.continue();
    });
@@ -108,6 +113,26 @@ try{
    await button("프로필 변경 시험").click();await expectChart("empty");assert(await confirm.isDisabled());
    await page.getByRole("button",{name:"시간 미확인 기타",exact:true}).click();assert(await confirm.isDisabled());await expectChart("empty");
    assert(await button("지금 구매하고 전체 리포트 보기").isDisabled());
+   // Full intro and preview, both products; use actual public image files.
+   for(const product of ["wealth","money-shared-finance"]){
+     await page.goto(origin+"/?view=intro&product="+product);
+     const intro=page.locator('[data-conversion-design="intro"]');await intro.waitFor();
+     const story=intro.locator("[data-conversion-legacy-story]");
+     assert((await story.innerText()).includes("내 이야기처럼 느껴지는 순간"));
+     assert((await story.innerText()).includes("이 분석에서 살펴볼 이야기"));
+     if(product==="money-shared-finance")for(const value of ["생활비를 함께 쓰는데, 부담은 한쪽으로 쏠리나요?","큰 지출을 결정할 때, 서로의 의견이 엇갈리나요?","수입이 달라졌는데도 예전 약속 그대로인가요?","누가 맞는지보다,","무엇을 함께 정하면 좋을지","누가 결정하나요?","언제, 누가 부담하나요?","상황이 달라지면 어떻게 하나요?"])assert((await story.innerText()).includes(value),value);
+     await intro.locator("img").evaluateAll(imgs=>Promise.all(imgs.map(img=>img.decode())));
+     assert(await intro.locator("img").evaluateAll(imgs=>imgs.length>=2&&imgs.every(img=>img.naturalWidth>0)));
+     await checkWidth();await page.screenshot({path:join(artifacts,product+"-intro-"+viewport.width+".png"),fullPage:true});
+     await intro.getByRole("link",{name:/내 분석 미리보기/}).click();
+     await page.waitForURL("**/?view=preview&product="+product);
+     await expectChart("empty");assert(await page.locator("[data-conversion-steps]").isVisible());
+     assert.equal(await page.locator("[data-conversion-legacy-story]").count(),0);
+     await button("회원 시험").click();
+     await page.getByRole("button",{name:"테스트 본인 본인",exact:true}).click();await button("선택한 분석 대상 확인").click();await expectChart("calculated");
+     assert(await button("지금 구매하고 전체 리포트 보기").isDisabled());await checkWidth();await barInViewport();
+     await page.screenshot({path:join(artifacts,product+"-preview-"+viewport.width+".png"),fullPage:true});
+   }
    assert.deepEqual(await page.evaluate(()=>[localStorage.length,sessionStorage.length,document.cookie]),[0,0,""]);
    assert.deepEqual(forbidden,[]);assert.deepEqual(errors,[]);
    }catch(error){

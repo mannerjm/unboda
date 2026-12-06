@@ -10,8 +10,8 @@ function toRecord(row:StoreRow):PendingPurchaseContinuation{
 }
 /** Call only from an authorized staging server action. Never return records or credentials to the client. */
 export async function insertGuestPilotDraft(row:PendingPurchaseContinuation):Promise<void>{
- const {error}=await createAdminClient().from(TABLE).insert({id:row.id,secret_hash:row.secretHash,product_id:row.productId,birth:row.birth,created_at:new Date(row.createdAt).toISOString(),expires_at:new Date(row.expiresAt).toISOString(),claimed_by:null,revision:0,consumed_at:null});
- if(error)throw new Error("DRAFT_STORE_UNAVAILABLE");
+ const {data,error}=await createAdminClient().rpc("insert_purchase_preview_staging",{p_id:row.id,p_hash:row.secretHash,p_product:row.productId,p_birth:row.birth,p_created:new Date(row.createdAt).toISOString(),p_expires:new Date(row.expiresAt).toISOString()});
+ if(error||data!==true)throw new Error("DRAFT_STORE_UNAVAILABLE");
 }
 export async function claimGuestPilotDraft(credential:unknown,productId:string,userId:string,now:Date):Promise<PendingPurchaseContinuation|null>{
  const key=purchaseContinuationLookup(credential);if(!key)return null;

@@ -1,7 +1,7 @@
 name: Purchase conversion offline catalog validation
 on:
   push:
-    branches: [feat/purchase-conversion-20261205]
+    branches: [feat/purchase-conversion-20261205, 'fix/purchase-conversion-*']
     paths:
       - 'scripts/purchase-conversion-catalog-regression.ts'
       - 'scripts/purchase-conversion-design-regression.tsx'

@@ -18,10 +18,10 @@ export function ConversionChartPreview({chart}:{chart:ConversionChart|null}){
       </div>
       <div className="min-w-0 border-t border-[#e5dcef] pt-3 sm:border-l sm:border-t-0 sm:pl-4 sm:pt-0">
        <h3 className="mb-2 text-sm font-black">나의 오행 구성</h3>
-       <div className="grid grid-cols-5 gap-1">{elements.map(([key,hanja,color])=><div key={key} className="min-w-0 text-center"><span className="text-[11px] font-semibold tabular-nums" style={{color}}>{chart.percentages[key].toFixed(1)}%</span><div className="mx-auto flex h-24 w-full max-w-9 items-end rounded bg-[#f6f1fa]"><div className="w-full rounded-t" style={{backgroundColor:color,height:chart.percentages[key]+"%"}}/></div><p className="mt-1 text-xs">{({목:"나무",화:"불",토:"흙",금:"쇠",수:"물"} as const)[key]}</p></div>)}</div>
+       <div className="grid grid-cols-5 gap-1">{elements.map(([key,hanja,color])=><div key={key} className="min-w-0 text-center"><span className="text-[11px] font-semibold tabular-nums" style={{color}}>{chart.percentages[key].toFixed(1)}%</span><div className="mx-auto flex h-24 w-full max-w-9 items-end rounded bg-[#f6f1fa]"><div className="w-full rounded-t" style={{backgroundColor:color,height:chart.percentages[key]+"%"}}/></div><p data-conversion-element={key} className="mt-1 text-xs font-semibold">{key} <span className="font-normal">{hanja}</span></p></div>)}</div>
       </div>
      </div>
-     <p className="text-xs leading-5 text-[#645677]">{chart.birthTimeKnown?"오행은 나무, 불, 흙, 쇠, 물을 뜻해요. 사주에서 각 기운이 차지하는 비율을 보여줘요.":"태어난 시간을 모르기 때문에 시간에 해당하는 두 글자는 빼고 계산했어요. 오행도 나머지 여섯 글자를 바탕으로 보여줘요."} 숫자를 반올림해서 모두 더하면 100%와 조금 다를 수 있어요.</p>
+     <p className="text-xs leading-5 text-[#645677]">{chart.birthTimeKnown?"오행은 목·화·토·금·수, 다섯 가지 기운을 말해요. 내 사주에 어떤 기운이 얼마나 있는지 살펴보세요.":"태어난 시간을 모르기 때문에 시간에 해당하는 두 글자는 빼고 계산했어요. 오행도 나머지 여섯 글자를 바탕으로 보여줘요."} 숫자를 반올림해서 모두 더하면 100%와 조금 다를 수 있어요.</p>
      <p className="text-xs text-[#645677]">지금은 사주를 미리 보는 화면이에요. 자세한 풀이는 아직 볼 수 없어요.</p>
    </>}
  </section>;

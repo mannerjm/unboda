@@ -23,6 +23,7 @@ function harness(options = {}) {
   const now = new Date().toISOString();
   const state = {
     cancelCalls: 0, lookupCalls: 0, rpcCalls: 0, failRpc: false,
+    activeProfile: options.activeProfile ?? null, activeReads: 0,
     failVerification: false, failPurchase: false, failWorkflowLookup: false,
     skipRevocation: false, filters: [], events: [],
     tables: {
@@ -194,7 +195,8 @@ function harness(options = {}) {
   const purchases = load("app/lib/purchases/server.ts", {
     ...shared, "../newYearFortune": load("app/lib/newYearFortune.ts", {}), "./products": {resolveLaunchPurchasableProduct:resolveProduct,resolvePurchasableProduct:resolveProduct}, "./types": { PAID_ANALYSIS_RESOURCE_TYPE: "paid_analysis" },
     "../premiumProductRegistry": {}, "../analysisEditionForOrder": {resolveAnalysisEditionForOrder:async input => { if(!options.directEdition) throw Error("Unexpected edition computation"); return typeof options.directEdition==="function"?options.directEdition(input):options.directEdition; }},
-    "../analysisInputSnapshot": { parseAnalysisInputSnapshot: value => value },
+    "../analysisInputSnapshot": { parseAnalysisInputSnapshot: value => value, resolveAnalysisInputProfileVersion: (snapshot, profile) => snapshot?.version === 1 && snapshot.birthData && ["birthDate","birthTime","birthTimeKnown","calendarType","isLeapMonth","gender"].every(key => (snapshot.birthData[key] ?? null) === (profile[key] ?? null)) ? "current" : "previous" },
+    "../profiles/activeServer": { getActiveProfile: async userId => { assert.equal(userId, BUYER); state.activeReads++; return options.readActiveProfile ? options.readActiveProfile(state) : state.activeProfile; } },
     "../analysisEditionLabel": load("app/lib/analysisEditionLabel.ts",{}), "../accounts/server": {assertPaidPurchaseEligibility:async () => { if(options.denyPaid) throw Error("Synthetic paid eligibility denial"); }},
     "../customerEntry/directOrderContract":directContract,
   });
@@ -362,6 +364,35 @@ async function check(name, run) {
     const second=await h.purchases.createPendingOrder(input);assert.equal(first.id,second.id);
     assert.equal(h.state.tables.orders.length,3);assert.equal(h.state.tables.toss_payment_records.length,2);
     h.unchangedOthers();
+  });
+  await check("conversion order requires active profile and unchanged birth inputs at persistence",async()=>{
+    const active={id:PROFILE,updatedAt:"2026-12-06T00:00:00Z",...directEdition.inputSnapshot.birthData};
+    const guarded={...input,requireActiveProfile:{updatedAt:active.updatedAt}};
+    for(const bad of [null,{...active,id:OTHER_PROFILE},{...active,updatedAt:"2026-12-07T00:00:00Z"},{...active,birthTime:"12:10"}]){
+      const h=harness({directEdition,activeProfile:bad});
+      await assert.rejects(h.purchases.createPendingOrder(guarded),{name:"DirectOrderChangedError"});
+      assert.equal(h.state.tables.orders.length,2);
+      assert.equal(h.state.tables.toss_payment_records.length,1);
+    }
+    const h=harness({directEdition,activeProfile:active});
+    const order=await h.purchases.createPendingOrder(guarded);
+    assert.equal(order.profileId,PROFILE);
+    assert.equal((await h.purchases.createPendingOrder(guarded)).id,order.id);
+    assert.equal(h.state.tables.orders.length,3);
+    h.state.activeProfile={...active,id:OTHER_PROFILE};
+    await assert.rejects(h.purchases.createPendingOrder(guarded),{name:"DirectOrderChangedError"});
+    assert.equal(h.state.tables.orders.length,3);
+    assert.equal(h.state.tables.toss_payment_records.length,2);
+    h.unchangedOthers();
+  });
+  await check("conversion duplicate order rechecks active profile before returning pending order",async()=>{
+    const active={id:PROFILE,updatedAt:"2026-12-06T00:00:00Z",...directEdition.inputSnapshot.birthData};
+    const h=harness({directEdition,readActiveProfile:state=>state.activeReads===3?{...active,id:OTHER_PROFILE}:active});
+    const guarded={...input,requireActiveProfile:{updatedAt:active.updatedAt}};
+    await h.purchases.createPendingOrder(guarded);
+    await assert.rejects(h.purchases.createPendingOrder(guarded),{name:"DirectOrderChangedError"});
+    assert.equal(h.state.tables.orders.length,3);
+    assert.equal(h.state.tables.toss_payment_records.length,2);
   });
   await check("direct order rejects changed server birth inputs before insert",async()=>{
     const h=harness({directEdition:{...directEdition,inputSnapshot:{...directEdition.inputSnapshot,birthData:{...directEdition.inputSnapshot.birthData,birthDate:"1990-01-16"}}}});

@@ -51,6 +51,14 @@ try{
    try{
    await page.goto(origin);await expectChart("empty");
    assert(await button("내 분석 결과 결제하기").isDisabled());
+   const outline=page.locator("[data-conversion-locked-topics]");
+   const bar=page.locator('[data-conversion-design="purchase-bar"]');
+   assert((await outline.innerText()).includes("개인별 유료 분석 결과는 아직 생성되지 않았습니다."));
+   const wealthOutline=await outline.innerText();
+   assert(await outline.locator("[data-locked-topic]").count()>0);
+   assert((await bar.innerText()).includes("9,900원"));
+   const barInViewport=async()=>assert(await bar.evaluate(el=>{const r=el.getBoundingClientRect();return r.bottom<=innerHeight+1&&r.top>=0;}),"purchase bar outside viewport");
+   await barInViewport();
    await page.getByLabel("이름 또는 구분",{exact:true}).fill("합성 테스트");
    await button("남성").click();
    await page.getByRole("button",{name:"생년월일",exact:true}).click();
@@ -77,7 +85,11 @@ try{
    assert.equal(await page.locator('[data-conversion-chart="calculated"]').count(),0);
    await page.getByLabel("윤달",{exact:true}).uncheck();await button("입력 확인").click();await expectChart("calculated");
    await button("대운 시험").click();await expectChart("empty");assert(await page.getByLabel("출생 시간 모름",{exact:true}).isDisabled());
+   assert.notEqual(await outline.innerText(),wealthOutline);
+   assert(await button("내 분석 결과 결제하기").isDisabled());
+   await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));await barInViewport();await checkWidth();
    await button("재물운 시험").click();await button("회원 시험").click();await expectChart("empty");
+   assert.equal(await outline.innerText(),wealthOutline);
    const confirm=button("선택한 분석 대상 확인");
    assert(await confirm.isDisabled());
    await page.getByRole("button",{name:"테스트 본인 본인",exact:true}).click();await confirm.click();await expectChart("calculated");
@@ -85,7 +97,7 @@ try{
    await page.getByRole("button",{name:"테스트 배우자 배우자",exact:true}).click();await expectChart("empty");
    await confirm.click();await expectChart("calculated");
    assert.notEqual(await chart.innerText(),own);
-   await checkWidth();await page.screenshot({path:join(artifacts,"member-"+viewport.width+".png"),fullPage:true});
+   await checkWidth();await barInViewport();await page.screenshot({path:join(artifacts,"member-"+viewport.width+".png"),fullPage:true});
    await page.getByRole("button",{name:"테스트 본인 본인",exact:true}).click();await confirm.click();await expectChart("calculated");
    await button("프로필 변경 시험").click();await expectChart("empty");assert(await confirm.isDisabled());
    await page.getByRole("button",{name:"시간 미확인 기타",exact:true}).click();assert(await confirm.isDisabled());await expectChart("empty");

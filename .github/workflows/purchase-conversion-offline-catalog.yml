@@ -39,4 +39,8 @@ jobs:
       - run: npx --no-install tsx scripts/purchase-conversion-media-regression.tsx
       - run: npx --no-install tsx scripts/purchase-conversion-legacy-story-regression.tsx
       - run: npx --no-install tsx scripts/purchase-conversion-birth-draft-regression.ts
+      - name: Existing profile-scoped purchase static contracts (no database writes)
+        run: npm run test:profile-scope
+      - name: Existing purchase and refund service regression (synthetic in-memory database)
+        run: node scripts/refund-purchase-edition-regression.cjs
       - run: npx --no-install tsc --noEmit --incremental false

@@ -21,7 +21,7 @@ let server,browser;
 const assetPath=path=>/^\/(images|teachers)\/[a-zA-Z0-9_./-]+\.(png|jpe?g|webp|svg)$/i.test(path)&&!path.includes("..");
 const assetMime=path=>path.endsWith(".svg")?"image/svg+xml":path.endsWith(".webp")?"image/webp":/\.jpe?g$/i.test(path)?"image/jpeg":"image/png";
 try{
- await esbuild.build({entryPoints:["scripts/purchase-conversion-browser-harness.tsx"],outfile:join(dir,"app.js"),bundle:true,platform:"browser",format:"iife",jsx:"automatic",define:{"process.env.NODE_ENV":'"production"'},logLevel:"warning",plugins:[{name:"isolated-next-image",setup(build){build.onResolve({filter:/^next\/image$/},()=>({path:"local-image",namespace:"harness"}));build.onLoad({filter:/.*/,namespace:"harness"},()=>({loader:"jsx",resolveDir:process.cwd(),contents:'import React from "react"; export default function LocalImage({fill,sizes,style,...props}){return <img {...props} sizes={sizes} style={{...style,...(fill?{position:"absolute",inset:0,width:"100%",height:"100%"}:{})}}/>}'}));}}]});
+ await esbuild.build({entryPoints:["scripts/purchase-conversion-browser-harness.tsx"],outfile:join(dir,"app.js"),bundle:true,platform:"browser",format:"iife",jsx:"automatic",define:{"process.env.NODE_ENV":'"production"'},logLevel:"warning",plugins:[{name:"isolated-next-navigation",setup(build){build.onResolve({filter:/^next\/(link|navigation)$/},args=>({path:args.path,namespace:"shell-shim"}));build.onLoad({filter:/.*/,namespace:"shell-shim"},args=>({loader:"jsx",resolveDir:process.cwd(),contents:args.path==="next/link"?'import React from "react"; export default function Link({href,children,...props}){return <a href={href} {...props}>{children}</a>}':'export function usePathname(){return window.location.pathname} export function useSearchParams(){return new URLSearchParams(window.location.search)}'}));}},{name:"isolated-next-image",setup(build){build.onResolve({filter:/^next\/image$/},()=>({path:"local-image",namespace:"harness"}));build.onLoad({filter:/.*/,namespace:"harness"},()=>({loader:"jsx",resolveDir:process.cwd(),contents:'import React from "react"; export default function LocalImage({fill,sizes,style,...props}){return <img {...props} sizes={sizes} style={{...style,...(fill?{position:"absolute",inset:0,width:"100%",height:"100%"}:{})}}/>}'}));}}]});
  const css=await postcss([tailwind({base:process.cwd()})]).process(await readFile("app/globals.css","utf8"),{from:resolve("app/globals.css"),to:join(dir,"app.css")});
  await writeFile(join(dir,"app.css"),css.css);
  const html='<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>격리 검사</title><link rel="stylesheet" href="/app.css"><div id="root"></div><script src="/app.js"></script></html>';
@@ -150,6 +150,36 @@ try{
      await page.getByRole("link",{name:"‹ 상품 설명",exact:true}).click();
      await page.waitForURL("**/?view=intro&product="+product);
      await page.locator('[data-conversion-design="intro"]').waitFor();
+   }
+   // Exercise the actual shared shell around the read-only pilot; never visit other app routes.
+   await page.goto(origin+"/?shell=1&view=list");
+   const shell=page.locator('[data-conversion-shell="pilot"]');
+   await shell.waitFor();
+   const catalog=page.locator("[data-conversion-pilot-catalog]");
+   await catalog.waitFor();
+   assert.equal(await catalog.locator("[data-conversion-pilot-product]").count(),2);
+   assert.equal(await shell.locator('a[href^="/checkout"],a[href^="/api"],a[href^="/auth"]').count(),0);
+   const shellNav=viewport.width>=1024?page.getByRole("navigation",{name:"메인 네비게이션"}):page.getByRole("navigation",{name:"모바일 네비게이션"});
+   assert(await shellNav.isVisible());
+   assert(await shellNav.locator('[aria-disabled="true"]').count()>0);
+   if(viewport.width>=1024)assert.equal(await shellNav.getByRole("link",{name:"재물운",exact:true}).getAttribute("aria-current"),"page");
+   for(const product of ["wealth","money-shared-finance"]){
+     await catalog.locator('[data-conversion-pilot-product="'+product+'"]').click();
+     await page.locator('[data-conversion-design="intro"]').waitFor();
+     await checkWidth();
+     await page.screenshot({path:join(artifacts,"shell-"+product+"-intro-"+viewport.width+".png"),fullPage:true});
+     await page.getByRole("link",{name:/내 분석 미리보기/}).click();
+     await expectChart("empty");
+     await page.getByRole("button",{name:"테스트 본인 본인",exact:true}).click();
+     await button("이 사람 사주 보기").click();await expectChart("calculated");
+     assert(await button("결제하고 전체 풀이 보기").isDisabled());
+     const checkNavOverlap=async()=>{await barInViewport();await checkPurchasePrice();if(await page.getByRole("navigation",{name:"모바일 네비게이션"}).isVisible()){const navRect=await page.getByRole("navigation",{name:"모바일 네비게이션"}).boundingBox(),barRect=await bar.boundingBox();assert(navRect&&barRect&&barRect.y+barRect.height<=navRect.y+1,"purchase bar overlaps mobile navigation");}};
+     await checkNavOverlap();await checkWidth();
+     await page.screenshot({path:join(artifacts,"shell-"+product+"-preview-"+viewport.width+".png"),fullPage:false});
+     await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));await checkNavOverlap();
+     if(viewport.width===390){await page.setViewportSize({width:320,height:844});await checkNavOverlap();await checkWidth();await page.setViewportSize(viewport);}
+     await page.getByRole("link",{name:"‹ 상품 설명",exact:true}).click();
+     await page.getByRole("link",{name:"‹ 상품 목록",exact:true}).click();await catalog.waitFor();
    }
    assert.deepEqual(await page.evaluate(()=>[localStorage.length,sessionStorage.length,document.cookie]),[0,0,""]);
    assert.deepEqual(forbidden,[]);assert.deepEqual(errors,[]);

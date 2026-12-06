@@ -17,3 +17,42 @@ export async function confirmPilotMemberPreview(input:MemberPreviewRequest):Prom
    return result;
  }catch{return {ok:false,reason:"UNAVAILABLE"};}
 }
+
+import { cookies } from "next/headers";
+import { listUserProfiles } from "../../../lib/profiles/server";
+import { isConversionGuestPilotEnvironment,isConversionPilotProduct,conversionPilotLoginHref } from "../../../lib/purchaseConversion/memberPilot";
+import { issuePurchaseContinuation,reviewClaimedPurchaseContinuation,PURCHASE_CONTINUATION_COOKIE,PURCHASE_CONTINUATION_COOKIE_OPTIONS } from "../../../lib/purchaseConversion/purchaseContinuation";
+import { insertGuestPilotDraft,claimGuestPilotDraft } from "../../../lib/purchaseConversion/guestPilotStore";
+import type { GuestSaveAction,GuestResumeResult } from "../../../lib/purchaseConversion/guestPilotContract";
+export async function savePilotGuestDraft(input:Parameters<GuestSaveAction>[0]):ReturnType<GuestSaveAction>{
+ if(!isConversionGuestPilotEnvironment(process.env))return {ok:false};
+ try{
+   if(!input||input.consent!==true||!isConversionPilotProduct(input.productId)||await getCurrentUser())return {ok:false};
+   const loginHref=conversionPilotLoginHref(input.productId,"resume");if(!loginHref)return {ok:false};
+   const issued=issuePurchaseContinuation(input.draft,input.productId,new Date(),input.confirmedSolarDate);
+   if(!issued.ok)return {ok:false};
+   // Do not persist a converted lunar date until original-date durable provenance is ready.
+   if(issued.row.birth.representation!=="as-entered")return {ok:false};
+   await insertGuestPilotDraft(issued.row);
+   (await cookies()).set(PURCHASE_CONTINUATION_COOKIE,issued.credential,PURCHASE_CONTINUATION_COOKIE_OPTIONS);
+   return {ok:true,loginHref};
+ }catch{return {ok:false};}
+}
+export async function resumePilotGuestDraft(productId:string):Promise<GuestResumeResult>{
+ if(!isConversionGuestPilotEnvironment(process.env)||!isConversionPilotProduct(productId))return {ok:false};
+ try{
+   const user=await getCurrentUser();
+   if(!user||!isConversionMemberPilotAccount(process.env,user.id)||(await getAccountLifecycle(user.id))?.status!=="ACTIVE")return {ok:false};
+   const credential=(await cookies()).get(PURCHASE_CONTINUATION_COOKIE)?.value;
+   const row=await claimGuestPilotDraft(credential,productId,user.id,new Date());
+   if(!row)return {ok:false};
+   const profiles=await listUserProfiles(user.id);
+   const review=reviewClaimedPurchaseContinuation(row,credential,productId,user.id,profiles,new Date());
+   if(!review.ok||review.decision.kind==="selected")return {ok:false};
+   const current=await getCurrentUser();
+   if(current?.id!==user.id||(await getAccountLifecycle(user.id))?.status!=="ACTIVE")return {ok:false};
+   const {label,birthDate,birthTime,birthTimeKnown,calendarType,isLeapMonth}=row.birth.calculationInput;
+   const matches=review.decision.kind==="choose-existing"?profiles.filter(p=>review.decision.kind==="choose-existing"&&review.decision.profileIds.includes(p.id)).map(p=>p.label):[];
+   return {ok:true,birth:{label,birthDate,birthTime,birthTimeKnown,calendarType,isLeapMonth},decision:review.decision.kind,matches};
+ }catch{return {ok:false};}
+}

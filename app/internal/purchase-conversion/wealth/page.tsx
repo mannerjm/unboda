@@ -33,8 +33,7 @@ export default async function WealthMemberPilotPage({searchParams}:{searchParams
     <div className="mx-auto mb-4 max-w-[760px] rounded-xl border border-[#dac4f2] bg-white p-3 text-sm text-[#382052]">
       격리 테스트 · 허용된 테스트 회원 전용 · 결제 및 저장 기능 미연결
       <nav aria-label="검증 상품 선택" className="mt-2 flex flex-wrap gap-3"><a className="underline" href={MEMBER_PILOT_PATH}>재물운 대표 상품</a><a className="underline" href={MEMBER_PILOT_PATH+"?product=money-shared-finance"}>함께 쓰는 돈</a></nav>
-      {view==="preview"?<a href={introHref} className="mt-2 block font-bold underline">상품 설명으로 돌아가기</a>:null}
     </div>
-    {view==="preview"?<ConversionPreviewDesign model={model} memberProfiles={profiles}/>:<ConversionIntroDesign model={model} pilotPreviewHref={previewHref}/>}
+    {view==="preview"?<ConversionPreviewDesign model={model} memberProfiles={profiles} pilotIntroHref={introHref}/>:<ConversionIntroDesign model={model} pilotPreviewHref={previewHref}/>}
   </main>;
 }

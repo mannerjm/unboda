@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import AppShell from "../../../components/AppShell";
+import { ConversionPilotCatalog } from "../../../components/purchaseConversion/ConversionPilotCatalog";
 import { notFound } from "next/navigation";
 import { getCurrentUser } from "../../../lib/supabase/auth";
 import { getAccountLifecycle } from "../../../lib/accounts/server";
@@ -26,14 +28,16 @@ export default async function WealthMemberPilotPage({searchParams}:{searchParams
   if(!model)notFound();
   const introHref=MEMBER_PILOT_PATH+(productId==="wealth"?"":"?product=money-shared-finance");
   const previewHref=introHref+(productId==="wealth"?"?":"&")+"view=preview";
-  if(view!==undefined&&view!=="preview")notFound();
+  if(view!==undefined&&view!=="preview"&&view!=="list")notFound();
+  const catalogHref=MEMBER_PILOT_PATH+"?view=list";
+  const items=["wealth","money-shared-finance"].flatMap(id=>{const item=buildConversionDesignModel(id);return item?[{model:item,href:MEMBER_PILOT_PATH+(id==="wealth"?"":"?product="+id)}]:[];});
   // Do not fetch or serialize profile data on the introduction screen.
   const profiles=view==="preview"?await listUserProfiles(user.id):undefined;
-  return <main className="min-h-screen bg-[#f7f2fc] px-3 py-5 sm:px-6 sm:py-8">
+  return <AppShell purchaseConversionPilot={{catalogHref}}><main className="min-h-screen bg-[#f7f2fc] px-3 py-5 sm:px-6 sm:py-8">
     <div className="mx-auto mb-4 max-w-[760px] rounded-xl border border-[#dac4f2] bg-white p-3 text-sm text-[#382052]">
-      격리 테스트 · 허용된 테스트 회원 전용 · 결제 및 저장 기능 미연결
-      <nav aria-label="검증 상품 선택" className="mt-2 flex flex-wrap gap-3"><a className="underline" href={MEMBER_PILOT_PATH}>재물운 대표 상품</a><a className="underline" href={MEMBER_PILOT_PATH+"?product=money-shared-finance"}>함께 쓰는 돈</a></nav>
+      테스트 화면입니다. 허용된 테스트 회원만 볼 수 있어요. 아직 결제하거나 정보를 저장할 수 없어요.
+      <p className="mt-1">다른 메뉴는 테스트 중에는 열리지 않아요.</p>
     </div>
-    {view==="preview"?<ConversionPreviewDesign model={model} memberProfiles={profiles} pilotIntroHref={introHref}/>:<ConversionIntroDesign model={model} pilotPreviewHref={previewHref}/>}
-  </main>;
+    {view==="list"?<ConversionPilotCatalog items={items}/>:view==="preview"?<ConversionPreviewDesign model={model} memberProfiles={profiles} pilotIntroHref={introHref}/>:<ConversionIntroDesign model={model} pilotPreviewHref={previewHref} pilotCatalogHref={catalogHref}/>}
+  </main></AppShell>;
 }

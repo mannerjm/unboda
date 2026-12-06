@@ -38,3 +38,22 @@ for(const id of ids){
 }
 for(const topic of pilot.lockedTopics) assert(preview.includes(topic));
 console.log("purchase conversion design: PASS 65 public models; 2 wealth layouts rendered as static markup, no runtime integration");
+
+import type { ProfileDto } from "../app/lib/profiles/types";
+const syntheticSelf:ProfileDto={id:"123e4567-e89b-42d3-a456-426614174000",label:"테스트 본인",relationshipType:"self",birthDate:"1990-01-15",birthTime:"12:00",birthTimeKnown:true,gender:"남성",calendarType:"양력",isLeapMonth:false,createdAt:"2026-01-01",updatedAt:"2026-01-01"};
+const syntheticSpouse:ProfileDto={...syntheticSelf,id:"123e4567-e89b-42d3-a456-426614174001",label:"테스트 배우자",relationshipType:"spouse",gender:"여성"};
+for(const id of ids){
+ const model=buildConversionDesignModel(id,id==="new-year-fortune"?2027:undefined)!;
+ const member=renderToStaticMarkup(<ConversionPreviewDesign model={model} memberProfiles={[syntheticSelf,syntheticSpouse]}/>);
+ assert.equal(member.includes('data-conversion-member-profile="true"'),model.kind!=="compatibility",id);
+ assert(!member.includes('data-conversion-birth-draft="true"'),id);
+ if(model.kind!=="compatibility"){
+   assert(member.includes("테스트 본인")&&member.includes("테스트 배우자")&&member.includes("선택한 분석 대상 확인"),id);
+   assert(!member.includes('aria-pressed="true"')&&!member.includes("1990-01-15"),id+" no auto-selection or birth display");
+   assert(/<button[^>]*disabled[^>]*>선택한 분석 대상 확인/.test(member),id+" explicit selection required");
+ }else assert(!member.includes("테스트 본인"),id);
+ assert(!/href="\/(checkout|api|auth)\//.test(member),id);
+}
+const emptyMember=renderToStaticMarkup(<ConversionPreviewDesign model={pilot} memberProfiles={[]}/>);
+assert(emptyMember.includes("아직 등록된 분석 대상이 없습니다.")&&!emptyMember.includes('data-conversion-birth-draft="true"'));
+console.log("purchase conversion member prototype: PASS 58 member previews, 7 separate compatibility previews, empty state and no implicit choice (static markup only)");

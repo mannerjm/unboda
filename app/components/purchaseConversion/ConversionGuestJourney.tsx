@@ -4,6 +4,7 @@ import type {ConversionDesignModel} from "../../lib/purchaseConversion/designMod
 import type {GuestSaveAction} from "../../lib/purchaseConversion/guestPilotContract";
 import {ConversionIntroDesign,ConversionPreviewDesign} from "./ConversionDesign";
 import {ConversionBirthInput,type GuestPreviewSelection} from "./ConversionBirthInput";
+import {ConversionPersonalPreview} from "./ConversionPersonalPreview";
 import {ConversionChartPreview} from "./ConversionChartPreview";
 
 export function ConversionGuestJourney({model,catalogHref,beginPurchase}:{model:ConversionDesignModel;catalogHref:string;beginPurchase:GuestSaveAction}){
@@ -25,9 +26,6 @@ export function ConversionGuestJourney({model,catalogHref,beginPurchase}:{model:
  }
  if(!selection)return <ConversionIntroDesign model={model} pilotCatalogHref={catalogHref} birthEntry={<ConversionBirthInput productId={model.id} onPreview={setSelection}/>}/>;
  const {birth,chart,draft}=selection;
- const entries=Object.entries(chart.percentages);
- const max=Math.max(...entries.map(([,v])=>Math.round(v*10)));
- const strongest=entries.filter(([,v])=>Math.round(v*10)===max).map(([key])=>key).join("·");
  return <div ref={heading} tabIndex={-1} data-conversion-guest-result="true" className="outline-none">
    <ConversionPreviewDesign model={model} personalPreview={<>
      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#f2e9fc] p-3">
@@ -35,7 +33,7 @@ export function ConversionGuestJourney({model,catalogHref,beginPurchase}:{model:
        <button type="button" disabled={pending} className="min-h-11 rounded-full border border-[#dccdea] bg-white px-3 text-xs font-bold text-[#7040ac]" onClick={()=>{setError("");setSelection(null);}}>다시 입력 ›</button>
      </div>
      <ConversionChartPreview chart={chart}/>
-     <div data-conversion-personal-fact="true" className="mt-3 rounded-xl border border-[#e5dcef] bg-[#f8f1ff] p-3 text-sm leading-6"><p className="font-black">{birth.label}님의 사주에는 {strongest} 기운의 비율이 가장 높아요.</p><p className="mt-1">이 사주에서 {model.title}에 대해 어떤 이야기를 살펴볼 수 있을까요?</p></div>
-   </>} purchaseAction={()=>void purchase()} purchasePending={pending} purchaseNotice={<><span>구매하려면 로그인해 주세요. 입력한 사주를 이어서 확인할 수 있어요.</span>{error?<p role="alert" className="mt-1 text-red-700">{error}</p>:null}</>}/>
+     <ConversionPersonalPreview productId={model.id} chart={chart} label={birth.label}/>
+   </>} purchaseAction={()=>void purchase()} purchasePending={pending} purchaseNotice={<><span>구매 후 전체 풀이를 볼 수 있어요.</span>{error?<p role="alert" className="mt-1 text-red-700">{error}</p>:null}</>}/>
  </div>;
 }

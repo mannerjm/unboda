@@ -55,3 +55,32 @@ for(let year=1990;year<=2025;year++){
 }
 assert(convertedCases>0,"must exercise real valid lunar dates that cannot fit SQL date");
 console.log("purchase conversion lunar storage bridge: PASS "+convertedCases+" chart equivalence cases with explicit confirmation");
+
+import {planMemberProfileSelection,planGuestProfileReview} from "../app/lib/purchaseConversion/accountContinuity";
+import type {ProfileDto} from "../app/lib/profiles/types";
+const fixture = check({});
+assert(fixture.valid);
+const makeProfile = (n:number, patch:Partial<ProfileDto>={}):ProfileDto => ({...fixture.value,id:"123e4567-e89b-42d3-a456-"+String(n).padStart(12,"0"),createdAt:"2026-01-01",updatedAt:"2026-01-01",...patch});
+const self=makeProfile(1),child=makeProfile(2,{relationshipType:"child"}),other=makeProfile(3,{relationshipType:"other"});
+const owned=[self,child,other];
+const select=(id:string,product="wealth")=>planMemberProfileSelection(owned,id,product);
+assert.deepEqual(select(child.id),{kind:"selected",profileId:child.id});
+assert.deepEqual(select(makeProfile(99).id),{kind:"blocked",reason:"PROFILE_REQUIRED"});
+assert.deepEqual(select("bad"),{kind:"blocked",reason:"PROFILE_REQUIRED"});
+assert.deepEqual(select(self.id,"unknown"),{kind:"blocked",reason:"PRODUCT_UNSUPPORTED"});
+assert.deepEqual(planMemberProfileSelection([makeProfile(1,{birthTimeKnown:null})],self.id,"wealth"),{kind:"blocked",reason:"BIRTH_TIME_CONFIRMATION_REQUIRED"});
+const noonUnknown=makeProfile(4,{birthTime:"12:00",birthTimeKnown:false});
+assert.deepEqual(planMemberProfileSelection([noonUnknown],noonUnknown.id,"daeun-current"),{kind:"blocked",reason:"DAEUN_TIME_REQUIRED"});
+assert.deepEqual(planGuestProfileReview(owned,{...fixture.value,label:"새 이름"},"wealth"),{kind:"choose-existing",profileIds:[self.id]});
+assert.deepEqual(planGuestProfileReview(owned,{...fixture.value,relationshipType:"child"},"wealth"),{kind:"choose-existing",profileIds:[child.id]});
+assert.deepEqual(planGuestProfileReview(owned,{...fixture.value,birthDate:"1990-01-02"},"wealth"),{kind:"blocked",reason:"SELF_PROFILE_CONFLICT"});
+assert.deepEqual(planGuestProfileReview(owned,{...fixture.value,relationshipType:"parent"},"wealth"),{kind:"new-profile-review"});
+assert.deepEqual(planGuestProfileReview([noonUnknown],{...noonUnknown,birthTimeKnown:true},"wealth"),{kind:"blocked",reason:"SELF_PROFILE_CONFLICT"});
+assert.deepEqual(planGuestProfileReview(owned,fixture.value,"wealth",{birthDate:"1990-02-30",isLeapMonth:false}),{kind:"blocked",reason:"LUNAR_PROVENANCE_UNRESOLVED"});
+const duplicate=makeProfile(5,{relationshipType:"child"});
+assert.deepEqual(planGuestProfileReview([child,duplicate],child,"wealth"),{kind:"choose-existing",profileIds:[child.id,duplicate.id]});
+assert.deepEqual(planMemberProfileSelection([self,self],self.id,"wealth"),{kind:"blocked",reason:"PROFILE_REQUIRED"});
+const full=[self,...Array.from({length:9},(_,i)=>makeProfile(i+10,{relationshipType:"child"}))];
+assert.deepEqual(planGuestProfileReview(full,{...fixture.value,relationshipType:"parent"},"wealth"),{kind:"blocked",reason:"PROFILE_LIMIT_REACHED"});
+assert.deepEqual(planGuestProfileReview(full,fixture.value,"wealth"),{kind:"choose-existing",profileIds:[self.id]});
+console.log("purchase conversion account continuity: PASS synthetic selection, foreign ID exclusion, relationship identity, explicit birth time, duplicate review, self conflict, 10-profile limit and lunar provenance gate");

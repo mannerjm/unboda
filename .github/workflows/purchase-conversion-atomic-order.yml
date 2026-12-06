@@ -1,0 +1,76 @@
+name: Purchase conversion atomic order validation
+on:
+  push:
+    branches: [fix/conversion-new-signup-test-routing-20261206, 'fix/purchase-conversion-*']
+    paths:
+      - 'scripts/purchase-conversion-atomic-order-*.sql'
+      - '.github/workflows/purchase-conversion-atomic-order.yml'
+permissions:
+  contents: read
+jobs:
+  atomic-order:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_PASSWORD: synthetic_fixture_only
+          POSTGRES_DB: atomic_fixture
+        options: >-
+          --health-cmd "pg_isready -U postgres -d atomic_fixture"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Execute isolated atomic order SQL
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker exec "$PG_CONTAINER" mkdir -p /tmp/atomic-test/scripts /tmp/atomic-test/supabase/migrations
+          docker cp supabase/migrations/002_profiles.sql "$PG_CONTAINER:/tmp/atomic-test/supabase/migrations/"
+          docker cp scripts/purchase-conversion-atomic-order-candidate.sql "$PG_CONTAINER:/tmp/atomic-test/scripts/"
+          docker cp scripts/purchase-conversion-atomic-order-regression.sql "$PG_CONTAINER:/tmp/atomic-test/scripts/"
+          docker exec "$PG_CONTAINER" psql -X -U postgres -d atomic_fixture -v ON_ERROR_STOP=1 -f /tmp/atomic-test/scripts/purchase-conversion-atomic-order-regression.sql
+      - name: Concurrent switch blocks stale order; simultaneous order deduplicates
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          sql() { docker exec "$PG_CONTAINER" psql -X -U postgres -d atomic_fixture -v ON_ERROR_STOP=1 -At "$@"; }
+          sql -c "set application_name='conversion_lock_switch'; begin; update public.active_profiles set profile_id='44444444-4444-4444-8444-444444444444'; select pg_advisory_xact_lock(734102); select pg_sleep(6); commit;" >switch.log 2>&1 &
+          switch_pid=$!
+          held=0
+          for i in {1..40}; do
+            if [ "$(sql -c "select count(*) from pg_locks where locktype='advisory' and objid=734102 and granted")" = 1 ]; then held=1; break; fi
+            sleep 0.1
+          done
+          test "$held" = 1
+          sql -c "set application_name='conversion_atomic_order'; set role service_role; select id from public.fixture_order('money-shared-finance');" >stale.log 2>&1 &
+          stale_pid=$!
+          blocked=0
+          for i in {1..40}; do
+            if [ "$(sql -c "select count(*) from pg_stat_activity where application_name='conversion_atomic_order' and wait_event_type='Lock'")" = 1 ]; then blocked=1; break; fi
+            sleep 0.1
+          done
+          wait "$switch_pid"
+          if wait "$stale_pid"; then cat stale.log; exit 1; fi
+          test "$blocked" = 1
+          grep -q 'CONVERSION_ORDER_CHANGED' stale.log
+          test "$(sql -c "select count(*) from public.orders where product_id='money-shared-finance'")" = 0
+          sql -c "update public.active_profiles set profile_id='22222222-2222-4222-8222-222222222222';"
+          sql -c "set role service_role; select id from public.fixture_order('money-shared-finance');" >a.log 2>&1 &
+          a=$!
+          sql -c "set role service_role; select id from public.fixture_order('money-shared-finance');" >b.log 2>&1 &
+          b=$!
+          wait "$a"; wait "$b"
+          test "$(tail -1 a.log)" = "$(tail -1 b.log)"
+          test "$(sql -c "select count(*) from public.orders where product_id='money-shared-finance'")" = 1
+          test "$(sql -c "select count(*) from public.toss_payment_records t join public.orders o on o.id=t.order_id where o.product_id='money-shared-finance'")" = 1
+          echo 'PASS concurrent row lock and single order/payment initialization'

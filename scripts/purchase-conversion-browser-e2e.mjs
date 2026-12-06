@@ -228,6 +228,20 @@ try{
    await button("다시 입력 ›").click();
    await page.locator('[data-conversion-design="intro"]').waitFor();
    assert.equal(await page.locator("[data-conversion-guest-result]").count(),0);
+   // Automatically restore the post-login birth data, then require explicit selection/checkout.
+   for(const fresh of [false,true]){
+    await page.goto(origin+"/?shell=1&view=guest-resume&product=money-shared-finance"+(fresh?"&new=1":""));
+    const resume=page.locator("[data-conversion-guest-resume]");await resume.getByText("테스트 본인님의 사주",{exact:true}).waitFor();
+    assert((await resume.innerText()).includes("1990-01-15"));
+    assert.equal(await button("전에 입력한 사주 확인하기").count(),0);
+    const pay=button("이 사주로 결제하기");
+    if(!fresh){assert(await pay.isDisabled());await resume.getByRole("radio",{name:"테스트 배우자"}).check();}
+    assert(await pay.isEnabled());
+    assert.equal(await page.evaluate(()=>document.documentElement.dataset.guestLink),undefined);
+    await pay.click();await resume.getByRole("alert").waitFor();
+    assert.deepEqual(JSON.parse(await page.evaluate(()=>document.documentElement.dataset.guestLink)),{productId:"money-shared-finance",profileId:fresh?null:"123e4567-e89b-42d3-a456-426614174001"});
+    await checkWidth();
+   }
    assert.deepEqual(await page.evaluate(()=>[localStorage.length,sessionStorage.length,document.cookie]),[0,0,""]);
    assert.deepEqual(forbidden,[]);assert.deepEqual(errors,[]);
    }catch(error){

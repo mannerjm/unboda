@@ -3,6 +3,7 @@ import React,{useEffect,useRef,useState} from "react";
 import type {MemberPreviewAction} from "../../lib/purchaseConversion/memberPreviewContract";
 import type {ConversionChart} from "../../lib/purchaseConversion/chartPreview";
 import { buildConversionChart } from "../../lib/purchaseConversion/chartPreview";
+import { ConversionPersonalPreview } from "./ConversionPersonalPreview";
 import { ConversionChartPreview } from "./ConversionChartPreview";
 import type { ProfileDto } from "../../lib/profiles/types";
 import { planMemberProfileSelection } from "../../lib/purchaseConversion/accountContinuity";
@@ -60,5 +61,6 @@ export function ConversionMemberProfileInput({productId,profiles,confirmOnServer
    </>:chosen?<div data-conversion-confirmed-profile="true" className="flex flex-wrap items-center gap-3 rounded-xl border border-[#e8dcf5] bg-[#f2e9fc] p-3"><div aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#e8d7fa] text-[#7951ab]"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" className="h-5 w-5"><circle cx="12" cy="8" r="3"/><path d="M5 20v-2a7 7 0 0 1 14 0v2"/></svg></div><div className="min-w-0 flex-1 text-sm"><p className="text-xs text-[#645677]">사주를 볼 사람</p><p className="break-all font-black">{chosen.label} ({relationships[chosen.relationshipType]})</p><p className="text-xs leading-5">{chosen.calendarType} {chosen.birthDate}{chosen.calendarType==="음력"?(chosen.isLeapMonth?" (윤달)":" (평달)"):""} · {chosen.birthTimeKnown?chosen.birthTime:"시간 모름"}</p></div><button type="button" className="min-h-11 shrink-0 rounded-full border border-[#d9c5f2] bg-white px-3 text-xs font-bold text-[#7040ac]" onClick={()=>{setChoice(null);resetConfirmation();}}>다른 사람 보기 ›</button></div>:null}
    <p role="status" aria-live="polite" className={compact?"sr-only":"text-sm text-[#645677]"}>{serverError|| (decision?.kind==="blocked"?messages[decision.reason]:isConfirmed?(chart?"고른 사람의 사주를 확인했어요.":"사주를 볼 수 없어요. 생일과 시간을 다시 확인해 주세요."):choice&&!chosen?"저장한 정보가 바뀌었어요. 사람을 다시 골라 주세요.":"사주를 볼 사람을 골라 주세요.")}</p>
    <ConversionChartPreview chart={chart}/>
+   {chart&&chosen?<ConversionPersonalPreview productId={productId} chart={chart} label={chosen.label}/>:null}
  </section>;
 }

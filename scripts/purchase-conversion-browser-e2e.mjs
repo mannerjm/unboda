@@ -224,6 +224,7 @@ try{
    await page.locator("[data-conversion-guest-result]").waitFor();
    await expectChart("calculated");
    assert((await page.locator("[data-conversion-personal-fact]").innerText()).includes("합성 미리보기님의 사주"));
+   assert.equal(await page.locator("[data-conversion-range-precision]").count(),0);
    assert(await page.locator("[data-conversion-locked-cover]").isVisible());
    assert((await page.locator("[data-conversion-preview-reading]").innerText()).includes("태어난 시간을 뺀 사주에서"));
    assert((await page.locator("[data-conversion-personal-fact]").innerText()).includes("함께 쓰는 돈, 나는 어떤 기준을 세우면 좋을까요?"));
@@ -255,6 +256,10 @@ try{
     await button("사주 미리 보기").click();
     await page.locator("[data-conversion-guest-result]").waitFor();await expectChart("calculated");
     assert((await page.locator("[data-conversion-guest-result]").innerText()).includes("해시(亥) (21:31 ~ 23:30) · 시간대 기준"));
+    const precisionNotice=page.locator("[data-conversion-range-precision]");
+    assert(await precisionNotice.isVisible());
+    assert((await precisionNotice.innerText()).includes("정확한 출생 시각"));
+    await checkWidth();
     assert(await page.locator("[data-conversion-personal-fact]").isVisible());
     assert(await page.locator("[data-conversion-locked-cover]").isVisible());
     assert(await button("결제하고 전체 풀이 보기").isDisabled());

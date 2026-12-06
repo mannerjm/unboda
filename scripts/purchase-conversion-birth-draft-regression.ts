@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { lunarToSolar, calculateSaju } from "@fullstackfamily/manseryeok";
 import { getSaju } from "../app/lib/manse";
-import { prepareConversionBirthRecord } from "../app/lib/purchaseConversion/birthProvenance";
-import { emptyConversionBirthDraft,validateConversionBirthDraft } from "../app/lib/purchaseConversion/birthDraft";
+import { prepareConversionBirthRecord, prepareConversionRangeBirthRecord } from "../app/lib/purchaseConversion/birthProvenance";
+import { emptyConversionBirthDraft,validateConversionBirthDraft,conversionRangePreviewTime } from "../app/lib/purchaseConversion/birthDraft";
 import { BIRTH_TIME_RANGES,getBirthTimeOptions } from "../app/lib/guestFreeAnalyses/birthTimeRanges";
 const now=new Date("2026-12-05T12:00:00Z");
 const base={...emptyConversionBirthDraft(),label:"테스트",gender:"남성" as const,birthDate:"1990-01-01",range:"early-zi",birthTime:"00:00"};
@@ -230,3 +230,46 @@ assert.equal(purchaseContinuationLookup("invalid"),null);
 assert.notEqual(purchaseContinuationLookup(lookupDraft.credential.slice(0,-1)+(lookupDraft.credential.endsWith("A")?"B":"A"))?.secretHash,lookupDraft.row.secretHash);
 assert(!JSON.stringify(purchaseContinuationLookup(lookupDraft.credential)).includes(lookupDraft.credential.split(".")[1]));
 console.log("guest pilot cookie lookup: PASS opaque identifier and hash only");
+
+const rangeCases=[
+ {...base,birthDate:"1990-01-15",range:"wu"},
+ {...base,birthDate:"1990-01-15",range:"early-zi"},
+ {...base,birthDate:"1990-01-15",range:"late-zi"},
+ {...base,birthDate:"2024-02-04",range:"shen"},
+ {...base,birthDate:"2023-02-01",calendarType:"음력" as const,isLeapMonth:true,range:"hai"},
+ {...base,birthDate:"2024-01-01",calendarType:"음력" as const,range:"chen"},
+];
+let rangeMinutes=0;
+for(const item of rangeCases){
+ const draft={...item,rangeOnly:true,birthTime:conversionRangePreviewTime(item.range)};
+ const result=prepareConversionRangeBirthRecord(draft,"wealth",now);assert(result.valid);
+ const record=result.record,options=getBirthTimeOptions(item.range);
+ assert.deepEqual(record.original,{birthDate:item.birthDate,calendarType:item.calendarType,isLeapMonth:item.isLeapMonth,timePrecision:"range",rangeId:item.range,startTime:options[0],endTime:options[options.length-1]});
+ assert.equal(record.preview.minuteCount,options.length);
+ assert.equal(record.preview.representativeTime,draft.birthTime);
+ assert(!("calculationInput" in record)&&!("birthTime" in record.original));
+ assert(!prepareConversionBirthRecord(draft,"wealth",now).valid,"range must never use exact profile persistence");
+ assert(!prepareConversionRangeBirthRecord(draft,"daeun-current",now).valid);
+ const checked=validateConversionBirthDraft(draft,"wealth",now);assert(checked.valid);
+ const actual=new Set(options.map(birthTime=>JSON.stringify(buildConversionChart({...checked.value,birthTime},"wealth",now))));
+ assert.equal(record.preview.distinctNatalCharts,actual.size);
+ assert.equal(record.preview.stability,actual.size===1?"stable":"varies");
+ rangeMinutes+=options.length;
+}
+const wrongRange={...rangeCases[0],rangeOnly:true,birthTime:"12:11"};
+assert(!prepareConversionRangeBirthRecord(wrongRange,"wealth",now).valid);
+let rangeExceptional=false;
+for(let year=1990;year<=2025&&!rangeExceptional;year++){
+ const draft={...base,calendarType:"음력" as const,birthDate:year+"-02-30",range:"wu",rangeOnly:true,birthTime:conversionRangePreviewTime("wu")};
+ const pending=validateConversionBirthDraft(draft,"wealth",now);
+ if(pending.valid||!pending.solarConfirmation)continue;
+ assert(!prepareConversionRangeBirthRecord(draft,"wealth",now).valid);
+ const accepted=prepareConversionRangeBirthRecord(draft,"wealth",now,pending.solarConfirmation.solarDate);assert(accepted.valid);
+ assert.equal(accepted.record.original.birthDate,draft.birthDate);
+ assert.equal(accepted.record.original.calendarType,"음력");
+ assert.equal(accepted.record.representation,"confirmed-solar");
+ assert.equal(accepted.record.preview.calculationDate,pending.solarConfirmation.solarDate);
+ rangeExceptional=true;
+}
+assert(rangeExceptional);
+console.log("range provenance candidate: PASS "+rangeMinutes+" minute comparisons plus confirmed exceptional lunar date; no profile persistence or paid authorization");

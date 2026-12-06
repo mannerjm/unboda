@@ -281,6 +281,33 @@ try{
     assert.deepEqual(JSON.parse(await page.evaluate(()=>document.documentElement.dataset.guestLink)),{productId:"money-shared-finance",profileId:fresh?null:"123e4567-e89b-42d3-a456-426614174001"});
     await checkWidth();
    }
+   // First-profile component: explicit consent, real exact selection where
+   // required in this pilot, recovery from a simulated write failure, and
+   // return to the same product. No actual auth, database or payment call.
+   for(const product of ["wealth","money-shared-finance"]){
+    await page.goto(origin+"/?shell=1&view=first-profile&product="+product+"&fail=1");
+    const review=page.getByRole("region",{name:"최초 사주 등록"});
+    await review.waitFor();
+    const consent=review.getByRole("checkbox"),time=review.getByRole("combobox"),save=review.getByRole("button",{name:"사주 등록하고 풀이 확인"});
+    assert.equal(await time.inputValue(),"");
+    assert(await save.isDisabled());
+    await consent.check();assert(await save.isDisabled());
+    await time.selectOption("12:11");assert(await save.isEnabled());
+    await checkWidth();
+    await page.screenshot({path:join(artifacts,"first-profile-"+product+"-"+viewport.width+".png"),fullPage:true});
+    await save.click();await review.getByRole("alert").waitFor();
+    assert.deepEqual(JSON.parse(await page.evaluate(()=>document.documentElement.dataset.firstProfileInput)),{productId:product,revision:"synthetic-revision",consent:true,exactTime:"12:11"});
+    assert.equal(await page.evaluate(()=>document.documentElement.dataset.firstProfileAttempts),"1");
+    await consent.uncheck();assert(await save.isDisabled());
+    await consent.check();await save.click();
+    await page.waitForURL("**/?shell=1&view=preview&product="+product);
+    await expectChart("calculated");
+    await page.goto(origin+"/?shell=1&view=first-profile&product="+product+"&unknown=1");
+    await review.waitFor();assert.equal(await review.getByRole("combobox").count(),0);
+    assert(await save.isDisabled());await consent.check();assert(await save.isEnabled());
+    await save.click();await page.waitForURL("**/?shell=1&view=preview&product="+product);
+    await expectChart("calculated");
+   }
    assert.deepEqual(await page.evaluate(()=>[localStorage.length,sessionStorage.length,document.cookie]),[0,0,""]);
    assert.deepEqual(forbidden,[]);assert.deepEqual(errors,[]);
    }catch(error){

@@ -389,6 +389,10 @@ assert(lunarRead);
 console.log("precision read and snapshot v2 candidate: PASS range identity, original lunar display, malformed metadata, legacy v1 isolation");
 
 import {preparePrecisionRangeAnalysis} from "../app/lib/purchaseConversion/precisionRangeAnalysis";
+import {collectRangeReportEvidence,assessRangeReportEvidence,validateRangeReportEvidenceSelection,prepareRangeReportPrompt} from "../app/lib/purchaseConversion/precisionReportPreparation";
+import type {PaidAnalysisEvidenceFacts} from "../app/lib/paidAnalysisEvidenceFacts";
+import {resolvePaidAnalysisEvidence} from "../app/lib/paidAnalysisEvidenceResolver";
+import {getPaidAnalysisTopicConfig} from "../app/lib/paidAnalysisTopicConfig";
 const consensusLog=console.log,consensusInfo=console.info,consensusDebug=console.debug;
 try{
  console.log=()=>{};console.info=()=>{};console.debug=()=>{};
@@ -401,6 +405,19 @@ try{
    const facts=preparePrecisionRangeAnalysis(snap,id,"2026-12-05",now);assert(facts);
    assert.equal(facts.minuteCount,getBirthTimeOptions(item.range).length);
    assert.equal(facts.legacyGenerationAllowed,false);
+   assert(facts.reportDraft);
+   assert.equal(facts.reportEvidence.available.length+facts.reportEvidence.withheld.length,10);
+   for(const key of facts.reportEvidence.available)assert.equal(resolvePaidAnalysisEvidence([{evidenceKey:key,meaning:"",linkage:""}],facts.reportEvidence.facts).resolved.length,1);
+   if(facts.reportDraft.status==="prompt-ready"){
+    assert(facts.reportDraft.prompt.includes("[출생 시간대 분석 제한]"));
+    assert(facts.reportDraft.prompt.includes("무료 분석을 이용하지 않았을 수도"));
+    assert(facts.reportDraft.prompt.includes("허용 근거 key: "+facts.reportEvidence.available.join(", ")));
+    assert.equal(facts.reportDraft.legacyGenerationAllowed,false);
+    const selected=[...new Set(["seun" as const,...facts.reportEvidence.available])].slice(0,facts.reportDraft.gate.requiredCount).map(evidenceKey=>({evidenceKey,meaning:"",linkage:""}));
+    assert(validateRangeReportEvidenceSelection(id,facts.reportEvidence,selected));
+    assert(!validateRangeReportEvidenceSelection(id,facts.reportEvidence,[selected[0],selected[0],selected[0]]));
+    assert(!validateRangeReportEvidenceSelection(id,facts.reportEvidence,selected.filter(x=>x.evidenceKey!=="seun")));
+   }else assert(!facts.reportDraft.gate.ready);
    assert(!("birthData" in facts.paid)&&!("birthTime" in facts));
    const audit=rangeAudit.find(x=>x.name===item.name)!;
    assert.equal(facts.free.pillars.status,audit.natal===1?"common":"varies");
@@ -418,3 +435,17 @@ try{
  }
 }finally{console.log=consensusLog;console.info=consensusInfo;console.debug=consensusDebug;}
 console.log("precision range analysis contract: PASS both pilot products; common whole sections only, varying sections omitted, no legacy generation");
+
+const unchangedFacts:PaidAnalysisEvidenceFacts={seun:{year:2026,age:36,ganji:"丙午"},strength:{level:"중화",dayElement:"목",supportScore:3,opposingScore:3}};
+const changedFacts:PaidAnalysisEvidenceFacts={...unchangedFacts,strength:{...unchangedFacts.strength!,supportScore:4}};
+const partial=collectRangeReportEvidence([unchangedFacts,changedFacts]);
+assert.deepEqual(partial.available,["seun"]);
+assert(partial.withheld.includes("strength")&&!partial.facts.strength);
+assert.deepEqual(partial.facts.seun,unchangedFacts.seun);
+assert.equal(collectRangeReportEvidence([unchangedFacts,undefined]).available.length,0);
+assert.equal(collectRangeReportEvidence([]).available.length,0);
+assert.equal(assessRangeReportEvidence("wealth",partial)?.ready,false);
+assert.equal(prepareRangeReportPrompt("wealth",partial,{}, {})?.status,"blocked");
+assert.equal(prepareRangeReportPrompt("daeun-current",partial,{}, {}),null);
+assert(getPaidAnalysisTopicConfig("money-shared-finance"));
+console.log("precision report prompt/evidence candidate: PASS existing V4 resolver, common item only, mandatory annual evidence, duplicate/insufficient gate");

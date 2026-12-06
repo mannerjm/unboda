@@ -7,6 +7,8 @@ import {buildProfileCompatibilitySnapshot} from "../compatibilityCustomerInput";
 import {parseAnchorDate} from "../analysisReferencePeriod";
 import type {ProfileDto} from "../profiles/types";
 import {parseConversionPrecisionSnapshot} from "./precisionSnapshot";
+import type {PaidAnalysisEvidenceFacts} from "../paidAnalysisEvidenceFacts";
+import {collectRangeReportEvidence,prepareRangeReportPrompt} from "./precisionReportPreparation";
 
 /** Range facts, never a legacy calculation input. Only whole, identical
  * sections are emitted; never combine parts of incompatible charts.
@@ -33,11 +35,13 @@ export function preparePrecisionRangeAnalysis(raw:unknown,productId:string,ancho
   const times=getBirthTimeOptions(snapshot.provenance.rangeId);
   if(!times.length||times.length>120)return null;
   const free:Record<string,unknown>[]=[],paid:Record<string,unknown>[]=[],consulting:Record<string,unknown>[]=[],compatibility:Record<string,unknown>[]=[];
+  const evidenceSamples:(PaidAnalysisEvidenceFacts|undefined)[]=[];
   for(const birthTime of times){
    // Each minute is a hypothetical calculation, never a verified profile.
    const p:ProfileDto={...snapshot.birthData,birthTime,birthTimeKnown:true,label:"range-calculation",relationshipType:"self",id:"",createdAt:"",updatedAt:""};
    const saju=getSaju(p.birthDate,p.birthTime,p.calendarType,p.isLeapMonth?"윤달":"평달",p.gender,anchorDate,true);
    const f=buildFreeAnalysis(saju),c=buildSajuResponse(saju),b=buildPaidAnalysisInputFromProfile(p,productId,anchorDate),k=buildProfileCompatibilitySnapshot(p,anchorDate);
+   evidenceSamples.push(b.evidenceFacts);
    const pillars={year:f.yearPillarHanja,month:f.monthPillarHanja,day:f.dayPillarHanja,hour:f.hourPillarHanja};
    free.push({pillars,elementAnalysis:f.elementAnalysis,strengthAnalysis:f.strengthAnalysis,yongshinAnalysis:f.yongshinAnalysis,gyeokgukAnalysis:f.gyeokgukAnalysis,fortuneFlowAnalysis:f.fortuneFlowAnalysis,currentDaeun:f.currentDaeun,currentSeun:f.currentSeun});
    // Explicit allowlist: never expose birthData or full hypothetical profiles,
@@ -46,8 +50,11 @@ export function preparePrecisionRangeAnalysis(raw:unknown,productId:string,ancho
    consulting.push({pillars,elementAnalysis:c.elementAnalysis,strengthAnalysis:c.strengthAnalysis,yongshinAnalysis:c.yongshinAnalysis,gyeokgukAnalysis:c.gyeokgukAnalysis,fortuneFlowAnalysis:c.fortuneFlowAnalysis,currentDaeun:c.currentDaeun,currentSeun:c.currentSeun,relationStars:c.relationStars});
    compatibility.push({person:k.person,timing:k.timing});
   }
+  const freeConsensus=common(free),paidConsensus=common(paid);
+  const reportEvidence=collectRangeReportEvidence(evidenceSamples);
   return {version:1 as const,precision:"range" as const,rangeId:snapshot.provenance.rangeId,minuteCount:times.length,productId,anchorDate,
-   free:common(free),paid:common(paid),consulting:common(consulting),compatibility:common(compatibility),
+   free:freeConsensus,paid:paidConsensus,consulting:common(consulting),compatibility:common(compatibility),
+   reportEvidence,reportDraft:prepareRangeReportPrompt(productId,reportEvidence,paidConsensus,freeConsensus),
    // No existing report/consulting/compatibility schema consumes this yet.
    legacyGenerationAllowed:false as const};
  }catch{return null;}

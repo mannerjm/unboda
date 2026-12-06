@@ -145,3 +145,31 @@ const returnToCatalog=renderToStaticMarkup(<ConversionIntroDesign model={pilot} 
 assert(returnToCatalog.includes('href="'+pilotCatalogHref+'"'));
 assert(!intro.includes(pilotCatalogHref));
 console.log("private catalog and return link: PASS canonical titles/prices and default intro unchanged");
+
+import {confirmOwnedMemberPreview} from "../app/lib/purchaseConversion/memberPreviewContract";
+import {conversionPilotHref,conversionPilotLoginHref} from "../app/lib/purchaseConversion/memberPilot";
+import {getSafeReturnTo} from "../app/lib/auth";
+for(const product of ["wealth","money-shared-finance"])for(const view of [undefined,"preview","list"]){
+ const path=conversionPilotHref(product,view);assert(path);
+ const login=conversionPilotLoginHref(product,view);assert(login);
+ assert.equal(getSafeReturnTo(new URL(login,"https://internal.invalid").searchParams.get("returnTo")??undefined),path);
+}
+for(const product of ["unknown","../checkout","//external.invalid",["wealth"],null])assert.equal(conversionPilotHref(product),null);
+for(const view of ["checkout","preview&profileId=bad",["preview"],null])assert.equal(conversionPilotHref("wealth",view),null);
+async function memberServerPreviewRegression(){
+ const input={productId:"wealth",profileId:syntheticSelf.id,updatedAt:syntheticSelf.updatedAt};
+ const clock=new Date("2026-12-05T12:00:00Z");
+ const own=async(id:string)=>id===syntheticSelf.id?syntheticSelf:null;
+ assert.deepEqual(await confirmOwnedMemberPreview(input,own,clock),{ok:true,chart:computed});
+ assert.deepEqual(await confirmOwnedMemberPreview({...input,profileId:syntheticSpouse.id},own,clock),{ok:false,reason:"UNAVAILABLE"});
+ assert.deepEqual(await confirmOwnedMemberPreview({...input,updatedAt:"old"},own,clock),{ok:false,reason:"PROFILE_CHANGED"});
+ assert.deepEqual(await confirmOwnedMemberPreview({...input,productId:"unknown"},own,clock),{ok:false,reason:"UNAVAILABLE"});
+ let calls=0;
+ assert.deepEqual(await confirmOwnedMemberPreview(input,async()=>++calls===1?syntheticSelf:{...syntheticSelf,birthDate:"1990-01-16"},clock),{ok:false,reason:"PROFILE_CHANGED"});
+ assert.deepEqual(await confirmOwnedMemberPreview(input,async()=>({...syntheticSelf,birthTimeKnown:null}),clock),{ok:false,reason:"INVALID_PROFILE"});
+ assert.deepEqual(await confirmOwnedMemberPreview(input,async()=>syntheticSpouse,clock),{ok:false,reason:"UNAVAILABLE"});
+ const finance=await confirmOwnedMemberPreview({...input,productId:"money-shared-finance"},own,clock);assert(finance.ok);
+ assert.deepEqual(finance.chart,computed);
+ console.log("member preview contract: PASS exact auth return, server-owned calculation, foreign or stale profile denied");
+}
+memberServerPreviewRegression().catch(error=>{console.error(error);process.exitCode=1;});

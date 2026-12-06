@@ -50,10 +50,16 @@ try{
    page.setDefaultTimeout(12000);
    try{
    await page.goto(origin);await expectChart("empty");
-   assert(await button("내 분석 결과 결제하기").isDisabled());
+   assert(await button("지금 구매하고 전체 리포트 보기").isDisabled());
    const outline=page.locator("[data-conversion-locked-topics]");
    const bar=page.locator('[data-conversion-design="purchase-bar"]');
    assert((await outline.innerText()).includes("개인별 유료 분석 결과는 아직 생성되지 않았습니다."));
+   const firstPart=outline.locator("details").first();
+   await firstPart.locator("summary").click();
+   assert(await firstPart.evaluate(el=>el.open));
+   assert((await firstPart.innerText()).includes("결제 후 맞춤 리포트에서 확인"));
+   await firstPart.locator("summary").click();
+   assert(!(await firstPart.evaluate(el=>el.open)));
    const wealthOutline=await outline.innerText();
    assert(await outline.locator("[data-locked-topic]").count()>0);
    assert((await bar.innerText()).includes("9,900원"));
@@ -86,7 +92,7 @@ try{
    await page.getByLabel("윤달",{exact:true}).uncheck();await button("입력 확인").click();await expectChart("calculated");
    await button("대운 시험").click();await expectChart("empty");assert(await page.getByLabel("출생 시간 모름",{exact:true}).isDisabled());
    assert.notEqual(await outline.innerText(),wealthOutline);
-   assert(await button("내 분석 결과 결제하기").isDisabled());
+   assert(await button("지금 구매하고 전체 리포트 보기").isDisabled());
    await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));await barInViewport();await checkWidth();
    await button("재물운 시험").click();await button("회원 시험").click();await expectChart("empty");
    assert.equal(await outline.innerText(),wealthOutline);
@@ -101,7 +107,7 @@ try{
    await page.getByRole("button",{name:"테스트 본인 본인",exact:true}).click();await confirm.click();await expectChart("calculated");
    await button("프로필 변경 시험").click();await expectChart("empty");assert(await confirm.isDisabled());
    await page.getByRole("button",{name:"시간 미확인 기타",exact:true}).click();assert(await confirm.isDisabled());await expectChart("empty");
-   assert(await button("내 분석 결과 결제하기").isDisabled());
+   assert(await button("지금 구매하고 전체 리포트 보기").isDisabled());
    assert.deepEqual(await page.evaluate(()=>[localStorage.length,sessionStorage.length,document.cookie]),[0,0,""]);
    assert.deepEqual(forbidden,[]);assert.deepEqual(errors,[]);
    }catch(error){

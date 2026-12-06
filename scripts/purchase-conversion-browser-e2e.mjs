@@ -173,6 +173,8 @@ try{
      await page.getByRole("button",{name:"테스트 본인 본인",exact:true}).click();
      await button("이 사람 사주 보기").click();await expectChart("calculated");
      assert(await button("결제하고 전체 풀이 보기").isDisabled());
+     assert(await page.locator("[data-conversion-preview-reading]").isVisible());
+     assert((await page.locator("[data-conversion-personal-fact]").innerText()).includes(product==="wealth"?"내 사주에 맞는 돈 관리 방법은 무엇일까요?":"함께 쓰는 돈, 나는 어떤 기준을 세우면 좋을까요?"));
      const checkNavOverlap=async()=>{await barInViewport();await checkPurchasePrice();if(await page.getByRole("navigation",{name:"모바일 네비게이션"}).isVisible()){const navRect=await page.getByRole("navigation",{name:"모바일 네비게이션"}).boundingBox(),barRect=await bar.boundingBox();assert(navRect&&barRect&&barRect.y+barRect.height<=navRect.y+1,"purchase bar overlaps mobile navigation");}};
      await checkNavOverlap();await checkWidth();
      await page.screenshot({path:join(artifacts,"shell-"+product+"-preview-"+viewport.width+".png"),fullPage:false});
@@ -199,6 +201,8 @@ try{
    await expectChart("calculated");
    assert((await page.locator("[data-conversion-personal-fact]").innerText()).includes("합성 미리보기님의 사주"));
    assert(await page.locator("[data-conversion-locked-cover]").isVisible());
+   assert((await page.locator("[data-conversion-preview-reading]").innerText()).includes("태어난 시간을 뺀 사주에서"));
+   assert((await page.locator("[data-conversion-personal-fact]").innerText()).includes("함께 쓰는 돈, 나는 어떤 기준을 세우면 좋을까요?"));
    assert.equal(await page.locator("[data-conversion-birth-draft]").count(),0);
    assert.equal(await page.getByText("로그인 후 이어서 볼 수 있도록 임시 보관하는 데 동의해요.").count(),0);
    assert.equal(await page.evaluate(()=>document.documentElement.dataset.purchaseIntent),undefined);

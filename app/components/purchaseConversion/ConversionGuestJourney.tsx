@@ -5,6 +5,7 @@ import type {GuestSaveAction} from "../../lib/purchaseConversion/guestPilotContr
 import {ConversionIntroDesign,ConversionPreviewDesign} from "./ConversionDesign";
 import {ConversionBirthInput,type GuestPreviewSelection} from "./ConversionBirthInput";
 import {ConversionPersonalPreview} from "./ConversionPersonalPreview";
+import {BIRTH_TIME_RANGES} from "../../lib/guestFreeAnalyses/birthTimeRanges";
 import {ConversionChartPreview} from "./ConversionChartPreview";
 
 export function ConversionGuestJourney({model,catalogHref,beginPurchase}:{model:ConversionDesignModel;catalogHref:string;beginPurchase?:GuestSaveAction}){
@@ -29,10 +30,11 @@ export function ConversionGuestJourney({model,catalogHref,beginPurchase}:{model:
  return <div ref={heading} tabIndex={-1} data-conversion-guest-result="true" className="outline-none">
    <ConversionPreviewDesign model={model} personalPreview={<>
      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#f2e9fc] p-3">
-       <div className="min-w-0 flex-1 text-sm leading-6"><p className="break-all font-black">{birth.label}님의 사주</p><p>{draft.calendarType} {draft.birthDate}{draft.calendarType==="음력"?(draft.isLeapMonth?" (윤달)":" (평달)"):""} · {birth.gender}</p><p>{birth.birthTimeKnown?birth.birthTime:"태어난 시간 모름"}</p></div>
+       <div className="min-w-0 flex-1 text-sm leading-6"><p className="break-all font-black">{birth.label}님의 사주</p><p>{draft.calendarType} {draft.birthDate}{draft.calendarType==="음력"?(draft.isLeapMonth?" (윤달)":" (평달)"):""} · {birth.gender}</p><p>{birth.birthTimeKnown?(draft.rangeOnly?BIRTH_TIME_RANGES.find(r=>r.id===draft.range)?.label+" · 시간대 기준":birth.birthTime):"태어난 시간 모름"}</p></div>
        <button type="button" disabled={pending} className="min-h-11 rounded-full border border-[#dccdea] bg-white px-3 text-xs font-bold text-[#7040ac]" onClick={()=>{setError("");setSelection(null);}}>다시 입력 ›</button>
      </div>
      <ConversionChartPreview chart={chart}/>
+     {draft.rangeOnly?<p className="text-xs leading-5 text-[#645677]">선택한 시간대를 기준으로 계산한 미리보기예요. 절기나 시간 경계에서는 정확한 시각에 따라 풀이가 달라질 수 있어요.</p>:null}
      <ConversionPersonalPreview productId={model.id} chart={chart} label={birth.label}/>
    </>} purchaseAction={beginPurchase?()=>void purchase():undefined} purchasePending={pending} purchaseNotice={<>{!beginPurchase?<span>비회원 미리보기 검증 · 결제는 아직 연결하지 않았어요.</span>:null}{error?<p role="alert" className="mt-1 text-red-700">{error}</p>:null}</>}/>
  </div>;

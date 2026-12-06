@@ -34,8 +34,9 @@ jobs:
         run: |
           PURCHASE_BROWSER_TOOLS="$RUNNER_TEMP/purchase-browser-tools" node scripts/purchase-conversion-browser-e2e.mjs
       - uses: actions/upload-artifact@v4
-        if: success()
+        if: always()
         with:
           name: purchase-browser-synthetic-screenshots
           path: purchase-browser-artifacts/*.png
           retention-days: 7
+          if-no-files-found: ignore

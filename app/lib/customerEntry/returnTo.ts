@@ -39,7 +39,7 @@ export function getCustomerContinuation(value:unknown):string|null {
   if(getConversionResumeProduct(value)||parseEntryDestination(value)) return value;
   const checkout=/^(\/checkout\/[a-z0-9][a-z0-9-]{0,79})\?profileId=([0-9a-f-]+)$/i.exec(value);
   if(checkout && parseEntryDestination(checkout[1]) && PROFILE_ID.test(checkout[2])) return value;
-  const conversion=/^\\/checkout\\/(wealth|money-shared-finance)\\?profileId=([0-9a-f-]+)&source=conversion$/.exec(value);
+  const conversion=/^\/checkout\/(wealth|money-shared-finance)\?profileId=([0-9a-f-]+)&source=conversion$/.exec(value);
   if(conversion&&PROFILE_ID.test(conversion[2]))return value;
   const consulting=/^\/ai-consulting\?entryProfileId=([0-9a-f-]+)$/i.exec(value);
   if(consulting && PROFILE_ID.test(consulting[1])) return value;

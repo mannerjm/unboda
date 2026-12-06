@@ -112,18 +112,32 @@ function isTossLivePilotAccount(userId: string): boolean {
     .includes(userId.toLowerCase());
 }
 
+/** Explicit, fresh-account-only TEST designation. Never infer from signup or email. */
+export function isNamedNewSignupTestAccount(env: Record<string, string | undefined>, userId: string): boolean {
+  const primary = env.TOSS_TEST_ACCOUNT_ID?.trim().toLowerCase() ?? "";
+  const candidate = env.TOSS_NEW_SIGNUP_TEST_ACCOUNT_ID?.trim().toLowerCase() ?? "";
+  return TOSS_REVIEW_UUID.test(candidate) && candidate !== primary && userId.toLowerCase() === candidate;
+}
+
 export function getTossConfigForAccount(userId: string, purpose: "checkout" | "settlement" = "checkout"): TossSandboxConfig {
-  if (!isTossHybridRoutingEnabled()) return getTossConfig();
+  const newSignupTest = isNamedNewSignupTestAccount(process.env, userId);
+  if (!isTossHybridRoutingEnabled()) {
+    if (newSignupTest) throw new Error("TOSS_NEW_SIGNUP_TEST_HYBRID_REQUIRED");
+    return getTossConfig();
+  }
   const testId = process.env.TOSS_TEST_ACCOUNT_ID?.trim().toLowerCase();
   if (!testId || !/^[0-9a-f-]{36}$/.test(testId)) throw new Error("TOSS_TEST_ACCOUNT_ID_REQUIRED");
   if (!/^[0-9a-f-]{36}$/i.test(userId)) throw new Error("TOSS_ACCOUNT_ID_REQUIRED");
-  if (userId.toLowerCase() === testId) {
+  if (userId.toLowerCase() === testId || newSignupTest) {
     const config = getTossConfig();
     if (config.environment !== "sandbox") throw new Error("TOSS_TEST_ACCOUNT_MUST_USE_SANDBOX");
     const allowlisted = (process.env.TOSS_REVIEW_ACCOUNT_IDS ?? "").split(",")
       .some((id) => id.trim().toLowerCase() === testId)
       || isAdditionalTestReviewAccount(testId);
     if (!allowlisted) throw new Error("TOSS_TEST_ACCOUNT_ALLOWLIST_MISMATCH");
+    // The fresh account also requires the pre-existing owner TEST rail to be valid.
+    // A designated fresh account never falls through to LIVE, even if misconfigured.
+    if (newSignupTest && !TOSS_REVIEW_UUID.test(testId)) throw new Error("TOSS_TEST_ACCOUNT_ID_REQUIRED");
     return config;
   }
   if (purpose === "checkout" && process.env.TOSS_LIVE_CHECKOUT_ENABLED !== "true" && !isTossLivePilotAccount(userId)) {
@@ -143,7 +157,7 @@ export function isTossCheckoutUserAllowed(userId: string): boolean {
   if (isTossHybridRoutingEnabled()) {
     const config = getTossConfigForAccount(userId, "settlement");
     return (config.environment === "production" && (process.env.TOSS_LIVE_CHECKOUT_ENABLED === "true" || isTossLivePilotAccount(userId))) ||
-      userId.toLowerCase() === process.env.TOSS_TEST_ACCOUNT_ID?.trim().toLowerCase();
+      (config.environment === "sandbox" && (userId.toLowerCase() === process.env.TOSS_TEST_ACCOUNT_ID?.trim().toLowerCase() || isNamedNewSignupTestAccount(process.env,userId)));
   }
   const config = getTossConfig();
   if (process.env.NODE_ENV !== "production" || config.environment !== "sandbox") return true;

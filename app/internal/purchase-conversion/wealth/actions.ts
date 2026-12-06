@@ -11,9 +11,10 @@ export async function confirmPilotMemberPreview(input:MemberPreviewRequest):Prom
    const user=await getCurrentUser();
    if(!user||!isConversionMemberPilotAccount(process.env,user.id))return {ok:false,reason:"UNAVAILABLE"};
    if((await getAccountLifecycle(user.id))?.status!=="ACTIVE")return {ok:false,reason:"UNAVAILABLE"};
-   const result=await confirmOwnedMemberPreview(input,id=>getUserProfile(id,user.id));
+   const result=await confirmOwnedMemberPreview(input,async id=>{const active=await getActiveProfile(user.id);return active?.id===id?active:null;});
    const current=await getCurrentUser();
    if(current?.id!==user.id||(await getAccountLifecycle(user.id))?.status!=="ACTIVE")return {ok:false,reason:"UNAVAILABLE"};
+   if(result.ok&&(await getActiveProfile(user.id))?.id!==input.profileId)return {ok:false,reason:"PROFILE_CHANGED"};
    return result;
  }catch{return {ok:false,reason:"UNAVAILABLE"};}
 }

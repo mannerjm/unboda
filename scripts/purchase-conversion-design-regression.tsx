@@ -374,3 +374,21 @@ for(const userId of [pilotUser,newSignupTestId]){
  }
 }
 console.log("conversion checkout confirmation: PASS named sandbox accounts, product/price/profile/version binding, stale active profile, tampering and expiry");
+
+import {ConversionRangePreview,commonRangeChart} from "../app/components/purchaseConversion/ConversionRangePreview";
+import {buildRangeAnalysisEvidence} from "../app/lib/purchaseConversion/rangeAnalysisEvidence";
+for(const productId of ["wealth","money-shared-finance"]){
+ const result=buildRangeAnalysisEvidence(rangeDraft,productId,firstProfileClock);assert(result.valid);
+ const html=renderToStaticMarkup(<ConversionRangePreview evidence={result.evidence} productId={productId} label="시간대 테스트"/>);
+ assert(html.includes('data-conversion-chart="range"'));
+ assert(html.includes("정확한 출생 시각은 확인되지 않았으므로"));
+ const stable=commonRangeChart(result.evidence);
+ assert.equal(html.includes('data-conversion-personal-fact="true"'),Boolean(stable));
+ const variable={...result.evidence,commonPillars:{...result.evidence.commonPillars,hour:null},possiblePillars:{...result.evidence.possiblePillars,hour:["甲子","乙丑"]},commonElementPercentages:null};
+ const uncertain=renderToStaticMarkup(<ConversionRangePreview evidence={variable} productId={productId} label="시간대 테스트"/>);
+ assert(!commonRangeChart(variable));
+ assert(uncertain.includes("변동 가능")&&uncertain.includes("甲子")&&uncertain.includes("乙丑"));
+ assert(uncertain.includes('data-range-elements-variable="true"')&&uncertain.includes('data-range-reading-limited="true"'));
+ assert(!uncertain.includes('data-conversion-personal-fact="true"')&&!uncertain.includes('data-conversion-element='));
+}
+console.log("range preview UI: PASS common evidence only, uncertainty shown, no representative personal reading");

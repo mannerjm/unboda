@@ -21,7 +21,7 @@ export function isConversionPilotProduct(value:unknown):value is typeof CONVERSI
 }
 /** Fixed local destinations only; never include birth information or a profile ID. */
 export function conversionPilotHref(product:unknown,view?:unknown):string|null{
-  if(!isConversionPilotProduct(product)||(view!==undefined&&view!=="preview"&&view!=="list"))return null;
+  if(!isConversionPilotProduct(product)||(view!==undefined&&view!=="preview"&&view!=="list"&&view!=="resume"))return null;
   const query=new URLSearchParams();
   if(product!=="wealth")query.set("product",product);
   if(view!==undefined)query.set("view",view as string);
@@ -30,4 +30,11 @@ export function conversionPilotHref(product:unknown,view?:unknown):string|null{
 export function conversionPilotLoginHref(product:unknown,view?:unknown):string|null{
   const path=conversionPilotHref(product,view);
   return path?"/auth/login?returnTo="+encodeURIComponent(path):null;
+}
+
+/** Guest storage remains separately disabled until staging-only deployment access,
+ * abuse protection, scheduled expiry cleanup and retention controls are verified. */
+export function isConversionGuestPilotEnvironment(env:Record<string,string|undefined>):boolean{
+ return isConversionMemberPilotEnvironment(env)&&env.PURCHASE_CONVERSION_GUEST_PILOT_ENABLED==="true"
+  &&env.PURCHASE_CONVERSION_GUEST_RETENTION_READY==="true"&&env.PURCHASE_CONVERSION_GUEST_ACCESS_PROTECTED==="true";
 }

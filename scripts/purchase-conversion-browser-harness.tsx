@@ -1,6 +1,7 @@
 import React,{useState} from "react";
 import {createRoot} from "react-dom/client";
 import AppShell from "../app/components/AppShell";
+import {ConversionGuestJourney} from "../app/components/purchaseConversion/ConversionGuestJourney";
 import {confirmOwnedMemberPreview,type MemberPreviewRequest} from "../app/lib/purchaseConversion/memberPreviewContract";
 import {ConversionPilotCatalog} from "../app/components/purchaseConversion/ConversionPilotCatalog";
 import {ConversionIntroDesign,ConversionPreviewDesign} from "../app/components/purchaseConversion/ConversionDesign";
@@ -36,7 +37,7 @@ function ShellHarness(){
  const catalogHref="/?shell=1&view=list";
  const items=["wealth","money-shared-finance"].map(id=>({model:buildConversionDesignModel(id)!,href:href("intro",id)}));
  return <AppShell purchaseConversionPilot={{catalogHref}}><main className="min-h-screen bg-[#f7f2fc] px-3 py-5 sm:px-6 sm:py-8">
-  {view==="list"?<ConversionPilotCatalog items={items}/>:view==="intro"?<ConversionIntroDesign model={model} pilotCatalogHref={catalogHref} pilotPreviewHref={href("preview")}/>:<ConversionPreviewDesign model={model} memberProfiles={[self,spouse,legacy]} pilotIntroHref={href("intro")} confirmOnServer={fixtureConfirm}/>}
+  {view==="guest"?<ConversionGuestJourney model={model} catalogHref={catalogHref} beginPurchase={async input=>{if(input.productId!==product||!input.consent)throw Error("incorrect purchase intent");document.documentElement.dataset.purchaseIntent="confirmed";return {ok:false};}}/>:view==="list"?<ConversionPilotCatalog items={items}/>:view==="intro"?<ConversionIntroDesign model={model} pilotCatalogHref={catalogHref} pilotPreviewHref={href("preview")}/>:<ConversionPreviewDesign model={model} memberProfiles={[self,spouse,legacy]} pilotIntroHref={href("intro")} confirmOnServer={fixtureConfirm}/>}
  </main></AppShell>;
 }
 createRoot(document.getElementById("root")!).render(new URLSearchParams(window.location.search).get("shell")==="1"?<ShellHarness/>:<Harness/>);

@@ -21,7 +21,7 @@ export async function confirmPilotMemberPreview(input:MemberPreviewRequest):Prom
 
 import { cookies } from "next/headers";
 import { listUserProfiles } from "../../../lib/profiles/server";
-import { isConversionGuestPilotEnvironment,isConversionPilotProduct,conversionPilotLoginHref } from "../../../lib/purchaseConversion/memberPilot";
+import { isConversionGuestPilotEnvironment,isConversionPilotProduct,conversionPilotLoginHref,conversionPilotHref } from "../../../lib/purchaseConversion/memberPilot";
 import { issuePurchaseContinuation,reviewClaimedPurchaseContinuation,PURCHASE_CONTINUATION_COOKIE,PURCHASE_CONTINUATION_COOKIE_OPTIONS } from "../../../lib/purchaseConversion/purchaseContinuation";
 import { insertGuestPilotDraft,claimGuestPilotDraft,linkGuestPilotProfile,loadLinkedGuestPilotDraft } from "../../../lib/purchaseConversion/guestPilotStore";
 import type { GuestSaveAction,GuestResumeResult,GuestLinkAction } from "../../../lib/purchaseConversion/guestPilotContract";
@@ -135,4 +135,24 @@ export async function prepareProductionFirstProfile(input:{productId:string;cons
  if(!input||input.consent!==true||!isConversionPilotProduct(input.productId)||(input.exactTime!==undefined&&typeof input.exactTime!=="string"))return "blocked";
  const token=(await cookies()).get(GUEST_PREVIEW_COOKIE)?.value;
  return prepareFirstConversionProfile({...input,token});
+}
+
+import {requireVerifiedEmailAccount} from "../../../lib/accounts/server";
+import {isNamedNewSignupTestAccount} from "../../../lib/toss/config";
+/** A verified, explicitly designated fresh TEST member can re-enter a lost guest
+ * preview in their own session, but may not replace any saved profile. */
+export async function saveProductionFirstProfileRecovery(input:Parameters<GuestSaveAction>[0]):ReturnType<GuestSaveAction>{
+ if(!isConversionProductionTestEnvironment(process.env)||!input||input.consent!==true||!isConversionPilotProduct(input.productId))return {ok:false};
+ try{
+  const user=await requireVerifiedEmailAccount();
+  if(!isNamedNewSignupTestAccount(process.env,user.id)||getTossConfigForAccount(user.id).environment!=="sandbox"||!isTossCheckoutUserAllowed(user.id))return {ok:false};
+  if((await listUserProfiles(user.id)).length!==0||await getActiveProfile(user.id))return {ok:false};
+  const token=sealGuestPreview(process.env.SUPABASE_SERVICE_ROLE_KEY,input.productId,input.draft,input.confirmedSolarDate);
+  const href=conversionPilotHref(input.productId,"resume");
+  if(!token||!href)return {ok:false};
+  const current=await requireVerifiedEmailAccount();
+  if(current.id!==user.id||current.account.generation!==user.account.generation)return {ok:false};
+  (await cookies()).set(GUEST_PREVIEW_COOKIE,token,GUEST_PREVIEW_COOKIE_OPTIONS);
+  return {ok:true,loginHref:href};
+ }catch{return {ok:false};}
 }

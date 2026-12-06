@@ -1,0 +1,97 @@
+import assert from "node:assert/strict";
+import {createRequire} from "node:module";
+import {createServer} from "node:http";
+import {mkdtemp,readFile,writeFile,rm,mkdir} from "node:fs/promises";
+import {tmpdir} from "node:os";
+import {join,resolve} from "node:path";
+
+const require=createRequire(import.meta.url);
+const esbuild=createRequire(require.resolve("tsx/package.json"))("esbuild");
+const postcss=require("postcss");
+const tailwind=require("@tailwindcss/postcss");
+const toolRoot=process.env.PURCHASE_BROWSER_TOOLS;
+assert(toolRoot,"isolated Playwright tool directory required");
+const {chromium}=createRequire(join(toolRoot,"package.json"))("playwright");
+for(const name of Object.keys(process.env))assert(!/^(NEXT_PUBLIC_SUPABASE|SUPABASE_|OPENAI_API_KEY|TOSS_(SECRET|CLIENT)_KEY|VERCEL_TOKEN)/.test(name),"unexpected provider credential in harness environment");
+const dir=await mkdtemp(join(tmpdir(),"purchase-browser-"));
+const artifacts=resolve("purchase-browser-artifacts");
+await mkdir(artifacts,{recursive:true});
+let server,browser;
+try{
+ await esbuild.build({entryPoints:["scripts/purchase-conversion-browser-harness.tsx"],outfile:join(dir,"app.js"),bundle:true,platform:"browser",format:"iife",jsx:"automatic",define:{"process.env.NODE_ENV":'"production"'},logLevel:"warning"});
+ const css=await postcss([tailwind({base:process.cwd()})]).process(await readFile("app/globals.css","utf8"),{from:resolve("app/globals.css"),to:join(dir,"app.css")});
+ await writeFile(join(dir,"app.css"),css.css);
+ const html='<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>격리 검사</title><link rel="stylesheet" href="/app.css"><div id="root"></div><script src="/app.js"></script></html>';
+ const files={"/":[html,"text/html; charset=utf-8"],"/app.js":[await readFile(join(dir,"app.js")),"text/javascript"],"/app.css":[await readFile(join(dir,"app.css")),"text/css"]};
+ server=createServer((req,res)=>{
+   const entry=Object.hasOwn(files,req.url)?files[req.url]:null;
+   if(req.method!=="GET"||!entry){res.writeHead(404).end();return;}
+   res.writeHead(200,{"Content-Type":entry[1],"Cache-Control":"no-store","Content-Security-Policy":"default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'none'; img-src 'self' data:; font-src 'self'; base-uri 'none'; form-action 'none'"}).end(entry[0]);
+ });
+ await new Promise((resolve,reject)=>{server.once("error",reject);server.listen(0,"127.0.0.1",resolve);});
+ const origin="http://127.0.0.1:"+server.address().port;
+ browser=await chromium.launch({headless:true});
+ for(const viewport of [{width:390,height:844},{width:1280,height:900}]){
+   const context=await browser.newContext({viewport,locale:"ko-KR",timezoneId:"Asia/Seoul",serviceWorkers:"block"});
+   const page=await context.newPage();
+   const errors=[],forbidden=[];
+   page.on("pageerror",e=>errors.push(e.message));
+   page.on("console",m=>{if(m.type()==="error")errors.push(m.text());});
+   await context.route("**/*",route=>{
+      const url=new URL(route.request().url());
+      if(url.origin!==origin||!["/","/app.js","/app.css","/favicon.ico"].includes(url.pathname)||route.request().method()!=="GET"){forbidden.push(url.origin+url.pathname);return route.abort();}
+      if(url.pathname==="/favicon.ico")return route.fulfill({status:204,body:""});
+      return route.continue();
+   });
+   const button=name=>page.getByRole("button",{name,exact:true});
+   const chart=page.locator("[data-conversion-chart]");
+   const expectChart=async state=>{await page.locator('[data-conversion-chart="'+state+'"]').waitFor();};
+   const checkWidth=async()=>assert(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),"horizontal overflow "+viewport.width);
+   await page.goto(origin);await expectChart("empty");
+   assert(await button("내 분석 결과 결제하기").isDisabled());
+   await page.getByLabel("이름 또는 구분",{exact:true}).fill("합성 테스트");
+   await button("남성").click();
+   await button("생년월일 선택").click();
+   await page.getByLabel("출생 연도",{exact:true}).selectOption("1990");
+   await page.getByLabel("출생 월",{exact:true}).selectOption("1");
+   await button("1990-01-15").click();
+   await page.getByLabel("시간대",{exact:true}).selectOption("early-zi");
+   await page.getByLabel("정확한 출생 시각",{exact:true}).selectOption("00:00");
+   await button("입력 확인").click();await expectChart("calculated");await checkWidth();
+   assert((await chart.innerText()).includes("오행 분포 (가중치 기준)"));
+   await page.screenshot({path:join(artifacts,"guest-"+viewport.width+".png"),fullPage:true});
+   await page.getByLabel("출생 시간 모름",{exact:true}).check();await expectChart("empty");
+   await button("입력 확인").click();await expectChart("calculated");
+   assert((await chart.innerText()).includes("시주와 그 오행 가중치는 제외"));
+   await button("초기화").click();await expectChart("empty");
+   await page.getByLabel("이름 또는 구분",{exact:true}).fill("합성 음력");
+   await button("여성").click();await button("음력").click();
+   await page.getByLabel("음력 연도").selectOption("2024");await page.getByLabel("음력 월").selectOption("1");await page.getByLabel("음력 일").selectOption("1");
+   await page.getByLabel("윤달",{exact:true}).check();await page.getByLabel("출생 시간 모름",{exact:true}).check();
+   await button("입력 확인").click();await expectChart("empty");
+   assert((await page.getByRole("status").innerText()).includes("존재하지 않는"));
+   await page.getByLabel("윤달",{exact:true}).uncheck();await button("입력 확인").click();await expectChart("calculated");
+   await button("대운 시험").click();await expectChart("empty");assert(await page.getByLabel("출생 시간 모름",{exact:true}).isDisabled());
+   await button("재물운 시험").click();await button("회원 시험").click();await expectChart("empty");
+   const confirm=button("선택한 분석 대상 확인");
+   assert(await confirm.isDisabled());
+   await page.getByRole("button",{name:"테스트 본인 본인",exact:true}).click();await confirm.click();await expectChart("calculated");
+   const own=await chart.innerText();
+   await page.getByRole("button",{name:"테스트 배우자 배우자",exact:true}).click();await expectChart("empty");
+   await confirm.click();await expectChart("calculated");
+   assert.notEqual(await chart.innerText(),own);
+   await checkWidth();await page.screenshot({path:join(artifacts,"member-"+viewport.width+".png"),fullPage:true});
+   await page.getByRole("button",{name:"테스트 본인 본인",exact:true}).click();await confirm.click();await expectChart("calculated");
+   await button("프로필 변경 시험").click();await expectChart("empty");assert(await confirm.isDisabled());
+   await page.getByRole("button",{name:"시간 미확인 기타",exact:true}).click();assert(await confirm.isDisabled());await expectChart("empty");
+   assert(await button("내 분석 결과 결제하기").isDisabled());
+   assert.deepEqual(await page.evaluate(()=>[localStorage.length,sessionStorage.length,document.cookie]),[0,0,""]);
+   assert.deepEqual(forbidden,[]);assert.deepEqual(errors,[]);
+   await context.close();
+   console.log("PASS isolated Chromium "+viewport.width+": solar/lunar validation, unknown hour, reset, product and member switching, stale profile, disabled checkout, no external requests/storage/JS errors");
+ }
+}finally{
+ if(browser)await browser.close();
+ if(server)await new Promise(resolve=>server.close(resolve));
+ await rm(dir,{recursive:true,force:true});
+}

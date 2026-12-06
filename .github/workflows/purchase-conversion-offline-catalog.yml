@@ -11,6 +11,7 @@ on:
       - 'scripts/refund-purchase-edition-regression.cjs'
       - 'app/lib/purchaseConversion/**'
       - 'app/components/purchaseConversion/**'
+      - 'app/components/AppShell.tsx'
       - 'app/internal/purchase-conversion/**'
       - 'app/components/AnalyticsVisitTracker.tsx'
       - '.github/workflows/purchase-conversion-offline-catalog.yml'

@@ -1,4 +1,4 @@
-import {isConversionMemberPilotAccount,isConversionPilotProduct,isConversionMemberPilotEnvironment} from "./memberPilot";
+import {isConversionMemberPilotAccount,isConversionPilotProduct,isConversionMemberPilotEnvironment,isConversionProductionTestEnvironment} from "./memberPilot";
 import {isProfileId,type ProfileDto} from "../profiles/types";
 import {buildEntryReturnPath} from "../customerEntry/returnTo";
 import type {MemberPreviewRequest} from "./memberPreviewContract";
@@ -7,7 +7,7 @@ import {buildConversionChart} from "./chartPreview";
 export type CheckoutHandoffResult={ok:true;href:string}|{ok:false;reason:"UNAVAILABLE"|"PROFILE_CHANGED"|"ACTIVE_PROFILE_REQUIRED"|"ALREADY_OWNED"};
 export type CheckoutHandoffAction=(input:MemberPreviewRequest)=>Promise<CheckoutHandoffResult>;
 export function isConversionCheckoutPilotEnabled(env:Record<string,string|undefined>):boolean{
- return isConversionMemberPilotEnvironment(env)&&env.PURCHASE_CONVERSION_CHECKOUT_PILOT_ENABLED==="true"&&env.DIRECT_PRODUCT_ENTRY_ENABLED==="true"&&Boolean(env.DIRECT_PRODUCT_CONFIRMATION_SECRET&&env.DIRECT_PRODUCT_CONFIRMATION_SECRET.length>=32);
+ return isConversionProductionTestEnvironment(env)||(isConversionMemberPilotEnvironment(env)&&env.PURCHASE_CONVERSION_CHECKOUT_PILOT_ENABLED==="true"&&env.DIRECT_PRODUCT_ENTRY_ENABLED==="true"&&Boolean(env.DIRECT_PRODUCT_CONFIRMATION_SECRET&&env.DIRECT_PRODUCT_CONFIRMATION_SECRET.length>=32));
 }
 /** Read-only handoff. Checkout independently verifies every order and account requirement. */
 export async function prepareMemberCheckoutHandoff(input:unknown,env:Record<string,string|undefined>,userId:string,deps:{

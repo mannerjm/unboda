@@ -24,7 +24,7 @@ function harness(options = {}) {
   const state = {
     cancelCalls: 0, lookupCalls: 0, rpcCalls: 0, failRpc: false,
     failVerification: false, failPurchase: false, failWorkflowLookup: false,
-    skipRevocation: false, filters: [], events: [],
+    skipRevocation: false, filters: [], events: [], providerRails:[], designated:options.railPilot===true, merchantKey:"test_ck_fixture", hybrid:true,
     tables: {
       orders: [
         { id: targetOrder, user_id: BUYER, profile_id: PROFILE, product_id: "career",
@@ -60,6 +60,11 @@ function harness(options = {}) {
       refund_workflows: [],
     },
   };
+  if(options.railPilot){
+    const marker=crypto.createHash("sha256").update("sandbox:test_ck_fixture").digest("hex");
+    Object.assign(state.tables.orders[0],{product_id:"wealth",payment_provider:"toss",conversion_test_route_fingerprint:marker});
+    state.tables.purchases[0].product_id="wealth";state.tables.entitlements[0].resource_id="wealth";
+  }
   const matches = (row, filters) => filters.every(([key, value]) => Array.isArray(value) ? value.includes(row[key]) : (row[key] ?? null) === value);
   const db = {
     from(table) {
@@ -154,6 +159,7 @@ function harness(options = {}) {
     TossCancellationError,
     async cancelPaymentWithToss(input) {
       state.cancelCalls++;
+      state.providerRails.push(input.config?.environment);
       const workflow = state.tables.refund_workflows.find(row => row.id === input.idempotencyKey);
       assert(workflow, "A persisted workflow supplies provider idempotency");
       assert(workflow.reconciliation_claim_token, "The initial request owns a claim before cancellation");
@@ -161,8 +167,9 @@ function harness(options = {}) {
       return { orderId: targetOrder, totalAmount: 9900, currency: "KRW", status: "CANCELED",
         cancels: [{ cancelAmount: 9900, cancelStatus: "DONE", transactionKey: "synthetic-cancel" }] };
     },
-    async getPaymentByOrderIdFromToss() {
+    async getPaymentByOrderIdFromToss(_orderId,config) {
       state.lookupCalls++;
+      state.providerRails.push(config?.environment);
       return { orderId: targetOrder, totalAmount: 9900, currency: "KRW", status: "CANCELED",
         cancels: [{ cancelAmount: 9900, cancelStatus: "DONE", transactionKey: "synthetic-cancel" }] };
     },
@@ -170,7 +177,7 @@ function harness(options = {}) {
   const shared = {
     "../supabase/admin": { createAdminClient: () => db },
     "../toss/server": provider,
-    "../toss/config": { getTossConfigForAccount: () => ({ environment: "mock" }) },
+    "../toss/config": { getTossConfigForAccount: id => !options.railPilot?({environment:"mock"}):((id===OTHER_USER||(id===BUYER&&state.designated))?{environment:"sandbox",clientKey:state.merchantKey}:{environment:"production",clientKey:"live_ck_fixture"}) },
     "../payments/observability": { emitPaymentEvent: (name) => state.events.push(name) },
   };
   function load(path, dependencies) {
@@ -184,12 +191,12 @@ function harness(options = {}) {
         assert(name in dependencies, "Unmocked import: " + name);
         return dependencies[name];
       },
-      Date, Buffer, process: { env: {} },
+      Date, Buffer, process: { env: options.railPilot?{TOSS_TEST_ACCOUNT_ID:OTHER_USER,PURCHASE_CONVERSION_TEST_ORDER_RAIL_READY:"true"}:{} },
       fetch() { throw Error("Network is forbidden in this regression"); },
     }, { filename: path });
     return module.exports;
   }
-  const rail=load("app/lib/toss/reportOrderRail.ts", {"node:crypto":crypto,"./config":{getTossConfigForAccount:shared["../toss/config"].getTossConfigForAccount,isDesignatedConversionNewTestAccount:()=>false,isTossHybridRoutingEnabled:()=>false}});
+  const rail=load("app/lib/toss/reportOrderRail.ts", {"node:crypto":crypto,"./config":{getTossConfigForAccount:shared["../toss/config"].getTossConfigForAccount,isDesignatedConversionNewTestAccount:id=>options.railPilot&&state.designated&&id===BUYER,isTossHybridRoutingEnabled:()=>options.railPilot&&state.hybrid}});
   shared["../toss/reportOrderRail"]=rail;
   const directContract = load("app/lib/customerEntry/directOrderContract.ts", {"node:crypto":crypto});
   const resolveProduct = options.resolveProduct || (productId => ({ok:true,productId,amount:9900}));
@@ -213,7 +220,7 @@ function harness(options = {}) {
   function recovery() {
     if (!state.tables.refund_workflows.length) state.tables.refund_workflows.push({
       id: crypto.randomUUID(), order_id: targetOrder, payment_record_id: paymentId,
-      user_id: BUYER, profile_id: PROFILE, product_id: "career", requested_amount: 9900,
+      user_id: BUYER, profile_id: PROFILE, product_id: state.tables.orders[0].product_id, requested_amount: 9900,
       currency: "KRW", reason_category: "CONTENT_NOT_PROVIDED", status: "REFUND_PROCESSING",
       reconciliation_claim_token: crypto.randomUUID(), retry_count: 0, max_retry_count: 5,
     });
@@ -480,6 +487,25 @@ async function check(name, run) {
     assert.equal((await lookup(OTHER_PROFILE)).purchaseId,b.purchase.id);
     assert.equal(h.state.tables.purchases.filter(p=>p.product_id===productId).length,2);
     assert.equal(h.state.cancelCalls,0);assert.equal(h.state.lookupCalls,0);
+  });
+  await check("marked TEST order refund after account designation removal uses original TEST rail",async()=>{
+    const h=harness({railPilot:true});
+    const original=h.order().conversion_test_route_fingerprint;h.state.designated=false;
+    assert.equal((await h.initial()).status,"REFUND_COMPLETED");
+    assert.deepEqual(h.state.providerRails,["sandbox"]);assert.equal(h.state.cancelCalls,1);
+    assert.equal(h.order().conversion_test_route_fingerprint,original);
+    h.unchangedOthers();
+  });
+  await check("marked TEST reconciliation after designation removal uses original TEST rail",async()=>{
+    const h=harness({railPilot:true});h.state.designated=false;
+    assert.equal((await h.refunds.reconcileRefundWorkflow(await h.recovery())).status,"REFUND_COMPLETED");
+    assert.deepEqual(h.state.providerRails,["sandbox"]);assert.equal(h.state.cancelCalls,0);h.unchangedOthers();
+  });
+  await check("wrong TEST merchant blocks refund before provider IO or entitlement revocation",async()=>{
+    const h=harness({railPilot:true});h.state.designated=false;h.state.merchantKey="test_ck_wrong";
+    await assert.rejects(h.initial(),/CONVERSION_TEST_ORDER_ROUTE_MISMATCH/);
+    assert.equal(h.state.cancelCalls,0);assert.equal(h.state.lookupCalls,0);
+    assert.equal(h.target().is_active,true);assert.equal(h.state.rpcCalls,0);h.unchangedOthers();
   });
   console.log("refund-purchase-edition-regression: PASS (" + count + " scenarios; no network, real DB or money)");
 })().catch(error => { console.error(error); process.exitCode = 1; });

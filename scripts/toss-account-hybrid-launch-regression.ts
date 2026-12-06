@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {conversionTestOrderFingerprint,assertPendingConversionOrderRail,getTossConfigForReportOrder,assertNonConversionOrderAccount} from "../app/lib/toss/reportOrderRail";
+import {assertConversionTestCheckoutKey} from "../app/lib/toss/checkoutClient";
 import { getTossConfigForAccount, isTossCheckoutUserAllowed, isNewYearCheckoutAllowed, isNewYearPublicSaleEnabled } from "../app/lib/toss/config";
 
 // Use synthetic account IDs and fake keys. No provider calls or real orders.
@@ -162,6 +163,12 @@ try {
   assertNonConversionOrderAccount(buyerId);
   const marker=conversionTestOrderFingerprint(newId,"wealth","toss");assert(marker);
   const marked={userId:newId,productId:"wealth",paymentProvider:"toss",conversionTestRouteFingerprint:marker};
+  const proof={clientKey:"test_ck_sample",environment:"sandbox"};
+  assertConversionTestCheckoutKey("test_ck_sample",marker,proof);
+  assertConversionTestCheckoutKey("live_ck_sample",undefined,undefined);
+  for(const wrong of [undefined,{...proof,clientKey:"test_ck_other"},{clientKey:"live_ck_sample",environment:"production"},{...proof,environment:"production"}])fails(()=>assertConversionTestCheckoutKey("test_ck_sample",marker,wrong));
+  fails(()=>assertConversionTestCheckoutKey("live_ck_sample",marker,proof));
+  fails(()=>assertConversionTestCheckoutKey("test_ck_sample",undefined,proof));
   const legacy={userId:buyerId,productId:"wealth",paymentProvider:"toss"};
   assert.equal(getTossConfigForReportOrder(marked,"settlement").environment,"sandbox");
   assert.equal(getTossConfigForReportOrder(legacy,"settlement").environment,"production");

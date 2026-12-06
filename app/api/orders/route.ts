@@ -23,6 +23,7 @@ import {
 import { isProfileId } from "@/app/lib/profiles/types";
 import { emitPaymentEvent } from "@/app/lib/payments/observability";
 import { getTossConfigForAccount, isTossCheckoutUserAllowed, isNewYearCheckoutAllowed } from "@/app/lib/toss/config";
+import { getTossConfigForReportOrder } from "@/app/lib/toss/reportOrderRail";
 import {
   buildPartnerCompatibilitySnapshot,
   buildProfileCompatibilitySnapshot,
@@ -279,6 +280,12 @@ export async function POST(request: Request) {
       productId: order.productId,
     });
 
+    // The new TEST order uses only the public client key verified against its
+    // persisted marker. Never send the secret key or alter legacy response shape.
+    if(order.conversionTestRouteFingerprint){
+      const config=getTossConfigForReportOrder(order,"settlement");
+      return NextResponse.json({order,conversionTestCheckout:{clientKey:config.clientKey,environment:config.environment}},{status:201,headers:{"Cache-Control":"private, no-store"}});
+    }
     return NextResponse.json({ order }, { status: 201 });
   } catch (error) {
     if (error instanceof DirectOrderChangedError) return NextResponse.json({error:error.message,code:"DIRECT_ORDER_CHANGED"},{status:409});

@@ -1,6 +1,6 @@
 "use client";
 import { CompatibilityConfirmationPanel } from "./CompatibilityConfirmationPanel";
-import { getTossCheckoutClientKey } from "@/app/lib/toss/checkoutClient";
+import { getTossCheckoutClientKey, assertConversionTestCheckoutKey } from "@/app/lib/toss/checkoutClient";
 import Link from "next/link";
 import { buildCustomerAccountHref } from "@/app/lib/customerEntry/returnTo";
 import { useEffect, useRef, useState } from "react";
@@ -207,7 +207,8 @@ export default function CheckoutAccessPanel({
         throw new Error(body?.error ?? `주문 생성에 실패했습니다. (${orderResponse.status})`);
       }
 
-      const { order } = (await orderResponse.json()) as { order: { id: string; amount: number } };
+      const { order,conversionTestCheckout } = (await orderResponse.json()) as { order: { id: string; amount: number; conversionTestRouteFingerprint?: string }; conversionTestCheckout?: unknown };
+      assertConversionTestCheckoutKey(clientKey,order.conversionTestRouteFingerprint,conversionTestCheckout);
       const toss = window.TossPayments(clientKey);
       await toss.payment({ customerKey: authState.user.id }).requestPayment({
         method: "CARD",

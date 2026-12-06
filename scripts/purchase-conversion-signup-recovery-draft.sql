@@ -16,9 +16,11 @@ create function public.cleanup_conversion_signup_recoveries() returns integer
 language plpgsql security invoker set search_path='' as $$
 declare removed integer;
 begin
- delete from public.conversion_signup_recoveries r where r.user_id in (
+ -- No UPDATE privilege is needed. Concurrent deletion is idempotent;
+ -- the scheduler must use one job, and the bounded batch may briefly wait.
+ delete from public.conversion_signup_recoveries r where r.expires_at<=now() and r.user_id in (
   select c.user_id from public.conversion_signup_recoveries c
-  where c.expires_at<=now() order by c.expires_at,c.user_id limit 100 for update skip locked
+  where c.expires_at<=now() order by c.expires_at,c.user_id limit 100
  );
  get diagnostics removed=row_count;
  return removed;

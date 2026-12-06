@@ -111,3 +111,15 @@ assert(linkedIntro.includes('href="'+MEMBER_PILOT_PATH+'?view=preview"'));
 assert(!intro.includes('href="'+MEMBER_PILOT_PATH));
 assert(!linkedIntro.includes("/checkout/"));
 console.log("purchase conversion member pilot: PASS default-deny staging/account gate, linked intro CTA, no checkout link");
+
+for(const id of ids){
+ const model=buildConversionDesignModel(id,id==="new-year-fortune"?2027:undefined)!;
+ const a=renderToStaticMarkup(<ConversionIntroDesign model={model}/>), b=renderToStaticMarkup(<ConversionPreviewDesign model={model}/>);
+ assert(a.includes('data-conversion-recommendations="true"'),id);
+ assert(a.indexOf("data-conversion-recommendations")<a.indexOf("data-conversion-legacy-story"),id);
+ assert(b.includes('data-conversion-steps="true"')&&b.includes("내 사주 확인")&&b.includes("리포트 미리보기")&&b.includes("결제 및 이용"),id);
+ assert.equal((b.match(/<details\b/g)??[]).length,model.lockedTopics.length,id);
+ assert(b.includes("지금 구매하고 전체 리포트 보기")&&b.includes("개인별 유료 분석 결과는 아직 생성되지 않았습니다."),id);
+ assert(!b.includes("/checkout/"),id);
+}
+console.log("reference layout: PASS all 65 public models, compact intro recommendations, stage indicators, accordion and locked purchase bar");

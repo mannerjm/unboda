@@ -13,8 +13,8 @@ export function ConversionChartPreview({chart}:{chart:ConversionChart|null}){
    {!chart?<p className="text-sm leading-6">누구의 사주를 볼지 고르면 결과가 나와요.</p>:<>
      <div className="grid min-w-0 gap-4 sm:grid-cols-2">
       <div className="min-w-0">
-       <h3 className="mb-2 text-sm font-black">나의 사주팔자</h3><p className="mb-2 text-xs leading-5 text-[#645677]">태어난 해, 달, 날, 시간을 여덟 글자로 나타낸 거예요.</p>
-       <div className="grid grid-cols-4 gap-1.5">{names.map(([key,label])=><div key={key} aria-label={label+" "+(chart.pillars[key]??"시간 모름")} className="min-w-0 text-center"><p className="mb-1 text-xs text-[#645677]">{label}</p>{[0,1].map(i=>{const ch=chart.pillars[key]?.[i]??"—";return <p key={i} style={{backgroundColor:colorOf(ch)}} className="mb-1 rounded-lg py-2 text-lg font-bold text-white sm:text-2xl">{ch}<span className="ml-1 text-xs font-medium">{readings[ch]??""}</span></p>})}{key==="hour"&&!chart.birthTimeKnown?<p className="text-xs">시간 모름</p>:null}</div>)}</div>
+       <h3 className="mb-2 text-sm font-black">나의 사주팔자</h3>
+       <div className="grid grid-cols-4 gap-1.5">{names.map(([key,label])=><div key={key} aria-label={label+" "+(chart.pillars[key]??"시간 모름")} className="min-w-0 text-center">{[0,1].map(i=>{const ch=chart.pillars[key]?.[i]??"—";return <p key={i} style={{backgroundColor:colorOf(ch)}} className="mb-1 rounded-lg py-2 text-lg font-bold text-white sm:text-2xl">{ch}<span className="ml-1 text-xs font-medium">{readings[ch]??""}</span></p>})}{key==="hour"&&!chart.birthTimeKnown?<p className="text-xs">시간 모름</p>:null}</div>)}</div>
       </div>
       <div className="min-w-0 border-t border-[#e5dcef] pt-3 sm:border-l sm:border-t-0 sm:pl-4 sm:pt-0">
        <h3 className="mb-2 text-sm font-black">나의 오행 구성</h3>

@@ -34,7 +34,6 @@ export function ConversionGuestJourney({model,catalogHref,beginPurchase,initialS
        <button type="button" disabled={pending} className="min-h-11 rounded-full border border-[#dccdea] bg-white px-3 text-xs font-bold text-[#7040ac]" onClick={()=>{setError("");setSelection(null);if(clearIntent)void clearIntent().catch(()=>{});}}>다시 입력 ›</button>
      </div>
      <ConversionChartPreview chart={chart}/>
-     {draft.rangeOnly?<p className="text-xs leading-5 text-[#645677]">선택한 시간대를 기준으로 계산한 미리보기예요. 절기나 시간 경계에서는 정확한 시각에 따라 풀이가 달라질 수 있어요.</p>:null}
      <ConversionPersonalPreview productId={model.id} chart={chart} label={birth.label}/>
    </>} purchaseAction={beginPurchase?()=>void purchase():undefined} purchasePending={pending} purchaseNotice={<>{!beginPurchase?<span>비회원 미리보기 검증 · 결제는 아직 연결하지 않았어요.</span>:null}{error?<p role="alert" className="mt-1 text-red-700">{error}</p>:null}</>}/>
  </div>;

@@ -10,7 +10,7 @@ import BrandMark from "@/app/components/BrandMark";
 
 /** Read-only pilot: display the actual navigation, but keep unrelated routes inert.
  * Only a server-gated pilot page may opt in. Default callers retain Next Link. */
-type PurchaseConversionPilot = { catalogHref:string };
+type PurchaseConversionPilot = { catalogHref:string;guest?:boolean };
 const PilotNavigationContext=createContext<PurchaseConversionPilot|null>(null);
 function Link(props:ComponentProps<typeof NextLink>){
   const pilot=useContext(PilotNavigationContext);
@@ -131,7 +131,7 @@ function AppShellContent({ children, activeProfileId }: { children: ReactNode; a
   const searchParams = useSearchParams();
   // My Page mounts AppShell only after its authenticated account-status gate succeeds.
   // Seed that known state so a fast first click cannot be misrouted through a Guest login link.
-  const [isGuest, setIsGuest] = useState<boolean | null>(pilot || pathname === "/mypage" ? false : null);
+  const [isGuest, setIsGuest] = useState<boolean | null>(pilot ? Boolean(pilot.guest) : pathname === "/mypage" ? false : null);
   const [hasGuestResult, setHasGuestResult] = useState(false);
   const [footerProfile, setFooterProfile] = useState<{id:string; label:string} | null>(null);
   const [aiCreditBalance, setAiCreditBalance] = useState<number | null>(null);

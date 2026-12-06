@@ -7,7 +7,7 @@ import {ConversionBirthInput,type GuestPreviewSelection} from "./ConversionBirth
 import {ConversionPersonalPreview} from "./ConversionPersonalPreview";
 import {ConversionChartPreview} from "./ConversionChartPreview";
 
-export function ConversionGuestJourney({model,catalogHref,beginPurchase}:{model:ConversionDesignModel;catalogHref:string;beginPurchase:GuestSaveAction}){
+export function ConversionGuestJourney({model,catalogHref,beginPurchase}:{model:ConversionDesignModel;catalogHref:string;beginPurchase?:GuestSaveAction}){
  const [selection,setSelection]=useState<GuestPreviewSelection|null>(null);
  const [pending,setPending]=useState(false);
  const [error,setError]=useState("");
@@ -15,7 +15,7 @@ export function ConversionGuestJourney({model,catalogHref,beginPurchase}:{model:
  const busy=useRef(false);
  useEffect(()=>{if(selection){window.scrollTo({top:0,behavior:"instant"});heading.current?.focus({preventScroll:true});}},[selection]);
  async function purchase(){
-   if(!selection||busy.current)return;
+   if(!beginPurchase||!selection||busy.current)return;
    busy.current=true;setPending(true);setError("");
    try{
      const result=await beginPurchase({productId:model.id,draft:selection.draft,confirmedSolarDate:selection.confirmedSolarDate,consent:true});
@@ -34,6 +34,6 @@ export function ConversionGuestJourney({model,catalogHref,beginPurchase}:{model:
      </div>
      <ConversionChartPreview chart={chart}/>
      <ConversionPersonalPreview productId={model.id} chart={chart} label={birth.label}/>
-   </>} purchaseAction={()=>void purchase()} purchasePending={pending} purchaseNotice={<><span>구매 후 전체 풀이를 볼 수 있어요.</span>{error?<p role="alert" className="mt-1 text-red-700">{error}</p>:null}</>}/>
+   </>} purchaseAction={beginPurchase?()=>void purchase():undefined} purchasePending={pending} purchaseNotice={<>{!beginPurchase?<span>비회원 미리보기 검증 · 결제는 아직 연결하지 않았어요.</span>:null}{error?<p role="alert" className="mt-1 text-red-700">{error}</p>:null}</>}/>
  </div>;
 }

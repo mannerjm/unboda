@@ -22,7 +22,7 @@ import { cookies } from "next/headers";
 import { listUserProfiles } from "../../../lib/profiles/server";
 import { isConversionGuestPilotEnvironment,isConversionPilotProduct,conversionPilotLoginHref } from "../../../lib/purchaseConversion/memberPilot";
 import { issuePurchaseContinuation,reviewClaimedPurchaseContinuation,PURCHASE_CONTINUATION_COOKIE,PURCHASE_CONTINUATION_COOKIE_OPTIONS } from "../../../lib/purchaseConversion/purchaseContinuation";
-import { insertGuestPilotDraft,claimGuestPilotDraft,linkGuestPilotProfile } from "../../../lib/purchaseConversion/guestPilotStore";
+import { insertGuestPilotDraft,claimGuestPilotDraft,linkGuestPilotProfile,loadLinkedGuestPilotDraft } from "../../../lib/purchaseConversion/guestPilotStore";
 import type { GuestSaveAction,GuestResumeResult,GuestLinkAction } from "../../../lib/purchaseConversion/guestPilotContract";
 export async function savePilotGuestDraft(input:Parameters<GuestSaveAction>[0]):ReturnType<GuestSaveAction>{
  if(!isConversionGuestPilotEnvironment(process.env))return {ok:false};
@@ -44,15 +44,18 @@ export async function resumePilotGuestDraft(productId:string):Promise<GuestResum
    const user=await getCurrentUser();
    if(!user||!isConversionMemberPilotAccount(process.env,user.id)||(await getAccountLifecycle(user.id))?.status!=="ACTIVE")return {ok:false};
    const credential=(await cookies()).get(PURCHASE_CONTINUATION_COOKIE)?.value;
-   const row=await claimGuestPilotDraft(credential,productId,user.id,new Date());
+   const claimed=await claimGuestPilotDraft(credential,productId,user.id,new Date());
+   const linked=!claimed&&process.env.PURCHASE_CONVERSION_GUEST_LINK_READY==="true"?await loadLinkedGuestPilotDraft(credential,productId,user.id,new Date()):null;
+   const row=claimed??linked?.row;
    if(!row)return {ok:false};
    const profiles=await listUserProfiles(user.id);
-   const review=reviewClaimedPurchaseContinuation(row,credential,productId,user.id,profiles,new Date());
+   const review=linked?{ok:true as const,decision:planGuestProfileReview(profiles,row.birth.calculationInput,productId)}:reviewClaimedPurchaseContinuation(row,credential,productId,user.id,profiles,new Date());
    if(!review.ok||review.decision.kind==="selected")return {ok:false};
+   if(linked&&(review.decision.kind!=="choose-existing"||!review.decision.profileIds.includes(linked.profileId)))return {ok:false};
    const current=await getCurrentUser();
    if(current?.id!==user.id||(await getAccountLifecycle(user.id))?.status!=="ACTIVE")return {ok:false};
    const {label,birthDate,birthTime,birthTimeKnown,calendarType,isLeapMonth}=row.birth.calculationInput;
-   const matches=review.decision.kind==="choose-existing"?profiles.filter(p=>review.decision.kind==="choose-existing"&&review.decision.profileIds.includes(p.id)).map(p=>({id:p.id,label:p.label})):[];
+   const matches=review.decision.kind==="choose-existing"?profiles.filter(p=>review.decision.kind==="choose-existing"&&review.decision.profileIds.includes(p.id)&&(!linked||p.id===linked.profileId)).map(p=>({id:p.id,label:p.label})):[];
    return {ok:true,birth:{label,birthDate,birthTime,birthTimeKnown,calendarType,isLeapMonth},decision:review.decision.kind,matches};
  }catch{return {ok:false};}
 }
@@ -86,6 +89,7 @@ export async function preparePilotCheckout(input:MemberPreviewRequest):Promise<C
 }
 
 import {isProfileId} from "../../../lib/profiles/types";
+import {planGuestProfileReview} from "../../../lib/purchaseConversion/accountContinuity";
 export async function linkPilotGuestCheckout(input:Parameters<GuestLinkAction>[0]):ReturnType<GuestLinkAction>{
  if(!isConversionGuestPilotEnvironment(process.env)||!isConversionCheckoutPilotEnabled(process.env)||process.env.PURCHASE_CONVERSION_GUEST_LINK_READY!=="true")return {ok:false};
  try{

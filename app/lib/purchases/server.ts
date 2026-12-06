@@ -493,7 +493,7 @@ export async function createPendingOrder(input: {
   directExpectation?: DirectOrderExpectation;
   requireActiveProfile?:{updatedAt:string};
 }): Promise<OrderRecord> {
-  await assertPaidPurchaseEligibility(input.userId);
+  const eligibleAccount=await assertPaidPurchaseEligibility(input.userId);
 
   const resolved = resolveLaunchPurchasableProduct(input.productId);
 
@@ -544,6 +544,24 @@ export async function createPendingOrder(input: {
   await assertConversionActive();
   const supabase = createAdminClient();
 
+  if(input.requireActiveProfile){
+    // One transaction locks the lifecycle, selected profile and current birth
+    // inputs, creates/reuses the exact pending order, initializes its payment
+    // record, and commits. Never fall back to a non-atomic insert on RPC error.
+    if(!direct||!eligibleAccount?.account?.generation)throw new DirectOrderChangedError();
+    const {data,error}=await supabase.rpc("create_conversion_pending_order_v1",{
+      p_user_id:input.userId,p_profile_id:input.profileId,p_profile_updated_at:input.requireActiveProfile.updatedAt,
+      p_generation:eligibleAccount.account.generation,p_product_id:resolved.productId,p_amount:resolved.amount,
+      p_edition:analysisEditionKey,p_reference:analysisReferenceSnapshot,p_input:analysisInputSnapshot,
+    });
+    if(error?.message==="CONVERSION_ALREADY_OWNED")throw new AlreadyOwnedError(resolved.productId);
+    if(error?.message==="CONVERSION_ORDER_CHANGED")throw new DirectOrderChangedError();
+    if(error||!Array.isArray(data)||data.length!==1)throw new AnalysisEditionUnavailableError(resolved.productId);
+    const order=toOrderRecord(data[0] as OrderRow);
+    if(!matchesDirectPendingOrder(direct,order))throw new DirectOrderChangedError();
+    return order;
+  }
+
   const { data, error } = await supabase
     .from("orders")
     .insert({
@@ -569,7 +587,6 @@ export async function createPendingOrder(input: {
     });
 
     if (existing?.status === "pending") {
-      await assertConversionActive();
       if (direct && !matchesDirectPendingOrder(direct,existing)) throw new DirectOrderChangedError();
       return existing;
     }

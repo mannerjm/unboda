@@ -242,3 +242,19 @@ async function checkoutHandoffRegression(){
  console.log("checkout handoff: PASS both products, default-deny, owner/active/revision checks, duplicate entitlement blocked");
 }
 checkoutHandoffRegression().catch(e=>{console.error(e);process.exitCode=1;});
+
+import {isConversionProductionTestEnvironment} from "../app/lib/purchaseConversion/memberPilot";
+const productionTestEnv={VERCEL_ENV:"production",NEXT_PUBLIC_SUPABASE_URL:"https://eiyvdmorqclirvidihlm.supabase.co",NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:"synthetic",SUPABASE_SERVICE_ROLE_KEY:"synthetic",TOSS_HYBRID_ROUTING_ENABLED:"true",TOSS_ENVIRONMENT:"sandbox",TOSS_REVIEW_MODE:"enabled",TOSS_ALLOW_LIVE:"false",TOSS_CLIENT_KEY:"test_ck_fixture",TOSS_SECRET_KEY:"test_sk_fixture",TOSS_TEST_ACCOUNT_ID:pilotUser,TOSS_REVIEW_ACCOUNT_IDS:pilotUser,SOCIAL_PUBLISH_ENABLED:"true",TOSS_LIVE_CHECKOUT_ENABLED:"true"};
+assert(isConversionProductionTestEnvironment(productionTestEnv));
+assert(isConversionMemberPilotEnvironment(productionTestEnv));
+assert(isConversionMemberPilotAccount(productionTestEnv,pilotUser));
+assert(!isConversionMemberPilotAccount(productionTestEnv,syntheticSelf.id));
+assert(!isConversionMemberPilotAccount(productionTestEnv,null));
+assert(isConversionCheckoutPilotEnabled(productionTestEnv));
+assert(!isConversionGuestPilotEnvironment({...productionTestEnv,PURCHASE_CONVERSION_GUEST_PILOT_ENABLED:"true",PURCHASE_CONVERSION_GUEST_RETENTION_READY:"true",PURCHASE_CONVERSION_GUEST_ACCESS_PROTECTED:"true"}));
+for(const key of ["VERCEL_ENV","NEXT_PUBLIC_SUPABASE_URL","NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY","SUPABASE_SERVICE_ROLE_KEY","TOSS_HYBRID_ROUTING_ENABLED","TOSS_ENVIRONMENT","TOSS_REVIEW_MODE","TOSS_CLIENT_KEY","TOSS_SECRET_KEY","TOSS_TEST_ACCOUNT_ID","TOSS_REVIEW_ACCOUNT_IDS"])assert(!isConversionProductionTestEnvironment({...productionTestEnv,[key]:undefined}),key);
+assert(!isConversionProductionTestEnvironment({...productionTestEnv,TOSS_ALLOW_LIVE:"true"}));
+assert(!isConversionProductionTestEnvironment({...productionTestEnv,TOSS_CLIENT_KEY:"live_ck_fixture"}));
+assert(!isConversionProductionTestEnvironment({...productionTestEnv,TOSS_SECRET_KEY:"live_sk_fixture"}));
+assert(!isConversionProductionTestEnvironment({...productionTestEnv,TOSS_REVIEW_ACCOUNT_IDS:syntheticSelf.id}));
+console.log("production named TEST pilot: PASS exact account, sandbox only, no global social/live flag changes, production guest writes denied");

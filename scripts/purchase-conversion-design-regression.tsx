@@ -92,3 +92,22 @@ for(const id of ids){
  assert(/<button[^>]*disabled/.test(bar),id);
 }
 console.log("purchase conversion public locked outline and disabled purchase bar: PASS all 65 public catalog models (static rendering)");
+
+import {isConversionMemberPilotEnvironment,isConversionMemberPilotAccount,MEMBER_PILOT_PATH} from "../app/lib/purchaseConversion/memberPilot";
+const pilotUser="123e4567-e89b-42d3-a456-426614174001";
+const pilotEnv={PURCHASE_CONVERSION_MEMBER_PILOT_ENABLED:"true",CUSTOMER_ENTRY_PREPARE_ENABLED:"true",VERCEL_ENV:"preview",NEXT_PUBLIC_SUPABASE_URL:"https://xdiitqyysmhicjcytckm.supabase.co",NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:"synthetic",SUPABASE_SERVICE_ROLE_KEY:"synthetic",TOSS_ENVIRONMENT:"sandbox",TOSS_REVIEW_MODE:"enabled",TOSS_CLIENT_KEY:"test_ck_fixture",TOSS_SECRET_KEY:"test_sk_fixture",TOSS_REVIEW_ACCOUNT_IDS:pilotUser,TOSS_ALLOW_LIVE:"false",TOSS_HYBRID_ROUTING_ENABLED:"false",SOCIAL_PUBLISH_ENABLED:"false"};
+assert(isConversionMemberPilotEnvironment(pilotEnv));
+assert(isConversionMemberPilotAccount(pilotEnv,pilotUser));
+for(const key of Object.keys(pilotEnv))assert(!isConversionMemberPilotEnvironment({...pilotEnv,[key]:undefined}),key);
+assert(!isConversionMemberPilotAccount(pilotEnv,null));
+assert(!isConversionMemberPilotAccount(pilotEnv,syntheticSelf.id));
+assert(!isConversionMemberPilotEnvironment({...pilotEnv,VERCEL_ENV:"production"}));
+assert(!isConversionMemberPilotEnvironment({...pilotEnv,NEXT_PUBLIC_SUPABASE_URL:"https://eiyvdmorqclirvidihlm.supabase.co"}));
+assert(!isConversionMemberPilotEnvironment({...pilotEnv,CUSTOMER_ENTRY_PUBLIC_ENABLED:"true"}));
+assert(!isConversionMemberPilotEnvironment({...pilotEnv,TOSS_ALLOW_LIVE:"true"}));
+assert(!isConversionMemberPilotEnvironment({...pilotEnv,SOCIAL_PUBLISH_ENABLED:"true"}));
+const linkedIntro=renderToStaticMarkup(<ConversionIntroDesign model={pilot} pilotPreviewHref={MEMBER_PILOT_PATH+"?view=preview"}/>);
+assert(linkedIntro.includes('href="'+MEMBER_PILOT_PATH+'?view=preview"'));
+assert(!intro.includes('href="'+MEMBER_PILOT_PATH));
+assert(!linkedIntro.includes("/checkout/"));
+console.log("purchase conversion member pilot: PASS default-deny staging/account gate, linked intro CTA, no checkout link");

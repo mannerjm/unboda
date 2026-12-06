@@ -79,3 +79,16 @@ for(const id of ids){
  }
 }
 console.log("purchase conversion natal rendering: PASS calculated/empty/unknown-time states and no chart before explicit confirmation");
+
+import {ConversionLockedTopics,ConversionPurchaseBar} from "../app/components/purchaseConversion/ConversionPurchaseOutline";
+for(const id of ids){
+ const model=buildConversionDesignModel(id,id==="new-year-fortune"?2027:undefined)!;
+ const outline=renderToStaticMarkup(<ConversionLockedTopics model={model}/>);
+ const bar=renderToStaticMarkup(<ConversionPurchaseBar amount={model.amount}/>);
+ assert.equal((outline.match(/data-locked-topic="true"/g)??[]).length,model.lockedTopics.length,id);
+ assert(outline.includes("개인별 유료 분석 결과는 아직 생성되지 않았습니다."),id);
+ assert(!/<button|<input|<form|<a\s/.test(outline),id);
+ assert(bar.includes(model.amount.toLocaleString("ko-KR")+"원"),id);
+ assert(/<button[^>]*disabled/.test(bar),id);
+}
+console.log("purchase conversion public locked outline and disabled purchase bar: PASS all 65 public catalog models (static rendering)");

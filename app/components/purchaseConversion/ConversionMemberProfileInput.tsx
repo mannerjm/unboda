@@ -1,5 +1,7 @@
 "use client";
 import React,{useState} from "react";
+import { buildConversionChart } from "../../lib/purchaseConversion/chartPreview";
+import { ConversionChartPreview } from "./ConversionChartPreview";
 import type { ProfileDto } from "../../lib/profiles/types";
 import { planMemberProfileSelection } from "../../lib/purchaseConversion/accountContinuity";
 
@@ -16,6 +18,7 @@ export function ConversionMemberProfileInput({productId,profiles}:{productId:str
  const decision=chosen?planMemberProfileSelection(profiles,chosen.id,productId):null;
  const ready=decision?.kind==="selected";
  const isConfirmed=Boolean(ready&&chosen&&confirmed===revision(chosen,productId));
+ const chart=isConfirmed&&chosen?buildConversionChart(chosen,productId):null;
  return <section data-conversion-member-profile="true" className="mt-4 space-y-4">
    <p className="text-sm leading-6 text-[#645677]">등록된 분석 대상을 선택하면 사주 정보를 다시 입력할 필요가 없습니다.</p>
    <p className="text-xs text-[#645677]">개발용 화면 · 테스트 프로필만 사용합니다.</p>
@@ -31,6 +34,7 @@ export function ConversionMemberProfileInput({productId,profiles}:{productId:str
      <p>출생 시간: {chosen.birthTimeKnown===true?chosen.birthTime:chosen.birthTimeKnown===false?"모름":"확인 필요"} · {chosen.gender}</p>
    </div>:null}
    <button type="button" disabled={!ready||isConfirmed} className="min-h-12 w-full rounded-xl bg-[#704ad0] px-4 font-bold text-white disabled:opacity-50" onClick={()=>{if(ready&&chosen)setConfirmed(revision(chosen,productId));}}>선택한 분석 대상 확인</button>
-   <p role="status" aria-live="polite" className="text-sm text-[#645677]">{decision?.kind==="blocked"?messages[decision.reason]:isConfirmed?"분석 대상 확인 완료 · 실제 계산 및 계정 연결은 아직 진행하지 않습니다.":choice&&!chosen?"분석 정보가 변경되었습니다. 다시 선택해 주세요.":"분석 대상을 직접 선택해 주세요."}</p>
+   <p role="status" aria-live="polite" className="text-sm text-[#645677]">{decision?.kind==="blocked"?messages[decision.reason]:isConfirmed?(chart?"분석 대상 및 명식 계산 확인 완료 · 계정 연결은 아직 진행하지 않습니다.":"명식 계산에 실패했습니다. 분석 정보를 확인해 주세요."):choice&&!chosen?"분석 정보가 변경되었습니다. 다시 선택해 주세요.":"분석 대상을 직접 선택해 주세요."}</p>
+   <ConversionChartPreview chart={chart}/>
  </section>;
 }

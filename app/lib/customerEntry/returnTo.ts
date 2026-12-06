@@ -55,3 +55,14 @@ export function getCustomerProfileLoginHref(entryReturnTo:unknown):string {
   const destination=parseEntryDestination(entryReturnTo);
   return destination?"/auth/login?returnTo="+encodeURIComponent(buildEntryProfileHref(destination)):"/auth/login?returnTo=/mypage&origin=guest-navigation";
 }
+
+/** Only the two conversion TEST journeys may use the optional NICE recovery.
+ * Reuse the existing strict customer continuation parser; never a generic URL. */
+export function getConversionNiceContinuation(value:unknown):{productId:"wealth"|"money-shared-finance";path:string}|null {
+ const path=getCustomerContinuation(value);if(!path)return null;
+ const resume=getConversionResumeProduct(path);
+ if(resume)return {productId:resume,path};
+ const checkout=/^\/checkout\/(wealth|money-shared-finance)\?profileId=([0-9a-f-]+)&source=conversion$/.exec(path);
+ if(!checkout||!PROFILE_ID.test(checkout[2]))return null;
+ return {productId:checkout[1] as "wealth"|"money-shared-finance",path};
+}

@@ -300,6 +300,7 @@ export default function CheckoutAccessPanel({
             accountStatus={accountStatus.account.status}
             emailVerified={accountStatus.emailVerified}
             eligibilityStatus={accountStatus.account.paidEligibilityStatus}
+            conversionReturnTo={conversionOrigin?returnTo:undefined}
           />
         </>
       ) : pairProductId && specialPayloadChecked && !compatibilityPartner ? (

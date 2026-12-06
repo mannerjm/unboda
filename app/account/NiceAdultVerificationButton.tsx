@@ -7,6 +7,8 @@ type Props = {
   accountStatus: AccountLifecycleStatus;
   emailVerified: boolean;
   eligibilityStatus: PaidEligibilityStatus;
+  /** Optional navigation recovery for the conversion TEST route only. */
+  conversionReturnTo?: string | null;
 };
 
 type VerificationMessage = {
@@ -25,6 +27,7 @@ export default function NiceAdultVerificationButton({
   accountStatus,
   emailVerified,
   eligibilityStatus,
+  conversionReturnTo,
 }: Props) {
   const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState<VerificationMessage>(null);
@@ -118,6 +121,7 @@ export default function NiceAdultVerificationButton({
         method: "POST",
         headers: { "content-type": "application/json" },
         cache: "no-store",
+        ...(conversionReturnTo?{body:JSON.stringify({conversionReturnTo})}:{}),
       });
       const json = (await response.json()) as { authUrl?: string; error?: string };
       if (!response.ok || typeof json.authUrl !== "string") {
@@ -184,6 +188,9 @@ export default function NiceAdultVerificationButton({
       <p className="mt-2 text-xs leading-5 text-stone-500">
         NICE 휴대폰 본인확인 결과에서 만 19세 이상 여부만 판정하며, 성명·생년월일·휴대폰번호·CI/DI 등 원본 인증정보는 운보다 DB에 저장하지 않습니다.
       </p>
+      {conversionReturnTo && message && message.type !== "success" && (
+        <button type="button" onClick={()=>window.location.reload()} className="mt-3 text-xs font-semibold text-stone-700 underline">인증 상태 다시 확인하기</button>
+      )}
       {message && (
         <p className={`mt-3 text-xs leading-5 ${message.type === "success" ? "text-emerald-700" : message.type === "info" ? "text-stone-600" : "text-red-600"}`}>
           {message.text}

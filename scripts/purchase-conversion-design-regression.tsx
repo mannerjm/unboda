@@ -346,3 +346,34 @@ assert.notEqual(guestPreviewRevision(sealedFirst),guestPreviewRevision(unknownFi
 const firstMarkup=renderToStaticMarkup(<ConversionFirstProfileReview productId="wealth" revision={guestPreviewRevision(sealedFirst)} timeOptions={["12:11","12:12"]} register={async()=>({ok:false})}/>);
 assert(firstMarkup.includes("최초 사주 등록")&&firstMarkup.includes("정확한 시각 선택")&&firstMarkup.includes("disabled")&&!firstMarkup.includes(sealedFirst));
 console.log("first-profile candidate and direct handoff: PASS synthetic exact/unknown, explicit consent, stale/changed account blocked; no database writes");
+
+import {getConversionNiceContinuation} from "../app/lib/customerEntry/returnTo";
+import {issueConversionNiceRecovery,recoverConversionNicePath,conversionNiceAccountFallback,CONVERSION_NICE_COOKIE_OPTIONS} from "../app/lib/purchaseConversion/niceRecovery";
+const niceNow=Date.parse("2026-12-06T03:00:00Z"),niceState="a".repeat(64),niceOtherState="b".repeat(64);
+for(const id of ["wealth","money-shared-finance"]){
+ for(const path of [conversionPilotHref(id,"resume")!,`/checkout/${id}?profileId=${syntheticSelf.id}&source=conversion`]){
+  assert.equal(getConversionNiceContinuation(path)?.productId,id);
+  const recovery=issueConversionNiceRecovery(readyEnv,newConversionTestId,niceState,path,niceNow+300000,niceNow);
+  assert(recovery);
+  assert.equal(recoverConversionNicePath(readyEnv,newConversionTestId,niceState,recovery,niceNow+1),path);
+  assert.equal(recoverConversionNicePath(readyEnv,pilotUser,niceState,recovery,niceNow+1),null);
+  assert.equal(recoverConversionNicePath(readyEnv,newConversionTestId,niceOtherState,recovery,niceNow+1),null);
+  assert.equal(recoverConversionNicePath(readyEnv,newConversionTestId,niceState,recovery,niceNow+300000),null);
+  assert.equal(recoverConversionNicePath({...readyEnv,PURCHASE_CONVERSION_DIRECT_HANDOFF_READY:undefined},newConversionTestId,niceState,recovery,niceNow+1),null);
+  const tampered=recovery.slice(0,-1)+(recovery.endsWith("0")?"1":"0");
+  assert.equal(recoverConversionNicePath(readyEnv,newConversionTestId,niceState,tampered,niceNow+1),null);
+  for(const status of ["success","error","underage","cancelled"] as const){
+   const url=new URL(conversionNiceAccountFallback(status,path),"https://example.invalid");
+   assert.equal(url.pathname,"/account");assert.equal(url.searchParams.get("nice"),status);assert.equal(url.searchParams.get("entryReturnTo"),path);
+  }
+  assert.equal(issueConversionNiceRecovery(readyEnv,syntheticSelf.id,niceState,path,niceNow+300000,niceNow),null);
+ }
+}
+for(const path of ["/account","/checkout/wealth?profileId="+syntheticSelf.id,"/ai-consulting","//example.invalid","/checkout/wealth?profileId="+syntheticSelf.id+"&source=conversion&x=1","/checkout/wealth?birthDate=1990-01-01","/internal/purchase-conversion/wealth?view=preview"]){
+ assert.equal(getConversionNiceContinuation(path),null);
+ assert.equal(issueConversionNiceRecovery(readyEnv,newConversionTestId,niceState,path,niceNow+300000,niceNow),null);
+ assert.equal(conversionNiceAccountFallback("success",path),"/account?nice=success");
+}
+assert(CONVERSION_NICE_COOKIE_OPTIONS.httpOnly&&CONVERSION_NICE_COOKIE_OPTIONS.secure&&CONVERSION_NICE_COOKIE_OPTIONS.sameSite==="lax");
+assert.equal(CONVERSION_NICE_COOKIE_OPTIONS.path,"/api/identity/nice");
+console.log("conversion NICE recovery: PASS both products, exact allowlist, same user/state, tamper/expiry/disabled rejection, ordinary fallback unchanged; no provider call");

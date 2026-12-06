@@ -324,7 +324,6 @@ console.log("range paid/consulting canonical audit: "+JSON.stringify(rangeAudit)
 // Do not persist a representative minute as exact based on this audit.
 
 import {prepareConversionProfileStorage} from "../app/lib/purchaseConversion/profileBirthStorage";
-import {BIRTH_TIME_RANGES} from "../app/lib/guestFreeAnalyses/birthTimeRanges";
 for(const item of BIRTH_TIME_RANGES){
  const draft={...base,birthDate:"1990-01-15",range:item.id,rangeOnly:true,birthTime:conversionRangePreviewTime(item.id)};
  const candidate=prepareConversionProfileStorage(draft,"wealth",now);assert(candidate.valid);

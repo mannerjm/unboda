@@ -1,4 +1,5 @@
 import { createAdminClient } from "../supabase/admin";
+import {assertLegacyBirthPrecision} from "./legacyBirthPrecision";
 import {
   fromProfileDbCalendarType,
   fromProfileDbGender,
@@ -27,6 +28,9 @@ type ProfileRow = {
 };
 
 function toProfileDto(row: ProfileRow): ProfileDto {
+  // The current DTO cannot express an interval. Fail closed until a
+  // versioned range-aware reader is enabled; do not discard provenance.
+  assertLegacyBirthPrecision(row);
   return {
     id: row.id,
     label: row.label,
@@ -56,6 +60,7 @@ export function sortUserProfiles(profiles: ProfileDto[]): ProfileDto[] {
 }
 
 function toProfileInsert(input: ProfileInput, userId: string) {
+  assertLegacyBirthPrecision(input);
   return {
     user_id: userId,
     label: input.label,
@@ -70,6 +75,7 @@ function toProfileInsert(input: ProfileInput, userId: string) {
 }
 
 function toProfileUpdate(input: ProfileInput) {
+  assertLegacyBirthPrecision(input);
   return {
     label: input.label,
     relationship_type: input.relationshipType,

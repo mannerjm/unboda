@@ -118,6 +118,8 @@ export async function linkPilotGuestCheckout(input:Parameters<GuestLinkAction>[0
 
 import {GUEST_PREVIEW_COOKIE,GUEST_PREVIEW_COOKIE_OPTIONS,sealGuestPreview,openGuestPreview,guestPreviewRevision,planProductionFirstProfile} from "../../../lib/purchaseConversion/productionGuestContinuation";
 import {conversionPilotHref} from "../../../lib/purchaseConversion/memberPilot";
+import {resolveConversionSignupPreview,clearConversionSignupRecovery} from "../../../lib/purchaseConversion/signupRecoveryStore";
+import {CONVERSION_SIGNUP_BOUND_COOKIE} from "../../../lib/purchaseConversion/signupRecovery";
 /** Production TEST flow, encrypted cookie only; no profile creation or order. */
 export async function saveProductionGuestPreview(input:Parameters<GuestSaveAction>[0]):ReturnType<GuestSaveAction>{
  if(!isConversionProductionTestEnvironment(process.env))return {ok:false};
@@ -148,7 +150,7 @@ export async function registerProductionFirstProfile(input:{productId:string;rev
   if(getTossConfigForAccount(current.id).environment!=="sandbox"||!isTossCheckoutUserAllowed(current.id))return blocked;
   const user=await requireVerifiedEmailAccount();
   if(user.id!==current.id)return blocked;
-  const jar=await cookies(),token=jar.get(GUEST_PREVIEW_COOKIE)?.value;
+  const jar=await cookies(),token=await resolveConversionSignupPreview(user,input.productId);
   if(!token||guestPreviewRevision(token)!==input.revision)return blocked;
   const intent=openGuestPreview(process.env.SUPABASE_SERVICE_ROLE_KEY,token,input.productId);
   if(!intent)return blocked;
@@ -164,6 +166,8 @@ export async function registerProductionFirstProfile(input:{productId:string;rev
   if(review.kind!=="choose-existing"||!review.profileIds.includes(data))return blocked;
   const href=conversionPilotHref(input.productId,"preview");
   if(!href)return blocked;
+  await clearConversionSignupRecovery(user.id,input.productId);
+  jar.delete(CONVERSION_SIGNUP_BOUND_COOKIE);
   jar.delete(GUEST_PREVIEW_COOKIE);
   return {ok:true,href};
  }catch{return blocked;}

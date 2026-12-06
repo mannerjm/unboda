@@ -12,6 +12,9 @@ import {
 import { SIGNUP_POLICIES } from "@/app/lib/signupPolicy/config";
 import { completeNewSignupWithEvidence } from "@/app/lib/signupPolicy/signupService";
 import { createAdminClient } from "@/app/lib/supabase/admin";
+import {GUEST_PREVIEW_COOKIE} from "@/app/lib/purchaseConversion/productionGuestContinuation";
+import {CONVERSION_SIGNUP_BOUND_COOKIE,CONVERSION_SIGNUP_BOUND_OPTIONS,prepareConversionSignupRecovery,bindConversionSignupRecovery} from "@/app/lib/purchaseConversion/signupRecovery";
+import {saveConversionSignupRecovery} from "@/app/lib/purchaseConversion/signupRecoveryStore";
 
 type SignupRequest = {
   email?: unknown;
@@ -20,6 +23,7 @@ type SignupRequest = {
   age14OrOlderConfirmed?: unknown;
   returnTo?: unknown;
   captchaToken?: unknown;
+  conversionRecoveryConsent?: unknown;
 };
 
 function invalidRequest(message: string) {
@@ -54,6 +58,8 @@ export async function POST(request: NextRequest) {
     let userId = currentUser?.id;
     let emailVerified = false;
     let createdNewSignup = false;
+    let recovery:ReturnType<typeof bindConversionSignupRecovery>=null;
+    let recoverySaved=false;
 
     if (userId) {
       const supabase = await createClient();
@@ -64,6 +70,7 @@ export async function POST(request: NextRequest) {
         return invalidRequest("이메일과 비밀번호를 입력해 주세요.");
       }
 
+      const recoveryCandidate=prepareConversionSignupRecovery(process.env,body.email,safeReturnTo,request.cookies.get(GUEST_PREVIEW_COOKIE)?.value);
       const signupAttemptId = randomUUID();
       const signup = await completeNewSignupWithEvidence({
         email: body.email,
@@ -108,6 +115,9 @@ export async function POST(request: NextRequest) {
       userId = signup.user.id;
       emailVerified = Boolean(signup.user.email_confirmed_at);
       createdNewSignup = true;
+      // Existing signup service has proved this is the newly created account,
+      // not a provider-masked duplicate. Never bind against client user IDs.
+      if(recoveryCandidate)recovery=bindConversionSignupRecovery(process.env,userId,signup.user.email,recoveryCandidate);
     }
 
     if (currentUser) {
@@ -124,7 +134,16 @@ export async function POST(request: NextRequest) {
       await recordServiceAnalyticsEvent({ eventName: "SIGNUP_COMPLETED" });
     }
 
-    return NextResponse.json({ policyComplete, emailVerified, returnTo: safeReturnTo });
+    if(policyComplete&&recovery&&body.conversionRecoveryConsent===true)recoverySaved=await saveConversionSignupRecovery(recovery);
+    const response=NextResponse.json({ policyComplete, emailVerified, returnTo: safeReturnTo,...(recovery?{conversionRecovery:recoverySaved?"saved":"local"}:{}) });
+    if(policyComplete&&recovery){
+      const remaining=Math.floor((recovery.expiresAt-Date.now())/1000);
+      if(remaining>0){
+        response.cookies.set(CONVERSION_SIGNUP_BOUND_COOKIE,recovery.boundToken,{...CONVERSION_SIGNUP_BOUND_OPTIONS,maxAge:remaining});
+        response.cookies.delete(GUEST_PREVIEW_COOKIE);
+      }
+    }
+    return response;
   } catch (error) {
     if (error instanceof SignupPolicyAcceptanceError) {
       return NextResponse.json({ code: "SIGNUP_POLICY_INCOMPLETE", error: "가입 정책 확인을 완료하지 못했습니다. 잠시 후 다시 시도해 주세요." }, { status: 503 });

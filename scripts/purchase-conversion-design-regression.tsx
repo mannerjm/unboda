@@ -377,3 +377,29 @@ for(const path of ["/account","/checkout/wealth?profileId="+syntheticSelf.id,"/a
 assert(CONVERSION_NICE_COOKIE_OPTIONS.httpOnly&&CONVERSION_NICE_COOKIE_OPTIONS.secure&&CONVERSION_NICE_COOKIE_OPTIONS.sameSite==="lax");
 assert.equal(CONVERSION_NICE_COOKIE_OPTIONS.path,"/api/identity/nice");
 console.log("conversion NICE recovery: PASS both products, exact allowlist, same user/state, tamper/expiry/disabled rejection, ordinary fallback unchanged; no provider call");
+
+import {conversionSignupEmailDigest,isApprovedConversionSignupEmail,prepareConversionSignupRecovery,bindConversionSignupRecovery,openConversionSignupRecovery} from "../app/lib/purchaseConversion/signupRecovery";
+const recoveryEmail="synthetic-conversion@example.invalid";
+const recoveryEnv={...readyEnv,SUPABASE_SERVICE_ROLE_KEY:firstSecret,PURCHASE_CONVERSION_SIGNUP_RECOVERY_READY:"true",PURCHASE_CONVERSION_SIGNUP_RETENTION_READY:"true",PURCHASE_CONVERSION_SIGNUP_EMAIL_DIGEST:conversionSignupEmailDigest({...readyEnv,SUPABASE_SERVICE_ROLE_KEY:firstSecret},recoveryEmail)!};
+assert(isApprovedConversionSignupEmail(recoveryEnv,recoveryEmail));
+assert(!isApprovedConversionSignupEmail(recoveryEnv,"another@example.invalid"));
+assert(!isApprovedConversionSignupEmail({...recoveryEnv,PURCHASE_CONVERSION_SIGNUP_RETENTION_READY:undefined},recoveryEmail));
+for(const productId of ["wealth","money-shared-finance"]){
+ const dest=conversionPilotHref(productId,"resume")!;
+ const token=sealGuestPreview(firstSecret,productId,rangeDraft,undefined,firstNow)!;
+ const candidate=prepareConversionSignupRecovery(recoveryEnv,recoveryEmail,dest,token,firstNow);assert(candidate);
+ assert.equal(prepareConversionSignupRecovery(recoveryEnv,"wrong@example.invalid",dest,token,firstNow),null);
+ assert.equal(prepareConversionSignupRecovery(recoveryEnv,recoveryEmail,dest+"&x=1",token,firstNow),null);
+ const bound=bindConversionSignupRecovery(recoveryEnv,newConversionTestId,recoveryEmail,candidate,firstNow);assert(bound);
+ assert.equal(bound.expiresAt,firstNow.getTime()+3600000);
+ assert(!bound.boundToken.includes(rangeDraft.birthDate)&&!bound.boundToken.includes(recoveryEmail));
+ const nextDevice=new Date(firstNow.getTime()+120000);
+ assert.equal(openConversionSignupRecovery(recoveryEnv,newConversionTestId,recoveryEmail,productId,bound.boundToken,nextDevice),token);
+ assert.equal(openConversionSignupRecovery(recoveryEnv,pilotUser,recoveryEmail,productId,bound.boundToken,nextDevice),null);
+ assert.equal(openConversionSignupRecovery(recoveryEnv,newConversionTestId,"wrong@example.invalid",productId,bound.boundToken,nextDevice),null);
+ assert.equal(openConversionSignupRecovery(recoveryEnv,newConversionTestId,recoveryEmail,productId==="wealth"?"money-shared-finance":"wealth",bound.boundToken,nextDevice),null);
+ assert.equal(openConversionSignupRecovery(recoveryEnv,newConversionTestId,recoveryEmail,productId,bound.boundToken,new Date(bound.expiresAt)),null);
+ assert.equal(openConversionSignupRecovery(recoveryEnv,newConversionTestId,recoveryEmail,productId,bound.boundToken.slice(0,-1)+(bound.boundToken.endsWith("0")?"1":"0"),nextDevice),null);
+ assert.equal(openConversionSignupRecovery({...recoveryEnv,TOSS_CONVERSION_NEW_TEST_ACCOUNT_ID:undefined},newConversionTestId,recoveryEmail,productId,bound.boundToken,nextDevice),null);
+}
+console.log("signup recovery contract: PASS original expiry, same account/product, tamper, preapproved email, no URL birth data");

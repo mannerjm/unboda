@@ -6,6 +6,7 @@ import { ConversionGuestJourney } from "../../../components/purchaseConversion/C
 import { ConversionGuestResume } from "../../../components/purchaseConversion/ConversionGuestResume";
 import { ConversionPilotCatalog } from "../../../components/purchaseConversion/ConversionPilotCatalog";
 import {cookies} from "next/headers";
+import {resolveConversionSignupPreview} from "../../../lib/purchaseConversion/signupRecoveryStore";
 import NiceAdultVerificationButton from "../../../account/NiceAdultVerificationButton";
 import {GUEST_PREVIEW_COOKIE,openGuestPreview,matchesActiveGuestBirth,guestPreviewRevision} from "../../../lib/purchaseConversion/productionGuestContinuation";
 import {isConversionFirstProfileReady} from "../../../lib/purchaseConversion/entryReadiness";
@@ -43,14 +44,14 @@ export default async function WealthMemberPilotPage({searchParams}:{searchParams
   const guestPreview=!user&&productionTest&&view!=="resume";
   const checkoutEnabled=isConversionCheckoutPilotEnabled(process.env);
   // Production resume is separate from the staging database adapter.
-  const previewToken=productionTest&&(view==="resume"||(!user&&view==="preview"))?(await cookies()).get(GUEST_PREVIEW_COOKIE)?.value:undefined;
+  const previewToken=productionTest&&view==="resume"?await resolveConversionSignupPreview(user,productId):productionTest&&!user&&view==="preview"?(await cookies()).get(GUEST_PREVIEW_COOKIE)?.value:undefined;
   const intent=previewToken?openGuestPreview(process.env.SUPABASE_SERVICE_ROLE_KEY,previewToken,productId):null;
   if(productionTest&&view==="resume"){
     const model=buildConversionDesignModel(productId);if(!model)notFound();
     const back=conversionPilotHref(productId,"preview")!;
     const resume=conversionPilotHref(productId,"resume")!;
-    if(!intent)return <main className="mx-auto max-w-md space-y-4 px-4 py-12"><h1 className="text-xl font-black">선택한 상품으로 돌아가기</h1><p>이 브라우저에서 입력한 사주를 찾을 수 없어요. 사주를 입력했던 브라우저에서 다시 열거나 아래에서 이어서 확인해 주세요.</p><a className="block rounded-xl bg-[#704ad0] p-3 text-center font-bold text-white" href={back}>사주 미리보기 ›</a></main>;
     if(!user)redirect(loginHref);
+    if(!intent)return <main className="mx-auto max-w-md space-y-4 px-4 py-12"><h1 className="text-xl font-black">선택한 상품으로 돌아가기</h1><p>입력한 사주를 복원하지 못했어요. 이메일 인증과 동일한 로그인 계정을 확인해 주세요. 임시 보관 시간이 지났다면 사주를 다시 확인해 주세요.</p><a className="block rounded-xl bg-[#704ad0] p-3 text-center font-bold text-white" href={back}>사주 미리보기 ›</a></main>;
     const emailVerified=(await getEmailVerificationState())?.emailVerified===true;
     // Reuse the canonical account bootstrap for a newly verified signup.
     const lifecycle=emailVerified?await requireVerifiedEmailAccount().then(a=>a.id===user.id?a.account:null).catch(()=>null):await getAccountLifecycle(user.id);

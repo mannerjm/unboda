@@ -7,6 +7,9 @@ on:
       - 'scripts/purchase-conversion-design-regression.tsx'
       - 'scripts/purchase-conversion-first-profile-*.sql'
       - 'scripts/purchase-conversion-test-order-rail-*.sql'
+      - 'scripts/purchase-conversion-signup-recovery-*.sql'
+      - 'app/api/auth/signup/route.ts'
+      - 'app/auth/signup/page.tsx'
       - 'app/lib/toss/**'
       - 'app/lib/purchases/**'
       - 'app/lib/refunds/**'
@@ -70,6 +73,7 @@ jobs:
           command -v psql >/dev/null || (sudo apt-get update && sudo apt-get install -y postgresql-client)
           psql -X -v ON_ERROR_STOP=1 -f scripts/purchase-conversion-first-profile-regression.sql
           psql -X -v ON_ERROR_STOP=1 -f scripts/purchase-conversion-test-order-rail-regression.sql
+          psql -X -v ON_ERROR_STOP=1 -f scripts/purchase-conversion-signup-recovery-regression.sql
       - run: npx --no-install tsx scripts/toss-account-hybrid-launch-regression.ts
       - run: node scripts/admin-report-refund-safety-regression.cjs
 

@@ -155,3 +155,37 @@ for(let year=1990;year<=2025&&!exceptionalTested;year++){
 }
 assert(exceptionalTested);
 console.log("purchase continuation: PASS opaque credential, expiry, claim required, product/account mismatch, simulated CAS, replay rejection and lunar provenance gate");
+
+import {buildConversionChart} from "../app/lib/purchaseConversion/chartPreview";
+import {getLaunchProductIds} from "../app/lib/paidAnalysisTopicConfig";
+const chartFixtures=[
+ {...base,birthDate:"1990-01-15",birthTime:"00:00",range:"early-zi"},
+ {...base,birthDate:"2000-02-29",birthTime:"00:00",range:"early-zi",gender:"여성" as const},
+ {...base,calendarType:"음력" as const,birthDate:"2023-02-01",isLeapMonth:true},
+ {...base,calendarType:"음력" as const,birthDate:"2024-01-01"},
+ {...base,birthTimeKnown:false,birthTime:"",range:""},
+];
+let chartCases=0;
+for(const draft of chartFixtures){
+ const checked=validateConversionBirthDraft(draft,"wealth",now);assert(checked.valid);
+ const p=checked.value;
+ const expected=getSaju(p.birthDate,p.birthTime,p.calendarType,p.isLeapMonth?"윤달":"평달",p.gender,"2026-12-05",p.birthTimeKnown);
+ for(const productId of getLaunchProductIds()){
+   const chart=buildConversionChart(p,productId,now);
+   if(productId==="daeun-current"&&!p.birthTimeKnown){assert.equal(chart,null);continue;}
+   assert(chart,productId);
+   assert.deepEqual(chart.pillars,{year:expected.yearPillarHanja,month:expected.monthPillarHanja,day:expected.dayPillarHanja,hour:expected.hourPillarHanja||null});
+   assert.deepEqual(chart.percentages,expected.elementAnalysis.percentages);
+   assert.equal(chart.birthTimeKnown,p.birthTimeKnown);
+   assert.deepEqual(Object.keys(chart).sort(),["birthTimeKnown","percentages","pillars"]);
+   chartCases++;
+ }
+}
+assert.equal(buildConversionChart({...fixture.value,birthTimeKnown:null},"wealth",now),null);
+assert.equal(buildConversionChart({...fixture.value,calendarType:"음력",birthDate:"2024-01-01",isLeapMonth:true},"wealth",now),null);
+assert.equal(buildConversionChart({...fixture.value,birthDate:"2026-12-06"},"wealth",now),null);
+assert.equal(buildConversionChart(fixture.value,"unknown",now),null);
+assert.equal(buildConversionChart(fixture.value,"compatibility-romantic",now),null);
+assert.notDeepEqual(buildConversionChart(fixture.value,"wealth",now),buildConversionChart({...fixture.value,birthDate:"1990-01-02"},"wealth",now));
+assert.equal(chartCases,5*58-1);
+console.log("purchase conversion natal preview: PASS "+chartCases+" canonical product/fixture comparisons against getSaju, unknown hour excluded, invalid input blocked");

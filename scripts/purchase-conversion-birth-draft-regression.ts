@@ -265,3 +265,20 @@ const lunarRange=prepareRangeBirthProvenance({...rangeFixture,calendarType:"음�
 assert(lunarRange.valid&&lunarRange.record.original.isLeapMonth);
 assert(!prepareRangeBirthProvenance({...rangeFixture,calendarType:"음력",birthDate:"2024-01-01",isLeapMonth:true},"wealth",now).valid);
 console.log("range-only provenance: PASS distinct precision, canonical range bounds, all civil minutes, no exact-time persistence, lunar validation and DAEUN denial");
+
+import {buildRangeStorageCandidate} from "../app/lib/purchaseConversion/rangeStorageCandidate";
+const storedRange=buildRangeStorageCandidate(rangeFixture,"wealth",now);
+assert(storedRange.valid);
+assert.equal(storedRange.row.birth_time_precision,"range");
+assert.equal(storedRange.row.birth_time_known,false);
+assert.equal(storedRange.row.birth_time,"12:00");
+assert.equal(storedRange.row.birth_range_preview_minute,750);
+assert.equal(storedRange.row.birth_range_start_minute,691);
+assert.equal(storedRange.row.birth_range_end_minute,810);
+assert.equal(storedRange.row.birth_range_original_date,rangeFixture.birthDate);
+assert.equal(storedRange.row.birth_range_original_calendar,"solar");
+assert(!buildRangeStorageCandidate({...rangeFixture,birthTime:"12:00"},"wealth",now).valid);
+assert(!buildRangeStorageCandidate(rangeFixture,"daeun-current",now).valid);
+const storedLunarRange=buildRangeStorageCandidate({...rangeFixture,calendarType:"음력",birthDate:"2023-02-01",isLeapMonth:true},"wealth",now);
+assert(storedLunarRange.valid&&storedLunarRange.row.birth_range_original_calendar==="lunar"&&storedLunarRange.row.birth_range_original_leap);
+console.log("range storage candidate: PASS validated SQL row mapping; legacy placeholder never represents preview time");

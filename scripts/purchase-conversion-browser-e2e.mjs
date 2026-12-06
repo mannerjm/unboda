@@ -86,6 +86,8 @@ try{
    await page.getByLabel("태어난 시각",{exact:true}).selectOption("00:00");
    await button("사주 미리 보기").click();await expectChart("calculated");await checkWidth();
    assert((await chart.innerText()).includes("나의 오행 구성"));
+   assert.deepEqual(await chart.locator("[data-conversion-element]").allTextContents(),["목 木","화 火","토 土","금 金","수 水"]);
+   assert((await chart.innerText()).includes("오행은 목·화·토·금·수"));
    await page.screenshot({path:join(artifacts,"guest-"+viewport.width+".png"),fullPage:true});
    await page.getByLabel("태어난 시간 모름",{exact:true}).check();await expectChart("empty");
    await button("사주 미리 보기").click();await expectChart("calculated");

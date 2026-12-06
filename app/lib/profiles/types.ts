@@ -1,3 +1,5 @@
+import {hasUnsupportedBirthPrecision} from "./legacyBirthPrecision";
+
 export type ProfileRelationshipType =
   | "self"
   | "spouse"
@@ -106,6 +108,7 @@ export function validateProfileInput(input: unknown): ProfileValidationResult {
     return { valid: false, error: "프로필 입력값이 올바르지 않습니다." };
   }
 
+  if (hasUnsupportedBirthPrecision(input)) return {valid:false,error:"시간대 정보는 아직 이 프로필 저장 방식에서 지원하지 않습니다."};
   const value = input as Partial<ProfileInput>;
   const label = typeof value.label === "string" ? value.label.trim() : "";
 

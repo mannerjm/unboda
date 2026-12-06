@@ -1,6 +1,6 @@
 "use server";
 import { getCurrentUser } from "../../../lib/supabase/auth";
-import { getAccountLifecycle } from "../../../lib/accounts/server";
+import { getAccountLifecycle,getEmailVerificationState } from "../../../lib/accounts/server";
 import { getUserProfile } from "../../../lib/profiles/server";
 import { isConversionMemberPilotEnvironment,isConversionMemberPilotAccount } from "../../../lib/purchaseConversion/memberPilot";
 import { confirmOwnedMemberPreview,type MemberPreviewRequest,type MemberPreviewResult } from "../../../lib/purchaseConversion/memberPreviewContract";
@@ -22,8 +22,8 @@ import { cookies } from "next/headers";
 import { listUserProfiles } from "../../../lib/profiles/server";
 import { isConversionGuestPilotEnvironment,isConversionPilotProduct,conversionPilotLoginHref } from "../../../lib/purchaseConversion/memberPilot";
 import { issuePurchaseContinuation,reviewClaimedPurchaseContinuation,PURCHASE_CONTINUATION_COOKIE,PURCHASE_CONTINUATION_COOKIE_OPTIONS } from "../../../lib/purchaseConversion/purchaseContinuation";
-import { insertGuestPilotDraft,claimGuestPilotDraft } from "../../../lib/purchaseConversion/guestPilotStore";
-import type { GuestSaveAction,GuestResumeResult } from "../../../lib/purchaseConversion/guestPilotContract";
+import { insertGuestPilotDraft,claimGuestPilotDraft,linkGuestPilotProfile } from "../../../lib/purchaseConversion/guestPilotStore";
+import type { GuestSaveAction,GuestResumeResult,GuestLinkAction } from "../../../lib/purchaseConversion/guestPilotContract";
 export async function savePilotGuestDraft(input:Parameters<GuestSaveAction>[0]):ReturnType<GuestSaveAction>{
  if(!isConversionGuestPilotEnvironment(process.env))return {ok:false};
  try{
@@ -52,7 +52,7 @@ export async function resumePilotGuestDraft(productId:string):Promise<GuestResum
    const current=await getCurrentUser();
    if(current?.id!==user.id||(await getAccountLifecycle(user.id))?.status!=="ACTIVE")return {ok:false};
    const {label,birthDate,birthTime,birthTimeKnown,calendarType,isLeapMonth}=row.birth.calculationInput;
-   const matches=review.decision.kind==="choose-existing"?profiles.filter(p=>review.decision.kind==="choose-existing"&&review.decision.profileIds.includes(p.id)).map(p=>p.label):[];
+   const matches=review.decision.kind==="choose-existing"?profiles.filter(p=>review.decision.kind==="choose-existing"&&review.decision.profileIds.includes(p.id)).map(p=>({id:p.id,label:p.label})):[];
    return {ok:true,birth:{label,birthDate,birthTime,birthTimeKnown,calendarType,isLeapMonth},decision:review.decision.kind,matches};
  }catch{return {ok:false};}
 }
@@ -83,4 +83,24 @@ export async function preparePilotCheckout(input:MemberPreviewRequest):Promise<C
   if(latest?.id!==user.id||(await getAccountLifecycle(user.id))?.status!=="ACTIVE")return unavailable;
   return result;
  }catch{return unavailable;}
+}
+
+import {isProfileId} from "../../../lib/profiles/types";
+export async function linkPilotGuestCheckout(input:Parameters<GuestLinkAction>[0]):ReturnType<GuestLinkAction>{
+ if(!isConversionGuestPilotEnvironment(process.env)||!isConversionCheckoutPilotEnabled(process.env)||process.env.PURCHASE_CONVERSION_GUEST_LINK_READY!=="true")return {ok:false};
+ try{
+  if(!input||!isConversionPilotProduct(input.productId)||(input.profileId!==null&&!isProfileId(input.profileId)))return {ok:false};
+  const user=await getCurrentUser();
+  if(!user||!isConversionMemberPilotAccount(process.env,user.id)||(await getAccountLifecycle(user.id))?.status!=="ACTIVE"||!(await getEmailVerificationState())?.emailVerified)return {ok:false};
+  if(getTossConfigForAccount(user.id).environment!=="sandbox"||!isTossCheckoutUserAllowed(user.id))return {ok:false};
+  const credential=(await cookies()).get(PURCHASE_CONTINUATION_COOKIE)?.value;
+  const selected=await linkGuestPilotProfile(credential,input.productId,user.id,input.profileId);
+  if(!isProfileId(selected))return {ok:false};
+  const profile=await getUserProfile(selected,user.id);
+  if(!profile)return {ok:false};
+  const checkout=await preparePilotCheckout({productId:input.productId,profileId:selected,updatedAt:profile.updatedAt});
+  if(!checkout.ok)return {ok:false};
+  (await cookies()).delete(PURCHASE_CONTINUATION_COOKIE);
+  return {ok:true,href:checkout.href};
+ }catch{return {ok:false};}
 }

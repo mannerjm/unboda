@@ -1,4 +1,4 @@
-import { isConversionProductionTestEnvironment,isConversionMemberPilotAccount } from "./memberPilot";
+import { isConversionProductionTestEnvironment,isConversionMemberPilotAccount,isConversionPilotProduct } from "./memberPilot";
 import { isConversionNewTestAccount } from "../toss/config";
 import { isDirectProductPilotEnabled,isSupportedDirectProduct } from "../customerEntry/productPreparation";
 import { getDirectConfirmationSecret } from "../customerEntry/directOrderContract";
@@ -9,7 +9,7 @@ import { isCustomerEntryPaymentEnvironmentAllowed } from "../customerEntry/isola
 export function isConversionProductionDirectHandoffReady(env:Record<string,string|undefined>,userId:string,productId:string):boolean {
  return env.PURCHASE_CONVERSION_DIRECT_HANDOFF_READY==="true"
   &&isConversionProductionTestEnvironment(env)&&isConversionMemberPilotAccount(env,userId)
-  &&isDirectProductPilotEnabled(env,userId)&&isSupportedDirectProduct(productId)
+  &&isConversionPilotProduct(productId)&&isDirectProductPilotEnabled(env,userId)&&isSupportedDirectProduct(productId)
   &&Boolean(getDirectConfirmationSecret(env))&&isCustomerEntryPaymentEnvironmentAllowed(env,"sandbox");
 }
 

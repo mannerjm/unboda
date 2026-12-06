@@ -78,13 +78,13 @@ export function planProductionFirstProfile(intent:Intent,owned:readonly ProfileD
  if(consent!==true||owned.length!==0||active!==null||intent.draft.relationshipType!=="self"||!validate(intent,now))return blocked;
  const draft={...intent.draft};
  if(draft.rangeOnly){
-  if(typeof exactTime!=="string"||!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(exactTime))return blocked;
+  if(typeof exactTime!=="string"||!/^([01]\d|2[0-3]):[0-5]\d$/.test(exactTime))return blocked;
   draft.birthTime=exactTime;
   draft.rangeOnly=false;
  }else if(exactTime!==undefined&&exactTime!=="")return blocked;
  const prepared=prepareConversionBirthRecord(draft,intent.productId,now,intent.confirmedSolarDate);
  if(!prepared.valid||prepared.record.representation!=="as-entered")return blocked;
  const input=prepared.record.calculationInput;
- if(planGuestProfileReview(owned,input,intent.productId).kind!=="new-profile-review"||!buildConversionChart(input,intent.productId))return blocked;
+ if(planGuestProfileReview(owned,input,intent.productId).kind!=="new-profile-review"||!buildConversionChart(input,intent.productId,now))return blocked;
  return {ok:true,input};
 }

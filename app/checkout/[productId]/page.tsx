@@ -1,5 +1,8 @@
 import Link from "next/link";
 import { conversionCheckoutBackHref } from "@/app/lib/purchaseConversion/memberCheckoutContract";
+import {isConversionProductionTestEnvironment} from "@/app/lib/purchaseConversion/memberPilot";
+import {issueConversionOrderConfirmation} from "@/app/lib/purchaseConversion/conversionOrderConfirmation";
+import {getTossConfigForAccount,isTossCheckoutUserAllowed} from "@/app/lib/toss/config";
 import { isDirectCompatibilityPilotEnabled } from "@/app/lib/customerEntry/compatibilityPreparation";
 import { getActiveProfile } from "@/app/lib/profiles/activeServer";
 import { isFreeAnalysisFoundationReady } from "@/app/lib/freeAnalysisEligibility";
@@ -109,6 +112,16 @@ export default async function CheckoutPage({ params, searchParams }: CheckoutPag
   const isFamilyExtended = isCompatibilityFamilySiblingProductId(canonicalProductId)
     || isCompatibilityFamilyOtherProductId(canonicalProductId);
   const conversionBack = conversionCheckoutBackHref(source, canonicalProductId, process.env, user?.id);
+  const conversionGuardRequired=source==="conversion"&&isConversionProductionTestEnvironment(process.env);
+  let conversionConfirmation:string|undefined;
+  if(conversionGuardRequired){
+    if(!conversionBack||!user||!profile||!edition||!isFreeAnalysisFoundationReady(freeAnalysisStatus))notFound();
+    try{
+      if(getTossConfigForAccount(user.id).environment!=="sandbox"||!isTossCheckoutUserAllowed(user.id))throw new Error("TEST_RAIL_REQUIRED");
+      conversionConfirmation=issueConversionOrderConfirmation(process.env,{userId:user.id,profileId:profile.id,productId:canonicalProductId,amount:resolved.amount,edition},profile,await getActiveProfile(user.id))??undefined;
+      if(!conversionConfirmation)throw new Error("PROFILE_CHANGED");
+    }catch{directError="현재 분석 대상이 변경되었거나 TEST 결제를 준비하지 못했어요. 마이페이지에서 확인해 주세요.";}
+  }
   const backHref = conversionBack ?? (isCompatibilityPairProductId(canonicalProductId)
     ? getCompatibilityPairEntryPath(canonicalProductId)
     : isCompatibilityFamilyParentChildProductId(canonicalProductId) || isFamilyExtended
@@ -121,6 +134,8 @@ export default async function CheckoutPage({ params, searchParams }: CheckoutPag
   const accessPanelProps = {
     productId: canonicalProductId,
     conversionOrigin: Boolean(conversionBack),
+    conversionGuardRequired,
+    conversionConfirmation,
     profileId,
     productTitle: displayTitle,
     profileLabel: profile?.label,

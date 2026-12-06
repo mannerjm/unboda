@@ -23,7 +23,7 @@ export function ConversionMemberJourney({model,profiles,introHref,confirm,checko
   }catch{setError(errors.UNAVAILABLE);}
   finally{busy.current=false;setPending(false);}
  }
- return <ConversionPreviewDesign model={model} pilotIntroHref={introHref}
+ return <ConversionPreviewDesign model={model} pilotIntroHref={introHref} previewReady={Boolean(valid)}
  personalPreview={<ConversionMemberProfileInput productId={model.id} profiles={profiles} confirmOnServer={confirm} onConfirmed={setSelection} locked={pending}/>}
  purchaseAction={valid?()=>void buy():undefined} purchasePending={pending}
  purchaseNotice={error?<p role="alert">{error}</p>:null}/>;

@@ -127,6 +127,8 @@ console.log("reference layout: PASS all 65 public models, compact intro recommen
 // Customer-facing new common UI should avoid internal engineering terms.
 const easyChart=renderToStaticMarkup(<ConversionChartPreview chart={computed}/>);
 for(const word of ["명식","가중치","천간","지장간","미상","명리 엔진"])assert(!easyChart.includes(word),word);
-for(const word of ["나무","불","흙","쇠","물","태어난 해","태어난 시간"])assert(easyChart.includes(word),word);
+for(const word of ["태어난 해","태어난 시간","오행은 목·화·토·금·수"])assert(easyChart.includes(word),word);
+assert.deepEqual([...easyChart.matchAll(/data-conversion-element="([^"]+)"/g)].map(m=>m[1]),["목","화","토","금","수"]);
+for(const [name,hanja] of [["목","木"],["화","火"],["토","土"],["금","金"],["수","水"]])assert(easyChart.includes(name+' <span class="font-normal">'+hanja+"</span>"),name);
 assert(easyChart.includes("여덟 글자"));
 console.log("plain Korean shared chart labels: PASS");

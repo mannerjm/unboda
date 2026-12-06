@@ -173,3 +173,19 @@ async function memberServerPreviewRegression(){
  console.log("member preview contract: PASS exact auth return, server-owned calculation, foreign or stale profile denied");
 }
 memberServerPreviewRegression().catch(error=>{console.error(error);process.exitCode=1;});
+
+import {isConversionGuestPilotEnvironment} from "../app/lib/purchaseConversion/memberPilot";
+import {ConversionGuestResume} from "../app/components/purchaseConversion/ConversionGuestResume";
+const guestPilotEnv={...pilotEnv,PURCHASE_CONVERSION_GUEST_PILOT_ENABLED:"true",PURCHASE_CONVERSION_GUEST_RETENTION_READY:"true",PURCHASE_CONVERSION_GUEST_ACCESS_PROTECTED:"true"};
+assert(!isConversionGuestPilotEnvironment(pilotEnv));
+assert(isConversionGuestPilotEnvironment(guestPilotEnv));
+for(const key of Object.keys(guestPilotEnv))assert(!isConversionGuestPilotEnvironment({...guestPilotEnv,[key]:undefined}),key);
+assert(!isConversionGuestPilotEnvironment({...guestPilotEnv,VERCEL_ENV:"production"}));
+assert(!isConversionGuestPilotEnvironment({...guestPilotEnv,CUSTOMER_ENTRY_PUBLIC_ENABLED:"true"}));
+const resumePath=conversionPilotHref("money-shared-finance","resume")!;
+assert.equal(resumePath,MEMBER_PILOT_PATH+"?product=money-shared-finance&view=resume");
+assert.equal(getSafeReturnTo(new URL(conversionPilotLoginHref("money-shared-finance","resume")!,"https://internal.invalid").searchParams.get("returnTo")??undefined),resumePath);
+const resumeMarkup=renderToStaticMarkup(<ConversionGuestResume productId="money-shared-finance" title={financePilot.title} previewHref={conversionPilotHref("money-shared-finance","preview")!} resume={async()=>({ok:false})}/>);
+assert(resumeMarkup.includes("전에 입력한 사주 확인하기"));
+assert(!resumeMarkup.includes("1990-01-15")&&!resumeMarkup.includes("/checkout/"));
+console.log("guest pilot: PASS separate default-deny gate, exact login resume path, explicit review only");

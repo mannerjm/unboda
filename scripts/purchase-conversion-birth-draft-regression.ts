@@ -329,3 +329,38 @@ for(const patch of [
 assert(!readRangeAnalysisEvidence(storedRange.row,rangeContext,"daeun-current",now).valid);
 assert(!readRangeAnalysisEvidence(null,rangeContext,"wealth",now).valid);
 console.log("range storage read-back: PASS round trip and altered/partial provenance denial");
+
+import {hasUnsupportedBirthPrecision,assertLegacyBirthPrecision} from "../app/lib/profiles/legacyBirthPrecision";
+import {validateProfileInput as validateLegacyProfile} from "../app/lib/profiles/types";
+import {parseAnalysisInputSnapshot,resolveAnalysisInputProfileVersion} from "../app/lib/analysisInputSnapshot";
+import {canonicalAnalysisInputMatches} from "../app/lib/analysisInputIdentity";
+const knownLegacy=makeProfile(40);
+const unknownLegacy=makeProfile(41,{birthTime:"12:00",birthTimeKnown:false});
+const unconfirmedLegacy=makeProfile(42,{birthTimeKnown:null});
+for(const profile of [knownLegacy,unknownLegacy,unconfirmedLegacy]){
+ assert(!hasUnsupportedBirthPrecision(profile));
+ assert(!hasUnsupportedBirthPrecision({...profile,birth_time_precision:null,birth_range_id:null}));
+ assert.doesNotThrow(()=>assertLegacyBirthPrecision(profile));
+ const snapshot=buildAnalysisInputSnapshot(profile);
+ assert.deepEqual(parseAnalysisInputSnapshot(snapshot),snapshot);
+ assert.equal(resolveAnalysisInputProfileVersion(snapshot,profile),"current");
+ assert(canonicalAnalysisInputMatches(profile,profile));
+}
+const taggedRange={...unknownLegacy,birthTimePrecision:"range",birthRangeId:"wu"};
+const legacyUnknownSnapshot=buildAnalysisInputSnapshot(unknownLegacy);
+assert(hasUnsupportedBirthPrecision(storedRange.row));
+assert.throws(()=>assertLegacyBirthPrecision(storedRange.row),/RANGE_BIRTH_INPUT_NOT_SUPPORTED/);
+assert(!validateLegacyProfile(taggedRange).valid);
+assert.throws(()=>buildAnalysisInputSnapshot(taggedRange),/RANGE_BIRTH_INPUT_NOT_SUPPORTED/);
+assert.equal(resolveAnalysisInputProfileVersion(legacyUnknownSnapshot,taggedRange),"unknown");
+assert(!canonicalAnalysisInputMatches(unknownLegacy,taggedRange));
+for(const invalid of [
+ {...legacyUnknownSnapshot,birthTimePrecision:"range"},
+ {...legacyUnknownSnapshot,birthData:{...legacyUnknownSnapshot.birthData,birthRangeId:"wu"}},
+ {...legacyUnknownSnapshot,birthData:{...legacyUnknownSnapshot.birthData,birth_time_precision:"range"}},
+ {...legacyUnknownSnapshot,version:2}
+]){
+ assert.throws(()=>parseAnalysisInputSnapshot(invalid));
+ assert.equal(resolveAnalysisInputProfileVersion(invalid,unknownLegacy),"unknown");
+}
+console.log("legacy precision boundaries: PASS exact/unknown/unconfirmed preserved, range and future snapshot inputs rejected");

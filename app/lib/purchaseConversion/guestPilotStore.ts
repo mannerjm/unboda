@@ -35,3 +35,12 @@ export async function linkGuestPilotProfile(credential:unknown,productId:string,
  const {data,error}=await createAdminClient().rpc("link_purchase_preview_draft",{p_id:key.id,p_hash:key.secretHash,p_product:productId,p_user:userId,p_profile:profileId});
  return error||typeof data!=="string"?null:data;
 }
+
+/** Recover a completed link if checkout preparation failed or the page was refreshed.
+ * Only the original cookie and claimed account can see it, before expiry. */
+export async function loadLinkedGuestPilotDraft(credential:unknown,productId:string,userId:string,now:Date):Promise<{row:PendingPurchaseContinuation;profileId:string}|null>{
+ const key=purchaseContinuationLookup(credential);if(!key)return null;
+ const {data,error}=await createAdminClient().from(TABLE).select(fields+",linked_profile_id").eq("id",key.id).eq("secret_hash",key.secretHash).eq("product_id",productId).eq("claimed_by",userId).gt("expires_at",now.toISOString()).not("consumed_at","is",null).maybeSingle<StoreRow&{linked_profile_id:string|null}>();
+ if(error||!data||!data.linked_profile_id)return null;
+ return {row:toRecord(data),profileId:data.linked_profile_id};
+}

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import {conversionTestOrderFingerprint,assertPendingConversionOrderRail,getTossConfigForReportOrder,assertNonConversionOrderAccount} from "../app/lib/toss/reportOrderRail";
 import { getTossConfigForAccount, isTossCheckoutUserAllowed, isNewYearCheckoutAllowed, isNewYearPublicSaleEnabled } from "../app/lib/toss/config";
 
 // Use synthetic account IDs and fake keys. No provider calls or real orders.
@@ -7,7 +8,7 @@ const testId = "f131d7ca-4024-4e91-a766-d81722f78c51";
 const buyerId = "aeb73ee0-15e1-4f4c-80a7-ce3a5a39a22d";
 const keys = [
   "NODE_ENV","TOSS_ENVIRONMENT","TOSS_REVIEW_MODE","TOSS_ALLOW_LIVE",
-  "TOSS_REVIEW_ACCOUNT_IDS","TOSS_TEST_ACCOUNT_ID","TOSS_REVIEW_EXTRA_TEST_ACCOUNT_ID","TOSS_CONVERSION_NEW_TEST_ACCOUNT_ID",
+  "TOSS_REVIEW_ACCOUNT_IDS","TOSS_TEST_ACCOUNT_ID","TOSS_REVIEW_EXTRA_TEST_ACCOUNT_ID","TOSS_CONVERSION_NEW_TEST_ACCOUNT_ID","PURCHASE_CONVERSION_TEST_ORDER_RAIL_READY",
   "TOSS_CLIENT_KEY","TOSS_SECRET_KEY",
   "TOSS_LIVE_CLIENT_KEY","TOSS_LIVE_SECRET_KEY",
   "TOSS_HYBRID_ROUTING_ENABLED","TOSS_LIVE_CHECKOUT_ENABLED",
@@ -149,10 +150,37 @@ try {
   env.TOSS_CLIENT_KEY = "test_ck_sample";
   env.TOSS_SECRET_KEY = "test_sk_sample";
   env.TOSS_HYBRID_ROUTING_ENABLED = "true";
-  // Unsetting the designation is safe only before any TEST transaction exists.
-  // Never clear or change this ID while its TEST settlement/refund lifecycle is needed.
+  // New order marker remains disabled until the reviewed DB schema is ready.
+  delete env.PURCHASE_CONVERSION_TEST_ORDER_RAIL_READY;
+  fails(()=>conversionTestOrderFingerprint(newId,"wealth","toss"));
+  env.PURCHASE_CONVERSION_TEST_ORDER_RAIL_READY="true";
+  assert.equal(conversionTestOrderFingerprint(testId,"wealth","toss"),null);
+  assert.equal(conversionTestOrderFingerprint(buyerId,"wealth","toss"),null);
+  fails(()=>conversionTestOrderFingerprint(newId,"career","toss"));
+  fails(()=>conversionTestOrderFingerprint(newId,"wealth","mock"));
+  fails(()=>assertNonConversionOrderAccount(newId));
+  assertNonConversionOrderAccount(buyerId);
+  const marker=conversionTestOrderFingerprint(newId,"wealth","toss");assert(marker);
+  const marked={userId:newId,productId:"wealth",paymentProvider:"toss",conversionTestRouteFingerprint:marker};
+  const legacy={userId:buyerId,productId:"wealth",paymentProvider:"toss"};
+  assert.equal(getTossConfigForReportOrder(marked,"settlement").environment,"sandbox");
+  assert.equal(getTossConfigForReportOrder(legacy,"settlement").environment,"production");
+  fails(()=>getTossConfigForReportOrder({...legacy,userId:newId},"settlement"));
+  assertPendingConversionOrderRail(marked,marker);
+  fails(()=>assertPendingConversionOrderRail(marked,null));
+  fails(()=>assertPendingConversionOrderRail(legacy,marker));
   delete env.TOSS_CONVERSION_NEW_TEST_ACCOUNT_ID;
   assert.equal(getTossConfigForAccount(newId).environment,"production");
+  // Settlement of the persisted order must remain TEST after designation removal.
+  assert.equal(getTossConfigForReportOrder(marked,"settlement").environment,"sandbox");
+  env.TOSS_CLIENT_KEY="test_ck_different";
+  fails(()=>getTossConfigForReportOrder(marked,"settlement"));
+  env.TOSS_CLIENT_KEY="test_ck_sample";
+  env.TOSS_HYBRID_ROUTING_ENABLED="false";
+  fails(()=>getTossConfigForReportOrder(marked,"settlement"));
+  env.TOSS_HYBRID_ROUTING_ENABLED="true";
+  fails(()=>getTossConfigForReportOrder({...marked,conversionTestRouteFingerprint:"bad"},"settlement"));
+  fails(()=>getTossConfigForReportOrder({...marked,productId:"career"},"settlement"));
 
   env.TOSS_TEST_ACCOUNT_ID = "";
   fails(() => getTossConfigForAccount(testId));

@@ -1,3 +1,4 @@
+import {assertNonConversionOrderAccount} from "../toss/reportOrderRail";
 import { isGeneralConsultingSource } from "./generalSource";
 import { requireConsultingAdult } from "./consultingFoundation";
 import { isCustomerEntryPaymentEnvironmentAllowed } from "../customerEntry/isolation";
@@ -178,6 +179,7 @@ export async function createPendingAiConsultingCreditOrder(input: {
   }
   // Defense in depth: no internal caller may mint an order on a public
   // customer account while the site uses TEST keys for approval review.
+  assertNonConversionOrderAccount(input.userId);
   const checkoutConfig = getTossConfigForAccount(input.userId);
   if (!isTossCheckoutUserAllowed(input.userId)) {
     throw new Error("TOSS_REVIEW_ACCOUNT_REQUIRED");

@@ -189,6 +189,8 @@ function harness(options = {}) {
     }, { filename: path });
     return module.exports;
   }
+  const rail=load("app/lib/toss/reportOrderRail.ts", {"node:crypto":crypto,"./config":{getTossConfigForAccount:shared["../toss/config"].getTossConfigForAccount,isDesignatedConversionNewTestAccount:()=>false,isTossHybridRoutingEnabled:()=>false}});
+  shared["../toss/reportOrderRail"]=rail;
   const directContract = load("app/lib/customerEntry/directOrderContract.ts", {"node:crypto":crypto});
   const resolveProduct = options.resolveProduct || (productId => ({ok:true,productId,amount:9900}));
   const purchases = load("app/lib/purchases/server.ts", {

@@ -1,5 +1,6 @@
 import { isNewYearSalePending } from "../newYearFortune";
-import { getTossConfigForAccount, isNewYearCheckoutAllowed } from "../toss/config";
+import { isNewYearCheckoutAllowed } from "../toss/config";
+import {conversionTestOrderFingerprint,assertPendingConversionOrderRail,getTossConfigForReportOrder} from "../toss/reportOrderRail";
 import type { PaymentStatus } from "../payment";
 import { createAdminClient } from "../supabase/admin";
 import {
@@ -35,6 +36,7 @@ type OrderRow = {
   amount: number;
   status: string;
   payment_provider: string | null;
+  conversion_test_route_fingerprint?: string | null;
   transaction_id: string | null;
   created_at: string;
   paid_at: string | null;
@@ -105,6 +107,7 @@ function toOrderRecord(row: OrderRow): OrderRecord {
     amount: row.amount,
     status: row.status as PaymentStatus,
     paymentProvider: row.payment_provider,
+    ...(row.conversion_test_route_fingerprint!=null?{conversionTestRouteFingerprint:row.conversion_test_route_fingerprint}:{}),
     transactionId: row.transaction_id,
     createdAt: row.created_at,
     paidAt: row.paid_at,
@@ -501,6 +504,7 @@ export async function createPendingOrder(input: {
 
   if (isNewYearSalePending(resolved.productId, resolved.productId === "new-year-fortune" && input.paymentProvider === "toss" && isNewYearCheckoutAllowed(input.userId))) throw new InvalidProductError(input.productId);
 
+  const routeFingerprint=conversionTestOrderFingerprint(input.userId,resolved.productId,input.paymentProvider);
   const direct = input.directExpectation;
   if (direct && (input.paymentProvider !== "toss" || direct.userId !== input.userId || direct.profileId !== input.profileId || direct.productId !== resolved.productId || direct.amount !== resolved.amount)) throw new DirectOrderChangedError();
 
@@ -545,6 +549,7 @@ export async function createPendingOrder(input: {
       amount: resolved.amount,
       status: "pending" satisfies PaymentStatus,
       payment_provider: input.paymentProvider ?? "mock",
+      ...(routeFingerprint?{conversion_test_route_fingerprint:routeFingerprint}:{}),
       analysis_edition_key: analysisEditionKey,
       analysis_reference_snapshot: analysisReferenceSnapshot,
       analysis_input_snapshot: analysisInputSnapshot,
@@ -561,6 +566,7 @@ export async function createPendingOrder(input: {
     });
 
     if (existing?.status === "pending") {
+      assertPendingConversionOrderRail(existing,routeFingerprint);
       if (direct && !matchesDirectPendingOrder(direct,existing)) throw new DirectOrderChangedError();
       return existing;
     }
@@ -1059,7 +1065,7 @@ export async function reconcileTossPayment(
     return { order, purchase, entitlement };
   }
 
-  const provider = await getPaymentByOrderIdFromToss(order.id, getTossConfigForAccount(order.userId, "settlement"));
+  const provider = await getPaymentByOrderIdFromToss(order.id, getTossConfigForReportOrder(order, "settlement"));
 
   if (
     provider.orderId !== order.id ||

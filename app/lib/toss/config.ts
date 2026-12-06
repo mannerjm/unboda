@@ -127,7 +127,7 @@ function isTossLivePilotAccount(userId: string): boolean {
 
 /** A configured second TEST account must not enter the legacy global rail
  * when hybrid routing is disabled. Never interfere with the original owner. */
-function isDesignatedConversionNewTestAccount(userId: string): boolean {
+export function isDesignatedConversionNewTestAccount(userId: string): boolean {
   const extra = process.env.TOSS_CONVERSION_NEW_TEST_ACCOUNT_ID?.trim().toLowerCase();
   const primary = process.env.TOSS_TEST_ACCOUNT_ID?.trim().toLowerCase();
   return Boolean(extra && extra !== primary && userId.toLowerCase() === extra);

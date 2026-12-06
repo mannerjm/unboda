@@ -7,7 +7,7 @@ const testId = "f131d7ca-4024-4e91-a766-d81722f78c51";
 const buyerId = "aeb73ee0-15e1-4f4c-80a7-ce3a5a39a22d";
 const keys = [
   "NODE_ENV","TOSS_ENVIRONMENT","TOSS_REVIEW_MODE","TOSS_ALLOW_LIVE",
-  "TOSS_REVIEW_ACCOUNT_IDS","TOSS_TEST_ACCOUNT_ID","TOSS_REVIEW_EXTRA_TEST_ACCOUNT_ID",
+  "TOSS_REVIEW_ACCOUNT_IDS","TOSS_TEST_ACCOUNT_ID","TOSS_REVIEW_EXTRA_TEST_ACCOUNT_ID","TOSS_NEW_SIGNUP_TEST_ACCOUNT_ID",
   "TOSS_CLIENT_KEY","TOSS_SECRET_KEY",
   "TOSS_LIVE_CLIENT_KEY","TOSS_LIVE_SECRET_KEY",
   "TOSS_HYBRID_ROUTING_ENABLED","TOSS_LIVE_CHECKOUT_ENABLED",
@@ -20,6 +20,7 @@ function fails(fn: () => unknown): void {
 }
 try {
   delete env.NEW_YEAR_LIVE_CHECKOUT_ENABLED;
+  delete env.TOSS_NEW_SIGNUP_TEST_ACCOUNT_ID;
   env.NODE_ENV = "production";
   env.TOSS_ENVIRONMENT = "sandbox";
   env.TOSS_REVIEW_MODE = "enabled";
@@ -115,6 +116,25 @@ try {
   assert.equal(getTossConfigForAccount(buyerId,"settlement").environment, "production",
     "existing live orders must remain confirmable/refundable after new live sales pause");
 
+  // A second explicitly designated fresh account is TEST, not LIVE, for both checkout and settlement.
+  const newSignupId = "fbfa7532-205c-4346-bf06-0123456789ab";
+  env.TOSS_NEW_SIGNUP_TEST_ACCOUNT_ID = newSignupId;
+  env.TOSS_LIVE_CHECKOUT_ENABLED = "true";
+  assert.equal(getTossConfigForAccount(newSignupId).environment,"sandbox");
+  assert.equal(getTossConfigForAccount(newSignupId,"settlement").environment,"sandbox");
+  assert.equal(isTossCheckoutUserAllowed(newSignupId),true);
+  assert.equal(getTossConfigForAccount(testId).environment,"sandbox");
+  assert.equal(getTossConfigForAccount(buyerId).environment,"production");
+  assert.equal(isNewYearCheckoutAllowed(newSignupId),false,"keep seasonal TEST scope unchanged");
+  env.TOSS_REVIEW_ACCOUNT_IDS = "";
+  delete env.TOSS_REVIEW_EXTRA_TEST_ACCOUNT_ID;
+  fails(() => getTossConfigForAccount(newSignupId));
+  env.TOSS_REVIEW_ACCOUNT_IDS = testId;
+  env.TOSS_HYBRID_ROUTING_ENABLED = "false";
+  fails(() => getTossConfigForAccount(newSignupId));
+  env.TOSS_HYBRID_ROUTING_ENABLED = "true";
+  delete env.TOSS_NEW_SIGNUP_TEST_ACCOUNT_ID;
+  assert.equal(getTossConfigForAccount(newSignupId).environment,"production");
   env.TOSS_TEST_ACCOUNT_ID = "";
   fails(() => getTossConfigForAccount(testId));
   assert.equal(isNewYearCheckoutAllowed(testId),false);

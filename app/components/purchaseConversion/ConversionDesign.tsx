@@ -12,7 +12,7 @@ import type { ConversionDesignModel } from "../../lib/purchaseConversion/designM
 const formatPrice=(amount:number)=>amount.toLocaleString("ko-KR")+"원";
 const frame="mx-auto w-full max-w-[760px] min-w-0 rounded-3xl bg-white text-[#2e2044] shadow-sm";
 /** Unmounted, noninteractive stage-03 layout prototype. Do not import from a live route. */
-export function ConversionIntroDesign({model}:{model:ConversionDesignModel}) {
+export function ConversionIntroDesign({model,pilotPreviewHref}:{model:ConversionDesignModel;pilotPreviewHref?:string}) {
   const category=getConversionTeacher(model)?.label??model.category;
   return <article data-conversion-design="intro" className="mx-auto w-full max-w-[760px] min-w-0 rounded-[1.75rem] border border-[#e8dcf5] bg-[#fcf9ff] p-3 text-[#2e2044] shadow-[0_12px_40px_rgba(83,54,124,.09)] sm:p-5">
     <nav aria-label="상품 경로" className="mb-4 flex min-h-11 items-center justify-between gap-2">
@@ -38,8 +38,8 @@ export function ConversionIntroDesign({model}:{model:ConversionDesignModel}) {
         <p className="text-sm font-bold text-[#8247bf]">내 사주로 확인하는 맞춤 {category} 분석</p>
         <h2 className="mt-3 break-keep text-xl font-black text-[#382052] sm:text-2xl">이 상품의 분석 내용이 궁금하신가요?</h2>
         <p className="mt-2 break-keep text-sm leading-6">내 사주 정보와 구매 후 제공되는 리포트의 구성을 미리 확인해보세요.</p>
-        <button type="button" disabled className="mt-5 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[linear-gradient(135deg,#8150ca,#492787)] px-4 py-3 font-bold text-white shadow-sm"><span aria-hidden="true">⌕</span> 내 분석 미리보기 <span aria-hidden="true">›</span></button>
-        <p className="mt-2 text-xs text-[#645677]">개발 시안 · 아직 이동 기능이 연결되지 않았습니다.</p>
+        {pilotPreviewHref?<a href={pilotPreviewHref} className="mt-5 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[linear-gradient(135deg,#8150ca,#492787)] px-4 py-3 font-bold text-white shadow-sm">내 분석 미리보기 <span aria-hidden="true">›</span></a>:<button type="button" disabled className="mt-5 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[linear-gradient(135deg,#8150ca,#492787)] px-4 py-3 font-bold text-white shadow-sm"><span aria-hidden="true">⌕</span> 내 분석 미리보기 <span aria-hidden="true">›</span></button>}
+        <p className="mt-2 text-xs text-[#645677]">{pilotPreviewHref?"테스트 회원의 등록된 사주 정보로 미리보기":"개발 시안 · 아직 이동 기능이 연결되지 않았습니다."}</p>
       </section>
       <section data-conversion-benefits="true" aria-label="구매 후 이용 안내" className="grid grid-cols-3 divide-x divide-[#e4d8f2] rounded-2xl border border-[#e8dcf5] bg-white/80 py-4 text-center">
         {[["report","개인 맞춤형 리포트"],["archive",model.kind==="compatibility"?"구매 보관함에서 확인":"구매 후 12개월 재열람"],["consult",model.kind==="compatibility"?"관계 이해를 위한 분석":"분석 후 AI 상담 연계"]].map(([id,label])=><div key={id} className="min-w-0 space-y-2 px-2 sm:px-4">

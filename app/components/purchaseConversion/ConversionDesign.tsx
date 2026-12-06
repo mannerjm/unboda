@@ -10,7 +10,7 @@ import { getConversionTeacher } from "../../lib/purchaseConversion/teacherPresen
 import type { ConversionDesignModel } from "../../lib/purchaseConversion/designModel";
 
 const formatPrice=(amount:number)=>amount.toLocaleString("ko-KR")+"원";
-const frame="mx-auto w-full max-w-[760px] min-w-0 rounded-3xl bg-white text-[#2e2044] shadow-sm";
+const frame="mx-auto w-full max-w-[760px] min-w-0 rounded-3xl border border-[#e8dcf5] bg-[#fcf9ff] text-[#2e2044] shadow-sm";
 /** Unmounted, noninteractive stage-03 layout prototype. Do not import from a live route. */
 export function ConversionIntroDesign({model,pilotPreviewHref}:{model:ConversionDesignModel;pilotPreviewHref?:string}) {
   const category=getConversionTeacher(model)?.label??model.category;
@@ -19,11 +19,11 @@ export function ConversionIntroDesign({model,pilotPreviewHref}:{model:Conversion
       <button type="button" disabled className="min-h-11 rounded-full border border-[#d9c5f2] bg-[#f8f1ff] px-3 text-sm font-bold text-[#6840ad]">‹ 상품 목록</button>
       <p className="break-keep text-sm font-black text-[#4c286d] sm:text-base">{category}</p>
     </nav>
-    <header data-conversion-hero="large" className="overflow-hidden rounded-[1.4rem] bg-[#281a37] text-white">
-      <div data-conversion-cover="contain" className={`relative w-full overflow-hidden bg-[#241a35] ${model.id==="new-year-fortune"?"aspect-[16/7]":"aspect-[4/3]"}`}>
+    <header data-conversion-hero="large" className="overflow-hidden rounded-[1.4rem] bg-[#281a37] text-white sm:grid sm:grid-cols-[1.1fr_1fr] sm:items-center">
+      <div data-conversion-cover="contain" className={`relative w-full overflow-hidden bg-[#241a35] sm:order-2 ${model.id==="new-year-fortune"?"aspect-[16/7]":"aspect-[4/3]"}`}>
         <Image src={model.image.url} alt={model.image.alt} fill sizes="(max-width: 760px) 100vw, 760px" className="object-contain object-center"/>
       </div>
-      <div className="space-y-2 bg-[linear-gradient(135deg,#302043,#24182f)] px-4 pb-5 pt-4 sm:px-6">
+      <div className="space-y-2 bg-[linear-gradient(135deg,#302043,#24182f)] px-4 pb-5 pt-4 sm:order-1 sm:p-6">
         <p className="text-xs font-semibold text-[#e2c8ff]">운보다 · {category} 분석</p>
         <h1 className="break-keep text-xl font-black leading-tight sm:text-3xl">{model.question}</h1>
         <p className="break-keep text-sm leading-6 text-[#eee4fa]">{model.description}</p>
@@ -33,6 +33,10 @@ export function ConversionIntroDesign({model,pilotPreviewHref}:{model:Conversion
     </header>
     <div className="space-y-4 pt-4">
       <ConversionTeacherCard model={model}/>
+      <section data-conversion-recommendations="true" className="rounded-2xl border border-[#e8dcf5] bg-[#f7f0ff] p-4 sm:p-5">
+        <h2 className="text-base font-black">이런 분들께 추천드려요</h2>
+        <ul className="mt-3 space-y-2">{model.concerns.slice(0,3).map((item,i)=><li key={i} className="flex items-start gap-2 break-keep text-sm leading-6"><span aria-hidden="true" className="mt-1 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#8a55ca] text-xs text-white">✓</span><span>{item}</span></li>)}</ul>
+      </section>
       <ConversionLegacyStory model={model}/>
       <section data-conversion-preview-cta="true" className="rounded-2xl border border-[#dac4f2] bg-[linear-gradient(140deg,#faf3ff,#e9dbfa)] p-4 text-center sm:p-7">
         <p className="text-sm font-bold text-[#8247bf]">내 사주로 확인하는 맞춤 {category} 분석</p>
@@ -57,20 +61,22 @@ export function ConversionIntroDesign({model,pilotPreviewHref}:{model:Conversion
 export function ConversionPreviewDesign({model,memberProfiles}:{model:ConversionDesignModel;memberProfiles?:readonly ProfileDto[]}) {
   return <article data-conversion-design="preview" className={frame}>
     <div className="space-y-6 p-4 sm:p-8">
-      <header className="rounded-2xl bg-[#302043] p-5 text-white sm:p-7">
-        <p className="text-sm text-[#e4caff]">{model.teacher} 선생님의 맞춤 분석</p>
-        <h1 className="mt-2 break-keep text-2xl font-black sm:text-3xl">{model.title} 미리보기</h1>
+      <nav data-conversion-steps="true" aria-label="구매 진행 단계" className="grid grid-cols-3 gap-1 text-center text-xs font-bold text-[#7046a5]">{["내 사주 확인","리포트 미리보기","결제 및 이용"].map((label,i)=><div key={label} aria-current={i===0?"step":undefined} className="relative flex flex-col items-center gap-2"><span className={"z-[1] flex h-7 w-7 items-center justify-center rounded-full "+(i===0?"bg-[#7040ac] text-white":"bg-[#eadbf9]")}>{i+1}</span>{label}</div>)}</nav>
+      <header className="rounded-2xl border border-[#e9ddf4] bg-[#f8f2fd] p-5 text-center text-[#382052] sm:p-7">
+        <p className="text-sm text-[#7951ab]">{model.teacher} 선생님의 맞춤 분석</p>
+        <h1 className="mt-2 break-keep text-2xl font-black sm:text-3xl">내 사주로 미리보는 {model.title} 리포트</h1>
         <p className="mt-3 leading-6">사주 정보를 확인하고 구매 후 제공되는 분석 내용을 살펴보세요.</p>
       </header>
       <section data-preview-placeholder="profile" className="rounded-2xl border border-[#e5dcef] p-4">
-        <h2 className="text-lg font-bold">분석 대상 및 출생 정보</h2>
+        <h2 className="text-lg font-bold"><span className="mr-2 inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#7040ac] text-sm text-white">1</span>내 사주 정보</h2>
         {model.kind==="compatibility"?<p className="mt-2 text-sm leading-6">궁합은 두 사람의 입력과 관계 선택을 별도로 연결합니다.</p>:memberProfiles!==undefined?<ConversionMemberProfileInput key={model.id} productId={model.id} profiles={memberProfiles}/>:<ConversionBirthInput key={model.id} productId={model.id}/> }
       </section>
       {model.kind==="compatibility"?<section data-preview-placeholder="chart" className="rounded-2xl border border-[#e5dcef] p-4">
         <h2 className="text-lg font-bold">사주팔자와 오행</h2>
         <p className="mt-2 text-sm leading-6">궁합은 두 사람의 명식을 별도 검증한 후 표시합니다.</p>
       </section>:null}
-      <ConversionLockedTopics model={model}/>
+      <section aria-label="리포트 미리보기" className="space-y-3"><h2 className="text-lg font-black"><span className="mr-2 inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#7040ac] text-sm text-white">2</span>리포트 미리보기</h2><ConversionLockedTopics model={model}/></section>
+      <section className="rounded-2xl border border-[#e4d4f3] bg-[#f3e8fc] p-4 sm:p-5"><h2 className="font-black">결제 후 이런 내용을 모두 확인할 수 있어요!</h2><ul className="mt-2 space-y-1 text-sm leading-6">{model.lockedTopics.slice(0,4).map((topic,i)=><li key={i}>✓ {topic}</li>)}</ul></section>
       <p className="text-sm leading-6 text-[#645677]">{model.disclaimer}</p>
       <p className="text-sm leading-6">AI 상담은 질문권 등 별도 이용 조건에 따라 이어갈 수 있습니다.</p>
     </div>

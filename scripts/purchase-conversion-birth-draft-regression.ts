@@ -387,3 +387,34 @@ for(let year=1990;year<=2025&&!lunarRead;year++){
 }
 assert(lunarRead);
 console.log("precision read and snapshot v2 candidate: PASS range identity, original lunar display, malformed metadata, legacy v1 isolation");
+
+import {preparePrecisionRangeAnalysis} from "../app/lib/purchaseConversion/precisionRangeAnalysis";
+const consensusLog=console.log,consensusInfo=console.info,consensusDebug=console.debug;
+try{
+ console.log=()=>{};console.info=()=>{};console.debug=()=>{};
+ for(const item of paidRangeCases){
+  const draft={...base,birthDate:item.date,range:item.range,rangeOnly:true,birthTime:conversionRangePreviewTime(item.range)};
+  const stored=prepareConversionProfileStorage(draft,"wealth",now);assert(stored.valid&&stored.plan.provenance);
+  const p:ProfileDto={...self,...stored.plan.profileInput};
+  const snap=buildConversionPrecisionSnapshot(p,stored.plan.provenance,now);assert(snap);
+  for(const id of ["wealth","money-shared-finance"]){
+   const facts=preparePrecisionRangeAnalysis(snap,id,"2026-12-05",now);assert(facts);
+   assert.equal(facts.minuteCount,getBirthTimeOptions(item.range).length);
+   assert.equal(facts.legacyGenerationAllowed,false);
+   assert(!("birthData" in facts.paid)&&!("birthTime" in facts));
+   const audit=rangeAudit.find(x=>x.name===item.name)!;
+   assert.equal(facts.free.pillars.status,audit.natal===1?"common":"varies");
+   assert.equal(facts.paid.coreInterpretation.status,audit.paidCore===1?"common":"varies");
+   assert.equal(facts.paid.evidenceFacts.status,audit.paidEvidence===1?"common":"varies");
+   for(const group of [facts.free,facts.paid,facts.consulting,facts.compatibility]){
+    for(const fact of Object.values(group)){
+     if(fact.status!=="common")assert(!("value" in fact));
+    }
+   }
+  }
+  assert.equal(preparePrecisionRangeAnalysis(snap,"daeun-current","2026-12-05",now),null);
+  assert.equal(preparePrecisionRangeAnalysis(snap,"wealth","2026-02-31",now),null);
+  assert.equal(preparePrecisionRangeAnalysis({...snap,provenance:{...snap.provenance,rangeId:"invalid"}},"wealth","2026-12-05",now),null);
+ }
+}finally{console.log=consensusLog;console.info=consensusInfo;console.debug=consensusDebug;}
+console.log("precision range analysis contract: PASS both pilot products; common whole sections only, varying sections omitted, no legacy generation");

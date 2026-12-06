@@ -8,6 +8,7 @@ on:
       - 'scripts/purchase-conversion-media-regression.tsx'
       - 'scripts/purchase-conversion-legacy-story-regression.tsx'
       - 'scripts/purchase-conversion-birth-draft-regression.ts'
+      - 'scripts/purchase-conversion-range-storage-*.sql'
       - 'scripts/refund-purchase-edition-regression.cjs'
       - 'app/lib/purchaseConversion/**'
       - 'app/components/purchaseConversion/**'
@@ -48,3 +49,34 @@ jobs:
       - name: Existing purchase and refund service regression (synthetic in-memory database)
         run: node scripts/refund-purchase-edition-regression.cjs
       - run: npx --no-install tsc --noEmit --incremental false
+
+  range-storage-sql:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_PASSWORD: synthetic_fixture_only
+          POSTGRES_DB: range_fixture
+        options: >-
+          --health-cmd "pg_isready -U postgres -d range_fixture"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify candidate SQL against disposable PostgreSQL only
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$PG_CONTAINER"
+          docker exec "$PG_CONTAINER" mkdir -p /tmp/range-test/scripts /tmp/range-test/supabase/migrations
+          docker cp supabase/migrations/002_profiles.sql "$PG_CONTAINER:/tmp/range-test/supabase/migrations/"
+          docker cp scripts/purchase-conversion-range-storage-candidate.sql "$PG_CONTAINER:/tmp/range-test/scripts/"
+          docker cp scripts/purchase-conversion-range-storage-regression.sql "$PG_CONTAINER:/tmp/range-test/scripts/"
+          docker exec "$PG_CONTAINER" psql -X -U postgres -d range_fixture -v ON_ERROR_STOP=1 -f /tmp/range-test/scripts/purchase-conversion-range-storage-regression.sql

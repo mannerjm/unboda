@@ -1,6 +1,7 @@
 "use client";
 import { useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import {ConversionAuthContext} from "@/app/components/purchaseConversion/ConversionAuthContext";
 import { getAuthBackHref, getSafeReturnTo } from "@/app/lib/auth";
 import { getSignupCompletionState } from "@/app/lib/signupPolicy/completion";
 import { AUTH_CAPTCHA_ENABLED, AuthCaptcha } from "@/app/auth/AuthCaptcha";
@@ -156,6 +157,7 @@ function SignupPageContent() {
           계정을 만들어 주세요.
         </p>
 
+        <ConversionAuthContext returnTo={safeReturnTo}/>
         <section className="mt-8 overflow-hidden rounded-[2rem] border border-[#dfe3ef] bg-white shadow-[0_20px_55px_rgba(32,38,72,0.08)]"><div className="bg-[linear-gradient(135deg,#0a1128,#15183a_58%,#241b43)] px-7 py-6 text-white"><p className="text-xs font-black tracking-[0.14em] text-[#aa9cff]">운보다 계정</p><p className="mt-2 text-sm leading-6 text-[#b7bdd1]">분석과 구매 기록을 안전하게 이어서 관리해요.</p></div><div className="p-7 sm:p-9">
           <form className="space-y-6" onSubmit={(e) => { e.preventDefault(); void handleSignup(); }}>
             <div>

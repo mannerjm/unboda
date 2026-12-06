@@ -314,3 +314,35 @@ for(const productId of ["wealth","money-shared-finance"]){
  assert(authMarkup.includes("구매 진행 중")&&authMarkup.includes("9,900원"));
 }
 console.log("guest authentication return paths and range provenance: PASS");
+
+import {planFirstConversionProfile} from "../app/lib/purchaseConversion/firstProfilePlan";
+import {sealGuestPreview as sealFirstProfilePreview,openGuestPreview as openFirstProfilePreview} from "../app/lib/purchaseConversion/productionGuestContinuation";
+const firstProfileClock=new Date("2026-12-06T03:00:00Z");
+const firstProfileSecret="synthetic-first-profile-secret-not-a-real-credential";
+function firstProfileIntent(draft:typeof rangeDraft,productId="wealth"){
+ const token=sealFirstProfilePreview(firstProfileSecret,productId,draft,undefined,firstProfileClock);
+ assert(token);
+ const intent=openFirstProfilePreview(firstProfileSecret,token,productId,firstProfileClock);
+ assert(intent);
+ return intent;
+}
+for(const productId of ["wealth","money-shared-finance"]){
+ const rangeIntent=firstProfileIntent(rangeDraft,productId);
+ assert.deepEqual(planFirstConversionProfile(rangeIntent,[],null,undefined,firstProfileClock),{kind:"exact-time-required"});
+ assert.deepEqual(planFirstConversionProfile(rangeIntent,[],null,"11:00",firstProfileClock),{kind:"blocked"});
+ const confirmed=planFirstConversionProfile(rangeIntent,[],null,"12:10",firstProfileClock);
+ assert(confirmed.kind==="create"&&confirmed.input.birthTime==="12:10"&&confirmed.input.birthTimeKnown===true);
+ const unknownIntent=firstProfileIntent({...rangeDraft,range:"",rangeOnly:false,birthTime:"",birthTimeKnown:false},productId);
+ const unknown=planFirstConversionProfile(unknownIntent,[],null,undefined,firstProfileClock);
+ assert(unknown.kind==="create"&&unknown.input.birthTime==="12:00"&&unknown.input.birthTimeKnown===false);
+ const exactIntent=firstProfileIntent({...rangeDraft,rangeOnly:false,birthTime:"12:00"},productId);
+ const exact=planFirstConversionProfile(exactIntent,[],null,undefined,firstProfileClock);
+ assert(exact.kind==="create"&&exact.input.birthTime==="12:00");
+ assert.deepEqual(planFirstConversionProfile(rangeIntent,[syntheticSelf],null,undefined,firstProfileClock),{kind:"reuse",profile:syntheticSelf,activate:true});
+ assert.deepEqual(planFirstConversionProfile(rangeIntent,[syntheticSelf,syntheticSpouse],syntheticSelf.id,undefined,firstProfileClock),{kind:"reuse",profile:syntheticSelf,activate:false});
+ assert.deepEqual(planFirstConversionProfile(rangeIntent,[syntheticSelf,syntheticSpouse],syntheticSpouse.id,undefined,firstProfileClock),{kind:"blocked"});
+ assert.deepEqual(planFirstConversionProfile(rangeIntent,[syntheticSelf,syntheticSpouse],null,undefined,firstProfileClock),{kind:"blocked"});
+ assert.deepEqual(planFirstConversionProfile(rangeIntent,[{...syntheticSelf,birthDate:"1990-01-16"}],null,undefined,firstProfileClock),{kind:"blocked"});
+ assert.deepEqual(planFirstConversionProfile(firstProfileIntent({...rangeDraft,relationshipType:"spouse"},productId),[],null,undefined,firstProfileClock),{kind:"blocked"});
+}
+console.log("first profile plan: PASS explicit exact-time confirmation, unknown time, retry reuse, no existing profile overwrite or activation switch");

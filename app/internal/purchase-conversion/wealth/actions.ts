@@ -2,7 +2,7 @@
 import { getCurrentUser } from "../../../lib/supabase/auth";
 import { getAccountLifecycle,getEmailVerificationState } from "../../../lib/accounts/server";
 import { getUserProfile } from "../../../lib/profiles/server";
-import { isConversionMemberPilotEnvironment,isConversionMemberPilotAccount } from "../../../lib/purchaseConversion/memberPilot";
+import { isConversionMemberPilotEnvironment,isConversionMemberPilotAccount,isConversionProductionTestEnvironment } from "../../../lib/purchaseConversion/memberPilot";
 import { confirmOwnedMemberPreview,type MemberPreviewRequest,type MemberPreviewResult } from "../../../lib/purchaseConversion/memberPreviewContract";
 
 export async function confirmPilotMemberPreview(input:MemberPreviewRequest):Promise<MemberPreviewResult>{
@@ -61,6 +61,7 @@ export async function resumePilotGuestDraft(productId:string):Promise<GuestResum
 }
 
 import {isConversionCheckoutPilotEnabled,prepareMemberCheckoutHandoff,type CheckoutHandoffResult} from "../../../lib/purchaseConversion/memberCheckoutContract";
+import {getProfileFreeAnalysisFoundationStatus,isFreeAnalysisFoundationReady} from "../../../lib/freeAnalysisEligibility";
 import {getActiveProfile} from "../../../lib/profiles/activeServer";
 import {prepareDirectProductInput} from "../../../lib/customerEntry/productPreparation";
 import {getTossConfigForAccount,isTossCheckoutUserAllowed} from "../../../lib/toss/config";
@@ -76,6 +77,7 @@ export async function preparePilotCheckout(input:MemberPreviewRequest):Promise<C
   const result=await prepareMemberCheckoutHandoff(input,process.env,user.id,{
    loadOwned:id=>getUserProfile(id,user.id),loadActive:()=>getActiveProfile(user.id),
    checkSale:async(profile,productId)=>{
+    if(isConversionProductionTestEnvironment(process.env)&&!isFreeAnalysisFoundationReady(await getProfileFreeAnalysisFoundationStatus(user.id,profile)))return "blocked";
     const prepared=await prepareDirectProductInput({userId:user.id,profile,productId});
     const {count,error}=await createAdminClient().from("entitlements").select("id",{head:true,count:"exact"}).eq("user_id",user.id).eq("profile_id",profile.id).eq("resource_id",productId).eq("resource_type",PAID_ANALYSIS_RESOURCE_TYPE).eq("analysis_edition_key",prepared.edition.editionKey).eq("is_active",true).or("service_expires_at.is.null,service_expires_at.gt."+new Date().toISOString());
     if(error||count===null)return "blocked";

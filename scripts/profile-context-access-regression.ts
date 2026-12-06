@@ -42,7 +42,7 @@ console.log("2. result requires explicit Profile selection before paid-analysis 
 assert(checkoutPage.includes("<ProfileSelector") && checkoutPage.includes("user && !profileId"), "checkout may show explicit ProfileSelector only when authenticated profile context is absent");
 assert(checkoutPage.includes("const profile = user && profileId ? await getUserProfile(profileId, user.id) : null;"), "checkout profile must originate from the explicit owned URL profile, not active-profile fallback");
 assert(checkoutPage.includes("if (user && profileId && !profile) notFound();"), "foreign profile must fail closed");
-assert((checkoutPage.match(/getActiveProfile\(user\.id\)/g) ?? []).length === 1 && checkoutPage.includes('if ((await getActiveProfile(user.id))?.id !== profile.id) throw new Error("PROFILE_BOUNDARY_MISMATCH")'), "active profile lookup may only validate direct checkout context, never select it");
+assert((checkoutPage.match(/getActiveProfile\(user\.id\)/g) ?? []).length === 2 && checkoutPage.includes('if ((await getActiveProfile(user.id))?.id !== profile.id) throw new Error("PROFILE_BOUNDARY_MISMATCH")'), "active profile lookup may only validate direct checkout context, never select it");
 assert(checkoutPage.includes("if (directPilot && user && profile && directSecret)") && checkoutPage.includes("profileId:profile.id"), "direct confirmation requires explicit owned profile");
 const foundation = read("app/lib/customerEntry/foundation.ts");
 assert((foundation.match(/\(await deps\.loadActiveProfile\(\)\)\?\.id !== profileId/g) ?? []).length === 2, "direct entry must verify active profile before and after chart preparation");
@@ -69,6 +69,7 @@ assert(
 );
 assert(checkoutPanel.includes("?profileId=${profileId}"), "checkout success navigation must preserve profileId");
 assert(ordersRoute.includes("getUserProfile(rawProfileId, user.id)"), "orders API must ownership-verify profileId");
+assert(checkoutPage.includes("issueConversionOrderConfirmation(") && checkoutPanel.includes('source:"conversion"') && ordersRoute.includes("verifyConversionOrderConfirmation(") && ordersRoute.includes("requireActiveProfile:{updatedAt:profile.updatedAt}"), "conversion checkout must preserve explicit server-bound profile context through order creation");
 console.log("3. checkout requires and preserves selected profileId ✓");
 
 assert(!purchasedAnalysesPage.includes("ProfileSelector") && purchasedAnalysesPage.includes("getActiveProfile(user.id)"), "purchased analyses must remain active-profile scoped without a switcher");

@@ -1,5 +1,6 @@
 "use client";
 import React,{useId,useState} from "react";
+import type {GuestSaveAction} from "../../lib/purchaseConversion/guestPilotContract";
 import { buildConversionChart,type ConversionChart } from "../../lib/purchaseConversion/chartPreview";
 import { ConversionChartPreview } from "./ConversionChartPreview";
 import GuestBirthDatePicker from "../GuestBirthDatePicker";
@@ -13,9 +14,12 @@ const option=(selected:boolean)=>field+(selected?" !border-[#8452d2] !bg-[#f1e7f
 const relationships=[["self","본인"],["spouse","배우자"],["child","자녀"],["parent","부모"],["sibling","형제·자매"],["other","기타"]] as const;
 const pad=(v:string)=>v.padStart(2,"0");
 /** Unmounted, offline UI. No API calls, browser storage, analytics, or profile creation. */
-export function ConversionBirthInput({productId}:{productId:string}){
+export function ConversionBirthInput({productId,saveForLogin}:{productId:string;saveForLogin?:GuestSaveAction}){
  const prefix=useId();
  const [draft,setDraft]=useState(emptyConversionBirthDraft);
+ const [consent,setConsent]=useState(false);
+ const [saving,setSaving]=useState(false);
+ const [saveError,setSaveError]=useState("");
  const [lunarParts,setLunarParts]=useState(["","",""]);
  const [chart,setChart]=useState<ConversionChart|null>(null);
  const [result,setResult]=useState<"valid"|"invalid"|null>(null);
@@ -24,14 +28,14 @@ export function ConversionBirthInput({productId}:{productId:string}){
  const [approvedSolarDate,setApprovedSolarDate]=useState<string|undefined>();
  const max=getGuestBirthDateMax();
  const requiresTime=getAnalysisEditionPolicy(productId)==="DAEUN";
- function patch(value:Partial<ConversionBirthDraft>){setChart(null);setConfirmation(null);setApprovedSolarDate(undefined);setResult(null);setMessage("");setDraft(old=>({...old,...value}));}
+ function patch(value:Partial<ConversionBirthDraft>){setConsent(false);setSaveError("");setChart(null);setConfirmation(null);setApprovedSolarDate(undefined);setResult(null);setMessage("");setDraft(old=>({...old,...value}));}
  function lunarPart(index:number,value:string){
    const next=lunarParts.map((v,i)=>i===index?value:v);setLunarParts(next);
    patch({birthDate:next.every(Boolean)?next[0]+"-"+pad(next[1])+"-"+pad(next[2]):""});
  }
- function clear(){setChart(null);setConfirmation(null);setApprovedSolarDate(undefined);setDraft(emptyConversionBirthDraft());setLunarParts(["","",""]);setResult(null);setMessage("");}
+ function clear(){setConsent(false);setSaveError("");setChart(null);setConfirmation(null);setApprovedSolarDate(undefined);setDraft(emptyConversionBirthDraft());setLunarParts(["","",""]);setResult(null);setMessage("");}
  return <form data-conversion-birth-draft="true" autoComplete="off" className="mt-4 space-y-4" onSubmit={event=>{
-   event.preventDefault();
+   event.preventDefault();if(saving)return;setConsent(false);setSaveError("");
    const checked=validateConversionBirthDraft(draft,productId,new Date(),approvedSolarDate);
    setConfirmation(checked.valid?null:checked.solarConfirmation??null);
    const calculated=checked.valid?buildConversionChart(checked.value,productId):null;
@@ -39,7 +43,8 @@ export function ConversionBirthInput({productId}:{productId:string}){
    setResult(calculated?"valid":"invalid");
    setMessage(checked.valid?(calculated?"사주를 확인했어요. 입력한 정보는 아직 저장하지 않았어요.":"사주를 볼 수 없어요. 생일과 시간을 다시 확인해 주세요."):checked.error);
  }}>
-   <p className="text-xs leading-5 text-[#645677]">테스트 화면입니다. 연습용 정보만 적어 주세요. 적은 정보는 보내거나 저장하지 않아요.</p>
+   <fieldset disabled={saving} className="space-y-4 min-w-0">
+   <p className="text-xs leading-5 text-[#645677]">{saveForLogin?"테스트 화면입니다. 연습용 정보만 적어 주세요. 로그인하고 이어서 보기 전에는 저장하지 않아요.":"테스트 화면입니다. 연습용 정보만 적어 주세요. 적은 정보는 보내거나 저장하지 않아요."}</p>
    <div className="space-y-2"><label htmlFor={prefix+"label"} className="text-sm font-bold">이름 또는 별명</label><input id={prefix+"label"} autoComplete="off" maxLength={100} value={draft.label} onChange={e=>patch({label:e.target.value})} className={field} placeholder="이름 또는 별명" required/></div>
    <div className="space-y-2"><label htmlFor={prefix+"relation"} className="text-sm font-bold">누구의 사주인가요?</label><select id={prefix+"relation"} value={draft.relationshipType} className={field} onChange={e=>patch({relationshipType:e.target.value as ConversionBirthDraft["relationshipType"]})}>{relationships.map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></div>
    <fieldset className="space-y-2"><legend className="text-sm font-bold">성별</legend><div className="grid grid-cols-2 gap-2">{(["남성","여성"] as const).map(g=><button key={g} type="button" aria-pressed={draft.gender===g} onClick={()=>patch({gender:g})} className={option(draft.gender===g)}>{g}</button>)}</div></fieldset>
@@ -59,5 +64,7 @@ export function ConversionBirthInput({productId}:{productId:string}){
    <div className="flex gap-2"><button type="button" onClick={clear} className="min-h-11 rounded-xl border border-[#dccdea] px-4 text-sm font-bold">다시 입력</button><button type="submit" className="min-h-11 flex-1 rounded-xl bg-[#704ad0] px-3 py-2 font-bold text-white">사주 미리 보기</button></div>
    <p role="status" aria-live="polite" className={"text-sm leading-6 "+(result==="invalid"?"text-red-700":"text-[#645677]")}>{message}</p>
    <ConversionChartPreview chart={chart}/>
+   </fieldset>
+   {saveForLogin&&chart&&result==="valid"?<section className="space-y-3 rounded-xl border border-[#dccdea] bg-[#f8f1ff] p-3"><h3 className="font-bold">로그인하고 이어서 보기</h3><p className="text-sm leading-6">고른 상품과 입력한 사주 정보를 30분 동안 보관해요. 로그인한 뒤 다시 확인할 수 있어요. 아직 내 계정에 사주를 저장하거나 결제하지 않아요.</p><label className="flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1" checked={consent} disabled={saving} onChange={e=>setConsent(e.target.checked)}/>로그인 후 이어서 볼 수 있도록 임시 보관하는 데 동의해요.</label><button type="button" disabled={!consent||saving} className="min-h-11 w-full rounded-xl bg-[#704ad0] px-3 py-2 font-bold text-white disabled:opacity-50" onClick={async()=>{if(!consent||saving)return;setSaving(true);setSaveError("");try{const r=await saveForLogin({productId,draft,confirmedSolarDate:approvedSolarDate,consent:true});if(r.ok){window.location.assign(r.loginHref);return;}setSaveError("정보를 보관할 수 없어요. 다시 시도해 주세요.");}catch{setSaveError("정보를 보관할 수 없어요. 다시 시도해 주세요.");}finally{setSaving(false);}}}>{saving?"준비 중...":"로그인하고 이어서 보기"}</button>{saveError?<p role="alert" className="text-sm text-red-700">{saveError}</p>:null}</section>:null}
  </form>;
 }

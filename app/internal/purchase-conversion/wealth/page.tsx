@@ -15,6 +15,8 @@ import NiceAdultVerificationButton from "../../../account/NiceAdultVerificationB
 import {GUEST_PREVIEW_COOKIE,openGuestPreview,matchesActiveGuestBirth} from "../../../lib/purchaseConversion/productionGuestContinuation";
 import {validateConversionBirthDraft} from "../../../lib/purchaseConversion/birthDraft";
 import {buildConversionChart} from "../../../lib/purchaseConversion/chartPreview";
+import {buildRangeAnalysisEvidence} from "../../../lib/purchaseConversion/rangeAnalysisEvidence";
+import type {GuestPreviewSelection} from "../../../components/purchaseConversion/ConversionBirthInput";
 import {BIRTH_TIME_RANGES} from "../../../lib/guestFreeAnalyses/birthTimeRanges";
 import {getEmailVerificationState,requireVerifiedEmailAccount} from "../../../lib/accounts/server";
 import {buildCustomerAccountHref} from "../../../lib/customerEntry/returnTo";
@@ -90,8 +92,17 @@ export default async function WealthMemberPilotPage({searchParams}:{searchParams
   if(view!==undefined&&view!=="preview"&&view!=="list"&&view!=="resume")notFound();
   const catalogHref=MEMBER_PILOT_PATH+"?view=list";
   const restored=intent?validateConversionBirthDraft(intent.draft,productId,new Date(),intent.confirmedSolarDate):null;
-  const restoredChart=restored?.valid?buildConversionChart(restored.value,productId):null;
-  const initialSelection=intent&&restored?.valid&&restoredChart?{draft:intent.draft,birth:restored.value,chart:restoredChart,confirmedSolarDate:intent.confirmedSolarDate}:undefined;
+  let initialSelection:GuestPreviewSelection|undefined;
+  if(intent&&restored?.valid){
+    const common={draft:intent.draft,birth:restored.value,confirmedSolarDate:intent.confirmedSolarDate};
+    if(intent.draft.rangeOnly){
+      const range=buildRangeAnalysisEvidence(intent.draft,productId,new Date(),intent.confirmedSolarDate);
+      if(range.valid)initialSelection={...common,chart:null,rangeEvidence:range.evidence};
+    }else{
+      const chart=buildConversionChart(restored.value,productId);
+      if(chart)initialSelection={...common,chart};
+    }
+  }
   const items=["wealth","money-shared-finance"].flatMap(id=>{const item=buildConversionDesignModel(id);return item?[{model:item,href:MEMBER_PILOT_PATH+(id==="wealth"?"":"?product="+id)}]:[];});
   // Do not fetch or serialize profile data on the introduction screen.
   const activeProfile=view==="preview"&&user?await getActiveProfile(user.id):undefined;

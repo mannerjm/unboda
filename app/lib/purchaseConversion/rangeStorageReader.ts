@@ -10,7 +10,10 @@ import type {ProfileInput} from "../profiles/types";
 export function readRangeAnalysisEvidence(raw:unknown,context:{label:string;relationshipType:ProfileInput["relationshipType"];gender:ProfileInput["gender"]},productId:string,now=new Date()){
  const fail=()=>({valid:false as const,error:"저장된 출생 시간대 정보를 확인할 수 없어요."});
  if(!raw||typeof raw!=="object"||Array.isArray(raw))return fail();
- const row=raw as Partial<RangeStorageCandidate>;
+ // PostgreSQL time is returned with seconds by PostgREST. Accept only
+ // the identical zero-second placeholder, never a rounded actual time.
+ const candidate=raw as Partial<Omit<RangeStorageCandidate,"birth_time">>&{birth_time?:unknown};
+ const row={...candidate,birth_time:candidate.birth_time==="12:00:00"?"12:00":candidate.birth_time};
  if(row.birth_time_precision!=="range"||row.birth_time_known!==false||row.birth_time!=="12:00"||
  typeof row.birth_range_id!=="string"||typeof row.birth_range_original_date!=="string"||
  (row.birth_range_original_calendar!=="solar"&&row.birth_range_original_calendar!=="lunar")||

@@ -21,7 +21,8 @@ import {
 import { getPremiumCategoryLabel, getPremiumProduct } from "../premiumProductRegistry";
 import { emitPaymentEvent } from "../payments/observability";
 import { resolveAnalysisEditionForOrder } from "../analysisEditionForOrder";
-import { parseAnalysisInputSnapshot } from "../analysisInputSnapshot";
+import { parseAnalysisInputSnapshot,resolveAnalysisInputProfileVersion } from "../analysisInputSnapshot";
+import {getActiveProfile} from "../profiles/activeServer";
 import { compareEditionKeys } from "../analysisEditionLabel";
 import type { ProfileDto } from "../profiles/types";
 import { assertPaidPurchaseEligibility } from "../accounts/server";
@@ -490,6 +491,7 @@ export async function createPendingOrder(input: {
   productId: string;
   paymentProvider?: string;
   directExpectation?: DirectOrderExpectation;
+  requireActiveProfile?:{updatedAt:string};
 }): Promise<OrderRecord> {
   await assertPaidPurchaseEligibility(input.userId);
 
@@ -502,6 +504,11 @@ export async function createPendingOrder(input: {
   if (isNewYearSalePending(resolved.productId, resolved.productId === "new-year-fortune" && input.paymentProvider === "toss" && isNewYearCheckoutAllowed(input.userId))) throw new InvalidProductError(input.productId);
 
   const direct = input.directExpectation;
+  const assertConversionActive=async()=>{
+    if(!input.requireActiveProfile)return;
+    const active=await getActiveProfile(input.userId);
+    if(!direct||!active||active.id!==input.profileId||active.updatedAt!==input.requireActiveProfile.updatedAt||resolveAnalysisInputProfileVersion(direct.edition.inputSnapshot,active)!=="current")throw new DirectOrderChangedError();
+  };
   if (direct && (input.paymentProvider !== "toss" || direct.userId !== input.userId || direct.profileId !== input.profileId || direct.productId !== resolved.productId || direct.amount !== resolved.amount)) throw new DirectOrderChangedError();
 
   // Frozen here, server-side, before the order exists: never recomputed by any
@@ -534,6 +541,7 @@ export async function createPendingOrder(input: {
     throw new AlreadyOwnedError(resolved.productId);
   }
 
+  await assertConversionActive();
   const supabase = createAdminClient();
 
   const { data, error } = await supabase
@@ -561,6 +569,7 @@ export async function createPendingOrder(input: {
     });
 
     if (existing?.status === "pending") {
+      await assertConversionActive();
       if (direct && !matchesDirectPendingOrder(direct,existing)) throw new DirectOrderChangedError();
       return existing;
     }

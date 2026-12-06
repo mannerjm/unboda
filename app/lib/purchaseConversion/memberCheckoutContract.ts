@@ -1,0 +1,33 @@
+import {isConversionMemberPilotAccount,isConversionPilotProduct,isConversionMemberPilotEnvironment} from "./memberPilot";
+import {isProfileId,type ProfileDto} from "../profiles/types";
+import {buildEntryReturnPath} from "../customerEntry/returnTo";
+import type {MemberPreviewRequest} from "./memberPreviewContract";
+import {planMemberProfileSelection} from "./accountContinuity";
+import {buildConversionChart} from "./chartPreview";
+export type CheckoutHandoffResult={ok:true;href:string}|{ok:false;reason:"UNAVAILABLE"|"PROFILE_CHANGED"|"ACTIVE_PROFILE_REQUIRED"|"ALREADY_OWNED"};
+export type CheckoutHandoffAction=(input:MemberPreviewRequest)=>Promise<CheckoutHandoffResult>;
+export function isConversionCheckoutPilotEnabled(env:Record<string,string|undefined>):boolean{
+ return isConversionMemberPilotEnvironment(env)&&env.PURCHASE_CONVERSION_CHECKOUT_PILOT_ENABLED==="true"&&env.DIRECT_PRODUCT_ENTRY_ENABLED==="true"&&Boolean(env.DIRECT_PRODUCT_CONFIRMATION_SECRET&&env.DIRECT_PRODUCT_CONFIRMATION_SECRET.length>=32);
+}
+/** Read-only handoff. Checkout independently verifies every order and account requirement. */
+export async function prepareMemberCheckoutHandoff(input:unknown,env:Record<string,string|undefined>,userId:string,deps:{
+ loadOwned:(id:string)=>Promise<ProfileDto|null>;
+ loadActive:()=>Promise<ProfileDto|null>;
+ checkSale:(profile:ProfileDto,productId:string)=>Promise<"ready"|"owned"|"blocked">;
+}):Promise<CheckoutHandoffResult>{
+ const blocked={ok:false,reason:"UNAVAILABLE"} as const;
+ if(!isConversionCheckoutPilotEnabled(env)||!isConversionMemberPilotAccount(env,userId)||!input||typeof input!=="object")return blocked;
+ const {productId,profileId,updatedAt}=input as Partial<MemberPreviewRequest>;
+ if(!isConversionPilotProduct(productId)||!isProfileId(profileId)||typeof updatedAt!=="string"||updatedAt.length>100)return blocked;
+ const profile=await deps.loadOwned(profileId);
+ if(!profile||profile.id!==profileId)return blocked;
+ if(profile.updatedAt!==updatedAt||planMemberProfileSelection([profile],profile.id,productId).kind!=="selected"||!buildConversionChart(profile,productId))return {ok:false,reason:"PROFILE_CHANGED"};
+ if((await deps.loadActive())?.id!==profileId)return {ok:false,reason:"ACTIVE_PROFILE_REQUIRED"};
+ const sale=await deps.checkSale(profile,productId);
+ if(sale==="owned")return {ok:false,reason:"ALREADY_OWNED"};
+ if(sale!=="ready")return blocked;
+ const fresh=await deps.loadOwned(profileId);
+ if(!fresh||JSON.stringify(fresh)!==JSON.stringify(profile))return {ok:false,reason:"PROFILE_CHANGED"};
+ if((await deps.loadActive())?.id!==profileId)return {ok:false,reason:"ACTIVE_PROFILE_REQUIRED"};
+ return {ok:true,href:buildEntryReturnPath({kind:"product",productId},profileId)};
+}

@@ -9,16 +9,17 @@ export function ConversionLockedTopics({model}:{model:Pick<ConversionDesignModel
      <h2 className="mt-1 text-base font-black">결제하면 볼 수 있는 이야기</h2>
      <p className="mt-1 text-xs leading-5 text-[#645677]">어떤 이야기를 볼 수 있는지 먼저 살펴보세요. 나만의 풀이는 결제 후에 볼 수 있어요.</p>
    </div>
+   <div data-conversion-locked-cover="true" className="relative isolate m-2 overflow-hidden rounded-xl border border-[#e5dcef] bg-[#f6effc] px-4 py-6 text-center"><div aria-hidden="true" className="pointer-events-none absolute inset-4 -z-10 space-y-3 opacity-40 blur-[3px]">{[94,82,90,67,88,75].map((width,i)=><div key={i} className="mx-auto h-2 rounded-full bg-[#aa94c3]" style={{width:width+'%'}}/>)}</div><div className="relative mx-auto max-w-xs rounded-xl bg-white/90 p-3 shadow-sm"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="mx-auto h-7 w-7 text-[#7040ac]"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><p className="mt-2 font-black text-[#382052]">나만의 자세한 풀이</p><p className="mt-1 text-sm text-[#645677]">결제 후 전체 내용을 볼 수 있어요.</p></div></div>
    <ol className="space-y-2 bg-[#fcf9ff] p-2">{model.lockedTopics.map((topic,i)=><li key={i} data-locked-topic="true" className="rounded-xl border border-[#e8dcf5] bg-white"><details className="group"><summary className="flex cursor-pointer list-none items-center gap-2 p-3"><span className="shrink-0 rounded-md bg-[#eee3fc] px-2 py-1 text-[10px] font-black text-[#7951ab]">이야기 {String(i+1).padStart(2,"0")}</span><span className="min-w-0 flex-1 break-keep text-sm font-bold">{topic}</span><span className="shrink-0 text-xs text-[#7951ab]" aria-label="잠금 상태">🔒 <span className="hidden sm:inline">결제 후 보기</span> ▾</span></summary>
      <p className="border-t border-[#eee5f7] px-3 py-2 text-sm leading-6 text-[#645677]">결제하면 내 사주에 맞춘 풀이를 볼 수 있어요.</p></details>
    </li>)}</ol>
  </section>;
 }
 /** Disabled prototype: displayed price is not an order or price reservation. */
-export function ConversionPurchaseBar({amount}:{amount:number}){
+export function ConversionPurchaseBar({amount,onPurchase,pending,notice}:{amount:number;onPurchase?:()=>void;pending?:boolean;notice?:React.ReactNode}){
  return <footer data-conversion-design="purchase-bar" className="sticky bottom-0 bottom-[var(--conversion-purchase-bottom,0px)] z-10 grid grid-cols-[max-content_minmax(0,1fr)] items-center gap-x-3 gap-y-1 rounded-b-3xl border-t border-[#e5dcef] bg-white/95 px-3 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-6px_20px_rgba(73,39,135,.06)] sm:px-5">
    <div className="shrink-0"><p className="whitespace-nowrap text-xs text-[#645677]">결제할 금액</p><p data-conversion-amount="true" className="whitespace-nowrap text-xl font-black tabular-nums text-[#55238b] sm:text-2xl">{amount.toLocaleString("ko-KR")}원</p></div>
-   <button type="button" disabled className="min-h-12 min-w-0 break-keep rounded-xl bg-[linear-gradient(135deg,#8150ca,#492787)] px-2 py-2 text-sm font-bold leading-5 text-white disabled:opacity-60 sm:px-4 sm:text-base"><span aria-hidden="true">🔒 </span>결제하고 전체 풀이 보기</button>
-   <p className="col-span-2 text-xs text-[#645677]">테스트 화면입니다. 아직 결제할 수 없어요.</p>
+   <button type="button" disabled={!onPurchase||pending} onClick={onPurchase} className="min-h-12 min-w-0 break-keep rounded-xl bg-[linear-gradient(135deg,#8150ca,#492787)] px-2 py-2 text-sm font-bold leading-5 text-white disabled:opacity-60 sm:px-4 sm:text-base"><span aria-hidden="true">🔒 </span>{pending?"준비 중...":"결제하고 전체 풀이 보기"}</button>
+   {notice?<div className="col-span-2 text-xs leading-5 text-[#645677]">{notice}</div>:null}
  </footer>;
 }

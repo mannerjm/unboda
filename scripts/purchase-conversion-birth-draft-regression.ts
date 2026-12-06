@@ -282,3 +282,32 @@ assert(!buildRangeStorageCandidate(rangeFixture,"daeun-current",now).valid);
 const storedLunarRange=buildRangeStorageCandidate({...rangeFixture,calendarType:"음력",birthDate:"2023-02-01",isLeapMonth:true},"wealth",now);
 assert(storedLunarRange.valid&&storedLunarRange.row.birth_range_original_calendar==="lunar"&&storedLunarRange.row.birth_range_original_leap);
 console.log("range storage candidate: PASS validated SQL row mapping; legacy placeholder never represents preview time");
+
+import {buildRangeAnalysisEvidence} from "../app/lib/purchaseConversion/rangeAnalysisEvidence";
+let stableEvidence=0,variableEvidence=0;
+for(const group of BIRTH_TIME_RANGES){
+ const draft={...base,range:group.id,rangeOnly:true,birthTime:rangeRepresentative(group.id)};
+ const result=buildRangeAnalysisEvidence(draft,"wealth",now);
+ assert(result.valid);
+ const ev=result.evidence;
+ assert.equal(ev.minuteCount,group.end-group.start+1);
+ assert.equal(ev.commercialReady,false);
+ assert.deepEqual(ev.timing,{daeun:"unavailable",exactBirthTime:"unavailable"});
+ const charts=getBirthTimeOptions(group.id).map(birthTime=>{
+  const check=validateConversionBirthDraft({...draft,birthTime,rangeOnly:false},"wealth",now);
+  assert(check.valid);
+  const chart=rangeChart(check.value,"wealth",now);assert(chart);return chart;
+ });
+ for(const key of ["year","month","day","hour"] as const){
+  const expected=[...new Set(charts.map(c=>c.pillars[key]!))].sort();
+  assert.deepEqual(ev.possiblePillars[key],expected);
+  assert.equal(ev.commonPillars[key],expected.length===1?expected[0]:null);
+ }
+ const distinct=new Set(charts.map(c=>JSON.stringify(c.percentages)));
+ assert.deepEqual(ev.commonElementPercentages,distinct.size===1?charts[0].percentages:null);
+ if(ev.provenance.natalPillarConsistency==="invariant")stableEvidence++;else variableEvidence++;
+}
+assert(stableEvidence+variableEvidence===13);
+assert(!buildRangeAnalysisEvidence(rangeFixture,"daeun-current",now).valid);
+assert(!buildRangeAnalysisEvidence({...rangeFixture,birthTime:"12:00"},"wealth",now).valid);
+console.log("interval evidence: PASS common facts only, no exact-time or daeun claims, stable="+stableEvidence+", variable="+variableEvidence);

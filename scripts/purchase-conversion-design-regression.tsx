@@ -33,7 +33,7 @@ for(const id of ids){
  const model=buildConversionDesignModel(id,id==="new-year-fortune"?2027:undefined)!;
  const markup=renderToStaticMarkup(<ConversionPreviewDesign model={model}/>);
  assert.equal(markup.includes('data-conversion-birth-draft="true"'),model.kind!=="compatibility",id);
- if(model.kind!=="compatibility")for(const label of ["이름 또는 별명","누구의 사주인가요?","생년월일","성별","양력 · 음력","시간대","태어난 시간 모름","다시 입력","사주 미리 보기"])assert(markup.includes(label),id+" "+label);
+ if(model.kind!=="compatibility")for(const label of ["이름 또는 별명","누구의 사주인가요?","생년월일","성별","양력 · 음력","태어난 시각","태어난 시간 모름","다시 입력","사주 미리 보기"])assert(markup.includes(label),id+" "+label);
  assert(!/name="(birthDate|birthTime|label)"|action="\/(api|checkout)/.test(markup),id);
 }
 for(const topic of pilot.lockedTopics) assert(preview.includes(topic));

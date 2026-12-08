@@ -113,10 +113,10 @@ commit;
 SQL
 wait "$first"; first=""
 psql -X -v ON_ERROR_STOP=1 <<'SQL'
-do $ begin
+do $race_check$ begin
  if (select count(*) from public.profiles where user_id='10000000-0000-4000-8000-000000000009')<>2 then
  raise exception 'expected original non-self concurrency gap not reproduced'; end if;
-end $;
+end $race_check$;
 SQL
 echo "DIAGNOSTIC original RPC does not serialize a simultaneous non-self legacy insert"
 # Candidate shares the lifecycle row lock with legacy profile INSERTs.
@@ -162,7 +162,7 @@ commit;
 SQL
 wait "$first"; first=""
 psql -X -v ON_ERROR_STOP=1 <<'SQL'
-do $
+do $race_check$
 declare d uuid:='10000000-0000-4000-8000-000000000010'; e uuid:='10000000-0000-4000-8000-000000000011';
 begin
  if (select count(*) from public.profiles where user_id=d)<>1
@@ -172,7 +172,7 @@ begin
  if (select count(*) from public.profiles where user_id=e)<>2
  or not exists(select 1 from public.profiles p join public.active_profiles a on a.profile_id=p.id and a.user_id=p.user_id where p.user_id=e and p.label='first self' and p.birth_time=time '12:11')
  then raise exception 'reverse ordering lost first self or later legitimate spouse';end if;
-end $;
+end $race_check$;
 drop trigger lock_conversion_profile_insert_account on public.profiles;
 drop function public.lock_conversion_profile_insert_account();
 SQL

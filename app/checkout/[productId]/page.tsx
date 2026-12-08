@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { conversionCheckoutBackHref } from "@/app/lib/purchaseConversion/memberCheckoutContract";
+import {getPublicConversionMemberPreviewHref} from "@/app/lib/purchaseConversion/publicMemberServer";
 import { isDirectCompatibilityPilotEnabled } from "@/app/lib/customerEntry/compatibilityPreparation";
 import { getActiveProfile } from "@/app/lib/profiles/activeServer";
 import { isFreeAnalysisFoundationReady } from "@/app/lib/freeAnalysisEligibility";
@@ -121,6 +122,7 @@ export default async function CheckoutPage({ params, searchParams }: CheckoutPag
   const accessPanelProps = {
     productId: canonicalProductId,
     conversionOrigin: Boolean(conversionBack),
+    publicNiceRecovery: Boolean(user && profile && premiumProduct && await getPublicConversionMemberPreviewHref(user.id,canonicalProductId,profile.id)),
     profileId,
     productTitle: displayTitle,
     profileLabel: profile?.label,

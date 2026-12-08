@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { getCustomerContinuation, buildCustomerAccountHref, getConversionNiceContinuation } from "@/app/lib/customerEntry/returnTo";
+import { getCustomerContinuation, buildCustomerAccountHref, getConversionNiceContinuation, getPublicConversionNiceContinuation } from "@/app/lib/customerEntry/returnTo";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { AccountLifecycleStatus, PaidEligibilityStatus } from "@/app/lib/accounts/server";
@@ -329,7 +329,7 @@ export default function AccountPage() {
               accountStatus={account.status}
               emailVerified={emailVerified}
               eligibilityStatus={account.paidEligibilityStatus}
-              conversionReturnTo={getConversionNiceContinuation(entryReturnTo)?.path}
+              conversionReturnTo={getConversionNiceContinuation(entryReturnTo)?.path??getPublicConversionNiceContinuation(entryReturnTo)?.path}
             />
           </div>
 

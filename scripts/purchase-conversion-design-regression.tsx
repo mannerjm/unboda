@@ -610,3 +610,31 @@ assert.equal(buildPublicConversionGuestEntryHref(publicJourneyEnv,"../checkout/w
  assert(!register.includes('.from("orders")'));
  console.log("public guest journey wiring: PASS default-off first-profile gate, fixed routes, verified recovery and canonical checkout; no database/provider IO");
 }
+
+// Public NICE recovery reuses existing signed state and exact checkout path;
+// no real provider or financial call. Pilot routes remain distinct.
+import {getPublicConversionNiceContinuation} from "../app/lib/customerEntry/returnTo";
+import {conversionNicePopupDestination} from "../app/lib/purchaseConversion/niceRecovery";
+const publicNiceEnv={...publicMemberEnv,NEW_YEAR_LIVE_CHECKOUT_ENABLED:"true"};
+for(const id of getLaunchProductIds()){
+ const path="/checkout/"+id+"?profileId="+syntheticSelf.id;
+ assert.equal(getPublicConversionNiceContinuation(path)?.productId,id);
+ const token=issueConversionNiceRecovery(publicNiceEnv,syntheticSelf.id,niceState,path,niceNow+300000,niceNow);
+ assert(token,id);
+ assert.equal(recoverConversionNicePath(publicNiceEnv,syntheticSelf.id,niceState,token,niceNow+1),path);
+ assert.equal(recoverConversionNicePath(publicNiceEnv,syntheticSpouse.id,niceState,token,niceNow+1),null);
+ assert.equal(recoverConversionNicePath(publicNiceEnv,syntheticSelf.id,niceOtherState,token,niceNow+1),null);
+ assert.equal(recoverConversionNicePath(publicNiceEnv,syntheticSelf.id,niceState,token,niceNow+300000),null);
+ assert.equal(recoverConversionNicePath({...publicNiceEnv,PURCHASE_CONVERSION_PUBLIC_MEMBER_READY:undefined},syntheticSelf.id,niceState,token,niceNow+1),null);
+ assert.equal(issueConversionNiceRecovery(publicNiceEnv,pilotUser,niceState,path,niceNow+300000,niceNow),null);
+ assert.equal(issueConversionNiceRecovery(publicNiceEnv,newConversionTestId,niceState,path,niceNow+300000,niceNow),null);
+ assert.equal(conversionNicePopupDestination("success",path),path);
+ for(const status of ["error","underage","cancelled"] as const)assert.equal(new URL(conversionNicePopupDestination(status,path),"https://example.invalid").pathname,"/account");
+}
+for(const slug of COMPATIBILITY_GUIDE_SLUGS){const path="/checkout/"+getCompatibilityPublicGuide(slug)!.product.id+"?profileId="+syntheticSelf.id;assert.equal(issueConversionNiceRecovery(publicNiceEnv,syntheticSelf.id,niceState,path,niceNow+300000,niceNow),null);}
+assert.equal(issueConversionNiceRecovery({...publicNiceEnv,NEW_YEAR_LIVE_CHECKOUT_ENABLED:undefined},syntheticSelf.id,niceState,"/checkout/new-year-fortune?profileId="+syntheticSelf.id,niceNow+300000,niceNow),null);
+for(const path of ["https://outside.invalid/checkout/wealth?profileId="+syntheticSelf.id,"/checkout/wealth?profileId="+syntheticSelf.id+"&next=/admin","/checkout/wealth","/checkout/unknown-product?profileId="+syntheticSelf.id]){
+ assert.equal(issueConversionNiceRecovery(publicNiceEnv,syntheticSelf.id,niceState,path,niceNow+300000,niceNow),null);
+ assert.equal(conversionNicePopupDestination("success",path),"/account?nice=success");
+}
+console.log("public NICE recovery: PASS canonical 58 product destinations, account/state/expiry and TEST isolation, no provider IO");

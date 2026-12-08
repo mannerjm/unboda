@@ -71,3 +71,11 @@ export function getConversionNiceContinuation(value:unknown):{productId:"wealth"
  if(!checkout||!PROFILE_ID.test(checkout[2]))return null;
  return {productId:checkout[1] as "wealth"|"money-shared-finance",path};
 }
+
+/** Canonical single-profile checkout candidate. Never grants access; server
+ * must validate canonical product, account and public conversion readiness. */
+export function getPublicConversionNiceContinuation(value:unknown):{productId:string;profileId:string;path:string}|null{
+ const path=getCustomerContinuation(value);if(!path)return null;
+ const match=/^\/checkout\/([a-z0-9][a-z0-9-]{0,79})\?profileId=([0-9a-f-]+)$/.exec(path);
+ return match&&PROFILE_ID.test(match[2])?{productId:match[1],profileId:match[2],path}:null;
+}

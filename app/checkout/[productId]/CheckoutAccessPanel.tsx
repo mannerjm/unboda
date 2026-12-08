@@ -50,6 +50,7 @@ type CheckoutAccessPanelProps = {
   freeAnalysisStatus?: ProfileFreeAnalysisStatus | null;
   profileEntryHref?: string;
   conversionOrigin?: boolean;
+  publicNiceRecovery?: boolean;
   directConfirmation?: string;
   directError?: string;
   directSpecialPilot?: boolean;
@@ -77,6 +78,7 @@ export default function CheckoutAccessPanel({
   freeAnalysisStatus,
   profileEntryHref,
   conversionOrigin=false,
+  publicNiceRecovery=false,
   directConfirmation,
   directError,
   directSpecialPilot=false,
@@ -301,7 +303,7 @@ export default function CheckoutAccessPanel({
             accountStatus={accountStatus.account.status}
             emailVerified={accountStatus.emailVerified}
             eligibilityStatus={accountStatus.account.paidEligibilityStatus}
-            conversionReturnTo={conversionOrigin?returnTo:undefined}
+            conversionReturnTo={conversionOrigin||publicNiceRecovery?returnTo:undefined}
           />
         </>
       ) : pairProductId && specialPayloadChecked && !compatibilityPartner ? (

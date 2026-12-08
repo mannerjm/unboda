@@ -65,9 +65,7 @@ export default async function PaidAnalysisPage({
     notFound();
   }
 
-  const profile = user && profileId
-    ? await getUserProfile(profileId, user.id)
-    : null;
+  const profile = user ? (profileId ? await getUserProfile(profileId, user.id) : await getActiveProfile(user.id)) : null;
 
   if (user && profileId && !profile) {
     notFound();
@@ -82,7 +80,7 @@ export default async function PaidAnalysisPage({
   }
 
   if (product.id === "new-year-fortune") {
-    const seasonalProfile = user ? profile ?? await getActiveProfile(user.id) : null;
+    const seasonalProfile = profile;
     const year = newYearTargetYear(parseAnchorDate(getServerAnchorDate()));
     return <AppShell activeProfileId={seasonalProfile?.id}>
       <main data-new-year-detail className="min-h-screen bg-[#f7f2fc] px-3 py-5 text-[#11162d] sm:px-6 sm:py-8">
@@ -99,7 +97,7 @@ export default async function PaidAnalysisPage({
       <div className="mx-auto max-w-5xl">
         <Link
           href={`${product.kind === "PERIOD" ? "/period-analysis" : "/deep-analysis"}${profileId ? `?profileId=${encodeURIComponent(profileId)}` : ""}`}
-          className="inline-flex items-center rounded-full border border-[#dce1ef] bg-white px-4 py-2 text-sm font-semibold text-slate-600 shadow-sm transition hover:border-[#b9b2f6] hover:text-[#5e4bd1]"
+          className="sr-only"
         >
           {product.kind === "PERIOD" ? "← 기간별 분석으로 돌아가기" : "← 심층 분석으로 돌아가기"}
         </Link>
@@ -110,8 +108,8 @@ export default async function PaidAnalysisPage({
           { name: getPremiumProductDisplayTitle(product.id, product.title), path: `/paid-analysis/${product.id}` },
         ])} /> : null}
 
-        {profileId ? (
-          <PaidAnalysisAccessPanel productId={product.id} profileId={profileId} />
+        {profileId || profile ? (
+          <PaidAnalysisAccessPanel productId={product.id} profileId={profile?.id??profileId} />
         ) : (
           <PremiumProductDetail
             publicConversionDesign

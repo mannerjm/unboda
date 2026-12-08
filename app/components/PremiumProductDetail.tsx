@@ -183,7 +183,7 @@ export default function PremiumProductDetail({
       const preview=unpurchased?conversionPreviewHref:undefined;
       const destination=preview??(unpurchased?conversionDetailHref:undefined)??getPremiumAnalysisHref(product.id,state,profileId);
       const catalogHref=conversionCatalogHref??(product.kind==="PERIOD"?"/period-analysis":"/deep-analysis?category="+encodeURIComponent(product.category))+(profileId?(product.kind==="PERIOD"?"?":"&")+"profileId="+encodeURIComponent(profileId):"");
-      const actionLabel=preview?"내 분석 미리보기":conversionDetailHref&&unpurchased?"상품 상세에서 분석 시작":unpurchased?(product.id==="new-year-fortune"?"신년운세 구매하기":"심층분석 구매하기"):ACTION_LABELS[state];
+      const actionLabel=preview?"내 분석 미리보기":conversionDetailHref&&unpurchased?"상품 상세에서 분석 시작":unpurchased?(product.id==="new-year-fortune"?"신년운세 구매하기":product.kind==="PERIOD"?"기간별 분석 구매하기":"심층분석 구매하기"):ACTION_LABELS[state];
       const primaryClass="flex min-h-12 w-full items-center justify-center rounded-xl bg-[linear-gradient(135deg,#8150ca,#492787)] px-4 py-3 text-center font-bold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#704ad0]";
       return <div data-conversion-public-detail={model.id}>
         <ConversionIntroDesign model={model} pilotCatalogHref={catalogHref} headingLevel={standaloneHeading||product.id==="new-year-fortune"?"h1":"h2"}

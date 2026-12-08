@@ -6,6 +6,7 @@ on:
       - 'scripts/purchase-conversion-catalog-regression.ts'
       - 'scripts/purchase-conversion-design-regression.tsx'
       - 'scripts/purchase-conversion-first-profile-*.sql'
+      - 'scripts/purchase-conversion-first-profile-concurrency.sh'
       - 'scripts/purchase-conversion-test-order-rail-*.sql'
       - 'scripts/purchase-conversion-signup-recovery-*.sql'
       - 'app/api/auth/signup/route.ts'
@@ -71,9 +72,9 @@ jobs:
           PGPASSWORD: synthetic_ci_only
         run: |
           command -v psql >/dev/null || (sudo apt-get update && sudo apt-get install -y postgresql-client)
-          psql -X -v ON_ERROR_STOP=1 -f scripts/purchase-conversion-first-profile-regression.sql
           psql -X -v ON_ERROR_STOP=1 -f scripts/purchase-conversion-test-order-rail-regression.sql
           psql -X -v ON_ERROR_STOP=1 -f scripts/purchase-conversion-signup-recovery-regression.sql
+          bash scripts/purchase-conversion-first-profile-concurrency.sh
       - run: npx --no-install tsx scripts/toss-account-hybrid-launch-regression.ts
       - run: node scripts/admin-report-refund-safety-regression.cjs
 

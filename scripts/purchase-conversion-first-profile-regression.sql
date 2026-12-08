@@ -56,5 +56,13 @@ begin
  if (select count(*) from public.profiles where user_id=a)<>1 or not exists(select 1 from public.profiles where id=id_a and label='exact') or (select count(*) from public.profiles where user_id=d)<>1 then raise exception 'existing profile modified'; end if;
 end $$;
 reset role;
+-- Only the isolated fixture workflow may retain the committed synthetic
+-- schema for its two-session tests. Default invocation still rolls back.
+\if :{?conversion_concurrency_fixture}
+insert into auth.users(id) values ('10000000-0000-4000-8000-000000000007'),('10000000-0000-4000-8000-000000000008');
+insert into public.account_lifecycles select id,1,'ACTIVE' from auth.users where id in ('10000000-0000-4000-8000-000000000007','10000000-0000-4000-8000-000000000008');
+commit;
+\else
 rollback;
+\endif
 \echo PASS first-profile SQL fixture: exact, unknown, duplicate, closed account, existing profile, rollback, privileges

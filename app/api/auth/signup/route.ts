@@ -15,6 +15,8 @@ import { createAdminClient } from "@/app/lib/supabase/admin";
 import {GUEST_PREVIEW_COOKIE} from "@/app/lib/purchaseConversion/productionGuestContinuation";
 import {CONVERSION_SIGNUP_BOUND_COOKIE,CONVERSION_SIGNUP_BOUND_OPTIONS,prepareConversionSignupRecovery,bindConversionSignupRecovery} from "@/app/lib/purchaseConversion/signupRecovery";
 import {saveConversionSignupRecovery} from "@/app/lib/purchaseConversion/signupRecoveryStore";
+import {PUBLIC_CONVERSION_GUEST_COOKIE,PUBLIC_CONVERSION_BOUND_COOKIE,PUBLIC_CONVERSION_COOKIE_OPTIONS,preparePublicSignupRecovery,bindPublicSignupRecovery} from "@/app/lib/purchaseConversion/publicGuestRecovery";
+import {savePublicSignupRecovery} from "@/app/lib/purchaseConversion/publicGuestRecoveryStore";
 
 type SignupRequest = {
   email?: unknown;
@@ -60,6 +62,8 @@ export async function POST(request: NextRequest) {
     let createdNewSignup = false;
     let recovery:ReturnType<typeof bindConversionSignupRecovery>=null;
     let recoverySaved=false;
+    let publicRecovery:ReturnType<typeof bindPublicSignupRecovery>=null;
+    let publicRecoverySaved=false;
 
     if (userId) {
       const supabase = await createClient();
@@ -71,6 +75,7 @@ export async function POST(request: NextRequest) {
       }
 
       const recoveryCandidate=prepareConversionSignupRecovery(process.env,body.email,safeReturnTo,request.cookies.get(GUEST_PREVIEW_COOKIE)?.value);
+      const publicCandidate=preparePublicSignupRecovery(process.env,body.email,safeReturnTo,request.cookies.get(PUBLIC_CONVERSION_GUEST_COOKIE)?.value);
       const signupAttemptId = randomUUID();
       const signup = await completeNewSignupWithEvidence({
         email: body.email,
@@ -118,6 +123,7 @@ export async function POST(request: NextRequest) {
       // Existing signup service has proved this is the newly created account,
       // not a provider-masked duplicate. Never bind against client user IDs.
       if(recoveryCandidate)recovery=bindConversionSignupRecovery(process.env,userId,signup.user.email,recoveryCandidate);
+      if(publicCandidate)publicRecovery=bindPublicSignupRecovery(process.env,userId,signup.user.email,publicCandidate);
     }
 
     if (currentUser) {
@@ -135,12 +141,20 @@ export async function POST(request: NextRequest) {
     }
 
     if(policyComplete&&recovery&&body.conversionRecoveryConsent===true)recoverySaved=await saveConversionSignupRecovery(recovery);
-    const response=NextResponse.json({ policyComplete, emailVerified, returnTo: safeReturnTo,...(recovery?{conversionRecovery:recoverySaved?"saved":"local"}:{}) });
+    if(policyComplete&&publicRecovery&&body.conversionRecoveryConsent===true)publicRecoverySaved=await savePublicSignupRecovery(publicRecovery);
+    const response=NextResponse.json({ policyComplete, emailVerified, returnTo: safeReturnTo,...(recovery?{conversionRecovery:recoverySaved?"saved":"local"}:publicRecovery?{conversionRecovery:publicRecoverySaved?"saved":"local"}:{}) });
     if(policyComplete&&recovery){
       const remaining=Math.floor((recovery.expiresAt-Date.now())/1000);
       if(remaining>0){
         response.cookies.set(CONVERSION_SIGNUP_BOUND_COOKIE,recovery.boundToken,{...CONVERSION_SIGNUP_BOUND_OPTIONS,maxAge:remaining});
         response.cookies.delete(GUEST_PREVIEW_COOKIE);
+      }
+    }
+    if(policyComplete&&publicRecovery){
+      const remaining=Math.floor((publicRecovery.expiresAt-Date.now())/1000);
+      if(remaining>0){
+        response.cookies.set(PUBLIC_CONVERSION_BOUND_COOKIE,publicRecovery.boundToken,{...PUBLIC_CONVERSION_COOKIE_OPTIONS,maxAge:remaining});
+        response.cookies.delete(PUBLIC_CONVERSION_GUEST_COOKIE);
       }
     }
     return response;

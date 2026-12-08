@@ -1,3 +1,4 @@
+import {readFileSync} from "node:fs";
 import React from "react";
 import assert from "node:assert/strict";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -569,3 +570,21 @@ assert.equal(openPublicGuestPreview(publicGuestEnv,"wealth",sealGuestPreview(pub
 for(const invalid of ["https://outside.invalid/paid-analysis/wealth/preview/resume","/paid-analysis/wealth/preview/resume?next=/admin","/paid-analysis/../preview/resume","/paid-analysis/wealth/preview/resume#x"])assert.equal(getPublicConversionResumeProduct(invalid),null);
 for(const slug of COMPATIBILITY_GUIDE_SLUGS)assert(!isPublicConversionGuestRecoveryReady(publicGuestEnv,getCompatibilityPublicGuide(slug)!.product.id));
 console.log("public guest recovery contract: PASS 58 products, separate scope, identity, expiry, profile and default-off checks; no auth/DB/provider IO");
+
+// Source integration assertions: public recovery must bind only inside the
+// authoritative new-signup branch, and persist only with distinct consent.
+{
+ const signup=readFileSync("app/api/auth/signup/route.ts","utf8");
+ const store=readFileSync("app/lib/purchaseConversion/publicGuestRecoveryStore.ts","utf8");
+ const schema=readFileSync("docs/purchase-conversion-public-guest-schema-candidate.sql","utf8");
+ assert(signup.includes("if(publicCandidate)publicRecovery=bindPublicSignupRecovery(process.env,userId,signup.user.email,publicCandidate)"));
+ assert(signup.indexOf("createdNewSignup = true;")<signup.indexOf("if(publicCandidate)publicRecovery=bindPublicSignupRecovery("));
+ assert(signup.includes("if(policyComplete&&publicRecovery&&body.conversionRecoveryConsent===true)publicRecoverySaved=await savePublicSignupRecovery(publicRecovery)"));
+ assert(signup.includes("response.cookies.set(PUBLIC_CONVERSION_BOUND_COOKIE,publicRecovery.boundToken")&&signup.includes("response.cookies.delete(PUBLIC_CONVERSION_GUEST_COOKIE)"));
+ assert(store.includes('recovery_scope:"public"')&&store.includes('.eq("recovery_scope","public")'));
+ assert(store.includes("requireVerifiedEmailAccount()")&&store.includes("isSignupPolicyComplete(user.id)")&&store.includes("openPublicSignupRecovery"));
+ assert(!store.includes("PUBLIC_CONVERSION_GUEST_COOKIE"));
+ assert(schema.includes("default 'pilot'")&&schema.includes("recovery_scope='pilot' and product_id in ('wealth','money-shared-finance')"));
+ assert(!schema.includes("alter table public.orders")&&!schema.includes("grant "));
+ console.log("public signup recovery wiring: PASS authoritative identity, consent, scoped storage and schema candidate only");
+}

@@ -18,9 +18,14 @@ declare removed integer;
 begin
  -- No UPDATE privilege is needed. Concurrent deletion is idempotent;
  -- the scheduler must use one job, and the bounded batch may briefly wait.
- delete from public.conversion_signup_recoveries r where r.expires_at<=now() and r.user_id in (
+ -- Latest CLOSED lifecycle also purges the temporary record, even when
+ -- Auth retains a tombstone. No lifecycle row is normal before verification.
+ delete from public.conversion_signup_recoveries r
+ where (r.expires_at<=now() or (select l.status from public.account_lifecycles l where l.user_id=r.user_id order by l.generation desc limit 1)='CLOSED')
+ and r.user_id in (
   select c.user_id from public.conversion_signup_recoveries c
-  where c.expires_at<=now() order by c.expires_at,c.user_id limit 100
+  where c.expires_at<=now() or (select l.status from public.account_lifecycles l where l.user_id=c.user_id order by l.generation desc limit 1)='CLOSED'
+  order by c.expires_at,c.user_id limit 100
  );
  get diagnostics removed=row_count;
  return removed;

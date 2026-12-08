@@ -7,6 +7,7 @@ on:
       - 'scripts/purchase-conversion-design-regression.tsx'
       - 'scripts/purchase-conversion-first-profile-*.sql'
       - 'scripts/purchase-conversion-first-profile-concurrency.sh'
+      - 'scripts/purchase-conversion-release-rollback-*.sql'
       - 'scripts/purchase-conversion-test-order-rail-*.sql'
       - 'scripts/purchase-conversion-signup-recovery-*.sql'
       - 'app/api/auth/signup/route.ts'

@@ -83,3 +83,6 @@ begin
 end $$;
 SQL
 echo "PASS concurrent first-profile RPC and existing self writer: no duplicate, overwrite or partial active selection"
+
+# Reuse this isolated committed fixture for the combined release rollback test.
+psql -X -v ON_ERROR_STOP=1 -f scripts/purchase-conversion-release-rollback-regression.sql

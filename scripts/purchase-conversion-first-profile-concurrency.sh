@@ -84,5 +84,102 @@ end $$;
 SQL
 echo "PASS concurrent first-profile RPC and existing self writer: no duplicate, overwrite or partial active selection"
 
+# New public-only risk: a non-self My Page insert is not covered by the
+# unique self index. Use three fresh synthetic accounts; no real user data.
+c="10000000-0000-4000-8000-000000000009"
+d="10000000-0000-4000-8000-000000000010"
+e="10000000-0000-4000-8000-000000000011"
+psql -X -v ON_ERROR_STOP=1 <<SQL
+insert into auth.users(id) values('$c'),('$d'),('$e');
+insert into public.account_lifecycles values('$c',1,'ACTIVE'),('$d',1,'ACTIVE'),('$e',1,'ACTIVE');
+SQL
+# Diagnostic: reproduce the uncovered non-self race on the original RPC.
+PGAPPNAME=conversion_nonself_uncoordinated psql -X -v ON_ERROR_STOP=1 >"$tmp/first.log" 2>&1 <<SQL &
+begin;
+set local role service_role;
+insert into public.profiles(user_id,label,relationship_type,birth_date,birth_time,birth_time_known,gender,calendar_type,is_leap_month)
+ values('$c','legacy spouse','spouse','1992-01-15','08:11',true,'female','solar',false);
+select pg_sleep(4);
+commit;
+SQL
+first=$!
+wait_for_lock_holder conversion_nonself_uncoordinated
+psql -X -v ON_ERROR_STOP=1 <<SQL
+begin;
+set local role service_role;
+set local lock_timeout='10s';
+select public.register_conversion_first_profile('$c','new self','1990-01-15','12:11',true,'male','solar',false);
+commit;
+SQL
+wait "$first"; first=""
+psql -X -v ON_ERROR_STOP=1 <<'SQL'
+do $ begin
+ if (select count(*) from public.profiles where user_id='10000000-0000-4000-8000-000000000009')<>2 then
+ raise exception 'expected original non-self concurrency gap not reproduced'; end if;
+end $;
+SQL
+echo "DIAGNOSTIC original RPC does not serialize a simultaneous non-self legacy insert"
+# Candidate shares the lifecycle row lock with legacy profile INSERTs.
+psql -X -v ON_ERROR_STOP=1 -f docs/purchase-conversion-public-profile-lock-candidate.sql
+PGAPPNAME=conversion_nonself_coordinated psql -X -v ON_ERROR_STOP=1 >"$tmp/first.log" 2>&1 <<SQL &
+begin;
+set local role service_role;
+insert into public.profiles(user_id,label,relationship_type,birth_date,birth_time,birth_time_known,gender,calendar_type,is_leap_month)
+ values('$d','legacy spouse','spouse','1992-01-15','08:11',true,'female','solar',false);
+select pg_sleep(4);
+commit;
+SQL
+first=$!
+wait_for_lock_holder conversion_nonself_coordinated
+if psql -X -v ON_ERROR_STOP=1 >"$tmp/second.log" 2>&1 <<SQL
+begin;
+set local role service_role;
+set local lock_timeout='10s';
+select public.register_conversion_first_profile('$d','new self','1990-01-15','12:11',true,'male','solar',false);
+commit;
+SQL
+then echo "Concurrent existing non-self writer unexpectedly bypassed first-profile check"; exit 1; fi
+grep -q FIRST_PROFILE_ALREADY_EXISTS "$tmp/second.log"
+wait "$first"; first=""
+# Reverse ordering: first-profile wins; later legitimate non-self addition
+# remains allowed and must not replace the first active self profile.
+PGAPPNAME=conversion_public_rpc_first psql -X -v ON_ERROR_STOP=1 >"$tmp/first.log" 2>&1 <<SQL &
+begin;
+set local role service_role;
+select public.register_conversion_first_profile('$e','first self','1990-01-15','12:11',true,'male','solar',false);
+select pg_sleep(4);
+commit;
+SQL
+first=$!
+wait_for_lock_holder conversion_public_rpc_first
+psql -X -v ON_ERROR_STOP=1 <<SQL
+begin;
+set local role service_role;
+set local lock_timeout='10s';
+insert into public.profiles(user_id,label,relationship_type,birth_date,birth_time,birth_time_known,gender,calendar_type,is_leap_month)
+ values('$e','later spouse','spouse','1992-01-15','08:11',true,'female','solar',false);
+commit;
+SQL
+wait "$first"; first=""
+psql -X -v ON_ERROR_STOP=1 <<'SQL'
+do $
+declare d uuid:='10000000-0000-4000-8000-000000000010'; e uuid:='10000000-0000-4000-8000-000000000011';
+begin
+ if (select count(*) from public.profiles where user_id=d)<>1
+ or not exists(select 1 from public.profiles where user_id=d and label='legacy spouse' and relationship_type='spouse')
+ or exists(select 1 from public.active_profiles where user_id=d)
+ then raise exception 'legacy spouse modified or unexpected active profile';end if;
+ if (select count(*) from public.profiles where user_id=e)<>2
+ or not exists(select 1 from public.profiles p join public.active_profiles a on a.profile_id=p.id and a.user_id=p.user_id where p.user_id=e and p.label='first self' and p.birth_time=time '12:11')
+ then raise exception 'reverse ordering lost first self or later legitimate spouse';end if;
+end $;
+drop trigger lock_conversion_profile_insert_account on public.profiles;
+drop function public.lock_conversion_profile_insert_account();
+SQL
+echo "PASS candidate cross-writer serialization in both directions; candidate removed from fixture"
+
 # Reuse this isolated committed fixture for the combined release rollback test.
 psql -X -v ON_ERROR_STOP=1 -f scripts/purchase-conversion-release-rollback-regression.sql
+
+# Only after the existing rollback fixture has completed, test the scoped storage candidate.
+psql -X -v ON_ERROR_STOP=1 -f scripts/purchase-conversion-public-recovery-schema-regression.sql

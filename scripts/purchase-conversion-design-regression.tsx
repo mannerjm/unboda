@@ -5,6 +5,8 @@ import { getLaunchProductIds } from "../app/lib/paidAnalysisTopicConfig";
 import { COMPATIBILITY_GUIDE_SLUGS,getCompatibilityPublicGuide } from "../app/lib/compatibilityPublicGuides";
 import { buildConversionDesignModel, CONVERSION_DESIGN_PILOT_ID } from "../app/lib/purchaseConversion/designModel";
 import { ConversionIntroDesign,ConversionPreviewDesign } from "../app/components/purchaseConversion/ConversionDesign";
+import { isSupportedDirectProduct } from "../app/lib/customerEntry/productPreparation";
+import { parseEntryDestination } from "../app/lib/customerEntry/returnTo";
 const ids=[...getLaunchProductIds(),...COMPATIBILITY_GUIDE_SLUGS.map(s=>getCompatibilityPublicGuide(s)!.product.id)];
 assert.equal(new Set(ids).size,65);
 for(const id of ids){
@@ -412,3 +414,27 @@ for(const productId of ["wealth","money-shared-finance"]){
  assert.equal(openConversionSignupRecovery({...recoveryEnv,TOSS_CONVERSION_NEW_TEST_ACCOUNT_ID:undefined},newConversionTestId,recoveryEmail,productId,bound.boundToken,nextDevice),null);
 }
 console.log("signup recovery contract: PASS original expiry, same account/product, tamper, preapproved email, no URL birth data");
+
+// Integration boundary: 65 presentation models do not imply 65 TEST-enabled
+// purchases. Preserve the existing canonical product and compatibility routes.
+{
+ const ordinaryIds=getLaunchProductIds();
+ const guides=COMPATIBILITY_GUIDE_SLUGS.map(slug=>getCompatibilityPublicGuide(slug)!);
+ assert.equal(ordinaryIds.length,58);
+ assert.equal(guides.length,7);
+ for(const productId of ordinaryIds){
+  assert(isSupportedDirectProduct(productId),productId);
+  assert.deepEqual(parseEntryDestination("/checkout/"+productId),{kind:"product",productId});
+  assert.equal(Boolean(conversionPilotHref(productId,"preview")),productId==="wealth"||productId==="money-shared-finance",productId);
+ }
+ for(const guide of guides){
+  assert(!isSupportedDirectProduct(guide.product.id),guide.product.id);
+  assert.equal(conversionPilotHref(guide.product.id,"preview"),null,guide.product.id);
+  const formPath=guide.entryPath.split("#")[0];
+  assert.deepEqual(parseEntryDestination(formPath),{kind:"compatibility",path:formPath});
+  assert.equal(getCustomerContinuation(formPath),formPath);
+  if(guide.isFamily)assert.equal(formPath,"/special-analysis/compatibility/family/parent-child");
+ }
+ assert.equal(new Set(guides.map(guide=>guide.entryPath.split("#")[0])).size,5);
+ console.log("catalog integration boundary: PASS 58 direct-product contracts and 7 compatibility products on 5 existing forms; TEST payment allowlist stays at 2");
+}

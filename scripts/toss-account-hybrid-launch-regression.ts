@@ -163,6 +163,9 @@ try {
   assertNonConversionOrderAccount(buyerId);
   const marker=conversionTestOrderFingerprint(newId,"wealth","toss");assert(marker);
   const marked={userId:newId,productId:"wealth",paymentProvider:"toss",conversionTestRouteFingerprint:marker};
+  const financeMarker=conversionTestOrderFingerprint(newId,"money-shared-finance","toss");
+  assert.equal(financeMarker,marker);
+  const financeMarked={...marked,productId:"money-shared-finance",conversionTestRouteFingerprint:financeMarker};
   const proof={clientKey:"test_ck_sample",environment:"sandbox"};
   assertConversionTestCheckoutKey("test_ck_sample",marker,proof);
   assertConversionTestCheckoutKey("live_ck_sample",undefined,undefined);
@@ -178,8 +181,12 @@ try {
   fails(()=>assertPendingConversionOrderRail(legacy,marker));
   delete env.TOSS_CONVERSION_NEW_TEST_ACCOUNT_ID;
   assert.equal(getTossConfigForAccount(newId).environment,"production");
-  // Settlement of the persisted order must remain TEST after designation removal.
-  assert.equal(getTossConfigForReportOrder(marked,"settlement").environment,"sandbox");
+  // Settlement of both actually exercised product types must remain TEST even
+  // after designation removal (synthetic regression, no provider IO).
+  for(const reportOrder of [marked,financeMarked]){
+    assert.equal(getTossConfigForReportOrder(reportOrder,"settlement").environment,"sandbox");
+    assert.equal(getTossConfigForReportOrder(reportOrder,"settlement").clientKey,"test_ck_sample");
+  }
   env.TOSS_CLIENT_KEY="test_ck_different";
   fails(()=>getTossConfigForReportOrder(marked,"settlement"));
   env.TOSS_CLIENT_KEY="test_ck_sample";
@@ -222,6 +229,10 @@ for (const p of [
 }
 assert(!read("app/api/payments/toss/client-config/route.ts").includes("config.secretKey"),
   "secrets never reach the client");
+const refundCore=read("app/lib/refunds/server.ts");
+assert(refundCore.includes('config: getTossConfigForReportOrder(input.order, "settlement")'),"refund cancellation must use persisted report rail");
+assert(refundCore.includes('getPaymentByOrderIdFromToss(workflow.orderId, getTossConfigForReportOrder(order, "settlement"))'),"refund reconciliation must use persisted report rail");
+assert(read("app/api/internal/admin/report-refunds/route.ts").includes('order.id, getTossConfigForReportOrder(order, "settlement")'),"admin refund preflight must use persisted report rail");
 const creditCheckout = read("app/lib/aiConsulting/creditCheckout.ts");
 const creditEligibilityStart = creditCheckout.indexOf("export function isAiConsultingCreditCheckoutEnabled(");
 const namedCreditGuard = creditCheckout.indexOf('if (typeof userId === "string" && isDesignatedConversionNewTestAccount(userId)) return false;',creditEligibilityStart);

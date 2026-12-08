@@ -4,7 +4,7 @@ import BrandMark from "./BrandMark";
 import HomeWeatherLine from "./HomeWeatherLine";
 import HomeMarketplaceContent from "./HomeMarketplaceContent";
 import { HOME_SALE_CATEGORY_LINKS } from "./HomeMarketplaceContent";
-import {buildStorePersonalCard,type StorePersonalCard} from "@/app/lib/customerEntry/storePersonalization";
+import type {StorePersonalCard} from "@/app/lib/customerEntry/storePersonalization";
 import HomeStorefrontV2 from "./HomeStorefrontV2";
 import { isStoreHomeEnabled, resolveStoreFreeHref } from "@/app/lib/customerEntry/storeHome";
 import PublicFeaturedSearchProducts from "./PublicFeaturedSearchProducts";
@@ -268,7 +268,7 @@ function HomeShell({ state, copy, todayViewed: _todayViewed, returning }: { stat
     <div className="mx-auto flex w-full max-w-[1510px] flex-1 flex-col px-4 pb-2 pt-3 sm:px-8 lg:px-10 lg:pt-5">
       <Header state={state}/>
       <PwaInstallGuide/>
-      {storeHomeEnabled ? <HomeStorefrontV2 freeHref={freeHref} categories={HOME_SALE_CATEGORY_LINKS} profileId={profileId} personal={state.kind==="guest"?undefined:state.storePersonal??buildStorePersonalCard({kind:state.kind})}/> : <HomeMarketplaceContent copy={copy} profileLabel={returning?.profileLabel} statusLabel={statusLabel}/> }
+      {storeHomeEnabled ? <HomeStorefrontV2 freeHref={freeHref} categories={HOME_SALE_CATEGORY_LINKS} profileId={profileId}/> : <HomeMarketplaceContent copy={copy} profileLabel={returning?.profileLabel} statusLabel={statusLabel}/> }
       {!storeHomeEnabled && state.kind === "guest" ? <PublicFeaturedSearchProducts /> : null}
     </div>
     <Footer/>

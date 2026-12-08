@@ -134,7 +134,7 @@ function SignupPageContent() {
             <p className="mt-4 text-xs text-[#7b8299]">
               이메일이 오지 않으면 스팸함을 확인해 주세요.
             </p>
-            {conversionResume?<><ConversionAuthContext returnTo={safeReturnTo}/><Link href={safeReturnTo} className="mt-4 block rounded-xl bg-[#704ad0] px-4 py-3 font-bold text-white">이메일 인증 완료했어요</Link><p className="mt-2 text-xs text-[#626b85]">{conversionRecoverySaved?"다른 기기에서 이메일 인증 후 같은 계정으로 로그인하면, 임시 보관 시간이 남아 있을 때 이어서 확인할 수 있어요.":"사주를 입력한 브라우저에서 계속해 주세요."}</p></>:null}
+            {conversionResume?<><ConversionAuthContext returnTo={safeReturnTo}/><Link href={safeReturnTo} className="mt-4 block rounded-xl bg-[#704ad0] px-4 py-3 font-bold text-white">이메일 인증 완료했어요</Link>{!conversionRecoverySaved?<p className="mt-2 text-xs text-[#626b85]">사주를 입력한 브라우저에서 계속해 주세요.</p>:null}</>:null}
           </section>
         </div>
       </main>

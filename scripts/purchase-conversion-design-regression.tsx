@@ -529,3 +529,43 @@ for(const wrong of [undefined,null,"",syntheticSpouse.id,[syntheticSelf.id],"/ad
 assert.equal(buildPublicConversionMemberPreviewHref("../checkout/wealth",syntheticSelf.id),null);
 assert.equal(buildPublicConversionMemberPreviewHref("wealth","invalid"),null);
 console.log("public preview navigation: PASS selected profile binding, reject missing, foreign and ambiguous profile IDs");
+
+import {isPublicConversionGuestRecoveryReady} from "../app/lib/purchaseConversion/entryReadiness";
+import {buildPublicGuestResumeHref,sealPublicGuestPreview,openPublicGuestPreview,preparePublicSignupRecovery,bindPublicSignupRecovery,openPublicSignupRecovery} from "../app/lib/purchaseConversion/publicGuestRecovery";
+import {getPublicConversionResumeProduct} from "../app/lib/customerEntry/returnTo";
+const publicGuestEnv={...publicMemberEnv,PURCHASE_CONVERSION_PUBLIC_GUEST_READY:"true",PURCHASE_CONVERSION_PUBLIC_GUEST_SCHEMA_READY:"true",PURCHASE_CONVERSION_PUBLIC_GUEST_RETENTION_READY:"true",PURCHASE_CONVERSION_PUBLIC_GUEST_KEY:"c".repeat(64),NEXT_PUBLIC_AUTH_CAPTCHA_ENABLED:"true",NEW_YEAR_LIVE_CHECKOUT_ENABLED:"true"};
+const publicGuestNow=new Date("2026-12-08T03:00:00Z");
+const fixtureEmail="public-guest@example.invalid";
+for(const id of getLaunchProductIds()){
+ assert(isPublicConversionGuestRecoveryReady(publicGuestEnv,id),id);
+ const path=buildPublicGuestResumeHref(publicGuestEnv,id)!;
+ assert.equal(getPublicConversionResumeProduct(path),id);
+ assert.equal(getCustomerContinuation(path),null);
+ const token=sealPublicGuestPreview(publicGuestEnv,id,exactDraft,undefined,publicGuestNow);
+ assert(token,id);
+ const intent=openPublicGuestPreview(publicGuestEnv,id,token,publicGuestNow);
+ assert(intent,id);
+ const candidate=preparePublicSignupRecovery(publicGuestEnv,fixtureEmail,path,token,publicGuestNow)!;
+ assert(candidate,id);
+ const bound=bindPublicSignupRecovery(publicGuestEnv,syntheticSelf.id,fixtureEmail,candidate,publicGuestNow)!;
+ assert(bound,id);
+ assert.equal(openPublicSignupRecovery(publicGuestEnv,syntheticSelf.id,fixtureEmail,id,bound.boundToken,publicGuestNow),token);
+ assert.equal(openPublicSignupRecovery(publicGuestEnv,syntheticSpouse.id,fixtureEmail,id,bound.boundToken,publicGuestNow),null);
+ assert.equal(openPublicSignupRecovery(publicGuestEnv,syntheticSelf.id,"different@example.invalid",id,bound.boundToken,publicGuestNow),null);
+ assert.equal(openPublicSignupRecovery(publicGuestEnv,syntheticSelf.id,fixtureEmail,id,bound.boundToken,new Date(publicGuestNow.getTime()+3600000)),null);
+ assert.equal(bindPublicSignupRecovery(publicGuestEnv,pilotUser,fixtureEmail,candidate,publicGuestNow),null);
+ assert.equal(bindPublicSignupRecovery(publicGuestEnv,newConversionTestId,fixtureEmail,candidate,publicGuestNow),null);
+ assert.equal(bindPublicSignupRecovery(publicGuestEnv,syntheticSelf.id,"different@example.invalid",candidate,publicGuestNow),null);
+ assert.equal(openGuestPreview(publicGuestEnv.PURCHASE_CONVERSION_PUBLIC_GUEST_KEY,token,id,publicGuestNow),null);
+ assert(planProductionFirstProfile(intent,[],null,true,undefined,publicGuestNow,"public").ok);
+ assert(!planProductionFirstProfile(intent,[syntheticSelf],null,true,undefined,publicGuestNow,"public").ok);
+}
+for(const key of ["PURCHASE_CONVERSION_PUBLIC_GUEST_READY","PURCHASE_CONVERSION_PUBLIC_MEMBER_READY","PURCHASE_CONVERSION_PUBLIC_GUEST_SCHEMA_READY","PURCHASE_CONVERSION_PUBLIC_GUEST_RETENTION_READY","PURCHASE_CONVERSION_PUBLIC_GUEST_KEY","NEXT_PUBLIC_AUTH_CAPTCHA_ENABLED","TOSS_LIVE_CHECKOUT_ENABLED","DIRECT_PRODUCT_ENTRY_ENABLED"])assert(!isPublicConversionGuestRecoveryReady({...publicGuestEnv,[key]:undefined},"wealth"),key);
+assert(!isPublicConversionGuestRecoveryReady({...publicGuestEnv,NEW_YEAR_LIVE_CHECKOUT_ENABLED:undefined},"new-year-fortune"));
+assert(!isPublicConversionGuestRecoveryReady({...publicGuestEnv,PURCHASE_CONVERSION_PUBLIC_GUEST_KEY:publicGuestEnv.PURCHASE_CONVERSION_SIGNUP_APPROVAL_KEY},"wealth"));
+assert.equal(sealPublicGuestPreview(publicGuestEnv,"wealth",{...exactDraft,relationshipType:"spouse"},undefined,publicGuestNow),null);
+assert.equal(sealPublicGuestPreview(publicGuestEnv,"wealth",rangeDraft,undefined,publicGuestNow),null);
+assert.equal(openPublicGuestPreview(publicGuestEnv,"wealth",sealGuestPreview(publicGuestEnv.PURCHASE_CONVERSION_PUBLIC_GUEST_KEY,"wealth",exactDraft,undefined,publicGuestNow),publicGuestNow),null);
+for(const invalid of ["https://outside.invalid/paid-analysis/wealth/preview/resume","/paid-analysis/wealth/preview/resume?next=/admin","/paid-analysis/../preview/resume","/paid-analysis/wealth/preview/resume#x"])assert.equal(getPublicConversionResumeProduct(invalid),null);
+for(const slug of COMPATIBILITY_GUIDE_SLUGS)assert(!isPublicConversionGuestRecoveryReady(publicGuestEnv,getCompatibilityPublicGuide(slug)!.product.id));
+console.log("public guest recovery contract: PASS 58 products, separate scope, identity, expiry, profile and default-off checks; no auth/DB/provider IO");

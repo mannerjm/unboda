@@ -33,6 +33,11 @@ export function getConversionResumeProduct(value:unknown):"wealth"|"money-shared
  if(value==="/internal/purchase-conversion/wealth?product=money-shared-finance&view=resume")return "money-shared-finance";
  return null;
 }
+/** Shape parser only; public route integration must separately verify canonical product and readiness. */
+export function getPublicConversionResumeProduct(value:unknown):string|null{
+ if(typeof value!=="string"||value.length>128)return null;
+ return /^\/paid-analysis\/([a-z0-9][a-z0-9-]{0,79})\/preview\/resume$/.exec(value)?.[1]??null;
+}
 /** Strict continuation allowlist, no birth information or arbitrary query strings. */
 export function getCustomerContinuation(value:unknown):string|null {
   if(typeof value!=="string" || value.length>240 || /[\s%\\#\x00-\x1f\x7f]/.test(value)) return null;

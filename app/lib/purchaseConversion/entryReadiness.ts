@@ -66,3 +66,19 @@ export function buildPublicConversionMemberPreviewHref(productId:string,activePr
  if(!isSupportedDirectProduct(productId)||!isProfileId(activeProfileId)||(requestedProfileId!==undefined&&!isPublicConversionPreviewProfileMatch(activeProfileId,requestedProfileId)))return null;
  return "/paid-analysis/"+encodeURIComponent(productId)+"/preview?profileId="+encodeURIComponent(activeProfileId);
 }
+
+/** Independent default-off gate. Never grants payment or bypasses TEST isolation. */
+export function isPublicConversionGuestRecoveryReady(env:Record<string,string|undefined>,productId:string):boolean{
+ return env.PURCHASE_CONVERSION_PUBLIC_GUEST_READY==="true"
+  &&env.PURCHASE_CONVERSION_PUBLIC_MEMBER_READY==="true"
+  &&env.PURCHASE_CONVERSION_PUBLIC_GUEST_SCHEMA_READY==="true"
+  &&env.PURCHASE_CONVERSION_PUBLIC_GUEST_RETENTION_READY==="true"
+  &&env.NEXT_PUBLIC_AUTH_CAPTCHA_ENABLED==="true"
+  &&isPublicCustomerEntryEnabled(env)&&env.DIRECT_PRODUCT_ENTRY_ENABLED==="true"
+  &&env.TOSS_LIVE_CHECKOUT_ENABLED==="true"&&Boolean(getDirectConfirmationSecret(env))
+  &&/^[0-9a-f]{64}$/.test(env.PURCHASE_CONVERSION_PUBLIC_GUEST_KEY??"")
+  &&env.PURCHASE_CONVERSION_PUBLIC_GUEST_KEY!==env.PURCHASE_CONVERSION_SIGNUP_APPROVAL_KEY
+  &&env.PURCHASE_CONVERSION_PUBLIC_GUEST_KEY!==env.SUPABASE_SERVICE_ROLE_KEY
+  &&isSupportedDirectProduct(productId)
+  &&(productId!=="new-year-fortune"||env.NEW_YEAR_LIVE_CHECKOUT_ENABLED==="true");
+}

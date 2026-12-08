@@ -6,6 +6,12 @@ on:
       - '.github/workflows/purchase-conversion-full-runtime.yml'
       - 'app/internal/purchase-conversion/**'
       - 'app/lib/purchaseConversion/**'
+      - 'app/paid-analysis/**/preview/**'
+      - 'app/special-analysis/compatibility/**'
+      - 'app/lib/compatibilityPublicGuides.ts'
+      - 'app/lib/customerEntry/returnTo.ts'
+      - 'app/components/FamilyCompatibilityAnalysisClient.tsx'
+      - 'scripts/seo-compatibility-public-guides-regression.ts'
       - 'app/components/purchaseConversion/**'
       - 'app/components/AppShell.tsx'
       - 'next.config.ts'
@@ -26,6 +32,9 @@ jobs:
       PURCHASE_CONVERSION_MEMBER_PILOT_ENABLED: 'false'
       PURCHASE_CONVERSION_GUEST_PILOT_ENABLED: 'false'
       PURCHASE_CONVERSION_CHECKOUT_PILOT_ENABLED: 'false'
+      PURCHASE_CONVERSION_PUBLIC_MEMBER_READY: 'false'
+      PURCHASE_CONVERSION_PUBLIC_GUEST_READY: 'false'
+      PURCHASE_CONVERSION_PUBLIC_FIRST_PROFILE_READY: 'false'
       TOSS_ALLOW_LIVE: 'false'
       TOSS_HYBRID_ROUTING_ENABLED: 'false'
       TOSS_LIVE_CHECKOUT_ENABLED: 'false'
@@ -65,3 +74,16 @@ jobs:
             if grep -q 'data-conversion-design=\|data-conversion-pilot-catalog=\|data-conversion-guest-resume=' "$RUNNER_TEMP/purchase-next-body.html"; then echo "Disabled pilot content leaked"; exit 1; fi
           done
           echo 'PASS real Next server: disabled pilot intro/list/preview/resume/unknown routes return 404'
+          # Actual compiled Next routes, not a new synthetic component harness.
+          for path in '/paid-analysis/wealth/preview?profileId=10000000-0000-4000-8000-000000000001' '/paid-analysis/wealth/preview/guest' '/paid-analysis/wealth/preview/resume' '/paid-analysis/new-year-fortune/preview/guest' '/paid-analysis/compatibility-family-siblings/preview/guest'; do
+            code=$(curl --silent --show-error --max-time 20 --output "$RUNNER_TEMP/purchase-next-body.html" --write-out '%{http_code}' "http://127.0.0.1:3107$path")
+            test "$code" = 404 || { echo "Unexpected disabled public conversion HTTP $code: $path"; exit 1; }
+          done
+          echo 'PASS actual Next public conversion routes deny access while disabled'
+          for suffix in '' '?relationship=siblings' '?relationship=other_family' '?relationship=invalid'; do
+            path="/special-analysis/compatibility/family/parent-child$suffix"
+            code=$(curl --silent --show-error --max-time 20 --dump-header "$RUNNER_TEMP/family-next-headers" --output /dev/null --write-out '%{http_code}' "http://127.0.0.1:3107$path")
+            test "$code" = 307 || { echo "Unexpected family auth response HTTP $code"; exit 1; }
+            FAMILY_SUFFIX="$suffix" HEADER_FILE="$RUNNER_TEMP/family-next-headers" node -e 'const fs=require("node:fs");const h=fs.readFileSync(process.env.HEADER_FILE,"utf8");const location=h.match(/^location:\s*(.+)\r?$/im)?.[1]?.trim();if(!location)throw Error("Missing login redirect");const u=new URL(location,"http://127.0.0.1:3107");const suffix=process.env.FAMILY_SUFFIX;const expected="/special-analysis/compatibility/family/parent-child"+(suffix==="?relationship=invalid"?"":suffix);if(u.pathname!=="/auth/login"||u.searchParams.get("returnTo")!==expected)throw Error("Incorrect family login continuation");'
+          done
+          echo 'PASS actual Next guest family login redirects preserve each allowed relationship and reject invalid selection'

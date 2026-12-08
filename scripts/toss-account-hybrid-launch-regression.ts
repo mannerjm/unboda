@@ -222,4 +222,10 @@ for (const p of [
 }
 assert(!read("app/api/payments/toss/client-config/route.ts").includes("config.secretKey"),
   "secrets never reach the client");
+const creditCheckout = read("app/lib/aiConsulting/creditCheckout.ts");
+const creditEligibilityStart = creditCheckout.indexOf("export function isAiConsultingCreditCheckoutEnabled(");
+const namedCreditGuard = creditCheckout.indexOf('if (typeof userId === "string" && isDesignatedConversionNewTestAccount(userId)) return false;',creditEligibilityStart);
+const publicCreditGate = creditCheckout.indexOf("if (isTossHybridRoutingEnabled()",creditEligibilityStart);
+assert(creditEligibilityStart >= 0 && namedCreditGuard > creditEligibilityStart && publicCreditGate > namedCreditGuard, "report-only TEST account must never advertise question-credit checkout before any public or pilot credit gate");
+assert(creditCheckout.includes("assertNonConversionOrderAccount(input.userId)"), "server credit-order guard must remain intact");
 console.log("toss-account-hybrid-launch-regression: PASS (no live charges)");

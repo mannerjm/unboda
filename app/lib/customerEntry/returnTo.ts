@@ -1,5 +1,23 @@
 /** Strict new-entry destinations. Never accept birth data or arbitrary redirects. */
-const COMPATIBILITY_PATHS = ["/special-analysis/compatibility/romantic","/special-analysis/compatibility/workplace","/special-analysis/compatibility/friend","/special-analysis/compatibility/business","/special-analysis/compatibility/family/parent-child"] as const;
+const FAMILY_PATH="/special-analysis/compatibility/family/parent-child" as const;
+const FAMILY_SIBLINGS_PATH="/special-analysis/compatibility/family/parent-child?relationship=siblings" as const;
+const FAMILY_OTHER_PATH="/special-analysis/compatibility/family/parent-child?relationship=other_family" as const;
+const COMPATIBILITY_PATHS = ["/special-analysis/compatibility/romantic","/special-analysis/compatibility/workplace","/special-analysis/compatibility/friend","/special-analysis/compatibility/business",FAMILY_PATH,FAMILY_SIBLINGS_PATH,FAMILY_OTHER_PATH] as const;
+export type FamilyRelationshipSelection="parent_child"|"siblings"|"other_family";
+export function parseFamilyRelationshipSelection(value:unknown):FamilyRelationshipSelection|null{
+ return value==="parent_child"||value==="siblings"||value==="other_family"?value:null;
+}
+export function getFamilyCompatibilityEntryPath(productId:string):typeof FAMILY_PATH|typeof FAMILY_SIBLINGS_PATH|typeof FAMILY_OTHER_PATH|null{
+ switch(productId){
+ case "compatibility-family-parent-child":return FAMILY_PATH;
+ case "compatibility-family-siblings":return FAMILY_SIBLINGS_PATH;
+ case "compatibility-family-other":return FAMILY_OTHER_PATH;
+ default:return null;
+ }
+}
+export function getFamilyRelationshipEntryPath(relationship:FamilyRelationshipSelection){
+ return relationship==="siblings"?FAMILY_SIBLINGS_PATH:relationship==="other_family"?FAMILY_OTHER_PATH:FAMILY_PATH;
+}
 type CompatibilityPath = typeof COMPATIBILITY_PATHS[number];
 export type EntryDestination = { kind: "product"; productId: string } | { kind: "consulting" } | { kind:"compatibility"; path:CompatibilityPath };
 const PRODUCT_ID = /^[a-z0-9][a-z0-9-]{0,79}$/;

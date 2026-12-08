@@ -1,3 +1,4 @@
+import {getCompatibilityGuideEntryHref} from "../app/lib/compatibilityPublicGuides";
 import {readFileSync} from "node:fs";
 import React from "react";
 import assert from "node:assert/strict";
@@ -462,7 +463,7 @@ import {buildConversionCatalogPreviewHref,buildConversionCatalogPreviewModels,ge
  assert.equal(buildConversionCatalogPreviewHref("unknown"),null);
  assert.equal(getConversionCompatibilityEntryHref("wealth"),null);
  assert.equal(getConversionCompatibilityEntryHref("unknown"),null);
- for(const slug of COMPATIBILITY_GUIDE_SLUGS){const guide=getCompatibilityPublicGuide(slug)!;assert.equal(getConversionCompatibilityEntryHref(guide.product.id),guide.entryPath);assert(parseEntryDestination(guide.entryPath.split("#")[0]));}
+ for(const slug of COMPATIBILITY_GUIDE_SLUGS){const guide=getCompatibilityPublicGuide(slug)!;assert.equal(getConversionCompatibilityEntryHref(guide.product.id),getCompatibilityGuideEntryHref(guide));assert(parseEntryDestination(getCompatibilityGuideEntryHref(guide).split("#")[0]));}
  assert.equal(buildConversionCatalogPreviewHref("../checkout/wealth"),null);
  assert.equal(models.find(model=>model.id==="new-year-fortune")?.seasonalYear,2027);
  console.log("named-account catalog preview: PASS 65 grouped models, seasonal title and read-only destinations");
@@ -638,3 +639,22 @@ for(const path of ["https://outside.invalid/checkout/wealth?profileId="+syntheti
  assert.equal(conversionNicePopupDestination("success",path),"/account?nice=success");
 }
 console.log("public NICE recovery: PASS canonical 58 product destinations, account/state/expiry and TEST isolation, no provider IO");
+
+// Keep selected family subtype in the existing form across auth and profile selection.
+import {getFamilyCompatibilityEntryPath,parseFamilyRelationshipSelection,getFamilyRelationshipEntryPath,buildEntryProfileHref,buildEntryReturnPath} from "../app/lib/customerEntry/returnTo";
+for(const [slug,selection] of [["parent-child","parent_child"],["siblings","siblings"],["other-family","other_family"]] as const){
+ const guide=getCompatibilityPublicGuide(slug)!;
+ const path=getFamilyCompatibilityEntryPath(guide.product.id)!;
+ assert.equal(path,getFamilyRelationshipEntryPath(selection));
+ assert.equal(getCompatibilityGuideEntryHref(guide),path+"#family-relationship-selector");
+ assert.equal(getCustomerContinuation(path),path);
+ const destination=parseEntryDestination(path)!;assert.equal(destination.kind,"compatibility");
+ assert.equal(buildEntryReturnPath(destination,syntheticSelf.id),path);
+ const profileHref=buildEntryProfileHref(destination);
+ assert.equal(new URL(profileHref,"https://fixture.invalid").searchParams.get("entryReturnTo"),path);
+ assert.equal(getCustomerContinuation(profileHref),profileHref);
+ assert.equal(parseFamilyRelationshipSelection(selection),selection);
+}
+for(const bad of [undefined,null,["siblings"],"unknown","siblings&next=/admin"])assert.equal(parseFamilyRelationshipSelection(bad),null);
+for(const bad of ["?relationship=unknown","?relationship=siblings&next=/admin","?relationship=siblings&relationship=other_family"])assert.equal(parseEntryDestination("/special-analysis/compatibility/family/parent-child"+bad),null);
+console.log("family compatibility: PASS exact subtype guide/checkout/auth/profile return on existing form; no engine or payment changes");

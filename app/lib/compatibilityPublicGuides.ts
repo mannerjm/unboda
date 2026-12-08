@@ -1,3 +1,4 @@
+import {getFamilyCompatibilityEntryPath} from "./customerEntry/returnTo";
 import {
   COMPATIBILITY_BUSINESS_PRODUCT,
   COMPATIBILITY_FAMILY_OTHER_PRODUCT,
@@ -147,4 +148,10 @@ export function getCompatibilityPublicGuide(slug: string): CompatibilityPublicGu
 
 export function getCompatibilityPublicGuidePath(slug: CompatibilityGuideSlug): string {
   return `/special-analysis/compatibility/guide/${slug}`;
+}
+
+/** Preserve a selected family subtype without changing the canonical guide or form. */
+export function getCompatibilityGuideEntryHref(guide:CompatibilityPublicGuide):string{
+ const family=getFamilyCompatibilityEntryPath(guide.product.id);
+ return family?family+"#family-relationship-selector":guide.entryPath;
 }

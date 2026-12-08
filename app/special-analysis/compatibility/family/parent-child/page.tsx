@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { isDirectCompatibilityPilotEnabled } from "@/app/lib/customerEntry/compatibilityPreparation";
 import { getDirectConfirmationSecret } from "@/app/lib/customerEntry/directOrderContract";
-import { parseEntryDestination, buildEntryProfileHref } from "@/app/lib/customerEntry/returnTo";
+import { parseEntryDestination, buildEntryProfileHref,parseFamilyRelationshipSelection,getFamilyRelationshipEntryPath } from "@/app/lib/customerEntry/returnTo";
 import { redirect } from "next/navigation";
 import AppShell from "@/app/components/AppShell";
 import FamilyCompatibilityAnalysisClient from "@/app/components/FamilyCompatibilityAnalysisClient";
@@ -12,14 +12,17 @@ import { COMPATIBILITY_FAMILY_PARENT_CHILD_PRODUCT_ID } from "@/app/lib/specialA
 import { getActiveProfile } from "@/app/lib/profiles/activeServer";
 import { getCurrentUser } from "@/app/lib/supabase/auth";
 
-export default async function ParentChildCompatibilityPage() {
+export default async function ParentChildCompatibilityPage({searchParams}:{searchParams:Promise<{relationship?:string|string[]}>}) {
+  const {relationship}=await searchParams;
+  const initialRelationship=parseFamilyRelationshipSelection(relationship)??"parent_child";
+  const entryPath=getFamilyRelationshipEntryPath(initialRelationship);
   const user = await getCurrentUser();
   if (!user) {
-    redirect("/auth/login?returnTo=/special-analysis/compatibility/family/parent-child");
+    redirect("/auth/login?returnTo="+encodeURIComponent(entryPath));
   }
 
   const activeProfile = await getActiveProfile(user.id);
-  const continuation=parseEntryDestination("/special-analysis/compatibility/family/parent-child");
+  const continuation=parseEntryDestination(entryPath);
   const profileHref=continuation && getDirectConfirmationSecret(process.env) && isDirectCompatibilityPilotEnabled(process.env,user.id)?buildEntryProfileHref(continuation):"/mypage";
   if (!activeProfile) {
     return (
@@ -53,7 +56,7 @@ export default async function ParentChildCompatibilityPage() {
           />
           <HwadamCompatibilityTeacherCard placement="detail" relationship="가족 궁합" />
 
-          <FamilyCompatibilityAnalysisClient myProfileLabel={activeProfile.label} profileId={activeProfile.id} initialInterestSaved={saved} />
+          <FamilyCompatibilityAnalysisClient key={initialRelationship+":"+activeProfile.id} myProfileLabel={activeProfile.label} profileId={activeProfile.id} initialRelationship={initialRelationship} initialInterestSaved={saved} />
         </div>
       </main>
     </AppShell>

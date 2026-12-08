@@ -5,7 +5,7 @@ import { useState } from "react";
 import PaidFamilyExtendedAnalysisClient from "@/app/components/PaidFamilyExtendedAnalysisClient";
 import PaidFamilyParentChildAnalysisClient from "@/app/components/PaidFamilyParentChildAnalysisClient";
 
-type FamilyRelationshipType = "parent_child" | "siblings" | "other_family";
+import type {FamilyRelationshipSelection as FamilyRelationshipType} from "@/app/lib/customerEntry/returnTo";
 
 type FamilyRelationshipOption = {
   value: FamilyRelationshipType;
@@ -35,12 +35,14 @@ export default function FamilyCompatibilityAnalysisClient({
   myProfileLabel,
   profileId,
   initialInterestSaved = false,
+  initialRelationship = "parent_child",
 }: {
   myProfileLabel: string;
   profileId: string;
   initialInterestSaved?: boolean;
+  initialRelationship?: FamilyRelationshipType;
 }) {
-  const [selectedRelationship, setSelectedRelationship] = useState<FamilyRelationshipType>("parent_child");
+  const [selectedRelationship, setSelectedRelationship] = useState<FamilyRelationshipType>(initialRelationship);
   const [interestSaved, setInterestSaved] = useState(initialInterestSaved);
 
   function selectRelationship(option: FamilyRelationshipOption) {

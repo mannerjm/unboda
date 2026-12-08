@@ -1,5 +1,5 @@
 import {getLaunchProductIds} from "../paidAnalysisTopicConfig";
-import {COMPATIBILITY_GUIDE_SLUGS,getCompatibilityPublicGuide} from "../compatibilityPublicGuides";
+import {COMPATIBILITY_GUIDE_SLUGS,getCompatibilityPublicGuide,getCompatibilityGuideEntryHref} from "../compatibilityPublicGuides";
 import {buildConversionDesignModel} from "./designModel";
 import type {ConversionDesignModel} from "./designModel";
 
@@ -9,7 +9,8 @@ const ids=[...getLaunchProductIds(),...guides.map(guide=>guide.product.id)];
 /** Existing two-person form only. Family types share the existing selector.
  * This is navigation, never permission to create or confirm an order. */
 export function getConversionCompatibilityEntryHref(productId:string):string|null{
- return guides.find(guide=>guide.product.id===productId)?.entryPath??null;
+ const guide=guides.find(item=>item.product.id===productId);
+ return guide?getCompatibilityGuideEntryHref(guide):null;
 }
 /** Read-only catalog route, separate from checkout/registration allowlists.
  * The page must independently authenticate and authorize the named account. */

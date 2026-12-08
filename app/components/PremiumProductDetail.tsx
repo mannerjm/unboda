@@ -21,12 +21,19 @@ import ProductReviewSummary from "@/app/components/ProductReviewSummary";
 import TrustPrinciplesCard from "@/app/components/TrustPrinciplesCard";
 import WealthTeacherCard from "@/app/components/WealthTeacherCard";
 import TopicTeacherCard from "@/app/components/TopicTeacherCard";
+import {ConversionIntroDesign} from "@/app/components/purchaseConversion/ConversionDesign";
+import {buildConversionDesignModel} from "@/app/lib/purchaseConversion/designModel";
+import {isNewYearSalePending,newYearTargetYear} from "@/app/lib/newYearFortune";
+import {getKoreaEvaluationDate} from "@/app/lib/evaluationContext";
 
 type PremiumProductDetailProps = {
   product: PremiumProductDefinition;
   state: PremiumAnalysisProductState;
   profileId?: string;
   conversionPreviewHref?: string;
+  publicConversionDesign?: boolean;
+  conversionCatalogHref?: string;
+  conversionDetailHref?: string;
   onClear?: () => void;
   isSaved?: boolean;
   guestRecommendation?: boolean;
@@ -141,6 +148,9 @@ export default function PremiumProductDetail({
   newYearYear,
   newYearCheckoutAllowed = false,
   conversionPreviewHref,
+  publicConversionDesign=false,
+  conversionCatalogHref,
+  conversionDetailHref,
 }: PremiumProductDetailProps) {
   const [savedState, setSavedState] = useState(isSaved);
   const [isSaving, setIsSaving] = useState(false);
@@ -161,6 +171,36 @@ export default function PremiumProductDetail({
       setIsSaving(false);
     }
   };
+
+  // Use the already approved TEST intro for the real storefront, independently
+  // of TEST/LIVE eligibility. Only the server supplies authorized preview links.
+  if(publicConversionDesign && getLaunchProductIds().includes(product.id)){
+    const [year,month]=getKoreaEvaluationDate().split("-").map(Number);
+    const model=buildConversionDesignModel(product.id,product.id==="new-year-fortune"?(newYearYear??newYearTargetYear({year,month})):undefined);
+    if(model){
+      const unpurchased=state==="not_purchased";
+      const pendingSale=unpurchased&&isNewYearSalePending(product.id,newYearCheckoutAllowed);
+      const preview=unpurchased?conversionPreviewHref:undefined;
+      const destination=preview??(unpurchased?conversionDetailHref:undefined)??getPremiumAnalysisHref(product.id,state,profileId);
+      const catalogHref=conversionCatalogHref??(product.kind==="PERIOD"?"/period-analysis":"/deep-analysis?category="+encodeURIComponent(product.category))+(profileId?(product.kind==="PERIOD"?"?":"&")+"profileId="+encodeURIComponent(profileId):"");
+      const actionLabel=preview?"내 분석 미리보기":conversionDetailHref&&unpurchased?"상품 상세에서 분석 시작":unpurchased?(product.id==="new-year-fortune"?"신년운세 구매하기":product.kind==="PERIOD"?"기간별 분석 구매하기":"심층분석 구매하기"):ACTION_LABELS[state];
+      const primaryClass="flex min-h-12 w-full items-center justify-center rounded-xl bg-[linear-gradient(135deg,#8150ca,#492787)] px-4 py-3 text-center font-bold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#704ad0]";
+      return <div data-conversion-public-detail={model.id}>
+        <ConversionIntroDesign model={model} pilotCatalogHref={catalogHref} headingLevel={standaloneHeading||product.id==="new-year-fortune"?"h1":"h2"}
+          publicAction={unpurchased?undefined:{eyebrow:STATUS_LABELS[state],heading:"구매한 분석 이어보기",description:"기존 구매 기록과 선택한 프로필로 리포트를 확인하세요."}}
+          beforePurchase={<><section className="rounded-2xl border border-[#e8dcf5] bg-white p-4 text-sm leading-6">
+            <h2 className="font-black text-[#382052]">구매 전 확인할 내용</h2><p className="mt-2">{model.disclaimer}</p>
+            {unpurchased?<details className="mt-3 rounded-xl border border-[#e8dcf5] p-3"><summary className="cursor-pointer font-bold">구매 후 리포트에서 확인할 내용</summary><ul className="mt-2 list-disc space-y-1 pl-5">{model.lockedTopics.map((topic,i)=><li key={i}>{topic}</li>)}</ul></details>:null}
+            <p className="mt-2">새로 구매하는 리포트는 결제일부터 12개월 동안 구매 보관함에서 다시 열람할 수 있어요. 분석 대상과 금액은 결제 전에 확인합니다. 결제가 승인되면 개인화 분석 생성이 바로 시작됩니다.</p>
+          </section>{unpurchased?<ProductReviewSummary productId={product.id} compactWhenEmpty/>:null}</>}
+          birthEntry={<div className="mx-auto flex max-w-[28rem] flex-col gap-2">
+            {pendingSale?<p role="status" className="rounded-xl bg-white px-4 py-3 text-center font-bold">정식 판매 준비 중 · 상품 내용을 먼저 살펴보세요.</p>:guestRecommendation&&unpurchased?<GuestRecommendationPurchaseButton productId={product.id} label={actionLabel}/>:destination?<Link href={destination} className={primaryClass}>{actionLabel} <span aria-hidden="true">›</span></Link>:<p className="text-center text-sm">분석할 프로필을 선택해 주세요.</p>}
+            <button type="button" onClick={handleSave} disabled={savedState||isSaving} className="min-h-12 rounded-xl border border-[#d9cbea] bg-white px-4 py-3 text-center text-sm font-bold text-[#654789] disabled:opacity-60">{isSaving?"저장 중...":savedState?"관심 분석에 저장됨":"관심 분석에 저장"}</button>
+            {unpurchased&&!pendingSale?<p className="text-center text-xs leading-5 text-[#77698a]">{preview?"사주 미리보기 후 구매를 선택할 수 있어요.":"기존 상품 구매 절차로 이어집니다."}</p>:null}
+          </div>}/>
+      </div>;
+    }
+  }
 
   // The established money-shared-finance page remains untouched. All other
   // launched products get the matching customer-first design with their own data.

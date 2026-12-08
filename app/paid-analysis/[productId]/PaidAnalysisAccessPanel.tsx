@@ -60,5 +60,5 @@ export default async function PaidAnalysisAccessPanel({
   const isSaved = user ? await isProductSaved(user.id, canonicalProductId) : false;
 
   const conversionPreviewHref = state === "not_purchased" && user ? await getPublicConversionMemberPreviewHref(user.id,canonicalProductId,profileId) : undefined;
-  return <PremiumProductDetail product={product} state={state} conversionPreviewHref={conversionPreviewHref} profileId={profileId} isSaved={isSaved} newYearCheckoutAllowed={canonicalProductId === "new-year-fortune" && isNewYearCheckoutAllowed(user?.id)} newYearYear={newYearYear} />;
+  return <PremiumProductDetail publicConversionDesign standaloneHeading product={product} state={state} conversionPreviewHref={conversionPreviewHref} profileId={profileId} isSaved={isSaved} newYearCheckoutAllowed={canonicalProductId === "new-year-fortune" && isNewYearCheckoutAllowed(user?.id)} newYearYear={newYearYear} />;
 }

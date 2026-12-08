@@ -14,7 +14,8 @@ import type { ConversionDesignModel } from "../../lib/purchaseConversion/designM
 const formatPrice=(amount:number)=>amount.toLocaleString("ko-KR")+"원";
 const frame="mx-auto w-full max-w-[760px] min-w-0 rounded-3xl border border-[#e8dcf5] bg-[#fcf9ff] text-[#2e2044] shadow-sm";
 /** Shared storefront presentation. Only the explicitly isolated pilot supplies a navigation destination. */
-export function ConversionIntroDesign({model,pilotPreviewHref,pilotCatalogHref,birthEntry}:{model:ConversionDesignModel;pilotPreviewHref?:string;pilotCatalogHref?:string;birthEntry?:React.ReactNode}) {
+export function ConversionIntroDesign({model,pilotPreviewHref,pilotCatalogHref,birthEntry,beforePurchase,publicAction,headingLevel="h1"}:{model:ConversionDesignModel;pilotPreviewHref?:string;pilotCatalogHref?:string;birthEntry?:React.ReactNode;beforePurchase?:React.ReactNode;publicAction?:{eyebrow:string;heading:string;description:string};headingLevel?:"h1"|"h2"}) {
+  const Heading=headingLevel;
   const category=getConversionTeacher(model)?.label??model.category;
   const compatibilityEntry=model.kind==="compatibility"&&Boolean(pilotPreviewHref);
   return <article data-conversion-design="intro" className="mx-auto w-full max-w-[760px] min-w-0 rounded-[1.75rem] border border-[#e8dcf5] bg-[#fcf9ff] p-3 text-[#2e2044] shadow-[0_12px_40px_rgba(83,54,124,.09)] sm:p-5">
@@ -28,7 +29,7 @@ export function ConversionIntroDesign({model,pilotPreviewHref,pilotCatalogHref,b
       </div>
       <div className="space-y-2 bg-[linear-gradient(135deg,#302043,#24182f)] px-4 pb-5 pt-4 sm:order-1 sm:p-6">
         <p className="text-xs font-semibold text-[#e2c8ff]">운보다 · {category} 분석</p>
-        <h1 className="break-keep text-xl font-black leading-tight sm:text-3xl">{model.question}</h1>
+        <Heading className="break-keep text-xl font-black leading-tight sm:text-3xl">{model.question}</Heading>
         <p className="break-keep text-sm leading-6 text-[#eee4fa]">{model.description}</p>
         <p className="text-sm text-[#e2c8ff]">{model.title}</p>
         <p data-conversion-price="hero" className="text-2xl font-black tabular-nums text-[#ffe6a1] sm:text-3xl">{formatPrice(model.amount)}</p>
@@ -37,10 +38,11 @@ export function ConversionIntroDesign({model,pilotPreviewHref,pilotCatalogHref,b
     <div className="space-y-3 pt-3 sm:space-y-4 sm:pt-4">
       <ConversionTeacherCard model={model}/>
       <ConversionLegacyStory model={model}/>
+      {beforePurchase}
       <section data-conversion-preview-cta="true" className="rounded-2xl border border-[#dac4f2] bg-[linear-gradient(140deg,#faf3ff,#e9dbfa)] p-4 text-center sm:p-6">
-        <p className="text-sm font-bold text-[#8247bf]">{compatibilityEntry?"두 사람의 사주로 확인하는 궁합":<>내 사주로 확인하는 맞춤 {category} 분석</>}</p>
-        <h2 className="mt-3 break-keep text-xl font-black text-[#382052] sm:text-2xl">이 상품의 분석 내용이 궁금하신가요?</h2>
-        <p className="mt-2 break-keep text-sm leading-6">{compatibilityEntry?"기존 궁합 입력 화면에서 관계와 상대방의 사주를 확인해 주세요.":"내 사주를 보고, 결제하면 어떤 이야기를 읽을 수 있는지 미리 살펴보세요."}</p>
+        <p className="text-sm font-bold text-[#8247bf]">{publicAction?.eyebrow??(compatibilityEntry?"두 사람의 사주로 확인하는 궁합":<>내 사주로 확인하는 맞춤 {category} 분석</>)}</p>
+        <h2 className="mt-3 break-keep text-xl font-black text-[#382052] sm:text-2xl">{publicAction?.heading??"이 상품의 분석 내용이 궁금하신가요?"}</h2>
+        <p className="mt-2 break-keep text-sm leading-6">{publicAction?.description??(compatibilityEntry?"기존 궁합 입력 화면에서 관계와 상대방의 사주를 확인해 주세요.":"내 사주를 보고, 결제하면 어떤 이야기를 읽을 수 있는지 미리 살펴보세요.")}</p>
         {birthEntry?<div className="mt-4 text-left">{birthEntry}</div>:pilotPreviewHref?<a href={pilotPreviewHref} className="mx-auto mt-4 flex min-h-12 w-full max-w-[28rem] items-center justify-center gap-2 rounded-xl bg-[linear-gradient(135deg,#8150ca,#492787)] px-4 py-3 font-bold text-white shadow-sm">{compatibilityEntry?"기존 궁합 입력 화면 보기":"내 분석 미리보기"} <span aria-hidden="true">›</span></a>:<button type="button" disabled className="mx-auto mt-4 flex min-h-12 w-full max-w-[28rem] items-center justify-center gap-2 rounded-xl bg-[linear-gradient(135deg,#8150ca,#492787)] px-4 py-3 font-bold text-white shadow-sm"><span aria-hidden="true">⌕</span> 내 분석 미리보기 <span aria-hidden="true">›</span></button>}
         
       </section>

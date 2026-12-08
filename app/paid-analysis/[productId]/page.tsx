@@ -65,9 +65,7 @@ export default async function PaidAnalysisPage({
     notFound();
   }
 
-  const profile = user && profileId
-    ? await getUserProfile(profileId, user.id)
-    : null;
+  const profile = user ? (profileId ? await getUserProfile(profileId, user.id) : await getActiveProfile(user.id)) : null;
 
   if (user && profileId && !profile) {
     notFound();
@@ -82,23 +80,24 @@ export default async function PaidAnalysisPage({
   }
 
   if (product.id === "new-year-fortune") {
-    const seasonalProfile = user ? profile ?? await getActiveProfile(user.id) : null;
+    const seasonalProfile = profile;
     const year = newYearTargetYear(parseAnchorDate(getServerAnchorDate()));
     return <AppShell activeProfileId={seasonalProfile?.id}>
       <main data-new-year-detail className="min-h-screen bg-[#f7f2fc] px-3 py-5 text-[#11162d] sm:px-6 sm:py-8">
         <div className="mx-auto max-w-5xl overflow-hidden rounded-2xl">
-          {seasonalProfile ? <PaidAnalysisAccessPanel productId={product.id} profileId={seasonalProfile.id} newYearYear={year} /> : <PremiumProductDetail product={product} state="not_purchased" newYearCheckoutAllowed={user ? isNewYearCheckoutAllowed(user.id) : isNewYearPublicSaleEnabled()} newYearYear={year} isSaved={user ? await isProductSaved(user.id, product.id) : false} conversionPreviewHref={!user&&!profileId&&isNewYearPublicSaleEnabled()?buildPublicConversionGuestEntryHref(process.env,product.id):undefined} />}
+          {seasonalProfile ? <PaidAnalysisAccessPanel productId={product.id} profileId={seasonalProfile.id} newYearYear={year} /> : <PremiumProductDetail publicConversionDesign product={product} state="not_purchased" newYearCheckoutAllowed={user ? isNewYearCheckoutAllowed(user.id) : isNewYearPublicSaleEnabled()} newYearYear={year} isSaved={user ? await isProductSaved(user.id, product.id) : false} conversionPreviewHref={!user&&!profileId&&isNewYearPublicSaleEnabled()?buildPublicConversionGuestEntryHref(process.env,product.id):undefined} />}
         </div>
       </main>
     </AppShell>;
   }
 
   return (
+    <AppShell activeProfileId={profile?.id}>
     <main className="min-h-screen bg-[#f5f7fc] px-5 py-10 text-[#11162d] sm:px-8 sm:py-14">
       <div className="mx-auto max-w-5xl">
         <Link
           href={`${product.kind === "PERIOD" ? "/period-analysis" : "/deep-analysis"}${profileId ? `?profileId=${encodeURIComponent(profileId)}` : ""}`}
-          className="inline-flex items-center rounded-full border border-[#dce1ef] bg-white px-4 py-2 text-sm font-semibold text-slate-600 shadow-sm transition hover:border-[#b9b2f6] hover:text-[#5e4bd1]"
+          className="sr-only"
         >
           {product.kind === "PERIOD" ? "← 기간별 분석으로 돌아가기" : "← 심층 분석으로 돌아가기"}
         </Link>
@@ -109,10 +108,11 @@ export default async function PaidAnalysisPage({
           { name: getPremiumProductDisplayTitle(product.id, product.title), path: `/paid-analysis/${product.id}` },
         ])} /> : null}
 
-        {profileId ? (
-          <PaidAnalysisAccessPanel productId={product.id} profileId={profileId} />
+        {profileId || profile ? (
+          <PaidAnalysisAccessPanel productId={product.id} profileId={profile?.id??profileId} />
         ) : (
           <PremiumProductDetail
+            publicConversionDesign
             product={product}
             state="not_purchased"
             standaloneHeading
@@ -123,5 +123,6 @@ export default async function PaidAnalysisPage({
         )}
       </div>
     </main>
+    </AppShell>
   );
 }

@@ -7,7 +7,7 @@ import {ConversionBirthInput,type GuestPreviewSelection} from "./ConversionBirth
 import {ConversionPersonalPreview} from "./ConversionPersonalPreview";
 import {ConversionChartPreview} from "./ConversionChartPreview";
 
-export function ConversionGuestJourney({model,catalogHref,beginPurchase,initialSelection,clearIntent}:{model:ConversionDesignModel;catalogHref:string;beginPurchase?:GuestSaveAction;initialSelection?:GuestPreviewSelection;clearIntent?:()=>Promise<void>}){
+export function ConversionGuestJourney({model,catalogHref,beginPurchase,initialSelection,clearIntent,selfOnly=false}:{model:ConversionDesignModel;catalogHref:string;beginPurchase?:GuestSaveAction;initialSelection?:GuestPreviewSelection;clearIntent?:()=>Promise<void>;selfOnly?:boolean}){
  const [selection,setSelection]=useState<GuestPreviewSelection|null>(initialSelection??null);
  const [pending,setPending]=useState(false);
  const [error,setError]=useState("");
@@ -24,7 +24,7 @@ export function ConversionGuestJourney({model,catalogHref,beginPurchase,initialS
    }catch{setError("구매를 준비하지 못했어요. 다시 시도해 주세요.");}
    finally{busy.current=false;setPending(false);}
  }
- if(!selection)return <ConversionIntroDesign model={model} pilotCatalogHref={catalogHref} birthEntry={<ConversionBirthInput productId={model.id} onPreview={setSelection}/>}/>;
+ if(!selection)return <ConversionIntroDesign model={model} pilotCatalogHref={catalogHref} birthEntry={<ConversionBirthInput productId={model.id} onPreview={setSelection} selfOnly={selfOnly}/>}/>;
  const {birth,chart,draft}=selection;
  return <div ref={heading} tabIndex={-1} data-conversion-guest-result="true" className="outline-none">
    <ConversionPreviewDesign model={model} personalPreview={<>

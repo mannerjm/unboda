@@ -541,7 +541,7 @@ for(const id of getLaunchProductIds()){
  assert(isPublicConversionGuestRecoveryReady(publicGuestEnv,id),id);
  const path=buildPublicGuestResumeHref(publicGuestEnv,id)!;
  assert.equal(getPublicConversionResumeProduct(path),id);
- assert.equal(getCustomerContinuation(path),null);
+ assert.equal(getCustomerContinuation(path),path);
  const token=sealPublicGuestPreview(publicGuestEnv,id,exactDraft,undefined,publicGuestNow);
  assert(token,id);
  const intent=openPublicGuestPreview(publicGuestEnv,id,token,publicGuestNow);
@@ -587,4 +587,26 @@ console.log("public guest recovery contract: PASS 58 products, separate scope, i
  assert(schema.includes("default 'pilot'")&&schema.includes("recovery_scope='pilot' and product_id in ('wealth','money-shared-finance')"));
  assert(!schema.includes("alter table public.orders")&&!schema.includes("grant "));
  console.log("public signup recovery wiring: PASS authoritative identity, consent, scoped storage and schema candidate only");
+}
+
+import {isPublicConversionGuestJourneyReady,buildPublicConversionGuestEntryHref} from "../app/lib/purchaseConversion/entryReadiness";
+const publicJourneyEnv={...publicGuestEnv,PURCHASE_CONVERSION_PUBLIC_FIRST_PROFILE_READY:"true"};
+for(const id of getLaunchProductIds()){
+ assert(!isPublicConversionGuestJourneyReady(publicGuestEnv,id));
+ assert.equal(buildPublicConversionGuestEntryHref(publicGuestEnv,id),undefined);
+ assert(isPublicConversionGuestJourneyReady(publicJourneyEnv,id));
+ assert.equal(buildPublicConversionGuestEntryHref(publicJourneyEnv,id),"/paid-analysis/"+id+"/preview/guest");
+ const resume=buildPublicGuestResumeHref(publicJourneyEnv,id)!;
+ assert(renderToStaticMarkup(<ConversionAuthContext returnTo={resume}/>).includes("구매 진행 중"),id);
+}
+assert.equal(buildPublicConversionGuestEntryHref(publicJourneyEnv,"../checkout/wealth"),undefined);
+{
+ const guest=readFileSync("app/paid-analysis/[productId]/preview/guest/actions.ts","utf8");
+ const register=readFileSync("app/paid-analysis/[productId]/preview/resume/actions.ts","utf8");
+ assert(guest.includes("isPublicConversionGuestJourneyReady")&&guest.includes("await getCurrentUser()")&&guest.includes('representation!=="as-entered"'));
+ assert(register.includes("requireVerifiedEmailAccount()")&&register.includes("resolvePublicSignupPreview")&&register.includes("guestPreviewRevision(token)!==input.revision")&&register.includes('new Date(),"public"'));
+ assert(register.indexOf("if(!plan.ok")<register.indexOf('.rpc("register_conversion_first_profile"'));
+ assert(register.includes("matchesActiveGuestBirth(intent,profile)")&&register.includes("preparePublicConversionMemberCheckout"));
+ assert(!register.includes('.from("orders")'));
+ console.log("public guest journey wiring: PASS default-off first-profile gate, fixed routes, verified recovery and canonical checkout; no database/provider IO");
 }

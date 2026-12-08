@@ -82,3 +82,11 @@ export function isPublicConversionGuestRecoveryReady(env:Record<string,string|un
   &&isSupportedDirectProduct(productId)
   &&(productId!=="new-year-fortune"||env.NEW_YEAR_LIVE_CHECKOUT_ENABLED==="true");
 }
+
+/** Separate activation proof for cross-writer first-profile transaction tests. */
+export function isPublicConversionGuestJourneyReady(env:Record<string,string|undefined>,productId:string):boolean{
+ return env.PURCHASE_CONVERSION_PUBLIC_FIRST_PROFILE_READY==="true"&&isPublicConversionGuestRecoveryReady(env,productId);
+}
+export function buildPublicConversionGuestEntryHref(env:Record<string,string|undefined>,productId:string):string|undefined{
+ return isPublicConversionGuestJourneyReady(env,productId)?"/paid-analysis/"+productId+"/preview/guest":undefined;
+}

@@ -1,7 +1,7 @@
 "use client";
 import { useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import {getConversionResumeProduct} from "@/app/lib/customerEntry/returnTo";
+import {getConversionResumeProduct,getPublicConversionResumeProduct} from "@/app/lib/customerEntry/returnTo";
 import {ConversionAuthContext} from "@/app/components/purchaseConversion/ConversionAuthContext";
 import { getAuthBackHref, getSafeReturnTo } from "@/app/lib/auth";
 import { getSignupCompletionState } from "@/app/lib/signupPolicy/completion";
@@ -14,6 +14,7 @@ function SignupPageContent() {
   const router = useRouter();
   const returnTo = searchParams.get("returnTo") ?? undefined;
   const safeReturnTo = getSafeReturnTo(returnTo, "/saju");
+  const conversionResume=Boolean(getConversionResumeProduct(safeReturnTo)||getPublicConversionResumeProduct(safeReturnTo));
   const origin = searchParams.get("origin");
   const isGuestOrigin = origin === "guest-result" || origin === "guest-result-navigation" || origin === "guest-navigation";
   const isGuestRecommendationContinuation = safeReturnTo === "/recommendations"
@@ -82,7 +83,7 @@ function SignupPageContent() {
         termsAccepted,
         age14OrOlderConfirmed,
         returnTo: postSignupReturnTo,
-        ...(getConversionResumeProduct(safeReturnTo)?{conversionRecoveryConsent}:{}),
+        ...(conversionResume?{conversionRecoveryConsent}:{}),
         captchaToken: AUTH_CAPTCHA_ENABLED ? captchaToken : undefined,
       }),
     });
@@ -128,12 +129,12 @@ function SignupPageContent() {
             <p className="mt-4 text-sm leading-7 text-[#626b85]">
               <strong>{email}</strong> 주소로 확인 이메일을 보냈습니다.
               <br />
-              {getConversionResumeProduct(safeReturnTo)?"이메일의 인증 링크를 누르면 선택한 상품으로 돌아가요.":"이메일의 링크를 클릭하면 로그인이 완료됩니다."}
+              {conversionResume?"이메일의 인증 링크를 누르면 선택한 상품으로 돌아가요.":"이메일의 링크를 클릭하면 로그인이 완료됩니다."}
             </p>
             <p className="mt-4 text-xs text-[#7b8299]">
               이메일이 오지 않으면 스팸함을 확인해 주세요.
             </p>
-            {getConversionResumeProduct(safeReturnTo)?<><ConversionAuthContext returnTo={safeReturnTo}/><Link href={safeReturnTo} className="mt-4 block rounded-xl bg-[#704ad0] px-4 py-3 font-bold text-white">이메일 인증 완료했어요</Link><p className="mt-2 text-xs text-[#626b85]">{conversionRecoverySaved?"다른 기기에서 이메일 인증 후 같은 계정으로 로그인하면, 임시 보관 시간이 남아 있을 때 이어서 확인할 수 있어요.":"사주를 입력한 브라우저에서 계속해 주세요."}</p></>:null}
+            {conversionResume?<><ConversionAuthContext returnTo={safeReturnTo}/><Link href={safeReturnTo} className="mt-4 block rounded-xl bg-[#704ad0] px-4 py-3 font-bold text-white">이메일 인증 완료했어요</Link><p className="mt-2 text-xs text-[#626b85]">{conversionRecoverySaved?"다른 기기에서 이메일 인증 후 같은 계정으로 로그인하면, 임시 보관 시간이 남아 있을 때 이어서 확인할 수 있어요.":"사주를 입력한 브라우저에서 계속해 주세요."}</p></>:null}
           </section>
         </div>
       </main>
@@ -238,7 +239,7 @@ function SignupPageContent() {
               </label>
             </fieldset>
 
-            {getConversionResumeProduct(safeReturnTo)?<label className="flex items-start gap-3 rounded-xl border p-4 text-sm leading-6 text-stone-700"><input type="checkbox" checked={conversionRecoveryConsent} onChange={e=>setConversionRecoveryConsent(e.target.checked)} className="mt-1 h-5 w-5 shrink-0 accent-[#6f5ce7]"/><span>다른 기기에서 이어서 확인하기 (선택)<br/><span className="text-xs">지원되는 테스트 계정에서 입력한 사주와 상품을 최초 입력 시점부터 최대 1시간 동안 암호화하여 임시 보관하는 데 동의합니다. 최초 사주 등록 동의와는 별개입니다.</span></span></label>:null}
+            {conversionResume?<label className="flex items-start gap-3 rounded-xl border p-4 text-sm leading-6 text-stone-700"><input type="checkbox" checked={conversionRecoveryConsent} onChange={e=>setConversionRecoveryConsent(e.target.checked)} className="mt-1 h-5 w-5 shrink-0 accent-[#6f5ce7]"/><span>다른 기기에서 이어서 확인하기 (선택)<br/><span className="text-xs">선택한 상품과 입력한 사주를 구매를 이어가기 위해 임시 보관하는 데 동의합니다. 암호화하여 최대 1시간 동안 보관합니다. 최초 사주 등록 동의와는 별개입니다.</span></span></label>:null}
             <AuthCaptcha onToken={setCaptchaToken} resetSignal={captchaResetSignal} />
 
             {errorMessage && (

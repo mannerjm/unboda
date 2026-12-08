@@ -16,9 +16,9 @@ export function ConversionFirstProfileReview({productId,revision,register}:{prod
  }
  return <section className="space-y-3 rounded-2xl border p-5" aria-label="최초 사주 등록">
   <h2 className="font-black">입력한 사주를 마이페이지에 등록할까요?</h2>
-  <p className="text-sm">가입한 계정에 최초 본인 사주를 등록하고, 이 사주로 풀이를 다시 확인할 수 있어요. 기존 사주는 변경하지 않아요.</p>
+  <p className="text-sm">방금 확인한 사주를 내 계정에 저장하고 결제를 계속할 수 있어요. 기존 사주는 변경하지 않으며, 결제는 다음 화면에서 직접 확인해요.</p>
   <label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={consent} disabled={busy} onChange={e=>setConsent(e.target.checked)}/>위 사주를 내 계정의 최초 프로필로 저장하는 데 동의합니다.</label>
-  <button type="button" disabled={busy||!consent} onClick={()=>void save()} className="block w-full rounded-xl bg-[#704ad0] p-3 text-center font-bold text-white disabled:opacity-50">{busy?"등록 중":"사주 등록하고 풀이 확인"}</button>
+  <button type="button" disabled={busy||!consent} onClick={()=>void save()} className="block w-full rounded-xl bg-[#704ad0] p-3 text-center font-bold text-white disabled:opacity-50">{busy?"등록 중":"사주 등록하고 결제 계속하기"}</button>
   {error?<p role="alert" className="text-sm text-red-700">{error}</p>:null}
  </section>;
 }

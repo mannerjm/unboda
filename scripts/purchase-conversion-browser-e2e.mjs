@@ -292,12 +292,13 @@ try{
    }
    // First-profile component: explicit consent, real exact selection where
    // required in this pilot, recovery from a simulated write failure, and
-   // return to the same product. No actual auth, database or payment call.
+   // direct checkout navigation on success, safe preview fallback on unavailable
+   // checkout preparation. No actual auth, database or payment call.
    for(const product of ["wealth","money-shared-finance"]){
     await page.goto(origin+"/?shell=1&view=first-profile&product="+product+"&fail=1");
     const review=page.getByRole("region",{name:"최초 사주 등록"});
     await review.waitFor();
-    const consent=review.getByRole("checkbox"),save=review.getByRole("button",{name:"사주 등록하고 풀이 확인"});
+    const consent=review.getByRole("checkbox"),save=review.getByRole("button",{name:"사주 등록하고 결제 계속하기"});
     assert.equal(await review.getByRole("combobox").count(),0);
     assert(await save.isDisabled());
     await consent.check();assert(await save.isEnabled());
@@ -308,9 +309,9 @@ try{
     assert.equal(await page.evaluate(()=>document.documentElement.dataset.firstProfileAttempts),"1");
     await consent.uncheck();assert(await save.isDisabled());
     await consent.check();await save.click();
-    await page.waitForURL("**/?shell=1&view=preview&product="+product);
-    await expectChart("calculated");
-    await page.goto(origin+"/?shell=1&view=first-profile&product="+product+"&unknown=1");
+    await page.waitForURL("**/?shell=1&view=checkout-ready&product="+product);
+    await page.getByRole("region",{name:"결제 준비 완료"}).waitFor();
+    await page.goto(origin+"/?shell=1&view=first-profile&product="+product+"&unknown=1&fallback=1");
     await review.waitFor();assert.equal(await review.getByRole("combobox").count(),0);
     assert(await save.isDisabled());await consent.check();assert(await save.isEnabled());
     await save.click();await page.waitForURL("**/?shell=1&view=preview&product="+product);

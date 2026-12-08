@@ -174,6 +174,11 @@ export async function registerProductionFirstProfile(input:{productId:string;rev
   await clearConversionSignupRecovery(user.id,input.productId);
   jar.delete(CONVERSION_SIGNUP_BOUND_COOKIE);
   jar.delete(GUEST_PREVIEW_COOKIE);
-  return {ok:true,href};
+  // The guest already chose to purchase after viewing the personalized preview.
+  // Reuse the canonical ownership/edition/TEST handoff, never create an order
+  // here. Checkout still enforces email, NICE, payment terms and confirmation.
+  // If preparation is unavailable, keep the saved profile and safe preview.
+  const next=await preparePilotCheckout({productId:input.productId,profileId:profile.id,updatedAt:profile.updatedAt});
+  return {ok:true,href:next.ok?next.href:href};
  }catch{return blocked;}
 }

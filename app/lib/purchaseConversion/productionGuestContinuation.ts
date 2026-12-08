@@ -30,7 +30,7 @@ function validate(input:unknown,now:Date):Intent|null{
   if(!validateConversionBirthDraft(d,i.productId,now,i.confirmedSolarDate).valid)return null;
  }catch{return null;}
  // Strip arbitrary request fields; the encrypted cookie is deliberately bounded.
- return {version:1,productId:i.productId,draft:{label:d.label,relationshipType:d.relationshipType,birthDate:d.birthDate,birthTime:d.birthTime,birthTimeKnown:d.birthTimeKnown,gender:d.gender,calendarType:d.calendarType,isLeapMonth:d.isLeapMonth,range:d.range,rangeOnly:d.rangeOnly===true},confirmedSolarDate:i.confirmedSolarDate,issuedAt:i.issuedAt!,expiresAt:i.expiresAt!};
+ return {version:1,productId:i.productId,draft:{label:d.label,relationshipType:d.relationshipType,birthDate:d.birthDate,birthTime:d.birthTime,birthTimeKnown:d.birthTimeKnown,gender:d.gender,calendarType:d.calendarType,isLeapMonth:d.isLeapMonth,range:d.range,rangeOnly:false},confirmedSolarDate:i.confirmedSolarDate,issuedAt:i.issuedAt!,expiresAt:i.expiresAt!};
 }
 export function sealGuestPreview(secret:string|undefined,productId:string,draft:ConversionBirthDraft,confirmedSolarDate?:string,now=new Date()):string|null{
  const k=key(secret),issuedAt=now.getTime();if(!k)return null;

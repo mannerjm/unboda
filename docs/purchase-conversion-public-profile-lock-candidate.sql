@@ -16,11 +16,17 @@ begin
 end $preflight$;
 create function public.lock_conversion_profile_insert_account() returns trigger
 language plpgsql security invoker set search_path='' as $$
+declare v_status text;
 begin
- -- Existing account with no lifecycle row retains legacy INSERT semantics.
- -- For an initialized account, use the same row and ordering as first-profile RPC.
- perform 1 from public.account_lifecycles where user_id=new.user_id
- order by generation desc limit 1 for update;
+ -- Do not wait while a legacy guest transfer may already hold a guest row
+ -- needed by account closure. NOWAIT aborts the contender (SQLSTATE 55P03)
+ -- instead of introducing an opposite-order blocking edge.
+ -- Existing accounts without a lifecycle row retain legacy behavior.
+ select status into v_status from public.account_lifecycles where user_id=new.user_id
+ order by generation desc limit 1 for update nowait;
+ if found and v_status is distinct from 'ACTIVE' then
+  raise exception 'PROFILE_INSERT_ACCOUNT_INACTIVE';
+ end if;
  return new;
 end $$;
 revoke all on function public.lock_conversion_profile_insert_account() from public,anon,authenticated,service_role;
@@ -30,4 +36,6 @@ create trigger lock_conversion_profile_insert_account before insert on public.pr
 commit;
 -- Do not install until all existing profile creation paths and lock ordering
 -- (including guest transfer and account closure) are reviewed and tested.
+-- Contention is a retryable failed INSERT, never an automatic retry or partial
+-- profile/guest transfer. Inactive lifecycle rejects new profile INSERTs.
 -- Candidate rollback: drop trigger, then function; never drop existing RPC.

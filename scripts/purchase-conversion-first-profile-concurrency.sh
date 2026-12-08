@@ -141,7 +141,8 @@ SQL
 then echo "Concurrent existing non-self writer unexpectedly bypassed first-profile check"; exit 1; fi
 grep -q FIRST_PROFILE_ALREADY_EXISTS "$tmp/second.log"
 wait "$first"; first=""
-# Reverse ordering: first-profile wins; later legitimate non-self addition
+# Reverse ordering: first-profile wins. Concurrent legacy INSERT fails fast
+# rather than waiting with a possible guest-row lock. A later explicit retry
 # remains allowed and must not replace the first active self profile.
 PGAPPNAME=conversion_public_rpc_first psql -X -v ON_ERROR_STOP=1 >"$tmp/first.log" 2>&1 <<SQL &
 begin;
@@ -152,7 +153,8 @@ commit;
 SQL
 first=$!
 wait_for_lock_holder conversion_public_rpc_first
-psql -X -v ON_ERROR_STOP=1 <<SQL
+if psql -X -v ON_ERROR_STOP=1 >"$tmp/second.log" 2>&1 <<SQL
+\set VERBOSITY verbose
 begin;
 set local role service_role;
 set local lock_timeout='10s';
@@ -160,7 +162,15 @@ insert into public.profiles(user_id,label,relationship_type,birth_date,birth_tim
  values('$e','later spouse','spouse','1992-01-15','08:11',true,'female','solar',false);
 commit;
 SQL
+then echo "Legacy INSERT unexpectedly waited or succeeded"; exit 1; fi
+grep -q '55P03' "$tmp/second.log"
 wait "$first"; first=""
+psql -X -v ON_ERROR_STOP=1 <<SQL
+set role service_role;
+insert into public.profiles(user_id,label,relationship_type,birth_date,birth_time,birth_time_known,gender,calendar_type,is_leap_month)
+ values('$e','later spouse','spouse','1992-01-15','08:11',true,'female','solar',false);
+reset role;
+SQL
 psql -X -v ON_ERROR_STOP=1 <<'SQL'
 do $race_check$
 declare d uuid:='10000000-0000-4000-8000-000000000010'; e uuid:='10000000-0000-4000-8000-000000000011';
@@ -173,10 +183,74 @@ begin
  or not exists(select 1 from public.profiles p join public.active_profiles a on a.profile_id=p.id and a.user_id=p.user_id where p.user_id=e and p.label='first self' and p.birth_time=time '12:11')
  then raise exception 'reverse ordering lost first self or later legitimate spouse';end if;
 end $race_check$;
+SQL
+echo "PASS candidate cross-writer checks: legacy-first rejects new self, RPC-first fails fast then explicit retry preserves active self"
+# Model the actual opposite lock ordering: guest transfer holds its guest row,
+# while closure holds the lifecycle row and waits on that guest row. The new
+# trigger must abort the guest INSERT immediately (55P03), not add a deadlock.
+# This is a lock-graph fixture, not execution of the full production RPCs.
+f="10000000-0000-4000-8000-000000000012"
+psql -X -v ON_ERROR_STOP=1 <<SQL
+insert into auth.users(id) values('$f');
+insert into public.account_lifecycles values('$f',1,'ACTIVE');
+create table public.fixture_guest_lock(user_id uuid primary key);
+insert into public.fixture_guest_lock values('$f');
+grant select,update on public.fixture_guest_lock to service_role;
+SQL
+PGAPPNAME=conversion_guest_lock_graph psql -X -v ON_ERROR_STOP=1 >"$tmp/first.log" 2>&1 <<SQL &
+\set VERBOSITY verbose
+begin;
+set local role service_role;
+select user_id from public.fixture_guest_lock where user_id='$f' for update;
+select pg_sleep(6);
+insert into public.profiles(user_id,label,relationship_type,birth_date,birth_time,birth_time_known,gender,calendar_type,is_leap_month)
+ values('$f','must not persist','self','1990-01-15','12:11',true,'male','solar',false);
+commit;
+SQL
+first=$!
+wait_for_lock_holder conversion_guest_lock_graph
+PGAPPNAME=conversion_closure_lock_graph psql -X -v ON_ERROR_STOP=1 >"$tmp/closure.log" 2>&1 <<SQL &
+begin;
+set local role service_role;
+set local lock_timeout='15s';
+select user_id from public.account_lifecycles where user_id='$f' for update;
+select user_id from public.fixture_guest_lock where user_id='$f' for update;
+update public.account_lifecycles set status='CLOSED' where user_id='$f';
+commit;
+SQL
+closure=$!
+blocked=0
+for i in $(seq 1 50); do
+ if [[ "$(psql -XAt -v ON_ERROR_STOP=1 -c "select count(*) from pg_stat_activity where application_name='conversion_closure_lock_graph' and wait_event_type='Lock'")" == "1" ]]; then blocked=1; break; fi
+ kill -0 "$closure" 2>/dev/null || break
+ sleep 0.1
+done
+if [[ "$blocked" != "1" ]]; then cat "$tmp/closure.log"; kill "$closure" 2>/dev/null || true; exit 1; fi
+if wait "$first"; then echo "Guest contention unexpectedly succeeded"; exit 1; fi
+first=""
+grep -q '55P03' "$tmp/first.log"
+wait "$closure"
+# After closure, a stale legacy request must also fail without new personal data.
+if psql -X -v ON_ERROR_STOP=1 >"$tmp/second.log" 2>&1 <<SQL
+set role service_role;
+insert into public.profiles(user_id,label,relationship_type,birth_date,birth_time,birth_time_known,gender,calendar_type,is_leap_month)
+ values('$f','closed must not persist','self','1990-01-15','12:11',true,'male','solar',false);
+SQL
+then echo "Closed account accepted a new profile"; exit 1; fi
+grep -q 'PROFILE_INSERT_ACCOUNT_INACTIVE' "$tmp/second.log"
+psql -X -v ON_ERROR_STOP=1 <<'SQL'
+do $closure_check$
+begin
+ if exists(select 1 from public.profiles where user_id='10000000-0000-4000-8000-000000000012')
+ or exists(select 1 from public.active_profiles where user_id='10000000-0000-4000-8000-000000000012')
+ or not exists(select 1 from public.account_lifecycles where user_id='10000000-0000-4000-8000-000000000012' and status='CLOSED')
+ then raise exception 'closure/guest contention left unexpected data';end if;
+end $closure_check$;
+drop table public.fixture_guest_lock;
 drop trigger lock_conversion_profile_insert_account on public.profiles;
 drop function public.lock_conversion_profile_insert_account();
 SQL
-echo "PASS candidate cross-writer serialization in both directions; candidate removed from fixture"
+echo "PASS opposite-order lock graph: no deadlock, no partial profile, closure completed, closed INSERT rejected"
 
 # Reuse this isolated committed fixture for the combined release rollback test.
 psql -X -v ON_ERROR_STOP=1 -f scripts/purchase-conversion-release-rollback-regression.sql

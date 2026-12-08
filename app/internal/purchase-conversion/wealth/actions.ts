@@ -1,4 +1,5 @@
 "use server";
+import {isConversionNewTestAccount} from "../../../lib/toss/config";
 import { getCurrentUser } from "../../../lib/supabase/auth";
 import { getAccountLifecycle,getEmailVerificationState } from "../../../lib/accounts/server";
 import { getUserProfile } from "../../../lib/profiles/server";
@@ -85,6 +86,10 @@ export async function preparePilotCheckout(input:MemberPreviewRequest):Promise<C
     const {count,error}=await createAdminClient().from("entitlements").select("id",{head:true,count:"exact"}).eq("user_id",user.id).eq("profile_id",profile.id).eq("resource_id",productId).eq("resource_type",PAID_ANALYSIS_RESOURCE_TYPE).eq("analysis_edition_key",prepared.edition.editionKey).eq("is_active",true).or("service_expires_at.is.null,service_expires_at.gt."+new Date().toISOString());
     if(error||count===null)return "blocked";
     if(count>0)return {ownedEdition:prepared.edition.editionKey};
+    // Even if this new account has completed free analysis, do not offer
+    // a new TEST checkout until its protected order rail is ready. Owned
+    // reports remain readable and the original owner's path is unchanged.
+    if(isConversionNewTestAccount(process.env,user.id)&&!isConversionProductionDirectHandoffReady(process.env,user.id,productId))return "blocked";
     if(isConversionProductionTestEnvironment(process.env)&&!isFreeAnalysisFoundationReady(await getProfileFreeAnalysisFoundationStatus(user.id,profile))&&!isConversionProductionDirectHandoffReady(process.env,user.id,productId))return "blocked";
     return "ready";
    }

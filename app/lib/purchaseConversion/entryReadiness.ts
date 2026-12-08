@@ -10,12 +10,24 @@ export function isConversionProductionDirectHandoffReady(env:Record<string,strin
  return env.PURCHASE_CONVERSION_DIRECT_HANDOFF_READY==="true"
   &&isConversionProductionTestEnvironment(env)&&isConversionMemberPilotAccount(env,userId)
   &&isConversionPilotProduct(productId)&&isDirectProductPilotEnabled(env,userId)&&isSupportedDirectProduct(productId)
-  &&Boolean(getDirectConfirmationSecret(env))&&isCustomerEntryPaymentEnvironmentAllowed(env,"sandbox");
+  &&Boolean(getDirectConfirmationSecret(env))&&isCustomerEntryPaymentEnvironmentAllowed(env,"sandbox")
+  // Only the new named TEST account requires the immutable order rail.
+  &&(!isConversionNewTestAccount(env,userId)||env.PURCHASE_CONVERSION_TEST_ORDER_RAIL_READY==="true");
+}
+
+/** One source of truth for the signup binding and retention readiness gates.
+ * This is configuration preflight, not proof that the operator installed
+ * and verified the database schema or cleanup schedule. */
+export function isConversionSignupRecoveryConfigured(env:Record<string,string|undefined>):boolean{
+ return isConversionProductionTestEnvironment(env)&&env.PURCHASE_CONVERSION_SIGNUP_RECOVERY_READY==="true"&&env.PURCHASE_CONVERSION_SIGNUP_RETENTION_READY==="true"
+ &&Boolean(env.SUPABASE_SERVICE_ROLE_KEY&&env.SUPABASE_SERVICE_ROLE_KEY.length>=32)
+ &&/^[0-9a-f]{64}$/.test(env.PURCHASE_CONVERSION_SIGNUP_EMAIL_DIGEST??"");
 }
 
 /** First-profile RPC is a separate, disabled-by-default pilot. The named new
  * account must be authorized on the existing TEST rail, not a general customer. */
 export function isConversionFirstProfileReady(env:Record<string,string|undefined>,userId:string,productId:string):boolean {
  return env.PURCHASE_CONVERSION_FIRST_PROFILE_READY==="true"
+  &&isConversionSignupRecoveryConfigured(env)
   &&isConversionNewTestAccount(env,userId)&&isConversionProductionDirectHandoffReady(env,userId,productId);
 }

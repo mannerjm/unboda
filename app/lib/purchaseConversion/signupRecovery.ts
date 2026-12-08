@@ -1,6 +1,7 @@
 import {createHmac,timingSafeEqual} from "node:crypto";
-import {isConversionProductionTestEnvironment,isConversionPilotProduct} from "./memberPilot";
-import {isConversionFirstProfileReady} from "./entryReadiness";
+import {isConversionPilotProduct} from "./memberPilot";
+import {isConversionFirstProfileReady,isConversionSignupRecoveryConfigured} from "./entryReadiness";
+export {isConversionSignupRecoveryConfigured} from "./entryReadiness";
 import {openGuestPreview,GUEST_PREVIEW_COOKIE_OPTIONS} from "./productionGuestContinuation";
 import {isProfileId} from "../profiles/types";
 import {getConversionResumeProduct} from "../customerEntry/returnTo";
@@ -15,10 +16,6 @@ function normalizedEmail(value:unknown){return typeof value==="string"&&value.le
 /** Operator preapproval of one fresh signup, without exposing its email in a public flag. */
 export function conversionSignupEmailDigest(env:Env,email:unknown):string|null{
  const key=secret(env),e=normalizedEmail(email);return key&&e?mac(key,["conversion-signup-email-v1",e]):null;
-}
-export function isConversionSignupRecoveryConfigured(env:Env):boolean{
- return isConversionProductionTestEnvironment(env)&&env.PURCHASE_CONVERSION_SIGNUP_RECOVERY_READY==="true"&&env.PURCHASE_CONVERSION_SIGNUP_RETENTION_READY==="true"
- &&Boolean(secret(env))&&/^[0-9a-f]{64}$/.test(env.PURCHASE_CONVERSION_SIGNUP_EMAIL_DIGEST??"");
 }
 export function isApprovedConversionSignupEmail(env:Env,email:unknown):boolean{
  const digest=conversionSignupEmailDigest(env,email);

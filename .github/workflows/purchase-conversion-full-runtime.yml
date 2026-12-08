@@ -12,6 +12,7 @@ on:
       - 'app/lib/customerEntry/returnTo.ts'
       - 'app/components/FamilyCompatibilityAnalysisClient.tsx'
       - 'scripts/seo-compatibility-public-guides-regression.ts'
+      - 'scripts/public-discovery-entry-routing-regression.ts'
       - 'app/components/purchaseConversion/**'
       - 'app/components/AppShell.tsx'
       - 'next.config.ts'

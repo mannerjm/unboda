@@ -87,13 +87,14 @@ export default async function PaidAnalysisPage({
     return <AppShell activeProfileId={seasonalProfile?.id}>
       <main data-new-year-detail className="min-h-screen bg-[#f7f2fc] px-3 py-5 text-[#11162d] sm:px-6 sm:py-8">
         <div className="mx-auto max-w-5xl overflow-hidden rounded-2xl">
-          {seasonalProfile ? <PaidAnalysisAccessPanel productId={product.id} profileId={seasonalProfile.id} newYearYear={year} /> : <PremiumProductDetail product={product} state="not_purchased" newYearCheckoutAllowed={user ? isNewYearCheckoutAllowed(user.id) : isNewYearPublicSaleEnabled()} newYearYear={year} isSaved={user ? await isProductSaved(user.id, product.id) : false} conversionPreviewHref={!user&&!profileId&&isNewYearPublicSaleEnabled()?buildPublicConversionGuestEntryHref(process.env,product.id):undefined} />}
+          {seasonalProfile ? <PaidAnalysisAccessPanel productId={product.id} profileId={seasonalProfile.id} newYearYear={year} /> : <PremiumProductDetail publicConversionDesign product={product} state="not_purchased" newYearCheckoutAllowed={user ? isNewYearCheckoutAllowed(user.id) : isNewYearPublicSaleEnabled()} newYearYear={year} isSaved={user ? await isProductSaved(user.id, product.id) : false} conversionPreviewHref={!user&&!profileId&&isNewYearPublicSaleEnabled()?buildPublicConversionGuestEntryHref(process.env,product.id):undefined} />}
         </div>
       </main>
     </AppShell>;
   }
 
   return (
+    <AppShell activeProfileId={profile?.id}>
     <main className="min-h-screen bg-[#f5f7fc] px-5 py-10 text-[#11162d] sm:px-8 sm:py-14">
       <div className="mx-auto max-w-5xl">
         <Link
@@ -113,6 +114,7 @@ export default async function PaidAnalysisPage({
           <PaidAnalysisAccessPanel productId={product.id} profileId={profileId} />
         ) : (
           <PremiumProductDetail
+            publicConversionDesign
             product={product}
             state="not_purchased"
             standaloneHeading
@@ -123,5 +125,6 @@ export default async function PaidAnalysisPage({
         )}
       </div>
     </main>
+    </AppShell>
   );
 }

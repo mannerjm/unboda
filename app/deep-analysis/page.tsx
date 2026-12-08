@@ -6,6 +6,8 @@ import PremiumCatalogSection from "@/app/components/PremiumCatalogSection";
 import { getActiveProfile } from "@/app/lib/profiles/activeServer";
 import { getCurrentUser } from "@/app/lib/supabase/auth";
 import { buildPublicMetadata } from "@/app/lib/seo";
+import {getLaunchProductIds} from "@/app/lib/paidAnalysisTopicConfig";
+import {getPremiumProduct} from "@/app/lib/premiumProductRegistry";
 
 export const metadata = buildPublicMetadata({
   title: "심층 사주 분석",
@@ -38,6 +40,7 @@ export default async function DeepAnalysisPage({ searchParams }: { searchParams?
   // Both topic and period bookmarks may deep-link to an existing product
   // detail, with the catalog validating that the product is launch-visible.
   const initialProductId = getSingleParam(params.productId);
+  if(initialProductId&&getLaunchProductIds().includes(initialProductId)&&getPremiumProduct(initialProductId)?.kind==="TOPIC")redirect("/paid-analysis/"+encodeURIComponent(initialProductId)+(activeProfile?"?profileId="+encodeURIComponent(activeProfile.id):""));
 
   const catalogContent = (
       <main data-deep-analysis-page className="min-h-screen bg-[radial-gradient(ellipse_at_50%_0%,#ffffff_0%,#faf5ff_55%,#efe6ff_100%)] px-5 py-6 text-[#281744] sm:px-8 sm:py-7">

@@ -10,6 +10,8 @@ import {
 import { getPublicProductPreview } from "@/app/lib/publicProductPreview";
 import { buildPublicMetadata } from "@/app/lib/seo";
 import PublicBreadcrumbs from "@/app/components/PublicBreadcrumbs";
+import {ConversionIntroDesign} from "@/app/components/purchaseConversion/ConversionDesign";
+import {buildConversionDesignModel} from "@/app/lib/purchaseConversion/designModel";
 
 type GuidePageProps = { params: Promise<{ slug: string }> };
 
@@ -38,6 +40,16 @@ export default async function CompatibilityPublicGuidePage({ params }: GuidePage
   if (!guide) notFound();
 
   const { product } = guide;
+  const model=buildConversionDesignModel(product.id);
+  if(model)return <main data-conversion-public-detail={model.id} className="min-h-screen bg-[#f7f2fc] px-3 py-5 sm:px-6">
+    <div className="mx-auto max-w-[760px]">
+      <PublicBreadcrumbs items={[{name:"홈",path:"/"},{name:"궁합 분석",path:"/special-analysis/compatibility"},{name:product.title,path:getCompatibilityPublicGuidePath(guide.slug)}]}/>
+      <ConversionIntroDesign model={model} pilotCatalogHref="/special-analysis/compatibility" publicAction={{eyebrow:"두 사람의 사주로 확인하는 궁합",heading:"이 궁합 분석을 시작할까요?",description:"로그인 후 내 프로필과 상대방 정보를 확인하고 분석을 진행하세요."}}
+        beforePurchase={<section className="rounded-2xl border border-[#e8dcf5] bg-white p-4 text-sm leading-6"><h2 className="font-black">궁합 분석 이용 방법</h2><ol className="mt-2 list-decimal space-y-1 pl-5"><li>로그인하고 내 프로필 선택</li><li>{guide.isFamily?"가족 관계 및 상대 정보 확인":"상대방 정보 입력"}</li><li>분석 내용·금액 확인 후 결제</li><li>완성된 결과를 구매 보관함에서 확인</li></ol></section>}
+        birthEntry={<div className="mx-auto max-w-[28rem]"><Link href={getCompatibilityGuideEntryHref(guide)} className="flex min-h-12 w-full items-center justify-center rounded-xl bg-[linear-gradient(135deg,#8150ca,#492787)] px-4 py-3 text-center font-bold text-white">{guide.isFamily?"가족 궁합 분석 시작":"이 궁합 분석 시작하기"} ›</Link><p className="mt-2 text-center text-xs">실제 분석을 시작할 때는 로그인과 프로필이 필요합니다.</p></div>}/>
+      <section className="mt-4 flex flex-wrap gap-2" aria-label="다른 궁합 분석">{COMPATIBILITY_GUIDE_SLUGS.filter(other=>other!==slug).map(other=>{const g=getCompatibilityPublicGuide(other);return g?<Link key={other} href={getCompatibilityPublicGuidePath(g.slug)} className="rounded-full border bg-white px-3 py-2 text-sm">{g.product.title}</Link>:null;})}</section>
+    </div>
+  </main>;
 
   return (
     <main className="min-h-screen bg-[#f5f7fc] px-4 py-7 text-[#11162d] sm:px-8 sm:py-12">

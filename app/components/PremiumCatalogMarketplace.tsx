@@ -18,6 +18,8 @@ import { getProductPricing } from "@/app/lib/productPricing";
 import PremiumProductDetail from "@/app/components/PremiumProductDetail";
 import WealthTeacherCard from "@/app/components/WealthTeacherCard";
 import TopicTeacherCard from "@/app/components/TopicTeacherCard";
+import {ConversionPilotCatalog} from "@/app/components/purchaseConversion/ConversionPilotCatalog";
+import {buildConversionDesignModel} from "@/app/lib/purchaseConversion/designModel";
 
 type Mode = "topic" | "period";
 type Props = {
@@ -322,6 +324,14 @@ export default function PremiumCatalogMarketplace({
   const isPeriod=mode==="period";
   const headerTitle=isPeriod?"기간별 분석":(currentGroup?.label??"주제별 분석");
   const nextYear=getKstNextYear();
+  const publicDetailHref=(id:string)=>"/paid-analysis/"+encodeURIComponent(id)+(profileId?"?profileId="+encodeURIComponent(profileId):"");
+  const publicModels=(isPeriod?periodProducts:currentGroup?.products??[]).flatMap(product=>{
+    const model=buildConversionDesignModel(product.id,product.id==="new-year-fortune"?nextYear:undefined);
+    return model?[{model,href:publicDetailHref(product.id)}]:[];
+  });
+  const publicMeta=(model:{id:string})=><div className="flex flex-wrap items-center gap-2 text-xs">{recommendedIdSet.has(model.id)?<span className="font-bold text-[#6c3ab7]">내 추천</span>:null}{stateByProductId.get(model.id)&&stateByProductId.get(model.id)!=="not_purchased"?<span className="font-bold text-[#5b4481]">{STATUS[stateByProductId.get(model.id)!]}</span>:null}<VerifiedRating productId={model.id}/></div>;
+  const publicListReady=separateCatalog&&publicModels.length>0&&publicModels.length===(isPeriod?periodProducts.length:currentGroup?.products.length);
+
   const chooseTopic=(category:string)=>{
     if(mode!=="topic")onModeChange("topic");
     onSelectCategory(category);
@@ -386,6 +396,8 @@ export default function PremiumCatalogMarketplace({
                 profileId={profileId}
                 onClear={()=>onSelectProduct(null)}
                 isSaved={savedProductIds.has(selected.id)}
+                publicConversionDesign={separateCatalog}
+                conversionDetailHref={publicDetailHref(selected.id)}
               />
             </div>
           </div>
@@ -400,7 +412,7 @@ export default function PremiumCatalogMarketplace({
               </div>
               <span className="rounded-full bg-white px-3 py-1.5 text-xs font-bold text-[#7148a2]">{currentGroup.products.length}개 상품</span>
             </div>
-            <div className="grid gap-3 sm:grid-cols-2">
+            {publicListReady?<ConversionPilotCatalog publicStorefront items={publicModels} heading={headerTitle} category="심층 분석" renderMeta={publicMeta}/>:<div className="grid gap-3 sm:grid-cols-2">
               {currentGroup.products.map(product=>{
                 const config=getPaidAnalysisTopicConfig(product.id);
                 const question=config?.purchaseDecision?.decisionQuestion;
@@ -476,7 +488,7 @@ export default function PremiumCatalogMarketplace({
                   </div>
                 </button>;
               })}
-            </div>
+            </div>}
           </div>
         ) : separateCatalog && isPeriod ? (
           <div data-period-product-list>
@@ -485,7 +497,7 @@ export default function PremiumCatalogMarketplace({
               <div><p className="text-xs font-bold text-[#9265b6]">기간별 운세 분석</p><h2 className="mt-1 text-xl font-black text-[#2b1646]">어느 시기의 운이 궁금하세요?</h2></div>
               <span className="rounded-full bg-white px-3 py-1.5 text-xs font-bold text-[#7148a2]">{periodProducts.length}개 상품</span>
             </div>
-            <div className="grid gap-3 sm:grid-cols-2">
+            {publicListReady?<ConversionPilotCatalog publicStorefront items={publicModels} heading="기간별 분석" category="시기별 흐름" renderMeta={publicMeta}/>:<div className="grid gap-3 sm:grid-cols-2">
               {periodProducts.map(product => {
                 const state=stateByProductId.get(product.id)??"not_purchased";
                 const editorial = getEditorialProductCover(product.id);
@@ -517,7 +529,7 @@ export default function PremiumCatalogMarketplace({
                   </div>
                 </Link>;
               })}
-            </div>
+            </div>}
           </div>
         ) : (
           <div className="overflow-hidden rounded-[1.7rem] border border-[#e8d8f9] bg-white text-center shadow-sm">

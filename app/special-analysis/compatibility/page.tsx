@@ -15,6 +15,9 @@ import {
   COMPATIBILITY_WORKPLACE_PRODUCT,
 } from "@/app/lib/specialAnalysisProducts";
 import { buildPublicMetadata } from "@/app/lib/seo";
+import {ConversionPilotCatalog} from "@/app/components/purchaseConversion/ConversionPilotCatalog";
+import {buildConversionDesignModel} from "@/app/lib/purchaseConversion/designModel";
+import {COMPATIBILITY_GUIDE_SLUGS,getCompatibilityPublicGuide} from "@/app/lib/compatibilityPublicGuides";
 
 export const metadata = buildPublicMetadata({
   title: "궁합 분석",
@@ -75,6 +78,7 @@ const compatibilityCards = [
 export default async function CompatibilityAnalysisPage() {
   const user = await getCurrentUser();
   const activeProfile = user ? await getActiveProfile(user.id) : null;
+  const publicModels=COMPATIBILITY_GUIDE_SLUGS.flatMap(slug=>{const guide=getCompatibilityPublicGuide(slug);const model=guide?buildConversionDesignModel(guide.product.id):null;return model?[{model,href:model.canonicalPath}]:[];});
   return (
     <AppShell activeProfileId={activeProfile?.id}>
       <main className="min-h-screen bg-[linear-gradient(180deg,#fbf7ff_0%,#f2eaff_100%)] px-5 py-7 text-[#281744] sm:px-8 sm:py-9">
@@ -87,7 +91,7 @@ export default async function CompatibilityAnalysisPage() {
               <p className="text-xs font-extrabold tracking-[0.06em] text-[#8557bf]">주제별 전문 분석</p>
               <h2 className="mt-1 text-lg font-black tracking-tight text-[#281744]">궁합</h2>
             </div>
-            <span className="rounded-full bg-white px-3 py-1.5 text-xs font-black text-[#7851ae]">5개 상품</span>
+            <span className="rounded-full bg-white px-3 py-1.5 text-xs font-black text-[#7851ae]">{publicModels.length===7?"7개 상품":"5개 상품"}</span>
           </div>
 
           {!activeProfile ? (
@@ -97,7 +101,7 @@ export default async function CompatibilityAnalysisPage() {
           </div>
           ) : null}
 
-          <section aria-label="궁합 유형별 분석 상품" className="mt-3 grid gap-3 md:grid-cols-2">
+          {publicModels.length===7?<ConversionPilotCatalog publicStorefront items={publicModels} heading="궁합 분석" category="관계별 분석"/>:<section aria-label="궁합 유형별 분석 상품" className="mt-3 grid gap-3 md:grid-cols-2">
             {compatibilityCards.map((product) => {
               const photo = PREMIUM_PRODUCT_PHOTOS[product.photoId];
               const coverId = "compatibility-" + (product.photoId==="relationship-family-role" ? "family" : product.href.split("/").pop());
@@ -139,7 +143,7 @@ export default async function CompatibilityAnalysisPage() {
                 </Link>
               );
             })}
-          </section>
+          </section>}
           <p className="mt-5 text-xs leading-6 text-[#837491]">
             각 궁합을 선택하면 관계 유형과 분석할 상대를 확인한 뒤 기존 결제·리포트·AI 상담 경로로 연결됩니다.
           </p>

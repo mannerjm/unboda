@@ -658,3 +658,10 @@ for(const [slug,selection] of [["parent-child","parent_child"],["siblings","sibl
 for(const bad of [undefined,null,["siblings"],"unknown","siblings&next=/admin"])assert.equal(parseFamilyRelationshipSelection(bad),null);
 for(const bad of ["?relationship=unknown","?relationship=siblings&next=/admin","?relationship=siblings&relationship=other_family"])assert.equal(parseEntryDestination("/special-analysis/compatibility/family/parent-child"+bad),null);
 console.log("family compatibility: PASS exact subtype guide/checkout/auth/profile return on existing form; no engine or payment changes");
+
+// The public storefront must actually mount the approved design, not only link to a preview.
+const publicIntro=renderToStaticMarkup(<ConversionIntroDesign model={pilot} pilotCatalogHref="/deep-analysis?category=money" birthEntry={<a href="/paid-analysis/wealth/preview/guest">내 분석 미리보기</a>} publicAction={{eyebrow:"맞춤 분석",heading:"내 분석 미리보기",description:"사주 확인 후 구매를 선택하세요."}}/>);
+assert(publicIntro.includes('data-conversion-design="intro"')&&publicIntro.includes('href="/paid-analysis/wealth/preview/guest"'));
+const publicCatalog=renderToStaticMarkup(<ConversionPilotCatalog publicStorefront heading="재물운" items={[{model:pilot,href:pilot.canonicalPath},{model:financePilot,href:financePilot.canonicalPath}]}/>);
+assert(publicCatalog.includes('data-conversion-public-catalog="true"')&&publicCatalog.includes('href="/paid-analysis/wealth"'));
+console.log("public storefront shared design mount: PASS");

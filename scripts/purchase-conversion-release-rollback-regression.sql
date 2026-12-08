@@ -2,8 +2,17 @@
 \set ON_ERROR_STOP on
 create table public.orders(id uuid primary key,user_id uuid not null,profile_id uuid not null,product_id text not null,payment_provider text,amount integer not null,status text not null);
 insert into public.orders values('40000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000007','30000000-0000-4000-8000-000000000001','career','toss',9900,'paid');
-\ir purchase-conversion-test-order-rail-draft.sql
-\ir purchase-conversion-signup-recovery-draft.sql
+-- The prior concurrency fixture installed only the RPC. Remove that
+-- synthetic function, keeping the successful profile/active rows intact.
+drop function public.register_conversion_first_profile(uuid,text,date,time,boolean,text,text,boolean);
+\ir purchase-conversion-release-install-draft.sql
+do $$ begin
+ if not exists(select 1 from public.orders where product_id='career' and amount=9900 and status='paid' and conversion_test_route_fingerprint is null)
+ or not exists(select 1 from public.profiles p join public.active_profiles a on a.user_id=p.user_id and a.profile_id=p.id where p.label='first exact' and p.birth_time=time '12:11')
+ then raise exception 'install changed existing legacy order/profile';end if;
+end $$;
+\echo PASS atomic candidate install on PostgreSQL 17 with legacy rows preserved
+
 -- Simulate an already completed TEST payment, and check rollback refusal.
 begin;
 insert into public.orders values('40000000-0000-4000-8000-000000000002','10000000-0000-4000-8000-000000000007','30000000-0000-4000-8000-000000000001','wealth','toss',9900,'canceled',repeat('a',64));

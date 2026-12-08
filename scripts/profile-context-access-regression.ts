@@ -54,7 +54,7 @@ console.log("2b. invalid paid product routes use the shared 404 contract ✓");
 
 for (const [name, source] of [["paid page", paidPage]] as const) {
   assert(source.includes("getUserProfile(profileId, user.id)"), `${name} must server-verify selected profile ownership`);
-  assert(source.includes("<PaidAnalysisAccessPanel productId={product.id} profileId={profileId}"), `${name} must pass verified profile context to the access panel`);
+  assert(source.includes("<PaidAnalysisAccessPanel productId={product.id} profileId={profile?.id??profileId}") && source.includes("if (user && profileId && !profile)") && source.includes("await getActiveProfile(user.id)"), `${name} must pass the owned explicit profile, or the server-selected active profile only when no explicit profile was requested`);
   assert(!source.includes("<ProfileSelector") && !source.includes("ProfileTargetControl"), `${name} must not expose an intermediate profile selector or change control`);
 }
 assert(accessPanel.includes("getUserProfile(profileId, user.id)"), "standalone access panel must verify the profile before rendering product state");

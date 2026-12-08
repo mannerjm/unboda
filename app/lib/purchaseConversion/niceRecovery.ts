@@ -43,8 +43,7 @@ export function recoverConversionNicePath(env:Record<string,string|undefined>,us
 /** Preserve ordinary account fallback exactly; the existing account page
  * validates the optional service link and reloads real server eligibility. */
 export function conversionNiceAccountFallback(status:Status,destination:unknown):string{
- const publicTarget=getPublicConversionNiceContinuation(destination);
- const target=getConversionNiceContinuation(destination)??(publicTarget&&isSupportedDirectProduct(publicTarget.productId)?publicTarget:null);
+ const target=getConversionNiceContinuation(destination);
  return target?buildCustomerAccountHref(target.path)+"&nice="+status:"/account?nice="+status;
 }
 
@@ -52,5 +51,6 @@ export function conversionNiceAccountFallback(status:Status,destination:unknown)
  * Destination still runs all existing account/profile/order checks. */
 export function conversionNicePopupDestination(status:Status,continuation:unknown):string{
  const target=getPublicConversionNiceContinuation(continuation);
- return status==="success"&&target&&isSupportedDirectProduct(target.productId)?target.path:conversionNiceAccountFallback(status,continuation);
+ if(target&&isSupportedDirectProduct(target.productId))return status==="success"?target.path:buildCustomerAccountHref(target.path)+"&nice="+status;
+ return conversionNiceAccountFallback(status,continuation);
 }

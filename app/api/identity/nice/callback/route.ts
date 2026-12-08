@@ -11,6 +11,7 @@ import { createAdminClient } from "@/app/lib/supabase/admin";
 import { getCurrentUser } from "@/app/lib/supabase/auth";
 import {cookies} from "next/headers";
 import {CONVERSION_NICE_COOKIE,recoverConversionNicePath,conversionNicePopupDestination} from "@/app/lib/purchaseConversion/niceRecovery";
+import {getPublicConversionNiceContinuation} from "@/app/lib/customerEntry/returnTo";
 
 export const runtime = "nodejs";
 
@@ -18,12 +19,13 @@ function popupResponse(status: "success" | "underage" | "error", message: string
   const payload = JSON.stringify({ type: "unboda:nice-verification", status, message });
   const targetOrigin = JSON.stringify(NICE_PUBLIC_ORIGIN);
   const accountUrl = JSON.stringify(NICE_PUBLIC_ORIGIN+conversionNicePopupDestination(status,continuation));
+  const publicRecovery=Boolean(continuation&&getPublicConversionNiceContinuation(continuation));
   const html = `<!doctype html>
 <html lang="ko">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>본인확인</title></head>
 <body><p>${message}</p><script>
-try { if (window.opener && !window.opener.closed) window.opener.postMessage(${payload}, ${targetOrigin}); else { window.location.replace(${accountUrl}); } } catch (_) {}
-try { if (window.opener && !window.opener.closed) window.close(); } catch (_) {}
+try { if (window.opener && !window.opener.closed) window.opener.postMessage(${payload}, ${targetOrigin}); else if (${publicRecovery}) window.location.replace(${accountUrl}); } catch (_) {}
+try { if (!${publicRecovery} || (window.opener && !window.opener.closed)) window.close(); } catch (_) {}
 setTimeout(function(){ if (!window.closed) window.location.replace(${accountUrl}); }, 500);
 </script></body></html>`;
   return new Response(html, {

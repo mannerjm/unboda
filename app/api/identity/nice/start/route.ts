@@ -8,6 +8,8 @@ import {
 } from "@/app/lib/identity/niceGateway";
 import { createAdminClient } from "@/app/lib/supabase/admin";
 import {CONVERSION_NICE_COOKIE,CONVERSION_NICE_COOKIE_OPTIONS,issueConversionNiceRecovery} from "@/app/lib/purchaseConversion/niceRecovery";
+import {getPublicConversionNiceContinuation} from "@/app/lib/customerEntry/returnTo";
+import {getPublicConversionMemberPreviewHref} from "@/app/lib/purchaseConversion/publicMemberServer";
 
 export const runtime = "nodejs";
 
@@ -117,7 +119,10 @@ export async function POST(request:Request) {
   // Optional navigation hint only. The gateway URL, provider request, session
   // state and verification policy remain exactly as before. No cookie on ordinary flows.
   const body=await request.json().catch(()=>null);
-  const recovery=issueConversionNiceRecovery(process.env,auth.id,stateHash,body?.conversionReturnTo,expiresAt.getTime());
+  let destination=body?.conversionReturnTo;
+  const publicTarget=getPublicConversionNiceContinuation(destination);
+  if(publicTarget&&!(await getPublicConversionMemberPreviewHref(auth.id,publicTarget.productId,publicTarget.profileId)))destination=undefined;
+  const recovery=issueConversionNiceRecovery(process.env,auth.id,stateHash,destination,expiresAt.getTime());
   if(recovery)response.cookies.set(CONVERSION_NICE_COOKIE,recovery,CONVERSION_NICE_COOKIE_OPTIONS);
   return response;
 }

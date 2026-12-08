@@ -191,7 +191,7 @@ export default function PremiumProductDetail({
           beforePurchase={<><section className="rounded-2xl border border-[#e8dcf5] bg-white p-4 text-sm leading-6">
             <h2 className="font-black text-[#382052]">구매 전 확인할 내용</h2><p className="mt-2">{model.disclaimer}</p>
             {unpurchased?<details className="mt-3 rounded-xl border border-[#e8dcf5] p-3"><summary className="cursor-pointer font-bold">구매 후 리포트에서 확인할 내용</summary><ul className="mt-2 list-disc space-y-1 pl-5">{model.lockedTopics.map((topic,i)=><li key={i}>{topic}</li>)}</ul></details>:null}
-            <p className="mt-2">새로 구매하는 리포트는 결제일부터 12개월 동안 구매 보관함에서 다시 열람할 수 있어요. 분석 대상과 금액은 결제 전에 확인합니다.</p>
+            <p className="mt-2">새로 구매하는 리포트는 결제일부터 12개월 동안 구매 보관함에서 다시 열람할 수 있어요. 분석 대상과 금액은 결제 전에 확인합니다. 결제가 승인되면 개인화 분석 생성이 바로 시작됩니다.</p>
           </section>{unpurchased?<ProductReviewSummary productId={product.id} compactWhenEmpty/>:null}</>}
           birthEntry={<div className="mx-auto flex max-w-[28rem] flex-col gap-2">
             {pendingSale?<p role="status" className="rounded-xl bg-white px-4 py-3 text-center font-bold">정식 판매 준비 중 · 상품 내용을 먼저 살펴보세요.</p>:guestRecommendation&&unpurchased?<GuestRecommendationPurchaseButton productId={product.id} label={actionLabel}/>:destination?<Link href={destination} className={primaryClass}>{actionLabel} <span aria-hidden="true">›</span></Link>:<p className="text-center text-sm">분석할 프로필을 선택해 주세요.</p>}

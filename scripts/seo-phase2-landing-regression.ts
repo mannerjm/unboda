@@ -40,11 +40,13 @@ assert(!route.includes("PaidProductSeoIntro"), "No standalone SEO-only introduct
 assert(route.includes("!profileId ? <StructuredData data={buildBreadcrumbStructuredData(["), "Keep clean public breadcrumb JSON-LD without an extra visual section");
 assert(route.includes('state="not_purchased"\n            standaloneHeading') && route.includes('guestRecommendation={!user && from === "guest-recommendation"}'), "Guests see the original shared product detail and purchase path");
 assert(route.includes('product.kind === "PERIOD" ? "/period-analysis" : "/deep-analysis"'), "Public breadcrumb must reflect the correct category");
-assert(route.includes("<PaidAnalysisAccessPanel productId={product.id} profileId={profileId} />"),
-  "Paid access panel must remain unchanged");
+assert(route.includes("<PaidAnalysisAccessPanel productId={product.id} profileId={profile?.id??profileId} />") && route.includes("await getUserProfile(profileId, user.id)") && route.includes("await getActiveProfile(user.id)") && route.includes("if (user && profileId && !profile)"),
+  "Paid access panel must receive only the validated explicit or active profile; guest detail retains the public preview");
 assert(route.includes("isProductSaved(user.id, product.id)"), "Saved product behavior must remain");
 
 const shared = readFileSync("app/components/PremiumProductDetail.tsx", "utf8");
+const approved = readFileSync("app/components/purchaseConversion/ConversionDesign.tsx", "utf8");
+assert(route.includes("publicConversionDesign") && shared.includes("if(publicConversionDesign && getLaunchProductIds().includes(product.id))") && approved.includes("<Heading className="), "public page must mount approved visible hero, not merely link to a preview");
 const customer = readFileSync("app/components/CustomerFirstPremiumDetail.tsx", "utf8");
 const pilot = readFileSync("app/components/MoneySharedFinancePilotDetail.tsx", "utf8");
 assert.equal(shared.split("standaloneHeading={standaloneHeading}").length - 1, 2, "Both existing detail variants receive standalone semantics");

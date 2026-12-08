@@ -439,7 +439,7 @@ console.log("signup recovery contract: PASS original expiry, same account/produc
  console.log("catalog integration boundary: PASS 58 direct-product contracts and 7 compatibility products on 5 existing forms; TEST payment allowlist stays at 2");
 }
 
-import {buildConversionCatalogPreviewHref,buildConversionCatalogPreviewModels,CONVERSION_CATALOG_PREVIEW_PATH} from "../app/lib/purchaseConversion/catalogPreview";
+import {buildConversionCatalogPreviewHref,buildConversionCatalogPreviewModels,getConversionCompatibilityEntryHref,CONVERSION_CATALOG_PREVIEW_PATH} from "../app/lib/purchaseConversion/catalogPreview";
 {
  const models=buildConversionCatalogPreviewModels(2027);
  assert.equal(models.length,65);
@@ -449,10 +449,19 @@ import {buildConversionCatalogPreviewHref,buildConversionCatalogPreviewModels,CO
   const link=buildConversionCatalogPreviewHref(model.id)!;
   assert.equal(new URL(link,"https://fixture.invalid").pathname,CONVERSION_CATALOG_PREVIEW_PATH);
   assert.equal(new URL(link,"https://fixture.invalid").searchParams.get("product"),model.id);
-  const html=renderToStaticMarkup(<ConversionIntroDesign model={model} pilotCatalogHref={CONVERSION_CATALOG_PREVIEW_PATH} pilotPreviewHref={model.kind==="compatibility"?undefined:buildConversionCatalogPreviewHref(model.id,"preview")!}/>);
-  assert(!/href="\\/(checkout|api|auth)\\//.test(html));
+  const compatibilityHref=getConversionCompatibilityEntryHref(model.id);
+  const previewHref=buildConversionCatalogPreviewHref(model.id,"preview");
+  assert.equal(Boolean(compatibilityHref),model.kind==="compatibility",model.id);
+  assert.equal(Boolean(previewHref),model.kind!=="compatibility",model.id);
+  const html=renderToStaticMarkup(<ConversionIntroDesign model={model} pilotCatalogHref={CONVERSION_CATALOG_PREVIEW_PATH} pilotPreviewHref={compatibilityHref??previewHref??undefined}/>);
+  if(compatibilityHref){assert(html.includes('href="'+compatibilityHref+'"'));assert(html.includes("기존 궁합 입력 화면 보기"));assert(html.includes("두 사람의 사주로 확인하는 궁합"));}
+  else assert(html.includes("내 분석 미리보기"));
+  for(const prefix of ["/checkout/","/api/","/auth/"])assert(!html.includes('href="'+prefix),model.id);
  }
  assert.equal(buildConversionCatalogPreviewHref("unknown"),null);
+ assert.equal(getConversionCompatibilityEntryHref("wealth"),null);
+ assert.equal(getConversionCompatibilityEntryHref("unknown"),null);
+ for(const slug of COMPATIBILITY_GUIDE_SLUGS){const guide=getCompatibilityPublicGuide(slug)!;assert.equal(getConversionCompatibilityEntryHref(guide.product.id),guide.entryPath);assert(parseEntryDestination(guide.entryPath.split("#")[0]));}
  assert.equal(buildConversionCatalogPreviewHref("../checkout/wealth"),null);
  assert.equal(models.find(model=>model.id==="new-year-fortune")?.seasonalYear,2027);
  console.log("named-account catalog preview: PASS 65 grouped models, seasonal title and read-only destinations");

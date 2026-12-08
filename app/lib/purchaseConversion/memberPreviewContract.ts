@@ -6,10 +6,10 @@ export type MemberPreviewResult={ok:true;chart:ConversionChart}|{ok:false;reason
 export type MemberPreviewRequest={productId:string;profileId:string;updatedAt:string};
 export type MemberPreviewAction=(input:MemberPreviewRequest)=>Promise<MemberPreviewResult>;
 /** The caller must authenticate and authorize the test account before loading its owned profiles. */
-export async function confirmOwnedMemberPreview(input:unknown,loadOwned: (id:string)=>Promise<ProfileDto|null>,now:Date=new Date()):Promise<MemberPreviewResult>{
+export async function confirmOwnedMemberPreview(input:unknown,loadOwned: (id:string)=>Promise<ProfileDto|null>,now:Date=new Date(),allowProduct:(id:string)=>boolean=isConversionPilotProduct):Promise<MemberPreviewResult>{
  if(!input||typeof input!=="object")return {ok:false,reason:"UNAVAILABLE"};
  const {productId,profileId,updatedAt}=input as Partial<MemberPreviewRequest>;
- if(!isConversionPilotProduct(productId)||!isProfileId(profileId)||typeof updatedAt!=="string"||!updatedAt||updatedAt.length>100)return {ok:false,reason:"UNAVAILABLE"};
+ if(typeof productId!=="string"||!allowProduct(productId)||!isProfileId(profileId)||typeof updatedAt!=="string"||!updatedAt||updatedAt.length>100)return {ok:false,reason:"UNAVAILABLE"};
  const profile=await loadOwned(profileId);
  if(!profile||profile.id!==profileId)return {ok:false,reason:"UNAVAILABLE"};
  if(profile.updatedAt!==updatedAt)return {ok:false,reason:"PROFILE_CHANGED"};

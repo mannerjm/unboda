@@ -12,7 +12,7 @@ export async function confirmPilotMemberPreview(input:MemberPreviewRequest):Prom
    const user=await getCurrentUser();
    if(!user||!isConversionMemberPilotAccount(process.env,user.id))return {ok:false,reason:"UNAVAILABLE"};
    if((await getAccountLifecycle(user.id))?.status!=="ACTIVE")return {ok:false,reason:"UNAVAILABLE"};
-   const result=await confirmOwnedMemberPreview(input,async id=>{const active=await getActiveProfile(user.id);return active?.id===id?active:null;});
+   const result=await confirmOwnedMemberPreview(input,async id=>{const active=await getActiveProfile(user.id);return active?.id===id?active:null;},new Date(),id=>isConversionPilotProduct(id)||isConversionCatalogCheckoutReady(process.env,user.id,id));
    const current=await getCurrentUser();
    if(current?.id!==user.id||(await getAccountLifecycle(user.id))?.status!=="ACTIVE")return {ok:false,reason:"UNAVAILABLE"};
    if(result.ok&&(await getActiveProfile(user.id))?.id!==input.profileId)return {ok:false,reason:"PROFILE_CHANGED"};
@@ -66,10 +66,10 @@ import {isConversionCheckoutPilotEnabled,prepareMemberCheckoutHandoff,type Check
 import {getProfileFreeAnalysisFoundationStatus,isFreeAnalysisFoundationReady} from "../../../lib/freeAnalysisEligibility";
 import {getActiveProfile} from "../../../lib/profiles/activeServer";
 import {prepareDirectProductInput} from "../../../lib/customerEntry/productPreparation";
-import {isConversionProductionDirectHandoffReady,isConversionFirstProfileReady} from "../../../lib/purchaseConversion/entryReadiness";
+import {isConversionProductionDirectHandoffReady,isConversionFirstProfileReady,isConversionCatalogCheckoutReady} from "../../../lib/purchaseConversion/entryReadiness";
 import {requireVerifiedEmailAccount} from "../../../lib/accounts/server";
 import {toProfileDbGender,toProfileDbCalendarType} from "../../../lib/profiles/types";
-import {getTossConfigForAccount,isTossCheckoutUserAllowed} from "../../../lib/toss/config";
+import {getTossConfigForAccount,isTossCheckoutUserAllowed,isNewYearCheckoutAllowed} from "../../../lib/toss/config";
 import {createAdminClient} from "../../../lib/supabase/admin";
 import {PAID_ANALYSIS_RESOURCE_TYPE} from "../../../lib/purchases/types";
 export async function preparePilotCheckout(input:MemberPreviewRequest):Promise<CheckoutHandoffResult>{
@@ -82,6 +82,7 @@ export async function preparePilotCheckout(input:MemberPreviewRequest):Promise<C
   const result=await prepareMemberCheckoutHandoff(input,process.env,user.id,{
    loadOwned:id=>getUserProfile(id,user.id),loadActive:()=>getActiveProfile(user.id),
    checkSale:async(profile,productId)=>{
+    if(productId==="new-year-fortune"&&!isNewYearCheckoutAllowed(user.id))return "blocked";
     const prepared=await prepareDirectProductInput({userId:user.id,profile,productId});
     const {count,error}=await createAdminClient().from("entitlements").select("id",{head:true,count:"exact"}).eq("user_id",user.id).eq("profile_id",profile.id).eq("resource_id",productId).eq("resource_type",PAID_ANALYSIS_RESOURCE_TYPE).eq("analysis_edition_key",prepared.edition.editionKey).eq("is_active",true).or("service_expires_at.is.null,service_expires_at.gt."+new Date().toISOString());
     if(error||count===null)return "blocked";
@@ -90,7 +91,7 @@ export async function preparePilotCheckout(input:MemberPreviewRequest):Promise<C
     // a new TEST checkout until its protected order rail is ready. Owned
     // reports remain readable and the original owner's path is unchanged.
     if(isConversionNewTestAccount(process.env,user.id)&&!isConversionProductionDirectHandoffReady(process.env,user.id,productId))return "blocked";
-    if(isConversionProductionTestEnvironment(process.env)&&!isFreeAnalysisFoundationReady(await getProfileFreeAnalysisFoundationStatus(user.id,profile))&&!isConversionProductionDirectHandoffReady(process.env,user.id,productId))return "blocked";
+    if(isConversionProductionTestEnvironment(process.env)&&!isFreeAnalysisFoundationReady(await getProfileFreeAnalysisFoundationStatus(user.id,profile))&&!isConversionProductionDirectHandoffReady(process.env,user.id,productId)&&!isConversionCatalogCheckoutReady(process.env,user.id,productId))return "blocked";
     return "ready";
    }
   });

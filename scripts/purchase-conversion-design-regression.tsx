@@ -316,7 +316,7 @@ for(const productId of ["wealth","money-shared-finance"]){
 }
 console.log("guest authentication return paths and range provenance: PASS");
 
-import {isConversionProductionDirectHandoffReady,isConversionFirstProfileReady} from "../app/lib/purchaseConversion/entryReadiness";
+import {isConversionProductionDirectHandoffReady,isConversionFirstProfileReady,isConversionCatalogCheckoutReady} from "../app/lib/purchaseConversion/entryReadiness";
 import {sealGuestPreview,openGuestPreview,guestPreviewRevision,planProductionFirstProfile} from "../app/lib/purchaseConversion/productionGuestContinuation";
 import {ConversionFirstProfileReview} from "../app/components/purchaseConversion/ConversionFirstProfileReview";
 const readyEnv={...twoTestEnv,CUSTOMER_ENTRY_PUBLIC_ENABLED:"true",CUSTOMER_ENTRY_PREPARE_ENABLED:"true",DIRECT_PRODUCT_ENTRY_ENABLED:"true",DIRECT_PRODUCT_CONFIRMATION_SECRET:"synthetic-secret-only-for-regression-123456",PURCHASE_CONVERSION_DIRECT_HANDOFF_READY:"true",PURCHASE_CONVERSION_FIRST_PROFILE_READY:"true",PURCHASE_CONVERSION_TEST_ORDER_RAIL_READY:"true",PURCHASE_CONVERSION_SIGNUP_RECOVERY_READY:"true",PURCHASE_CONVERSION_SIGNUP_RETENTION_READY:"true",PURCHASE_CONVERSION_SIGNUP_APPROVAL_KEY:"b".repeat(64),PURCHASE_CONVERSION_SIGNUP_EMAIL_DIGEST:"a".repeat(64),SUPABASE_SERVICE_ROLE_KEY:"synthetic-secret-only-for-regression-123456"};
@@ -466,3 +466,30 @@ import {buildConversionCatalogPreviewHref,buildConversionCatalogPreviewModels,ge
  assert.equal(models.find(model=>model.id==="new-year-fortune")?.seasonalYear,2027);
  console.log("named-account catalog preview: PASS 65 grouped models, seasonal title and read-only destinations");
 }
+
+// No real account, provider or order IO. All expansion gates default closed.
+const catalogCheckoutEnv={...readyEnv,PURCHASE_CONVERSION_CATALOG_CHECKOUT_READY:"true"};
+for(const productId of getLaunchProductIds()){
+ assert(isConversionCatalogCheckoutReady(catalogCheckoutEnv,pilotUser,productId),productId);
+ assert(!isConversionCatalogCheckoutReady(readyEnv,pilotUser,productId),productId);
+ assert(!isConversionCatalogCheckoutReady(catalogCheckoutEnv,newConversionTestId,productId),productId);
+ assert(!isConversionCatalogCheckoutReady(catalogCheckoutEnv,syntheticSelf.id,productId),productId);
+}
+for(const key of ["PURCHASE_CONVERSION_CATALOG_CHECKOUT_READY","PURCHASE_CONVERSION_DIRECT_HANDOFF_READY","CUSTOMER_ENTRY_PUBLIC_ENABLED","CUSTOMER_ENTRY_PREPARE_ENABLED","DIRECT_PRODUCT_ENTRY_ENABLED","DIRECT_PRODUCT_CONFIRMATION_SECRET","TOSS_TEST_ACCOUNT_ID","TOSS_REVIEW_ACCOUNT_IDS","TOSS_HYBRID_ROUTING_ENABLED"])assert(!isConversionCatalogCheckoutReady({...catalogCheckoutEnv,[key]:undefined},pilotUser,"career"),key);
+assert(!isConversionCatalogCheckoutReady({...catalogCheckoutEnv,TOSS_ALLOW_LIVE:"true"},pilotUser,"career"));
+for(const slug of COMPATIBILITY_GUIDE_SLUGS)assert(!isConversionCatalogCheckoutReady(catalogCheckoutEnv,pilotUser,getCompatibilityPublicGuide(slug)!.product.id));
+async function catalogCheckoutRegression(){
+ const productId=getLaunchProductIds().find(id=>id!=="wealth"&&id!=="money-shared-finance"&&id!=="new-year-fortune")!;
+ const input={productId,profileId:syntheticSelf.id,updatedAt:syntheticSelf.updatedAt};
+ const deps={loadOwned:async(id:string)=>id===syntheticSelf.id?syntheticSelf:null,loadActive:async()=>syntheticSelf,checkSale:async()=> "ready" as const};
+ assert.deepEqual(await prepareMemberCheckoutHandoff(input,catalogCheckoutEnv,pilotUser,deps),{ok:true,href:"/checkout/"+productId+"?profileId="+syntheticSelf.id});
+ for(const [env,user] of [[readyEnv,pilotUser],[catalogCheckoutEnv,newConversionTestId],[catalogCheckoutEnv,syntheticSelf.id]] as const)assert.deepEqual(await prepareMemberCheckoutHandoff(input,env,user,deps),{ok:false,reason:"UNAVAILABLE"});
+ assert.deepEqual(await prepareMemberCheckoutHandoff(input,catalogCheckoutEnv,pilotUser,{...deps,loadActive:async()=>syntheticSpouse}),{ok:false,reason:"ACTIVE_PROFILE_REQUIRED"});
+ assert.deepEqual(await prepareMemberCheckoutHandoff({...input,updatedAt:"stale"},catalogCheckoutEnv,pilotUser,deps),{ok:false,reason:"PROFILE_CHANGED"});
+ const owned=await prepareMemberCheckoutHandoff(input,catalogCheckoutEnv,pilotUser,{...deps,checkSale:async()=>({ownedEdition:"YEAR:2026"})});
+ assert.deepEqual(owned,{ok:false,reason:"ALREADY_OWNED",reportHref:"/paid-analysis/"+productId+"/report?profileId="+syntheticSelf.id+"&edition=YEAR%3A2026"});
+ assert.equal((await confirmOwnedMemberPreview(input,deps.loadOwned)).ok,false);
+ assert.equal((await confirmOwnedMemberPreview(input,deps.loadOwned,new Date(),id=>isConversionCatalogCheckoutReady(catalogCheckoutEnv,pilotUser,id))).ok,true);
+ console.log("catalog checkout expansion: PASS original TEST account only, canonical handoff, stale/other profile and duplicate checks; no provider IO");
+}
+catalogCheckoutRegression().catch(e=>{console.error(e);process.exitCode=1;});

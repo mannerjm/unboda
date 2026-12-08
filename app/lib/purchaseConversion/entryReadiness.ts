@@ -32,3 +32,15 @@ export function isConversionFirstProfileReady(env:Record<string,string|undefined
   &&isConversionSignupRecoveryConfigured(env)
   &&isConversionNewTestAccount(env,userId)&&isConversionProductionDirectHandoffReady(env,userId,productId);
 }
+
+/** Separate, default-off expansion for the original owner TEST account only.
+ * Never widens the newly designated account's immutable two-product order rail,
+ * or authorizes a public/LIVE purchase. Canonical checkout still enforces every gate. */
+export function isConversionCatalogCheckoutReady(env:Record<string,string|undefined>,userId:string,productId:string):boolean{
+ return env.PURCHASE_CONVERSION_CATALOG_CHECKOUT_READY==="true"
+  &&env.PURCHASE_CONVERSION_DIRECT_HANDOFF_READY==="true"
+  &&isConversionProductionTestEnvironment(env)&&isConversionMemberPilotAccount(env,userId)
+  &&userId.toLowerCase()===env.TOSS_TEST_ACCOUNT_ID?.trim().toLowerCase()
+  &&isSupportedDirectProduct(productId)&&isDirectProductPilotEnabled(env,userId)
+  &&Boolean(getDirectConfirmationSecret(env))&&isCustomerEntryPaymentEnvironmentAllowed(env,"sandbox");
+}

@@ -4,6 +4,7 @@ import {buildEntryReturnPath} from "../customerEntry/returnTo";
 import type {MemberPreviewRequest} from "./memberPreviewContract";
 import {planMemberProfileSelection} from "./accountContinuity";
 import {buildConversionChart} from "./chartPreview";
+import {isConversionCatalogCheckoutReady} from "./entryReadiness";
 export type CheckoutHandoffResult={ok:true;href:string}|{ok:false;reason:"UNAVAILABLE"|"PROFILE_CHANGED"|"ACTIVE_PROFILE_REQUIRED"}|{ok:false;reason:"ALREADY_OWNED";reportHref:string};
 export type CheckoutHandoffAction=(input:MemberPreviewRequest)=>Promise<CheckoutHandoffResult>;
 export function isConversionCheckoutPilotEnabled(env:Record<string,string|undefined>):boolean{
@@ -18,7 +19,7 @@ export async function prepareMemberCheckoutHandoff(input:unknown,env:Record<stri
  const blocked={ok:false,reason:"UNAVAILABLE"} as const;
  if(!isConversionCheckoutPilotEnabled(env)||!isConversionMemberPilotAccount(env,userId)||!input||typeof input!=="object")return blocked;
  const {productId,profileId,updatedAt}=input as Partial<MemberPreviewRequest>;
- if(!isConversionPilotProduct(productId)||!isProfileId(profileId)||typeof updatedAt!=="string"||updatedAt.length>100)return blocked;
+ if(typeof productId!=="string"||(!isConversionPilotProduct(productId)&&!isConversionCatalogCheckoutReady(env,userId,productId))||!isProfileId(profileId)||typeof updatedAt!=="string"||updatedAt.length>100)return blocked;
  const profile=await deps.loadOwned(profileId);
  if(!profile||profile.id!==profileId)return blocked;
  if(profile.updatedAt!==updatedAt||planMemberProfileSelection([profile],profile.id,productId).kind!=="selected"||!buildConversionChart(profile,productId))return {ok:false,reason:"PROFILE_CHANGED"};
@@ -32,7 +33,7 @@ export async function prepareMemberCheckoutHandoff(input:unknown,env:Record<stri
   if(!sale.ownedEdition)return blocked;
   return {ok:false,reason:"ALREADY_OWNED",reportHref:`/paid-analysis/${encodeURIComponent(productId)}/report?profileId=${encodeURIComponent(profileId)}&edition=${encodeURIComponent(sale.ownedEdition)}`};
  }
- return {ok:true,href:buildEntryReturnPath({kind:"product",productId},profileId)+"&source=conversion"};
+ return {ok:true,href:buildEntryReturnPath({kind:"product",productId},profileId)+(isConversionPilotProduct(productId)?"&source=conversion":"")};
 }
 
 /** Fixed internal return route; never accept a caller-supplied redirect URL. */

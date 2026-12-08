@@ -1,7 +1,7 @@
 import {getActiveProfile} from "../profiles/activeServer";
 import {getAccountLifecycle} from "../accounts/server";
 import {getTossConfigForAccount,isTossCheckoutUserAllowed,isNewYearCheckoutAllowed} from "../toss/config";
-import {isPublicConversionMemberReady} from "./entryReadiness";
+import {isPublicConversionMemberReady,buildPublicConversionMemberPreviewHref} from "./entryReadiness";
 
 /** Server-only context. No payment, database write or new eligibility grant. */
 export async function getPublicConversionMemberProfile(userId:string,productId:string){
@@ -15,6 +15,6 @@ export async function getPublicConversionMemberProfile(userId:string,productId:s
 }
 export async function getPublicConversionMemberPreviewHref(userId:string,productId:string,requestedProfileId?:string):Promise<string|undefined>{
  const active=await getPublicConversionMemberProfile(userId,productId);
- if(!active||(requestedProfileId&&requestedProfileId!==active.id))return undefined;
- return "/paid-analysis/"+encodeURIComponent(productId)+"/preview";
+ if(!active)return undefined;
+ return buildPublicConversionMemberPreviewHref(productId,active.id,requestedProfileId)??undefined;
 }

@@ -56,3 +56,13 @@ export function isPublicConversionMemberReady(env:Record<string,string|undefined
   &&isSupportedDirectProduct(productId)&&isDirectProductPilotEnabled(env,userId)
   &&Boolean(getDirectConfirmationSecret(env));
 }
+
+/** Bind the preview link to the profile chosen at the product detail. A change
+ * in another tab must never silently substitute a different analysis subject. */
+export function isPublicConversionPreviewProfileMatch(activeProfileId:unknown,requestedProfileId:unknown):boolean{
+ return isProfileId(activeProfileId)&&isProfileId(requestedProfileId)&&activeProfileId===requestedProfileId;
+}
+export function buildPublicConversionMemberPreviewHref(productId:string,activeProfileId:string,requestedProfileId?:string):string|null{
+ if(!isSupportedDirectProduct(productId)||!isProfileId(activeProfileId)||(requestedProfileId!==undefined&&!isPublicConversionPreviewProfileMatch(activeProfileId,requestedProfileId)))return null;
+ return "/paid-analysis/"+encodeURIComponent(productId)+"/preview?profileId="+encodeURIComponent(activeProfileId);
+}

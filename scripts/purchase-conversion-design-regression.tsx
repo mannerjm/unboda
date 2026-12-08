@@ -316,7 +316,7 @@ for(const productId of ["wealth","money-shared-finance"]){
 }
 console.log("guest authentication return paths and range provenance: PASS");
 
-import {isConversionProductionDirectHandoffReady,isConversionFirstProfileReady,isConversionCatalogCheckoutReady,isPublicConversionMemberReady} from "../app/lib/purchaseConversion/entryReadiness";
+import {isConversionProductionDirectHandoffReady,isConversionFirstProfileReady,isConversionCatalogCheckoutReady,isPublicConversionMemberReady,buildPublicConversionMemberPreviewHref,isPublicConversionPreviewProfileMatch} from "../app/lib/purchaseConversion/entryReadiness";
 import {sealGuestPreview,openGuestPreview,guestPreviewRevision,planProductionFirstProfile} from "../app/lib/purchaseConversion/productionGuestContinuation";
 import {ConversionFirstProfileReview} from "../app/components/purchaseConversion/ConversionFirstProfileReview";
 const readyEnv={...twoTestEnv,CUSTOMER_ENTRY_PUBLIC_ENABLED:"true",CUSTOMER_ENTRY_PREPARE_ENABLED:"true",DIRECT_PRODUCT_ENTRY_ENABLED:"true",DIRECT_PRODUCT_CONFIRMATION_SECRET:"synthetic-secret-only-for-regression-123456",PURCHASE_CONVERSION_DIRECT_HANDOFF_READY:"true",PURCHASE_CONVERSION_FIRST_PROFILE_READY:"true",PURCHASE_CONVERSION_TEST_ORDER_RAIL_READY:"true",PURCHASE_CONVERSION_SIGNUP_RECOVERY_READY:"true",PURCHASE_CONVERSION_SIGNUP_RETENTION_READY:"true",PURCHASE_CONVERSION_SIGNUP_APPROVAL_KEY:"b".repeat(64),PURCHASE_CONVERSION_SIGNUP_EMAIL_DIGEST:"a".repeat(64),SUPABASE_SERVICE_ROLE_KEY:"synthetic-secret-only-for-regression-123456"};
@@ -516,3 +516,16 @@ async function publicMemberRegression(){
  console.log("public member conversion: PASS default-off, TEST separation, canonical checkout, active profile and owned report; no provider IO");
 }
 publicMemberRegression().catch(e=>{console.error(e);process.exitCode=1;});
+
+// Public detail -> preview must preserve the selected profile across navigation.
+for(const productId of getLaunchProductIds()){
+ const expected="/paid-analysis/"+productId+"/preview?profileId="+syntheticSelf.id;
+ assert.equal(buildPublicConversionMemberPreviewHref(productId,syntheticSelf.id),expected);
+ assert.equal(buildPublicConversionMemberPreviewHref(productId,syntheticSelf.id,syntheticSelf.id),expected);
+ assert.equal(buildPublicConversionMemberPreviewHref(productId,syntheticSelf.id,syntheticSpouse.id),null);
+}
+assert(isPublicConversionPreviewProfileMatch(syntheticSelf.id,syntheticSelf.id));
+for(const wrong of [undefined,null,"",syntheticSpouse.id,[syntheticSelf.id],"/admin"])assert(!isPublicConversionPreviewProfileMatch(syntheticSelf.id,wrong));
+assert.equal(buildPublicConversionMemberPreviewHref("../checkout/wealth",syntheticSelf.id),null);
+assert.equal(buildPublicConversionMemberPreviewHref("wealth","invalid"),null);
+console.log("public preview navigation: PASS selected profile binding, reject missing, foreign and ambiguous profile IDs");

@@ -30,7 +30,7 @@ assert(shell.includes("<PublicFeaturedSearchProducts />")&&shell.includes("<Head
 assert(ui.includes("grid-cols-4")&&ui.includes("grid-cols-2")&&ui.includes("aspect-[4/3]"));
 assert(ui.includes("/deep-analysis") && ui.includes("지금 주목할 사주"));
 assert(!ui.includes('aria-label="기존 서비스"') && !ui.includes('aria-label="무료 사주, 상품 분석, AI 상담 바로가기"'));
-assert(shell.includes('!storeHomeEnabled && state.kind === "guest" ? <PublicFeaturedSearchProducts /> : null') && shell.includes('personal={state.kind==="guest"?undefined:'));
+assert(shell.includes('!storeHomeEnabled && state.kind === "guest" ? <PublicFeaturedSearchProducts /> : null') && !shell.includes(' personal='));
 const hero=readFileSync("app/components/HomeStoreHero.tsx","utf8");assert(hero.includes("snap-x")&&hero.includes("snap-center")&&hero.includes("object-contain")&&!hero.includes("이전 배너")&&!hero.includes("다음 배너"));
 assert(ui.indexOf("지금 주목할 사주")<ui.indexOf("기존 분석 이어보기"));
 assert(ui.includes("StructuredData")&&ui.includes("cards.map((card,i)")&&ui.includes("SITE_ORIGIN+card.canonicalPath")&&ui.includes("getStoreHeroCards(cards)"));

@@ -50,11 +50,15 @@ export default async function WealthMemberPilotPage({searchParams}:{searchParams
     const back=conversionPilotHref(productId,"preview")!;
     const resume=conversionPilotHref(productId,"resume")!;
     if(!user)redirect(loginHref);
-    if(!intent)return <main className="mx-auto max-w-md space-y-4 px-4 py-12"><h1 className="text-xl font-black">선택한 상품으로 돌아가기</h1><p>입력한 사주를 복원하지 못했어요. 이메일 인증과 동일한 로그인 계정을 확인해 주세요. 임시 보관 시간이 지났다면 사주를 다시 확인해 주세요.</p><a className="block rounded-xl bg-[#704ad0] p-3 text-center font-bold text-white" href={back}>사주 미리보기 ›</a></main>;
     const emailVerified=(await getEmailVerificationState())?.emailVerified===true;
+    // Account-bound recovery deliberately refuses an unverified account.
+    // Keep the verification route visible even when no birth intent is readable.
+    if(!emailVerified)return <main className="mx-auto max-w-md space-y-4 px-4 py-12 text-[#382052]"><h1 className="text-xl font-black">{model.title}</h1><section className="space-y-3 rounded-2xl border p-5"><h2 className="font-black">이메일을 확인해 주세요</h2><p className="text-sm">인증을 완료하면 이 상품의 구매를 이어갈 수 있어요.</p><a href={buildCustomerAccountHref(resume)} className="block rounded-xl bg-[#704ad0] p-3 text-center font-bold text-white">이메일 인증 확인</a></section></main>;
+    const testAccount=isConversionMemberPilotAccount(process.env,user.id);
+    if(!testAccount)return <main className="mx-auto max-w-md space-y-4 px-4 py-12 text-[#382052]"><h1 className="text-xl font-black">{model.title}</h1><p>이 구매 과정은 지정된 TEST 계정에서만 검증할 수 있어요. 일반 구매는 기존 상품 화면을 이용해 주세요.</p><a href={"/paid-analysis/"+encodeURIComponent(productId)} className="block rounded-xl bg-[#704ad0] p-3 text-center font-bold text-white">기존 상품 화면으로 이동</a></main>;
+    if(!intent)return <main className="mx-auto max-w-md space-y-4 px-4 py-12"><h1 className="text-xl font-black">선택한 상품으로 돌아가기</h1><p>입력한 사주를 복원하지 못했어요. 이메일 인증과 동일한 로그인 계정을 확인해 주세요. 임시 보관 시간이 지났다면 사주를 다시 확인해 주세요.</p><a className="block rounded-xl bg-[#704ad0] p-3 text-center font-bold text-white" href={back}>사주 미리보기 ›</a></main>;
     // Reuse the canonical account bootstrap for a newly verified signup.
     const lifecycle=emailVerified?await requireVerifiedEmailAccount().then(a=>a.id===user.id?a.account:null).catch(()=>null):await getAccountLifecycle(user.id);
-    const testAccount=isConversionMemberPilotAccount(process.env,user.id);
     const active=testAccount&&lifecycle?.status==="ACTIVE"?await getActiveProfile(user.id):null;
     const matched=matchesActiveGuestBirth(intent,active);
     const firstProfileReady=testAccount&&isConversionFirstProfileReady(process.env,user.id,productId);

@@ -15,7 +15,10 @@ function same(a:string,b:string){return /^[0-9a-f]{64}$/.test(a)&&/^[0-9a-f]{64}
 function normalizedEmail(value:unknown){return typeof value==="string"&&value.length<=254&&/^[^\s@]+@[^\s@]+$/.test(value.trim())?value.trim().toLowerCase():null;}
 /** Operator preapproval of one fresh signup, without exposing its email in a public flag. */
 export function conversionSignupEmailDigest(env:Env,email:unknown):string|null{
- const key=secret(env),e=normalizedEmail(email);return key&&e?mac(key,["conversion-signup-email-v1",e]):null;
+ // Separate the operator's email approval key from the Supabase admin credential.
+ // Existing guest encryption and account-bound recovery signatures are unchanged.
+ const key=env.PURCHASE_CONVERSION_SIGNUP_APPROVAL_KEY,e=normalizedEmail(email);
+ return key&&/^[0-9a-f]{64}$/.test(key)&&e?mac(key,["conversion-signup-email-v1",e]):null;
 }
 export function isApprovedConversionSignupEmail(env:Env,email:unknown):boolean{
  const digest=conversionSignupEmailDigest(env,email);

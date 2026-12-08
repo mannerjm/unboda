@@ -21,6 +21,7 @@ export function isConversionProductionDirectHandoffReady(env:Record<string,strin
 export function isConversionSignupRecoveryConfigured(env:Record<string,string|undefined>):boolean{
  return isConversionProductionTestEnvironment(env)&&env.PURCHASE_CONVERSION_SIGNUP_RECOVERY_READY==="true"&&env.PURCHASE_CONVERSION_SIGNUP_RETENTION_READY==="true"
  &&Boolean(env.SUPABASE_SERVICE_ROLE_KEY&&env.SUPABASE_SERVICE_ROLE_KEY.length>=32)
+ &&/^[0-9a-f]{64}$/.test(env.PURCHASE_CONVERSION_SIGNUP_APPROVAL_KEY??"")
  &&/^[0-9a-f]{64}$/.test(env.PURCHASE_CONVERSION_SIGNUP_EMAIL_DIGEST??"");
 }
 

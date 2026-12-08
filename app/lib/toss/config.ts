@@ -103,6 +103,19 @@ export function isTossHybridRoutingEnabled() {
     && process.env.TOSS_HYBRID_ROUTING_ENABLED === "true";
 }
 
+/** Explicit second account for first-purchase verification; unset by default.
+ * Only configure a newly registered account with no LIVE order history.
+ * The original owner TEST account and reviewer allowlist remain unchanged. */
+export function isConversionNewTestAccount(env: Record<string,string|undefined>, userId: unknown): boolean {
+  const primary = env.TOSS_TEST_ACCOUNT_ID?.trim().toLowerCase() ?? "";
+  const extra = env.TOSS_CONVERSION_NEW_TEST_ACCOUNT_ID?.trim().toLowerCase() ?? "";
+  return env.TOSS_HYBRID_ROUTING_ENABLED === "true"
+    && env.TOSS_ENVIRONMENT === "sandbox" && env.TOSS_REVIEW_MODE === "enabled"
+    && env.TOSS_ALLOW_LIVE !== "true"
+    && TOSS_REVIEW_UUID.test(primary) && TOSS_REVIEW_UUID.test(extra) && extra !== primary
+    && typeof userId === "string" && userId.toLowerCase() === extra;
+}
+
 function isTossLivePilotAccount(userId: string): boolean {
   if (process.env.TOSS_LIVE_PILOT_ENABLED !== "true") return false;
   return (process.env.TOSS_LIVE_PILOT_ACCOUNT_IDS ?? "")
@@ -112,8 +125,19 @@ function isTossLivePilotAccount(userId: string): boolean {
     .includes(userId.toLowerCase());
 }
 
+/** A configured second TEST account must not enter the legacy global rail
+ * when hybrid routing is disabled. Never interfere with the original owner. */
+export function isDesignatedConversionNewTestAccount(userId: string): boolean {
+  const extra = process.env.TOSS_CONVERSION_NEW_TEST_ACCOUNT_ID?.trim().toLowerCase();
+  const primary = process.env.TOSS_TEST_ACCOUNT_ID?.trim().toLowerCase();
+  return Boolean(extra && extra !== primary && userId.toLowerCase() === extra);
+}
+
 export function getTossConfigForAccount(userId: string, purpose: "checkout" | "settlement" = "checkout"): TossSandboxConfig {
-  if (!isTossHybridRoutingEnabled()) return getTossConfig();
+  if (!isTossHybridRoutingEnabled()) {
+    if (isDesignatedConversionNewTestAccount(userId)) throw new Error("TOSS_CONVERSION_NEW_TEST_ACCOUNT_MISCONFIGURED");
+    return getTossConfig();
+  }
   const testId = process.env.TOSS_TEST_ACCOUNT_ID?.trim().toLowerCase();
   if (!testId || !/^[0-9a-f-]{36}$/.test(testId)) throw new Error("TOSS_TEST_ACCOUNT_ID_REQUIRED");
   if (!/^[0-9a-f-]{36}$/i.test(userId)) throw new Error("TOSS_ACCOUNT_ID_REQUIRED");
@@ -125,6 +149,16 @@ export function getTossConfigForAccount(userId: string, purpose: "checkout" | "s
       || isAdditionalTestReviewAccount(testId);
     if (!allowlisted) throw new Error("TOSS_TEST_ACCOUNT_ALLOWLIST_MISMATCH");
     return config;
+  }
+  if (isConversionNewTestAccount(process.env,userId)) {
+    // The original owner rail must remain valid; never silently fall back to LIVE.
+    const config = getTossConfigForAccount(testId, purpose);
+    if (config.environment !== "sandbox") throw new Error("TOSS_TEST_ACCOUNT_MUST_USE_SANDBOX");
+    return config;
+  }
+  // A designated but misconfigured account must not fall through to LIVE.
+  if (isDesignatedConversionNewTestAccount(userId)) {
+    throw new Error("TOSS_CONVERSION_NEW_TEST_ACCOUNT_MISCONFIGURED");
   }
   if (purpose === "checkout" && process.env.TOSS_LIVE_CHECKOUT_ENABLED !== "true" && !isTossLivePilotAccount(userId)) {
     throw new Error("TOSS_LIVE_CHECKOUT_NOT_APPROVED");
@@ -140,10 +174,11 @@ export function getTossConfigForAccount(userId: string, purpose: "checkout" | "s
 }
 
 export function isTossCheckoutUserAllowed(userId: string): boolean {
+  if (isDesignatedConversionNewTestAccount(userId) && !isTossHybridRoutingEnabled()) return false;
   if (isTossHybridRoutingEnabled()) {
     const config = getTossConfigForAccount(userId, "settlement");
     return (config.environment === "production" && (process.env.TOSS_LIVE_CHECKOUT_ENABLED === "true" || isTossLivePilotAccount(userId))) ||
-      userId.toLowerCase() === process.env.TOSS_TEST_ACCOUNT_ID?.trim().toLowerCase();
+      (config.environment === "sandbox" && (userId.toLowerCase() === process.env.TOSS_TEST_ACCOUNT_ID?.trim().toLowerCase() || isConversionNewTestAccount(process.env,userId)));
   }
   const config = getTossConfig();
   if (process.env.NODE_ENV !== "production" || config.environment !== "sandbox") return true;

@@ -230,3 +230,14 @@ assert.equal(purchaseContinuationLookup("invalid"),null);
 assert.notEqual(purchaseContinuationLookup(lookupDraft.credential.slice(0,-1)+(lookupDraft.credential.endsWith("A")?"B":"A"))?.secretHash,lookupDraft.row.secretHash);
 assert(!JSON.stringify(purchaseContinuationLookup(lookupDraft.credential)).includes(lookupDraft.credential.split(".")[1]));
 console.log("guest pilot cookie lookup: PASS opaque identifier and hash only");
+
+import {getBirthTimeOptions as exactTimeOptions,BIRTH_TIME_RANGES as exactTimeRanges} from "../app/lib/guestFreeAnalyses/birthTimeRanges";
+for(const productId of getLaunchProductIds()){
+ for(const r of exactTimeRanges){
+  const time=exactTimeOptions(r.id)[0],d={...base,range:r.id,birthTime:time,rangeOnly:false};
+  const result=validateConversionBirthDraft(d,productId,now);assert(result.valid);assert.equal(result.value.birthTime,time);
+  assert(!validateConversionBirthDraft({...d,birthTime:""},productId,now).valid);
+  assert(!validateConversionBirthDraft({...d,rangeOnly:true},productId,now).valid);
+ }
+}
+console.log("uniform exact birth input: PASS all 58 launch report products and 13 time-navigation groups; range-only rejected");

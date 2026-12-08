@@ -1,3 +1,4 @@
+import {assertNonConversionOrderAccount} from "../toss/reportOrderRail";
 import { isGeneralConsultingSource } from "./generalSource";
 import { requireConsultingAdult } from "./consultingFoundation";
 import { isCustomerEntryPaymentEnvironmentAllowed } from "../customerEntry/isolation";
@@ -17,7 +18,7 @@ import type { OrderRecord, PurchaseRecord } from "../purchases/types";
 import { createAdminClient } from "../supabase/admin";
 import { getPaymentByOrderIdFromToss, TossConfirmationError } from "../toss/server";
 import { createHash } from "node:crypto";
-import { getTossConfig, getTossConfigForAccount, isTossCheckoutUserAllowed, isTossHybridRoutingEnabled } from "../toss/config";
+import { getTossConfig, getTossConfigForAccount, isTossCheckoutUserAllowed, isTossHybridRoutingEnabled, isDesignatedConversionNewTestAccount } from "../toss/config";
 import {
   getAiConsultingCreditBundle,
   type AiConsultingCreditBundleId,
@@ -28,6 +29,9 @@ import { isAiCreditLivePilotAllowed } from "./creditPilotAccess";
 export const AI_CONSULTING_CREDIT_PAYMENT_PROVIDER = "toss_ai_credit";
 
 export function isAiConsultingCreditCheckoutEnabled(userId?: string): boolean {
+  // The conversion TEST account is report-only. Keep UI eligibility consistent
+  // with the existing assertNonConversionOrderAccount server order guard.
+  if (typeof userId === "string" && isDesignatedConversionNewTestAccount(userId)) return false;
   // Public report checkout alone must never silently open a credit sale.
   // Full public question-credit launch requires BOTH checkout and refund approval.
   if (isTossHybridRoutingEnabled() && process.env.TOSS_LIVE_CHECKOUT_ENABLED === "true") {
@@ -178,6 +182,7 @@ export async function createPendingAiConsultingCreditOrder(input: {
   }
   // Defense in depth: no internal caller may mint an order on a public
   // customer account while the site uses TEST keys for approval review.
+  assertNonConversionOrderAccount(input.userId);
   const checkoutConfig = getTossConfigForAccount(input.userId);
   if (!isTossCheckoutUserAllowed(input.userId)) {
     throw new Error("TOSS_REVIEW_ACCOUNT_REQUIRED");

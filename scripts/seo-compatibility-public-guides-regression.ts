@@ -9,6 +9,7 @@ import {
   COMPATIBILITY_GUIDE_SLUGS,
   getCompatibilityPublicGuide,
   getCompatibilityPublicGuidePath,
+  getCompatibilityGuideEntryHref,
 } from "../app/lib/compatibilityPublicGuides";
 import { getSpecialAnalysisProduct } from "../app/lib/specialAnalysisProducts";
 
@@ -45,6 +46,13 @@ for (const slug of COMPATIBILITY_GUIDE_SLUGS) {
   } else {
     assert.equal(guide.entryPath, `/special-analysis/compatibility/${slug}`);
   }
+  const entryHref=getCompatibilityGuideEntryHref(guide);
+  const expected=slug==="siblings"?"/special-analysis/compatibility/family/parent-child?relationship=siblings#family-relationship-selector"
+    :slug==="other-family"?"/special-analysis/compatibility/family/parent-child?relationship=other_family#family-relationship-selector"
+    :guide.entryPath;
+  assert.equal(entryHref,expected,"preserve the selected relationship on the original authenticated form");
+  assert.equal(new URL(entryHref,SITE_ORIGIN).pathname,new URL(guide.entryPath,SITE_ORIGIN).pathname);
+  assert(!urls.includes(SITE_ORIGIN+entryHref),"private entry must not be indexed");
   titles.add(product.title);
   ids.add(product.id);
   paths.add(path);
@@ -60,7 +68,7 @@ assert(guidePage.includes("generateStaticParams"), "guide should be statically e
 assert(guidePage.includes("dynamicParams = false"), "unknown guide URL must 404");
 assert(guidePage.includes("buildPublicMetadata"), "public guide needs title, description, canonical and index");
 assert(guidePage.includes("getCompatibilityPublicGuidePath(guide.slug)"), "canonical must use clean guide URL");
-assert(guidePage.includes('href={guide.entryPath}'), "CTA must lead to original authenticated entry");
+assert(guidePage.includes('href={getCompatibilityGuideEntryHref(guide)}'), "CTA must lead to original authenticated entry with exact selected relationship");
 assert(guidePage.includes("실제 분석을 시작할 때는 로그인과 프로필이 필요합니다"), "login gating must be explained");
 assert(!guidePage.includes("getCurrentUser") && !guidePage.includes("getActiveProfile"),
   "public guide must not require user or profile information");
@@ -90,8 +98,10 @@ for (const protectedRoute of [
 const pair = readFileSync("app/special-analysis/compatibility/PairCompatibilityPage.tsx", "utf8");
 const family = readFileSync("app/special-analysis/compatibility/family/parent-child/page.tsx", "utf8");
 assert(pair.includes("redirect(`/auth/login?returnTo=${entryPath}`)"), "pair login gate must stay");
-assert(family.includes('redirect("/auth/login?returnTo=/special-analysis/compatibility/family/parent-child")'),
-  "family login gate must stay");
+assert(family.includes('if (!user)') && family.includes('redirect("/auth/login?returnTo="+encodeURIComponent(entryPath))'),
+  "family login gate must stay and preserve the selected subtype");
+assert(family.includes('parseFamilyRelationshipSelection(relationship)??"parent_child"')&&family.includes('getFamilyRelationshipEntryPath(initialRelationship)'),
+  "family login must derive only an allowlisted relationship path");
 const config = readFileSync("next.config.ts", "utf8");
 assert(!config.includes('"/special-analysis/compatibility/guide/'), "guide routes must not carry private X-Robots-Tag");
 for (const slug of ["romantic", "workplace", "friend", "business"]) {

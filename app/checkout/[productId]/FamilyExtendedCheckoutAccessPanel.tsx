@@ -3,7 +3,7 @@ import { CompatibilityConfirmationPanel } from "./CompatibilityConfirmationPanel
 import { getTossCheckoutClientKey } from "@/app/lib/toss/checkoutClient";
 
 import Link from "next/link";
-import { buildCustomerAccountHref } from "@/app/lib/customerEntry/returnTo";
+import { buildCustomerAccountHref,getFamilyCompatibilityEntryPath } from "@/app/lib/customerEntry/returnTo";
 import { useEffect, useRef, useState } from "react";
 import NiceAdultVerificationButton from "@/app/account/NiceAdultVerificationButton";
 import { isFreeAnalysisFoundationReady } from "@/app/lib/freeAnalysisEligibility";
@@ -179,7 +179,7 @@ export default function FamilyExtendedCheckoutAccessPanel({
 
   const returnTo = `/checkout/${productId}${profileId ? `?profileId=${profileId}` : ""}`;
   const accountHref=buildCustomerAccountHref(returnTo);
-  const familyBackHref = "/special-analysis/compatibility/family/parent-child#family-relationship-selector";
+  const familyBackHref = (getFamilyCompatibilityEntryPath(productId)??"/special-analysis/compatibility/family/parent-child")+"#family-relationship-selector";
 
   return (
     <section className="mt-6 rounded-[2rem] border border-[#d9deed] bg-white p-6 shadow-[0_16px_45px_rgba(33,40,83,0.07)] sm:p-8">

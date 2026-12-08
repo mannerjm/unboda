@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { conversionCheckoutBackHref } from "@/app/lib/purchaseConversion/memberCheckoutContract";
+import {getPublicConversionMemberPreviewHref} from "@/app/lib/purchaseConversion/publicMemberServer";
 import { isDirectCompatibilityPilotEnabled } from "@/app/lib/customerEntry/compatibilityPreparation";
 import { getActiveProfile } from "@/app/lib/profiles/activeServer";
 import { isFreeAnalysisFoundationReady } from "@/app/lib/freeAnalysisEligibility";
 import { isDirectProductPilotEnabled, isSupportedDirectProduct, prepareDirectProductInput, DirectProductBirthTimeRequiredError } from "@/app/lib/customerEntry/productPreparation";
 import { getDirectConfirmationSecret, issueDirectConfirmation } from "@/app/lib/customerEntry/directOrderContract";
 import { isCustomerEntryPreparationEnabled } from "@/app/lib/customerEntry/isolation";
-import { buildEntryProfileHref } from "@/app/lib/customerEntry/returnTo";
+import { buildEntryProfileHref,getFamilyCompatibilityEntryPath } from "@/app/lib/customerEntry/returnTo";
 import CheckoutAccessPanel from "./CheckoutAccessPanel";
 import FamilyExtendedCheckoutAccessPanel from "./FamilyExtendedCheckoutAccessPanel";
 import ProfileSelector from "@/app/components/ProfileSelector";
@@ -112,7 +113,7 @@ export default async function CheckoutPage({ params, searchParams }: CheckoutPag
   const backHref = conversionBack ?? (isCompatibilityPairProductId(canonicalProductId)
     ? getCompatibilityPairEntryPath(canonicalProductId)
     : isCompatibilityFamilyParentChildProductId(canonicalProductId) || isFamilyExtended
-      ? "/special-analysis/compatibility/family/parent-child#family-relationship-selector"
+      ? (getFamilyCompatibilityEntryPath(canonicalProductId)??"/special-analysis/compatibility/family/parent-child")+"#family-relationship-selector"
       : specialProduct
         ? "/special-analysis/compatibility"
         : `/paid-analysis/${canonicalProductId}${profileId ? `?profileId=${profileId}` : ""}`);
@@ -121,6 +122,7 @@ export default async function CheckoutPage({ params, searchParams }: CheckoutPag
   const accessPanelProps = {
     productId: canonicalProductId,
     conversionOrigin: Boolean(conversionBack),
+    publicNiceRecovery: Boolean(user && profile && premiumProduct && await getPublicConversionMemberPreviewHref(user.id,canonicalProductId,profile.id)),
     profileId,
     productTitle: displayTitle,
     profileLabel: profile?.label,

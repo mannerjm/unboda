@@ -26,6 +26,7 @@ type PremiumProductDetailProps = {
   product: PremiumProductDefinition;
   state: PremiumAnalysisProductState;
   profileId?: string;
+  conversionPreviewHref?: string;
   onClear?: () => void;
   isSaved?: boolean;
   guestRecommendation?: boolean;
@@ -139,6 +140,7 @@ export default function PremiumProductDetail({
   standaloneHeading = false,
   newYearYear,
   newYearCheckoutAllowed = false,
+  conversionPreviewHref,
 }: PremiumProductDetailProps) {
   const [savedState, setSavedState] = useState(isSaved);
   const [isSaving, setIsSaving] = useState(false);
@@ -170,6 +172,7 @@ export default function PremiumProductDetail({
       isSaved={isSaved}
       guestRecommendation={guestRecommendation}
       standaloneHeading={standaloneHeading}
+      conversionPreviewHref={conversionPreviewHref}
     />;
   }
   if (getLaunchProductIds().includes(product.id)) {
@@ -182,6 +185,7 @@ export default function PremiumProductDetail({
       standaloneHeading={standaloneHeading}
       newYearYear={newYearYear}
       newYearCheckoutAllowed={newYearCheckoutAllowed}
+      conversionPreviewHref={conversionPreviewHref}
     />;
   }
 

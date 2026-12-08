@@ -1,10 +1,25 @@
 name: Purchase conversion offline catalog validation
 on:
   push:
-    branches: [feat/purchase-conversion-20261205, 'fix/purchase-conversion-*']
+    branches: [feat/purchase-conversion-20261205, 'fix/purchase-conversion-*', fix/conversion-new-test-account-20261206]
     paths:
       - 'scripts/purchase-conversion-catalog-regression.ts'
       - 'scripts/purchase-conversion-design-regression.tsx'
+      - 'scripts/purchase-conversion-first-profile-*.sql'
+      - 'scripts/purchase-conversion-first-profile-concurrency.sh'
+      - 'scripts/purchase-conversion-release-rollback-*.sql'
+      - 'scripts/purchase-conversion-release-install-draft.sql'
+      - 'scripts/purchase-conversion-test-order-rail-*.sql'
+      - 'scripts/purchase-conversion-signup-recovery-*.sql'
+      - 'scripts/purchase-conversion-public-recovery-schema-regression.sql'
+      - 'docs/purchase-conversion-public-guest-schema-candidate.sql'
+      - 'docs/purchase-conversion-public-profile-lock-candidate.sql'
+      - 'app/api/auth/signup/route.ts'
+      - 'app/auth/signup/page.tsx'
+      - 'app/lib/toss/**'
+      - 'app/lib/purchases/**'
+      - 'app/lib/refunds/**'
+      - 'scripts/toss-account-hybrid-launch-regression.ts'
       - 'scripts/purchase-conversion-media-regression.tsx'
       - 'scripts/purchase-conversion-legacy-story-regression.tsx'
       - 'scripts/purchase-conversion-birth-draft-regression.ts'
@@ -21,6 +36,20 @@ jobs:
   catalog:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    services:
+      fixture-db:
+        image: postgres:17.6
+        env:
+          POSTGRES_DB: conversion_fixture
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: synthetic_ci_only
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
     env:
       TOSS_ALLOW_LIVE: 'false'
       SOCIAL_PUBLISH_ENABLED: 'false'
@@ -39,6 +68,20 @@ jobs:
       - run: npx --no-install tsx scripts/direct-compatibility-preparation-regression.ts
 
       - run: npx --no-install tsx scripts/purchase-conversion-design-regression.tsx
+      - name: First-profile transaction and role checks (ephemeral synthetic PostgreSQL only)
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: ${{ job.services.fixture-db.ports[5432] }}
+          PGDATABASE: conversion_fixture
+          PGUSER: postgres
+          PGPASSWORD: synthetic_ci_only
+        run: |
+          command -v psql >/dev/null || (sudo apt-get update && sudo apt-get install -y postgresql-client)
+          psql -X -v ON_ERROR_STOP=1 -f scripts/purchase-conversion-test-order-rail-regression.sql
+          psql -X -v ON_ERROR_STOP=1 -f scripts/purchase-conversion-signup-recovery-regression.sql
+          bash scripts/purchase-conversion-first-profile-concurrency.sh
+      - run: npx --no-install tsx scripts/toss-account-hybrid-launch-regression.ts
+      - run: node scripts/admin-report-refund-safety-regression.cjs
 
       - run: npx --no-install tsx scripts/purchase-conversion-media-regression.tsx
       - run: npx --no-install tsx scripts/purchase-conversion-legacy-story-regression.tsx

@@ -2,17 +2,19 @@ import { createHash } from "node:crypto";
 import { NICE_PUBLIC_ORIGIN } from "@/app/lib/identity/niceGateway";
 import { createAdminClient } from "@/app/lib/supabase/admin";
 import { getCurrentUser } from "@/app/lib/supabase/auth";
+import {cookies} from "next/headers";
+import {CONVERSION_NICE_COOKIE,recoverConversionNicePath,conversionNicePopupDestination} from "@/app/lib/purchaseConversion/niceRecovery";
 
 export const runtime = "nodejs";
 
-function closeResponse() {
+function closeResponse(continuation:string|null=null) {
   const payload = JSON.stringify({
     type: "unboda:nice-verification",
     status: "cancelled",
     message: "본인확인이 취소되었습니다.",
   });
   const targetOrigin = JSON.stringify(NICE_PUBLIC_ORIGIN);
-  const accountUrl = JSON.stringify(`${NICE_PUBLIC_ORIGIN}/account?nice=cancelled`);
+  const accountUrl = JSON.stringify(NICE_PUBLIC_ORIGIN+conversionNicePopupDestination("cancelled",continuation));
   const html = `<!doctype html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>본인확인</title></head>
 <body><p>본인확인이 취소되었습니다.</p><script>
@@ -41,6 +43,7 @@ export async function GET(request: Request) {
   if (!user) return closeResponse();
 
   const stateHash = createHash("sha256").update(state, "utf8").digest("hex");
+  const continuation=await cookies().then(jar=>recoverConversionNicePath(process.env,user.id,stateHash,jar.get(CONVERSION_NICE_COOKIE)?.value)).catch(()=>null);
   const completedAt = new Date().toISOString();
   const { error } = await createAdminClient()
     .from("identity_verification_sessions")
@@ -55,5 +58,5 @@ export async function GET(request: Request) {
     .eq("status", "PENDING");
 
   if (error) console.error("[nice-identity-close] cancellation persist failed");
-  return closeResponse();
+  return closeResponse(continuation);
 }

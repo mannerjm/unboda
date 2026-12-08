@@ -1,5 +1,23 @@
 /** Strict new-entry destinations. Never accept birth data or arbitrary redirects. */
-const COMPATIBILITY_PATHS = ["/special-analysis/compatibility/romantic","/special-analysis/compatibility/workplace","/special-analysis/compatibility/friend","/special-analysis/compatibility/business","/special-analysis/compatibility/family/parent-child"] as const;
+const FAMILY_PATH="/special-analysis/compatibility/family/parent-child" as const;
+const FAMILY_SIBLINGS_PATH="/special-analysis/compatibility/family/parent-child?relationship=siblings" as const;
+const FAMILY_OTHER_PATH="/special-analysis/compatibility/family/parent-child?relationship=other_family" as const;
+const COMPATIBILITY_PATHS = ["/special-analysis/compatibility/romantic","/special-analysis/compatibility/workplace","/special-analysis/compatibility/friend","/special-analysis/compatibility/business",FAMILY_PATH,FAMILY_SIBLINGS_PATH,FAMILY_OTHER_PATH] as const;
+export type FamilyRelationshipSelection="parent_child"|"siblings"|"other_family";
+export function parseFamilyRelationshipSelection(value:unknown):FamilyRelationshipSelection|null{
+ return value==="parent_child"||value==="siblings"||value==="other_family"?value:null;
+}
+export function getFamilyCompatibilityEntryPath(productId:string):typeof FAMILY_PATH|typeof FAMILY_SIBLINGS_PATH|typeof FAMILY_OTHER_PATH|null{
+ switch(productId){
+ case "compatibility-family-parent-child":return FAMILY_PATH;
+ case "compatibility-family-siblings":return FAMILY_SIBLINGS_PATH;
+ case "compatibility-family-other":return FAMILY_OTHER_PATH;
+ default:return null;
+ }
+}
+export function getFamilyRelationshipEntryPath(relationship:FamilyRelationshipSelection){
+ return relationship==="siblings"?FAMILY_SIBLINGS_PATH:relationship==="other_family"?FAMILY_OTHER_PATH:FAMILY_PATH;
+}
 type CompatibilityPath = typeof COMPATIBILITY_PATHS[number];
 export type EntryDestination = { kind: "product"; productId: string } | { kind: "consulting" } | { kind:"compatibility"; path:CompatibilityPath };
 const PRODUCT_ID = /^[a-z0-9][a-z0-9-]{0,79}$/;
@@ -33,10 +51,15 @@ export function getConversionResumeProduct(value:unknown):"wealth"|"money-shared
  if(value==="/internal/purchase-conversion/wealth?product=money-shared-finance&view=resume")return "money-shared-finance";
  return null;
 }
+/** Shape parser only; public route integration must separately verify canonical product and readiness. */
+export function getPublicConversionResumeProduct(value:unknown):string|null{
+ if(typeof value!=="string"||value.length>128)return null;
+ return /^\/paid-analysis\/([a-z0-9][a-z0-9-]{0,79})\/preview\/resume$/.exec(value)?.[1]??null;
+}
 /** Strict continuation allowlist, no birth information or arbitrary query strings. */
 export function getCustomerContinuation(value:unknown):string|null {
   if(typeof value!=="string" || value.length>240 || /[\s%\\#\x00-\x1f\x7f]/.test(value)) return null;
-  if(getConversionResumeProduct(value)||parseEntryDestination(value)) return value;
+  if(getConversionResumeProduct(value)||getPublicConversionResumeProduct(value)||parseEntryDestination(value)) return value;
   const checkout=/^(\/checkout\/[a-z0-9][a-z0-9-]{0,79})\?profileId=([0-9a-f-]+)$/i.exec(value);
   if(checkout && parseEntryDestination(checkout[1]) && PROFILE_ID.test(checkout[2])) return value;
   const conversion=/^\/checkout\/(wealth|money-shared-finance)\?profileId=([0-9a-f-]+)&source=conversion$/.exec(value);
@@ -54,4 +77,23 @@ export function buildCustomerAccountHref(returnTo:string):string {
 export function getCustomerProfileLoginHref(entryReturnTo:unknown):string {
   const destination=parseEntryDestination(entryReturnTo);
   return destination?"/auth/login?returnTo="+encodeURIComponent(buildEntryProfileHref(destination)):"/auth/login?returnTo=/mypage&origin=guest-navigation";
+}
+
+/** Only the two conversion TEST journeys may use the optional NICE recovery.
+ * Reuse the existing strict customer continuation parser; never a generic URL. */
+export function getConversionNiceContinuation(value:unknown):{productId:"wealth"|"money-shared-finance";path:string}|null {
+ const path=getCustomerContinuation(value);if(!path)return null;
+ const resume=getConversionResumeProduct(path);
+ if(resume)return {productId:resume,path};
+ const checkout=/^\/checkout\/(wealth|money-shared-finance)\?profileId=([0-9a-f-]+)&source=conversion$/.exec(path);
+ if(!checkout||!PROFILE_ID.test(checkout[2]))return null;
+ return {productId:checkout[1] as "wealth"|"money-shared-finance",path};
+}
+
+/** Canonical single-profile checkout candidate. Never grants access; server
+ * must validate canonical product, account and public conversion readiness. */
+export function getPublicConversionNiceContinuation(value:unknown):{productId:string;profileId:string;path:string}|null{
+ const path=getCustomerContinuation(value);if(!path)return null;
+ const match=/^\/checkout\/([a-z0-9][a-z0-9-]{0,79})\?profileId=([0-9a-f-]+)$/.exec(path);
+ return match&&PROFILE_ID.test(match[2])?{productId:match[1],profileId:match[2],path}:null;
 }

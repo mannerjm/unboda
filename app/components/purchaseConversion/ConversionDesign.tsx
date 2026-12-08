@@ -16,6 +16,7 @@ const frame="mx-auto w-full max-w-[760px] min-w-0 rounded-3xl border border-[#e8
 /** Shared storefront presentation. Only the explicitly isolated pilot supplies a navigation destination. */
 export function ConversionIntroDesign({model,pilotPreviewHref,pilotCatalogHref,birthEntry}:{model:ConversionDesignModel;pilotPreviewHref?:string;pilotCatalogHref?:string;birthEntry?:React.ReactNode}) {
   const category=getConversionTeacher(model)?.label??model.category;
+  const compatibilityEntry=model.kind==="compatibility"&&Boolean(pilotPreviewHref);
   return <article data-conversion-design="intro" className="mx-auto w-full max-w-[760px] min-w-0 rounded-[1.75rem] border border-[#e8dcf5] bg-[#fcf9ff] p-3 text-[#2e2044] shadow-[0_12px_40px_rgba(83,54,124,.09)] sm:p-5">
     <nav aria-label="상품 경로" className="mb-4 flex min-h-11 items-center justify-between gap-2">
       {pilotCatalogHref?<a href={pilotCatalogHref} className="inline-flex min-h-11 items-center rounded-full border border-[#d9c5f2] bg-[#f8f1ff] px-3 text-sm font-bold text-[#6840ad]">‹ 상품 목록</a>:<button type="button" disabled className="min-h-11 rounded-full border border-[#d9c5f2] bg-[#f8f1ff] px-3 text-sm font-bold text-[#6840ad]">‹ 상품 목록</button>}
@@ -37,10 +38,10 @@ export function ConversionIntroDesign({model,pilotPreviewHref,pilotCatalogHref,b
       <ConversionTeacherCard model={model}/>
       <ConversionLegacyStory model={model}/>
       <section data-conversion-preview-cta="true" className="rounded-2xl border border-[#dac4f2] bg-[linear-gradient(140deg,#faf3ff,#e9dbfa)] p-4 text-center sm:p-6">
-        <p className="text-sm font-bold text-[#8247bf]">내 사주로 확인하는 맞춤 {category} 분석</p>
+        <p className="text-sm font-bold text-[#8247bf]">{compatibilityEntry?"두 사람의 사주로 확인하는 궁합":<>내 사주로 확인하는 맞춤 {category} 분석</>}</p>
         <h2 className="mt-3 break-keep text-xl font-black text-[#382052] sm:text-2xl">이 상품의 분석 내용이 궁금하신가요?</h2>
-        <p className="mt-2 break-keep text-sm leading-6">내 사주를 보고, 결제하면 어떤 이야기를 읽을 수 있는지 미리 살펴보세요.</p>
-        {birthEntry?<div className="mt-4 text-left">{birthEntry}</div>:pilotPreviewHref?<a href={pilotPreviewHref} className="mx-auto mt-4 flex min-h-12 w-full max-w-[28rem] items-center justify-center gap-2 rounded-xl bg-[linear-gradient(135deg,#8150ca,#492787)] px-4 py-3 font-bold text-white shadow-sm">내 분석 미리보기 <span aria-hidden="true">›</span></a>:<button type="button" disabled className="mx-auto mt-4 flex min-h-12 w-full max-w-[28rem] items-center justify-center gap-2 rounded-xl bg-[linear-gradient(135deg,#8150ca,#492787)] px-4 py-3 font-bold text-white shadow-sm"><span aria-hidden="true">⌕</span> 내 분석 미리보기 <span aria-hidden="true">›</span></button>}
+        <p className="mt-2 break-keep text-sm leading-6">{compatibilityEntry?"기존 궁합 입력 화면에서 관계와 상대방의 사주를 확인해 주세요.":"내 사주를 보고, 결제하면 어떤 이야기를 읽을 수 있는지 미리 살펴보세요."}</p>
+        {birthEntry?<div className="mt-4 text-left">{birthEntry}</div>:pilotPreviewHref?<a href={pilotPreviewHref} className="mx-auto mt-4 flex min-h-12 w-full max-w-[28rem] items-center justify-center gap-2 rounded-xl bg-[linear-gradient(135deg,#8150ca,#492787)] px-4 py-3 font-bold text-white shadow-sm">{compatibilityEntry?"기존 궁합 입력 화면 보기":"내 분석 미리보기"} <span aria-hidden="true">›</span></a>:<button type="button" disabled className="mx-auto mt-4 flex min-h-12 w-full max-w-[28rem] items-center justify-center gap-2 rounded-xl bg-[linear-gradient(135deg,#8150ca,#492787)] px-4 py-3 font-bold text-white shadow-sm"><span aria-hidden="true">⌕</span> 내 분석 미리보기 <span aria-hidden="true">›</span></button>}
         
       </section>
       <section data-conversion-benefits="true" aria-label="구매 후 이용 안내" className="grid grid-cols-3 divide-x divide-[#e4d8f2] rounded-2xl border border-[#e8dcf5] bg-white/80 py-4 text-center">

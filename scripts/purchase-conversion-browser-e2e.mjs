@@ -85,7 +85,10 @@ try{
    await page.getByLabel("출생 월",{exact:true}).selectOption("1");
    await button("1990-01-15").click();
    await page.getByLabel("태어난 시각",{exact:true}).selectOption("early-zi");
-   assert.equal(await page.getByLabel("정확한 시 · 분",{exact:true}).count(),0);
+   const exactBirthTime=page.getByLabel("정확한 시 · 분",{exact:true});
+   assert.equal(await exactBirthTime.inputValue(),"");
+   await button("사주 미리 보기").click();await expectChart("empty");
+   await exactBirthTime.selectOption("00:21");
    await button("사주 미리 보기").click();await expectChart("calculated");await checkWidth();
    assert((await chart.innerText()).includes("나의 오행 구성"));
    assert.deepEqual(await chart.locator("[data-conversion-element]").allTextContents(),["목 木","화 火","토 土","금 金","수 水"]);
@@ -224,6 +227,7 @@ try{
    await page.locator("[data-conversion-guest-result]").waitFor();
    await expectChart("calculated");
    assert((await page.locator("[data-conversion-personal-fact]").innerText()).includes("합성 미리보기님의 사주"));
+   assert.equal(await page.locator("[data-conversion-range-precision]").count(),0);
    assert(await page.locator("[data-conversion-locked-cover]").isVisible());
    assert((await page.locator("[data-conversion-preview-reading]").innerText()).includes("태어난 시간을 뺀 사주에서"));
    assert((await page.locator("[data-conversion-personal-fact]").innerText()).includes("함께 쓰는 돈, 나는 어떤 기준을 세우면 좋을까요?"));
@@ -251,10 +255,15 @@ try{
     await page.getByLabel("출생 월",{exact:true}).selectOption("1");
     await button("1990-01-15").click();
     await page.getByLabel("태어난 시각",{exact:true}).selectOption("hai");
-    assert.equal(await page.getByLabel("정확한 시 · 분",{exact:true}).count(),0);
+    const exact=page.getByLabel("정확한 시 · 분",{exact:true});
+    assert.equal(await exact.inputValue(),"");
+    await button("사주 미리 보기").click();
+    assert.equal(await page.locator("[data-conversion-guest-result]").count(),0);
+    await exact.selectOption("22:11");
     await button("사주 미리 보기").click();
     await page.locator("[data-conversion-guest-result]").waitFor();await expectChart("calculated");
-    assert((await page.locator("[data-conversion-guest-result]").innerText()).includes("해시(亥) (21:31 ~ 23:30) · 시간대 기준"));
+    assert((await page.locator("[data-conversion-guest-result]").innerText()).includes("22:11"));
+    await checkWidth();
     assert(await page.locator("[data-conversion-personal-fact]").isVisible());
     assert(await page.locator("[data-conversion-locked-cover]").isVisible());
     assert(await button("결제하고 전체 풀이 보기").isDisabled());
@@ -280,6 +289,33 @@ try{
     await pay.click();await resume.getByRole("alert").waitFor();
     assert.deepEqual(JSON.parse(await page.evaluate(()=>document.documentElement.dataset.guestLink)),{productId:"money-shared-finance",profileId:fresh?null:"123e4567-e89b-42d3-a456-426614174001"});
     await checkWidth();
+   }
+   // First-profile component: explicit consent, real exact selection where
+   // required in this pilot, recovery from a simulated write failure, and
+   // direct checkout navigation on success, safe preview fallback on unavailable
+   // checkout preparation. No actual auth, database or payment call.
+   for(const product of ["wealth","money-shared-finance"]){
+    await page.goto(origin+"/?shell=1&view=first-profile&product="+product+"&fail=1");
+    const review=page.getByRole("region",{name:"최초 사주 등록"});
+    await review.waitFor();
+    const consent=review.getByRole("checkbox"),save=review.getByRole("button",{name:"사주 등록하고 결제 계속하기"});
+    assert.equal(await review.getByRole("combobox").count(),0);
+    assert(await save.isDisabled());
+    await consent.check();assert(await save.isEnabled());
+    await checkWidth();
+    await page.screenshot({path:join(artifacts,"first-profile-"+product+"-"+viewport.width+".png"),fullPage:true});
+    await save.click();await review.getByRole("alert").waitFor();
+    assert.deepEqual(JSON.parse(await page.evaluate(()=>document.documentElement.dataset.firstProfileInput)),{productId:product,revision:"synthetic-revision",consent:true});
+    assert.equal(await page.evaluate(()=>document.documentElement.dataset.firstProfileAttempts),"1");
+    await consent.uncheck();assert(await save.isDisabled());
+    await consent.check();await save.click();
+    await page.waitForURL("**/?shell=1&view=checkout-ready&product="+product);
+    await page.getByRole("region",{name:"결제 준비 완료"}).waitFor();
+    await page.goto(origin+"/?shell=1&view=first-profile&product="+product+"&unknown=1&fallback=1");
+    await review.waitFor();assert.equal(await review.getByRole("combobox").count(),0);
+    assert(await save.isDisabled());await consent.check();assert(await save.isEnabled());
+    await save.click();await page.waitForURL("**/?shell=1&view=preview&product="+product);
+    await expectChart("calculated");
    }
    assert.deepEqual(await page.evaluate(()=>[localStorage.length,sessionStorage.length,document.cookie]),[0,0,""]);
    assert.deepEqual(forbidden,[]);assert.deepEqual(errors,[]);

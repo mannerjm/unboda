@@ -5,6 +5,7 @@ import {
   COMPATIBILITY_GUIDE_SLUGS,
   getCompatibilityPublicGuide,
   getCompatibilityPublicGuidePath,
+  getCompatibilityGuideEntryHref,
 } from "@/app/lib/compatibilityPublicGuides";
 import { getPublicProductPreview } from "@/app/lib/publicProductPreview";
 import { buildPublicMetadata } from "@/app/lib/seo";
@@ -126,7 +127,7 @@ export default async function CompatibilityPublicGuidePage({ params }: GuidePage
           ) : null}
           <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center">
             <Link
-              href={guide.entryPath}
+              href={getCompatibilityGuideEntryHref(guide)}
               className="inline-flex justify-center rounded-xl bg-[#5e4bd1] px-6 py-3.5 text-sm font-black text-white shadow-[0_10px_25px_rgba(94,75,209,0.17)] transition hover:bg-[#4d3cb8]"
             >
               {guide.isFamily ? "가족 관계 선택 후 궁합 분석 시작 →" : "이 궁합 분석 시작하기 →"}

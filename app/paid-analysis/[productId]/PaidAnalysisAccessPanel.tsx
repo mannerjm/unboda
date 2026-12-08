@@ -11,6 +11,7 @@ import { isProfileId } from "@/app/lib/profiles/types";
 import { getCurrentEditionEntitlementForProfile } from "@/app/lib/purchases/server";
 import { getPaidReport } from "@/app/lib/paidReports/server";
 import { isProductSaved } from "@/app/lib/interestedAnalyses/server";
+import {getPublicConversionMemberPreviewHref} from "@/app/lib/purchaseConversion/publicMemberServer";
 
 type PaidAnalysisAccessPanelProps = {
   productId: string;
@@ -58,5 +59,6 @@ export default async function PaidAnalysisAccessPanel({
   const state = hasAccess ? report?.status ?? "none" : "not_purchased";
   const isSaved = user ? await isProductSaved(user.id, canonicalProductId) : false;
 
-  return <PremiumProductDetail product={product} state={state} profileId={profileId} isSaved={isSaved} newYearCheckoutAllowed={canonicalProductId === "new-year-fortune" && isNewYearCheckoutAllowed(user?.id)} newYearYear={newYearYear} />;
+  const conversionPreviewHref = state === "not_purchased" && user ? await getPublicConversionMemberPreviewHref(user.id,canonicalProductId,profileId) : undefined;
+  return <PremiumProductDetail product={product} state={state} conversionPreviewHref={conversionPreviewHref} profileId={profileId} isSaved={isSaved} newYearCheckoutAllowed={canonicalProductId === "new-year-fortune" && isNewYearCheckoutAllowed(user?.id)} newYearYear={newYearYear} />;
 }

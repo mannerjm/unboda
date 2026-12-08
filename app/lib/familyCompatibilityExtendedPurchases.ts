@@ -1,3 +1,4 @@
+import {assertNonConversionOrderAccount} from "./toss/reportOrderRail";
 import { DirectOrderChangedError, matchesDirectEdition, matchesDirectPendingOrder, type ConfirmedOrderExpectation } from "./customerEntry/directOrderContract";
 import type { PaymentStatus } from "./payment";
 import { assertPaidPurchaseEligibility } from "./accounts/server";
@@ -89,6 +90,7 @@ async function createFamilyExtendedPendingOrder(input: {
   paymentProvider?: string;
   directExpectation?: ConfirmedOrderExpectation;
 }): Promise<OrderRecord> {
+  assertNonConversionOrderAccount(input.userId);
   await assertPaidPurchaseEligibility(input.userId);
   const resolved = resolveLaunchPurchasableProduct(input.productId);
   if (!resolved.ok || resolved.productId !== input.productId) throw new InvalidProductError(input.productId);

@@ -33,6 +33,8 @@ assert(compatibility.includes("/special-analysis/compatibility/family/parent-chi
 
 assert(romantic.includes("PairCompatibilityPage") && romantic.includes("COMPATIBILITY_ROMANTIC_PRODUCT_ID"), "romantic analysis must enter through the shared authenticated pair page");
 assert(pairPage.includes("getCurrentUser()") && pairPage.includes('redirect(`/auth/login?returnTo=${entryPath}`)'), "all pair compatibility analysis starts must require login");
-assert(family.includes('redirect("/auth/login?returnTo=/special-analysis/compatibility/family/parent-child")'), "family analysis start must still require login");
+assert(family.includes("const user = await getCurrentUser();") && family.includes("if (!user)") && family.includes('redirect("/auth/login?returnTo="+encodeURIComponent(entryPath))'), "family analysis start must still require login");
+assert(family.includes('parseFamilyRelationshipSelection(relationship)??"parent_child"') && family.includes("getFamilyRelationshipEntryPath(initialRelationship)"), "family login continuation must use the strict relationship allowlist");
+assert(family.indexOf('redirect("/auth/login?returnTo="+encodeURIComponent(entryPath))') < family.indexOf("await getActiveProfile(user.id)"), "family login gate must run before profile access");
 
 console.log("Public discovery entry routing regression passed ✓");

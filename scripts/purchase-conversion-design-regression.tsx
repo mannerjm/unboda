@@ -1,3 +1,5 @@
+import {getCompatibilityGuideEntryHref} from "../app/lib/compatibilityPublicGuides";
+import {readFileSync} from "node:fs";
 import React from "react";
 import assert from "node:assert/strict";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -5,6 +7,8 @@ import { getLaunchProductIds } from "../app/lib/paidAnalysisTopicConfig";
 import { COMPATIBILITY_GUIDE_SLUGS,getCompatibilityPublicGuide } from "../app/lib/compatibilityPublicGuides";
 import { buildConversionDesignModel, CONVERSION_DESIGN_PILOT_ID } from "../app/lib/purchaseConversion/designModel";
 import { ConversionIntroDesign,ConversionPreviewDesign } from "../app/components/purchaseConversion/ConversionDesign";
+import { isSupportedDirectProduct } from "../app/lib/customerEntry/productPreparation";
+import { parseEntryDestination } from "../app/lib/customerEntry/returnTo";
 const ids=[...getLaunchProductIds(),...COMPATIBILITY_GUIDE_SLUGS.map(s=>getCompatibilityPublicGuide(s)!.product.id)];
 assert.equal(new Set(ids).size,65);
 for(const id of ids){
@@ -221,7 +225,7 @@ assert(personal.includes("테스트 본인님의 사주")&&personal.includes("�
 assert(!personal.includes("AI가 생성")&&!personal.includes("결제 완료"));
 console.log("personal preview: PASS ten day stems, exact computed wealth element share, distinct two-product reading and unknown-hour scope");
 
-import {isConversionCheckoutPilotEnabled,prepareMemberCheckoutHandoff,conversionCheckoutBackHref} from "../app/lib/purchaseConversion/memberCheckoutContract";
+import {isConversionCheckoutPilotEnabled,prepareMemberCheckoutHandoff,preparePublicMemberCheckoutHandoff,conversionCheckoutBackHref} from "../app/lib/purchaseConversion/memberCheckoutContract";
 const checkoutEnv={...pilotEnv,PURCHASE_CONVERSION_CHECKOUT_PILOT_ENABLED:"true",DIRECT_PRODUCT_ENTRY_ENABLED:"true",DIRECT_PRODUCT_CONFIRMATION_SECRET:"synthetic-secret-only-for-regression-123456"};
 assert(!isConversionCheckoutPilotEnabled(pilotEnv));
 assert(isConversionCheckoutPilotEnabled(checkoutEnv));
@@ -252,6 +256,12 @@ assert(isConversionProductionTestEnvironment(productionTestEnv));
 assert(isConversionMemberPilotEnvironment(productionTestEnv));
 assert(isConversionMemberPilotAccount(productionTestEnv,pilotUser));
 assert(!isConversionMemberPilotAccount(productionTestEnv,syntheticSelf.id));
+const newConversionTestId="a1b2c3d4-1234-4abc-8def-123456789abc";
+const twoTestEnv={...productionTestEnv,TOSS_CONVERSION_NEW_TEST_ACCOUNT_ID:newConversionTestId};
+assert(isConversionMemberPilotAccount(twoTestEnv,pilotUser));
+assert(isConversionMemberPilotAccount(twoTestEnv,newConversionTestId));
+assert(!isConversionMemberPilotAccount(twoTestEnv,syntheticSelf.id));
+assert(!isConversionMemberPilotAccount({...twoTestEnv,TOSS_REVIEW_MODE:"disabled"},newConversionTestId));
 assert(!isConversionMemberPilotAccount(productionTestEnv,null));
 assert(isConversionCheckoutPilotEnabled(productionTestEnv));
 assert(!isConversionGuestPilotEnvironment({...productionTestEnv,PURCHASE_CONVERSION_GUEST_PILOT_ENABLED:"true",PURCHASE_CONVERSION_GUEST_RETENTION_READY:"true",PURCHASE_CONVERSION_GUEST_ACCESS_PROTECTED:"true"}));
@@ -289,12 +299,12 @@ console.log("navigation contract: PASS exact report edition, pilot checkout orig
 import {getConversionResumeProduct,getCustomerContinuation} from "../app/lib/customerEntry/returnTo";
 import {getAuthBackHref} from "../app/lib/auth";
 import {ConversionAuthContext} from "../app/components/purchaseConversion/ConversionAuthContext";
-import {conversionRangePreviewTime,emptyConversionBirthDraft} from "../app/lib/purchaseConversion/birthDraft";
+import {emptyConversionBirthDraft,validateConversionBirthDraft} from "../app/lib/purchaseConversion/birthDraft";
 import {prepareConversionBirthRecord} from "../app/lib/purchaseConversion/birthProvenance";
-assert.equal(conversionRangePreviewTime("wu"),"12:30");
-assert.equal(conversionRangePreviewTime("unknown"),"");
-const rangeDraft={...emptyConversionBirthDraft(),label:"합성 검증",birthDate:syntheticSelf.birthDate,gender:syntheticSelf.gender,range:"wu",rangeOnly:true,birthTime:conversionRangePreviewTime("wu")};
+const exactDraft={...emptyConversionBirthDraft(),label:"합성 검증",birthDate:syntheticSelf.birthDate,gender:syntheticSelf.gender,range:"wu",rangeOnly:false,birthTime:"12:11"};
+const rangeDraft={...exactDraft,rangeOnly:true,birthTime:"12:30"};
 assert(!prepareConversionBirthRecord(rangeDraft,"wealth",new Date("2026-12-06T03:00:00Z")).valid);
+assert(!validateConversionBirthDraft(rangeDraft,"wealth",new Date("2026-12-06T03:00:00Z")).valid);
 for(const productId of ["wealth","money-shared-finance"]){
  const resume=conversionPilotHref(productId,"resume")!;
  assert.equal(getConversionResumeProduct(resume),productId);
@@ -307,3 +317,344 @@ for(const productId of ["wealth","money-shared-finance"]){
  assert(authMarkup.includes("구매 진행 중")&&authMarkup.includes("9,900원"));
 }
 console.log("guest authentication return paths and range provenance: PASS");
+
+import {isConversionProductionDirectHandoffReady,isConversionFirstProfileReady,isConversionCatalogCheckoutReady,isPublicConversionMemberReady,buildPublicConversionMemberPreviewHref,isPublicConversionPreviewProfileMatch} from "../app/lib/purchaseConversion/entryReadiness";
+import {sealGuestPreview,openGuestPreview,guestPreviewRevision,planProductionFirstProfile} from "../app/lib/purchaseConversion/productionGuestContinuation";
+import {ConversionFirstProfileReview} from "../app/components/purchaseConversion/ConversionFirstProfileReview";
+const readyEnv={...twoTestEnv,CUSTOMER_ENTRY_PUBLIC_ENABLED:"true",CUSTOMER_ENTRY_PREPARE_ENABLED:"true",DIRECT_PRODUCT_ENTRY_ENABLED:"true",DIRECT_PRODUCT_CONFIRMATION_SECRET:"synthetic-secret-only-for-regression-123456",PURCHASE_CONVERSION_DIRECT_HANDOFF_READY:"true",PURCHASE_CONVERSION_FIRST_PROFILE_READY:"true",PURCHASE_CONVERSION_TEST_ORDER_RAIL_READY:"true",PURCHASE_CONVERSION_SIGNUP_RECOVERY_READY:"true",PURCHASE_CONVERSION_SIGNUP_RETENTION_READY:"true",PURCHASE_CONVERSION_SIGNUP_APPROVAL_KEY:"b".repeat(64),PURCHASE_CONVERSION_SIGNUP_EMAIL_DIGEST:"a".repeat(64),SUPABASE_SERVICE_ROLE_KEY:"synthetic-secret-only-for-regression-123456"};
+assert(isConversionProductionDirectHandoffReady(readyEnv,pilotUser,"wealth"));
+assert(isConversionProductionDirectHandoffReady(readyEnv,newConversionTestId,"money-shared-finance"));
+assert(isConversionFirstProfileReady(readyEnv,newConversionTestId,"wealth"));
+assert(!isConversionFirstProfileReady(readyEnv,pilotUser,"wealth"));
+assert(!isConversionFirstProfileReady(readyEnv,syntheticSelf.id,"wealth"));
+assert(!isConversionProductionDirectHandoffReady(readyEnv,newConversionTestId,"invalid"));
+assert(isConversionProductionDirectHandoffReady({...readyEnv,PURCHASE_CONVERSION_TEST_ORDER_RAIL_READY:undefined},pilotUser,"wealth"));
+assert(!isConversionProductionDirectHandoffReady({...readyEnv,PURCHASE_CONVERSION_TEST_ORDER_RAIL_READY:undefined},newConversionTestId,"wealth"));
+for(const key of ["CUSTOMER_ENTRY_PUBLIC_ENABLED","CUSTOMER_ENTRY_PREPARE_ENABLED","DIRECT_PRODUCT_ENTRY_ENABLED","DIRECT_PRODUCT_CONFIRMATION_SECRET","PURCHASE_CONVERSION_DIRECT_HANDOFF_READY","PURCHASE_CONVERSION_FIRST_PROFILE_READY","PURCHASE_CONVERSION_TEST_ORDER_RAIL_READY","PURCHASE_CONVERSION_SIGNUP_RECOVERY_READY","PURCHASE_CONVERSION_SIGNUP_RETENTION_READY","PURCHASE_CONVERSION_SIGNUP_APPROVAL_KEY","PURCHASE_CONVERSION_SIGNUP_EMAIL_DIGEST","TOSS_CONVERSION_NEW_TEST_ACCOUNT_ID"])assert(!isConversionFirstProfileReady({...readyEnv,[key]:undefined},newConversionTestId,"wealth"),key);
+const firstNow=new Date("2026-12-06T03:00:00Z"),firstSecret="synthetic-cookie-secret-for-regression-123456";
+assert.equal(sealGuestPreview(firstSecret,"wealth",rangeDraft,undefined,firstNow),null);
+const sealedFirst=sealGuestPreview(firstSecret,"wealth",exactDraft,undefined,firstNow)!;
+const firstIntent=openGuestPreview(firstSecret,sealedFirst,"wealth",firstNow)!;
+assert(firstIntent);
+assert(!planProductionFirstProfile(firstIntent,[],null,true,"12:12",firstNow).ok);
+assert(!planProductionFirstProfile(firstIntent,[],null,true,"13:31",firstNow).ok);
+assert(!planProductionFirstProfile(firstIntent,[],null,false,undefined,firstNow).ok);
+assert(!planProductionFirstProfile(firstIntent,[syntheticSelf],null,true,undefined,firstNow).ok);
+assert(!planProductionFirstProfile(firstIntent,[],syntheticSelf,true,undefined,firstNow).ok);
+assert(!planProductionFirstProfile(firstIntent,[],null,true,undefined,new Date(firstNow.getTime()+3600000)).ok);
+const firstPlan=planProductionFirstProfile(firstIntent,[],null,true,undefined,firstNow);
+assert(firstPlan.ok&&firstPlan.input.birthTime==="12:11"&&firstPlan.input.birthTimeKnown===true);
+const unknownFirst=sealGuestPreview(firstSecret,"wealth",{...exactDraft,birthTimeKnown:false,birthTime:"",range:"",rangeOnly:false},undefined,firstNow)!;
+const unknownIntent=openGuestPreview(firstSecret,unknownFirst,"wealth",firstNow)!;
+const unknownPlan=planProductionFirstProfile(unknownIntent,[],null,true,undefined,firstNow);
+assert(unknownPlan.ok&&unknownPlan.input.birthTimeKnown===false&&unknownPlan.input.birthTime==="12:00");
+assert(!planProductionFirstProfile(unknownIntent,[],null,true,"12:11",firstNow).ok);
+assert.notEqual(guestPreviewRevision(sealedFirst),guestPreviewRevision(unknownFirst));
+const firstMarkup=renderToStaticMarkup(<ConversionFirstProfileReview productId="wealth" revision={guestPreviewRevision(sealedFirst)} register={async()=>({ok:false})}/>);
+assert(firstMarkup.includes("최초 사주 등록")&&!firstMarkup.includes("정확한 시각 선택")&&firstMarkup.includes("disabled")&&!firstMarkup.includes(sealedFirst));
+console.log("first-profile candidate and direct handoff: PASS synthetic exact/unknown, explicit consent, stale/changed account blocked; no database writes");
+
+import {getConversionNiceContinuation} from "../app/lib/customerEntry/returnTo";
+import {issueConversionNiceRecovery,recoverConversionNicePath,conversionNiceAccountFallback,CONVERSION_NICE_COOKIE_OPTIONS} from "../app/lib/purchaseConversion/niceRecovery";
+const niceNow=Date.parse("2026-12-06T03:00:00Z"),niceState="a".repeat(64),niceOtherState="b".repeat(64);
+for(const id of ["wealth","money-shared-finance"]){
+ for(const path of [conversionPilotHref(id,"resume")!,`/checkout/${id}?profileId=${syntheticSelf.id}&source=conversion`]){
+  assert.equal(getConversionNiceContinuation(path)?.productId,id);
+  const recovery=issueConversionNiceRecovery(readyEnv,newConversionTestId,niceState,path,niceNow+300000,niceNow);
+  assert(recovery);
+  assert.equal(recoverConversionNicePath(readyEnv,newConversionTestId,niceState,recovery,niceNow+1),path);
+  assert.equal(recoverConversionNicePath(readyEnv,pilotUser,niceState,recovery,niceNow+1),null);
+  assert.equal(recoverConversionNicePath(readyEnv,newConversionTestId,niceOtherState,recovery,niceNow+1),null);
+  assert.equal(recoverConversionNicePath(readyEnv,newConversionTestId,niceState,recovery,niceNow+300000),null);
+  assert.equal(recoverConversionNicePath({...readyEnv,PURCHASE_CONVERSION_DIRECT_HANDOFF_READY:undefined},newConversionTestId,niceState,recovery,niceNow+1),null);
+  const tampered=recovery.slice(0,-1)+(recovery.endsWith("0")?"1":"0");
+  assert.equal(recoverConversionNicePath(readyEnv,newConversionTestId,niceState,tampered,niceNow+1),null);
+  for(const status of ["success","error","underage","cancelled"] as const){
+   const url=new URL(conversionNiceAccountFallback(status,path),"https://example.invalid");
+   assert.equal(url.pathname,"/account");assert.equal(url.searchParams.get("nice"),status);assert.equal(url.searchParams.get("entryReturnTo"),path);
+  }
+  assert.equal(issueConversionNiceRecovery(readyEnv,syntheticSelf.id,niceState,path,niceNow+300000,niceNow),null);
+ }
+}
+for(const path of ["/account","/checkout/wealth?profileId="+syntheticSelf.id,"/ai-consulting","//example.invalid","/checkout/wealth?profileId="+syntheticSelf.id+"&source=conversion&x=1","/checkout/wealth?birthDate=1990-01-01","/internal/purchase-conversion/wealth?view=preview"]){
+ assert.equal(getConversionNiceContinuation(path),null);
+ assert.equal(issueConversionNiceRecovery(readyEnv,newConversionTestId,niceState,path,niceNow+300000,niceNow),null);
+ assert.equal(conversionNiceAccountFallback("success",path),"/account?nice=success");
+}
+assert(CONVERSION_NICE_COOKIE_OPTIONS.httpOnly&&CONVERSION_NICE_COOKIE_OPTIONS.secure&&CONVERSION_NICE_COOKIE_OPTIONS.sameSite==="lax");
+assert.equal(CONVERSION_NICE_COOKIE_OPTIONS.path,"/api/identity/nice");
+console.log("conversion NICE recovery: PASS both products, exact allowlist, same user/state, tamper/expiry/disabled rejection, ordinary fallback unchanged; no provider call");
+
+import {conversionSignupEmailDigest,isApprovedConversionSignupEmail,prepareConversionSignupRecovery,bindConversionSignupRecovery,openConversionSignupRecovery} from "../app/lib/purchaseConversion/signupRecovery";
+const recoveryEmail="synthetic-conversion@example.invalid";
+const recoveryEnv={...readyEnv,SUPABASE_SERVICE_ROLE_KEY:firstSecret,PURCHASE_CONVERSION_SIGNUP_RECOVERY_READY:"true",PURCHASE_CONVERSION_SIGNUP_RETENTION_READY:"true",PURCHASE_CONVERSION_SIGNUP_EMAIL_DIGEST:conversionSignupEmailDigest({...readyEnv,SUPABASE_SERVICE_ROLE_KEY:firstSecret},recoveryEmail)!};
+assert(isApprovedConversionSignupEmail(recoveryEnv,recoveryEmail));
+assert(isApprovedConversionSignupEmail(recoveryEnv," SYNTHETIC-CONVERSION@EXAMPLE.INVALID "));
+assert.equal(conversionSignupEmailDigest({...recoveryEnv,SUPABASE_SERVICE_ROLE_KEY:"different-synthetic-service-key-123456"},recoveryEmail),recoveryEnv.PURCHASE_CONVERSION_SIGNUP_EMAIL_DIGEST);
+assert.equal(conversionSignupEmailDigest({...recoveryEnv,PURCHASE_CONVERSION_SIGNUP_APPROVAL_KEY:undefined},recoveryEmail),null);
+assert.equal(conversionSignupEmailDigest({...recoveryEnv,PURCHASE_CONVERSION_SIGNUP_APPROVAL_KEY:"malformed"},recoveryEmail),null);
+assert(!isApprovedConversionSignupEmail({...recoveryEnv,PURCHASE_CONVERSION_SIGNUP_APPROVAL_KEY:"c".repeat(64)},recoveryEmail));
+assert(!isApprovedConversionSignupEmail({...recoveryEnv,PURCHASE_CONVERSION_SIGNUP_APPROVAL_KEY:undefined},recoveryEmail));
+assert(!isApprovedConversionSignupEmail(recoveryEnv,"another@example.invalid"));
+assert(!isApprovedConversionSignupEmail({...recoveryEnv,PURCHASE_CONVERSION_SIGNUP_RETENTION_READY:undefined},recoveryEmail));
+for(const productId of ["wealth","money-shared-finance"]){
+ const dest=conversionPilotHref(productId,"resume")!;
+ const token=sealGuestPreview(firstSecret,productId,exactDraft,undefined,firstNow)!;
+ const candidate=prepareConversionSignupRecovery(recoveryEnv,recoveryEmail,dest,token,firstNow);assert(candidate);
+ assert.equal(prepareConversionSignupRecovery(recoveryEnv,"wrong@example.invalid",dest,token,firstNow),null);
+ assert.equal(prepareConversionSignupRecovery(recoveryEnv,recoveryEmail,dest+"&x=1",token,firstNow),null);
+ const bound=bindConversionSignupRecovery(recoveryEnv,newConversionTestId,recoveryEmail,candidate,firstNow);assert(bound);
+ assert.equal(bound.expiresAt,firstNow.getTime()+3600000);
+ assert(!bound.boundToken.includes(exactDraft.birthDate)&&!bound.boundToken.includes(recoveryEmail));
+ const nextDevice=new Date(firstNow.getTime()+120000);
+ assert.equal(openConversionSignupRecovery(recoveryEnv,newConversionTestId,recoveryEmail,productId,bound.boundToken,nextDevice),token);
+ assert.equal(openConversionSignupRecovery(recoveryEnv,pilotUser,recoveryEmail,productId,bound.boundToken,nextDevice),null);
+ assert.equal(openConversionSignupRecovery(recoveryEnv,newConversionTestId,"wrong@example.invalid",productId,bound.boundToken,nextDevice),null);
+ assert.equal(openConversionSignupRecovery(recoveryEnv,newConversionTestId,recoveryEmail,productId==="wealth"?"money-shared-finance":"wealth",bound.boundToken,nextDevice),null);
+ assert.equal(openConversionSignupRecovery(recoveryEnv,newConversionTestId,recoveryEmail,productId,bound.boundToken,new Date(bound.expiresAt)),null);
+ assert.equal(openConversionSignupRecovery(recoveryEnv,newConversionTestId,recoveryEmail,productId,bound.boundToken.slice(0,-1)+(bound.boundToken.endsWith("0")?"1":"0"),nextDevice),null);
+ assert.equal(openConversionSignupRecovery({...recoveryEnv,TOSS_CONVERSION_NEW_TEST_ACCOUNT_ID:undefined},newConversionTestId,recoveryEmail,productId,bound.boundToken,nextDevice),null);
+}
+console.log("signup recovery contract: PASS original expiry, same account/product, tamper, preapproved email, no URL birth data");
+
+// Integration boundary: 65 presentation models do not imply 65 TEST-enabled
+// purchases. Preserve the existing canonical product and compatibility routes.
+{
+ const ordinaryIds=getLaunchProductIds();
+ const guides=COMPATIBILITY_GUIDE_SLUGS.map(slug=>getCompatibilityPublicGuide(slug)!);
+ assert.equal(ordinaryIds.length,58);
+ assert.equal(guides.length,7);
+ for(const productId of ordinaryIds){
+  assert(isSupportedDirectProduct(productId),productId);
+  assert.deepEqual(parseEntryDestination("/checkout/"+productId),{kind:"product",productId});
+  assert.equal(Boolean(conversionPilotHref(productId,"preview")),productId==="wealth"||productId==="money-shared-finance",productId);
+ }
+ for(const guide of guides){
+  assert(!isSupportedDirectProduct(guide.product.id),guide.product.id);
+  assert.equal(conversionPilotHref(guide.product.id,"preview"),null,guide.product.id);
+  const formPath=guide.entryPath.split("#")[0];
+  assert.deepEqual(parseEntryDestination(formPath),{kind:"compatibility",path:formPath});
+  assert.equal(getCustomerContinuation(formPath),formPath);
+  if(guide.isFamily)assert.equal(formPath,"/special-analysis/compatibility/family/parent-child");
+ }
+ assert.equal(new Set(guides.map(guide=>guide.entryPath.split("#")[0])).size,5);
+ console.log("catalog integration boundary: PASS 58 direct-product contracts and 7 compatibility products on 5 existing forms; TEST payment allowlist stays at 2");
+}
+
+import {buildConversionCatalogPreviewHref,buildConversionCatalogPreviewModels,getConversionCompatibilityEntryHref,CONVERSION_CATALOG_PREVIEW_PATH} from "../app/lib/purchaseConversion/catalogPreview";
+{
+ const models=buildConversionCatalogPreviewModels(2027);
+ assert.equal(models.length,65);
+ assert.equal(new Set(models.map(model=>model.id)).size,65);
+ for(const [kind,count] of [["topic",50],["period",8],["compatibility",7]] as const)assert.equal(models.filter(model=>model.kind===kind).length,count);
+ for(const model of models){
+  const link=buildConversionCatalogPreviewHref(model.id)!;
+  assert.equal(new URL(link,"https://fixture.invalid").pathname,CONVERSION_CATALOG_PREVIEW_PATH);
+  assert.equal(new URL(link,"https://fixture.invalid").searchParams.get("product"),model.id);
+  const compatibilityHref=getConversionCompatibilityEntryHref(model.id);
+  const previewHref=buildConversionCatalogPreviewHref(model.id,"preview");
+  assert.equal(Boolean(compatibilityHref),model.kind==="compatibility",model.id);
+  assert.equal(Boolean(previewHref),model.kind!=="compatibility",model.id);
+  const html=renderToStaticMarkup(<ConversionIntroDesign model={model} pilotCatalogHref={CONVERSION_CATALOG_PREVIEW_PATH} pilotPreviewHref={compatibilityHref??previewHref??undefined}/>);
+  if(compatibilityHref){assert(html.includes('href="'+compatibilityHref+'"'));assert(html.includes("기존 궁합 입력 화면 보기"));assert(html.includes("두 사람의 사주로 확인하는 궁합"));}
+  else assert(html.includes("내 분석 미리보기"));
+  for(const prefix of ["/checkout/","/api/","/auth/"])assert(!html.includes('href="'+prefix),model.id);
+ }
+ assert.equal(buildConversionCatalogPreviewHref("unknown"),null);
+ assert.equal(getConversionCompatibilityEntryHref("wealth"),null);
+ assert.equal(getConversionCompatibilityEntryHref("unknown"),null);
+ for(const slug of COMPATIBILITY_GUIDE_SLUGS){const guide=getCompatibilityPublicGuide(slug)!;assert.equal(getConversionCompatibilityEntryHref(guide.product.id),getCompatibilityGuideEntryHref(guide));assert(parseEntryDestination(getCompatibilityGuideEntryHref(guide).split("#")[0]));}
+ assert.equal(buildConversionCatalogPreviewHref("../checkout/wealth"),null);
+ assert.equal(models.find(model=>model.id==="new-year-fortune")?.seasonalYear,2027);
+ console.log("named-account catalog preview: PASS 65 grouped models, seasonal title and read-only destinations");
+}
+
+// No real account, provider or order IO. All expansion gates default closed.
+const catalogCheckoutEnv={...readyEnv,PURCHASE_CONVERSION_CATALOG_CHECKOUT_READY:"true"};
+for(const productId of getLaunchProductIds()){
+ assert(isConversionCatalogCheckoutReady(catalogCheckoutEnv,pilotUser,productId),productId);
+ assert(!isConversionCatalogCheckoutReady(readyEnv,pilotUser,productId),productId);
+ assert(!isConversionCatalogCheckoutReady(catalogCheckoutEnv,newConversionTestId,productId),productId);
+ assert(!isConversionCatalogCheckoutReady(catalogCheckoutEnv,syntheticSelf.id,productId),productId);
+}
+for(const key of ["PURCHASE_CONVERSION_CATALOG_CHECKOUT_READY","PURCHASE_CONVERSION_DIRECT_HANDOFF_READY","CUSTOMER_ENTRY_PUBLIC_ENABLED","CUSTOMER_ENTRY_PREPARE_ENABLED","DIRECT_PRODUCT_ENTRY_ENABLED","DIRECT_PRODUCT_CONFIRMATION_SECRET","TOSS_TEST_ACCOUNT_ID","TOSS_REVIEW_ACCOUNT_IDS","TOSS_HYBRID_ROUTING_ENABLED"])assert(!isConversionCatalogCheckoutReady({...catalogCheckoutEnv,[key]:undefined},pilotUser,"career"),key);
+assert(!isConversionCatalogCheckoutReady({...catalogCheckoutEnv,TOSS_ALLOW_LIVE:"true"},pilotUser,"career"));
+for(const slug of COMPATIBILITY_GUIDE_SLUGS)assert(!isConversionCatalogCheckoutReady(catalogCheckoutEnv,pilotUser,getCompatibilityPublicGuide(slug)!.product.id));
+async function catalogCheckoutRegression(){
+ const productId=getLaunchProductIds().find(id=>id!=="wealth"&&id!=="money-shared-finance"&&id!=="new-year-fortune")!;
+ const input={productId,profileId:syntheticSelf.id,updatedAt:syntheticSelf.updatedAt};
+ const deps={loadOwned:async(id:string)=>id===syntheticSelf.id?syntheticSelf:null,loadActive:async()=>syntheticSelf,checkSale:async()=> "ready" as const};
+ assert.deepEqual(await prepareMemberCheckoutHandoff(input,catalogCheckoutEnv,pilotUser,deps),{ok:true,href:"/checkout/"+productId+"?profileId="+syntheticSelf.id});
+ for(const [env,user] of [[readyEnv,pilotUser],[catalogCheckoutEnv,newConversionTestId],[catalogCheckoutEnv,syntheticSelf.id]] as const)assert.deepEqual(await prepareMemberCheckoutHandoff(input,env,user,deps),{ok:false,reason:"UNAVAILABLE"});
+ assert.deepEqual(await prepareMemberCheckoutHandoff(input,catalogCheckoutEnv,pilotUser,{...deps,loadActive:async()=>syntheticSpouse}),{ok:false,reason:"ACTIVE_PROFILE_REQUIRED"});
+ assert.deepEqual(await prepareMemberCheckoutHandoff({...input,updatedAt:"stale"},catalogCheckoutEnv,pilotUser,deps),{ok:false,reason:"PROFILE_CHANGED"});
+ const owned=await prepareMemberCheckoutHandoff(input,catalogCheckoutEnv,pilotUser,{...deps,checkSale:async()=>({ownedEdition:"YEAR:2026"})});
+ assert.deepEqual(owned,{ok:false,reason:"ALREADY_OWNED",reportHref:"/paid-analysis/"+productId+"/report?profileId="+syntheticSelf.id+"&edition=YEAR%3A2026"});
+ assert.equal((await confirmOwnedMemberPreview(input,deps.loadOwned)).ok,false);
+ assert.equal((await confirmOwnedMemberPreview(input,deps.loadOwned,new Date(),id=>isConversionCatalogCheckoutReady(catalogCheckoutEnv,pilotUser,id))).ok,true);
+ console.log("catalog checkout expansion: PASS original TEST account only, canonical handoff, stale/other profile and duplicate checks; no provider IO");
+}
+catalogCheckoutRegression().catch(e=>{console.error(e);process.exitCode=1;});
+
+// Public-member presentation is default-off and independent of TEST designation.
+const publicMemberEnv={...catalogCheckoutEnv,PURCHASE_CONVERSION_PUBLIC_MEMBER_READY:"true",TOSS_LIVE_CHECKOUT_ENABLED:"true"};
+for(const id of getLaunchProductIds()){
+ assert(isPublicConversionMemberReady(publicMemberEnv,syntheticSelf.id,id),id);
+ assert(!isPublicConversionMemberReady(catalogCheckoutEnv,syntheticSelf.id,id),id);
+ assert(!isPublicConversionMemberReady(publicMemberEnv,pilotUser,id),id);
+ assert(!isPublicConversionMemberReady(publicMemberEnv,newConversionTestId,id),id);
+}
+for(const key of ["PURCHASE_CONVERSION_PUBLIC_MEMBER_READY","CUSTOMER_ENTRY_PUBLIC_ENABLED","CUSTOMER_ENTRY_PREPARE_ENABLED","TOSS_LIVE_CHECKOUT_ENABLED","DIRECT_PRODUCT_ENTRY_ENABLED","DIRECT_PRODUCT_CONFIRMATION_SECRET","VERCEL_ENV","NEXT_PUBLIC_SUPABASE_URL"])assert(!isPublicConversionMemberReady({...publicMemberEnv,[key]:undefined},syntheticSelf.id,"wealth"),key);
+for(const slug of COMPATIBILITY_GUIDE_SLUGS)assert(!isPublicConversionMemberReady(publicMemberEnv,syntheticSelf.id,getCompatibilityPublicGuide(slug)!.product.id));
+async function publicMemberRegression(){
+ const input={productId:"wealth",profileId:syntheticSelf.id,updatedAt:syntheticSelf.updatedAt};
+ const deps={loadOwned:async(id:string)=>id===syntheticSelf.id?syntheticSelf:null,loadActive:async()=>syntheticSelf,checkSale:async()=> "ready" as const};
+ assert.deepEqual(await preparePublicMemberCheckoutHandoff(input,publicMemberEnv,syntheticSelf.id,deps),{ok:true,href:"/checkout/wealth?profileId="+syntheticSelf.id});
+ assert.deepEqual(await preparePublicMemberCheckoutHandoff(input,catalogCheckoutEnv,syntheticSelf.id,deps),{ok:false,reason:"UNAVAILABLE"});
+ assert.deepEqual(await preparePublicMemberCheckoutHandoff(input,publicMemberEnv,newConversionTestId,deps),{ok:false,reason:"UNAVAILABLE"});
+ assert.deepEqual(await preparePublicMemberCheckoutHandoff(input,publicMemberEnv,syntheticSelf.id,{...deps,loadActive:async()=>syntheticSpouse}),{ok:false,reason:"ACTIVE_PROFILE_REQUIRED"});
+ assert.deepEqual(await preparePublicMemberCheckoutHandoff({...input,updatedAt:"old"},publicMemberEnv,syntheticSelf.id,deps),{ok:false,reason:"PROFILE_CHANGED"});
+ assert.deepEqual(await preparePublicMemberCheckoutHandoff(input,publicMemberEnv,syntheticSelf.id,{...deps,checkSale:async()=>({ownedEdition:"YEAR:2026"})}),{ok:false,reason:"ALREADY_OWNED",reportHref:"/paid-analysis/wealth/report?profileId="+syntheticSelf.id+"&edition=YEAR%3A2026"});
+ console.log("public member conversion: PASS default-off, TEST separation, canonical checkout, active profile and owned report; no provider IO");
+}
+publicMemberRegression().catch(e=>{console.error(e);process.exitCode=1;});
+
+// Public detail -> preview must preserve the selected profile across navigation.
+for(const productId of getLaunchProductIds()){
+ const expected="/paid-analysis/"+productId+"/preview?profileId="+syntheticSelf.id;
+ assert.equal(buildPublicConversionMemberPreviewHref(productId,syntheticSelf.id),expected);
+ assert.equal(buildPublicConversionMemberPreviewHref(productId,syntheticSelf.id,syntheticSelf.id),expected);
+ assert.equal(buildPublicConversionMemberPreviewHref(productId,syntheticSelf.id,syntheticSpouse.id),null);
+}
+assert(isPublicConversionPreviewProfileMatch(syntheticSelf.id,syntheticSelf.id));
+for(const wrong of [undefined,null,"",syntheticSpouse.id,[syntheticSelf.id],"/admin"])assert(!isPublicConversionPreviewProfileMatch(syntheticSelf.id,wrong));
+assert.equal(buildPublicConversionMemberPreviewHref("../checkout/wealth",syntheticSelf.id),null);
+assert.equal(buildPublicConversionMemberPreviewHref("wealth","invalid"),null);
+console.log("public preview navigation: PASS selected profile binding, reject missing, foreign and ambiguous profile IDs");
+
+import {isPublicConversionGuestRecoveryReady} from "../app/lib/purchaseConversion/entryReadiness";
+import {buildPublicGuestResumeHref,sealPublicGuestPreview,openPublicGuestPreview,preparePublicSignupRecovery,bindPublicSignupRecovery,openPublicSignupRecovery} from "../app/lib/purchaseConversion/publicGuestRecovery";
+import {getPublicConversionResumeProduct} from "../app/lib/customerEntry/returnTo";
+const publicGuestEnv={...publicMemberEnv,PURCHASE_CONVERSION_PUBLIC_GUEST_READY:"true",PURCHASE_CONVERSION_PUBLIC_GUEST_SCHEMA_READY:"true",PURCHASE_CONVERSION_PUBLIC_GUEST_RETENTION_READY:"true",PURCHASE_CONVERSION_PUBLIC_GUEST_KEY:"c".repeat(64),NEXT_PUBLIC_AUTH_CAPTCHA_ENABLED:"true",NEW_YEAR_LIVE_CHECKOUT_ENABLED:"true"};
+const publicGuestNow=new Date("2026-12-08T03:00:00Z");
+const fixtureEmail="public-guest@example.invalid";
+for(const id of getLaunchProductIds()){
+ assert(isPublicConversionGuestRecoveryReady(publicGuestEnv,id),id);
+ const path=buildPublicGuestResumeHref(publicGuestEnv,id)!;
+ assert.equal(getPublicConversionResumeProduct(path),id);
+ assert.equal(getCustomerContinuation(path),path);
+ const token=sealPublicGuestPreview(publicGuestEnv,id,exactDraft,undefined,publicGuestNow);
+ assert(token,id);
+ const intent=openPublicGuestPreview(publicGuestEnv,id,token,publicGuestNow);
+ assert(intent,id);
+ const candidate=preparePublicSignupRecovery(publicGuestEnv,fixtureEmail,path,token,publicGuestNow)!;
+ assert(candidate,id);
+ const bound=bindPublicSignupRecovery(publicGuestEnv,syntheticSelf.id,fixtureEmail,candidate,publicGuestNow)!;
+ assert(bound,id);
+ assert.equal(openPublicSignupRecovery(publicGuestEnv,syntheticSelf.id,fixtureEmail,id,bound.boundToken,publicGuestNow),token);
+ assert.equal(openPublicSignupRecovery(publicGuestEnv,syntheticSpouse.id,fixtureEmail,id,bound.boundToken,publicGuestNow),null);
+ assert.equal(openPublicSignupRecovery(publicGuestEnv,syntheticSelf.id,"different@example.invalid",id,bound.boundToken,publicGuestNow),null);
+ assert.equal(openPublicSignupRecovery(publicGuestEnv,syntheticSelf.id,fixtureEmail,id,bound.boundToken,new Date(publicGuestNow.getTime()+3600000)),null);
+ assert.equal(bindPublicSignupRecovery(publicGuestEnv,pilotUser,fixtureEmail,candidate,publicGuestNow),null);
+ assert.equal(bindPublicSignupRecovery(publicGuestEnv,newConversionTestId,fixtureEmail,candidate,publicGuestNow),null);
+ assert.equal(bindPublicSignupRecovery(publicGuestEnv,syntheticSelf.id,"different@example.invalid",candidate,publicGuestNow),null);
+ assert.equal(openGuestPreview(publicGuestEnv.PURCHASE_CONVERSION_PUBLIC_GUEST_KEY,token,id,publicGuestNow),null);
+ assert(planProductionFirstProfile(intent,[],null,true,undefined,publicGuestNow,"public").ok);
+ assert(!planProductionFirstProfile(intent,[syntheticSelf],null,true,undefined,publicGuestNow,"public").ok);
+}
+for(const key of ["PURCHASE_CONVERSION_PUBLIC_GUEST_READY","PURCHASE_CONVERSION_PUBLIC_MEMBER_READY","PURCHASE_CONVERSION_PUBLIC_GUEST_SCHEMA_READY","PURCHASE_CONVERSION_PUBLIC_GUEST_RETENTION_READY","PURCHASE_CONVERSION_PUBLIC_GUEST_KEY","NEXT_PUBLIC_AUTH_CAPTCHA_ENABLED","TOSS_LIVE_CHECKOUT_ENABLED","DIRECT_PRODUCT_ENTRY_ENABLED"])assert(!isPublicConversionGuestRecoveryReady({...publicGuestEnv,[key]:undefined},"wealth"),key);
+assert(!isPublicConversionGuestRecoveryReady({...publicGuestEnv,NEW_YEAR_LIVE_CHECKOUT_ENABLED:undefined},"new-year-fortune"));
+assert(!isPublicConversionGuestRecoveryReady({...publicGuestEnv,PURCHASE_CONVERSION_PUBLIC_GUEST_KEY:publicGuestEnv.PURCHASE_CONVERSION_SIGNUP_APPROVAL_KEY},"wealth"));
+assert.equal(sealPublicGuestPreview(publicGuestEnv,"wealth",{...exactDraft,relationshipType:"spouse"},undefined,publicGuestNow),null);
+assert.equal(sealPublicGuestPreview(publicGuestEnv,"wealth",rangeDraft,undefined,publicGuestNow),null);
+assert.equal(openPublicGuestPreview(publicGuestEnv,"wealth",sealGuestPreview(publicGuestEnv.PURCHASE_CONVERSION_PUBLIC_GUEST_KEY,"wealth",exactDraft,undefined,publicGuestNow),publicGuestNow),null);
+for(const invalid of ["https://outside.invalid/paid-analysis/wealth/preview/resume","/paid-analysis/wealth/preview/resume?next=/admin","/paid-analysis/../preview/resume","/paid-analysis/wealth/preview/resume#x"])assert.equal(getPublicConversionResumeProduct(invalid),null);
+for(const slug of COMPATIBILITY_GUIDE_SLUGS)assert(!isPublicConversionGuestRecoveryReady(publicGuestEnv,getCompatibilityPublicGuide(slug)!.product.id));
+console.log("public guest recovery contract: PASS 58 products, separate scope, identity, expiry, profile and default-off checks; no auth/DB/provider IO");
+
+// Source integration assertions: public recovery must bind only inside the
+// authoritative new-signup branch, and persist only with distinct consent.
+{
+ const signup=readFileSync("app/api/auth/signup/route.ts","utf8");
+ const store=readFileSync("app/lib/purchaseConversion/publicGuestRecoveryStore.ts","utf8");
+ const schema=readFileSync("docs/purchase-conversion-public-guest-schema-candidate.sql","utf8");
+ assert(signup.includes("if(publicCandidate)publicRecovery=bindPublicSignupRecovery(process.env,userId,signup.user.email,publicCandidate)"));
+ assert(signup.indexOf("createdNewSignup = true;")<signup.indexOf("if(publicCandidate)publicRecovery=bindPublicSignupRecovery("));
+ assert(signup.includes("if(policyComplete&&publicRecovery&&body.conversionRecoveryConsent===true)publicRecoverySaved=await savePublicSignupRecovery(publicRecovery)"));
+ assert(signup.includes("response.cookies.set(PUBLIC_CONVERSION_BOUND_COOKIE,publicRecovery.boundToken")&&signup.includes("response.cookies.delete(PUBLIC_CONVERSION_GUEST_COOKIE)"));
+ assert(store.includes('recovery_scope:"public"')&&store.includes('.eq("recovery_scope","public")'));
+ assert(store.includes("requireVerifiedEmailAccount()")&&store.includes("isSignupPolicyComplete(user.id)")&&store.includes("openPublicSignupRecovery"));
+ assert(!store.includes("PUBLIC_CONVERSION_GUEST_COOKIE"));
+ assert(schema.includes("default 'pilot'")&&schema.includes("recovery_scope='pilot' and product_id in ('wealth','money-shared-finance')"));
+ assert(!schema.includes("alter table public.orders")&&!schema.includes("grant "));
+ console.log("public signup recovery wiring: PASS authoritative identity, consent, scoped storage and schema candidate only");
+}
+
+import {isPublicConversionGuestJourneyReady,buildPublicConversionGuestEntryHref} from "../app/lib/purchaseConversion/entryReadiness";
+const publicJourneyEnv={...publicGuestEnv,PURCHASE_CONVERSION_PUBLIC_FIRST_PROFILE_READY:"true"};
+for(const id of getLaunchProductIds()){
+ assert(!isPublicConversionGuestJourneyReady(publicGuestEnv,id));
+ assert.equal(buildPublicConversionGuestEntryHref(publicGuestEnv,id),undefined);
+ assert(isPublicConversionGuestJourneyReady(publicJourneyEnv,id));
+ assert.equal(buildPublicConversionGuestEntryHref(publicJourneyEnv,id),"/paid-analysis/"+id+"/preview/guest");
+ const resume=buildPublicGuestResumeHref(publicJourneyEnv,id)!;
+ assert(renderToStaticMarkup(<ConversionAuthContext returnTo={resume}/>).includes("구매 진행 중"),id);
+}
+assert.equal(buildPublicConversionGuestEntryHref(publicJourneyEnv,"../checkout/wealth"),undefined);
+{
+ const guest=readFileSync("app/paid-analysis/[productId]/preview/guest/actions.ts","utf8");
+ const register=readFileSync("app/paid-analysis/[productId]/preview/resume/actions.ts","utf8");
+ assert(guest.includes("isPublicConversionGuestJourneyReady")&&guest.includes("await getCurrentUser()")&&guest.includes('representation!=="as-entered"'));
+ assert(register.includes("requireVerifiedEmailAccount()")&&register.includes("resolvePublicSignupPreview")&&register.includes("guestPreviewRevision(token)!==input.revision")&&register.includes('new Date(),"public"'));
+ assert(register.indexOf("if(!plan.ok")<register.indexOf('.rpc("register_conversion_first_profile"'));
+ assert(register.includes("matchesActiveGuestBirth(intent,profile)")&&register.includes("preparePublicConversionMemberCheckout"));
+ assert(!register.includes('.from("orders")'));
+ console.log("public guest journey wiring: PASS default-off first-profile gate, fixed routes, verified recovery and canonical checkout; no database/provider IO");
+}
+
+// Public NICE recovery reuses existing signed state and exact checkout path;
+// no real provider or financial call. Pilot routes remain distinct.
+import {getPublicConversionNiceContinuation} from "../app/lib/customerEntry/returnTo";
+import {conversionNicePopupDestination} from "../app/lib/purchaseConversion/niceRecovery";
+const publicNiceEnv={...publicMemberEnv,NEW_YEAR_LIVE_CHECKOUT_ENABLED:"true"};
+for(const id of getLaunchProductIds()){
+ const path="/checkout/"+id+"?profileId="+syntheticSelf.id;
+ assert.equal(getPublicConversionNiceContinuation(path)?.productId,id);
+ const token=issueConversionNiceRecovery(publicNiceEnv,syntheticSelf.id,niceState,path,niceNow+300000,niceNow);
+ assert(token,id);
+ assert.equal(recoverConversionNicePath(publicNiceEnv,syntheticSelf.id,niceState,token,niceNow+1),path);
+ assert.equal(recoverConversionNicePath(publicNiceEnv,syntheticSpouse.id,niceState,token,niceNow+1),null);
+ assert.equal(recoverConversionNicePath(publicNiceEnv,syntheticSelf.id,niceOtherState,token,niceNow+1),null);
+ assert.equal(recoverConversionNicePath(publicNiceEnv,syntheticSelf.id,niceState,token,niceNow+300000),null);
+ assert.equal(recoverConversionNicePath({...publicNiceEnv,PURCHASE_CONVERSION_PUBLIC_MEMBER_READY:undefined},syntheticSelf.id,niceState,token,niceNow+1),null);
+ assert.equal(issueConversionNiceRecovery(publicNiceEnv,pilotUser,niceState,path,niceNow+300000,niceNow),null);
+ assert.equal(issueConversionNiceRecovery(publicNiceEnv,newConversionTestId,niceState,path,niceNow+300000,niceNow),null);
+ assert.equal(conversionNicePopupDestination("success",path),path);
+ for(const status of ["error","underage","cancelled"] as const)assert.equal(new URL(conversionNicePopupDestination(status,path),"https://example.invalid").pathname,"/account");
+}
+for(const slug of COMPATIBILITY_GUIDE_SLUGS){const path="/checkout/"+getCompatibilityPublicGuide(slug)!.product.id+"?profileId="+syntheticSelf.id;assert.equal(issueConversionNiceRecovery(publicNiceEnv,syntheticSelf.id,niceState,path,niceNow+300000,niceNow),null);}
+assert.equal(issueConversionNiceRecovery({...publicNiceEnv,NEW_YEAR_LIVE_CHECKOUT_ENABLED:undefined},syntheticSelf.id,niceState,"/checkout/new-year-fortune?profileId="+syntheticSelf.id,niceNow+300000,niceNow),null);
+for(const path of ["https://outside.invalid/checkout/wealth?profileId="+syntheticSelf.id,"/checkout/wealth?profileId="+syntheticSelf.id+"&next=/admin","/checkout/wealth","/checkout/unknown-product?profileId="+syntheticSelf.id]){
+ assert.equal(issueConversionNiceRecovery(publicNiceEnv,syntheticSelf.id,niceState,path,niceNow+300000,niceNow),null);
+ assert.equal(conversionNicePopupDestination("success",path),"/account?nice=success");
+}
+console.log("public NICE recovery: PASS canonical 58 product destinations, account/state/expiry and TEST isolation, no provider IO");
+
+// Keep selected family subtype in the existing form across auth and profile selection.
+import {getFamilyCompatibilityEntryPath,parseFamilyRelationshipSelection,getFamilyRelationshipEntryPath,buildEntryProfileHref,buildEntryReturnPath} from "../app/lib/customerEntry/returnTo";
+for(const [slug,selection] of [["parent-child","parent_child"],["siblings","siblings"],["other-family","other_family"]] as const){
+ const guide=getCompatibilityPublicGuide(slug)!;
+ const path=getFamilyCompatibilityEntryPath(guide.product.id)!;
+ assert.equal(path,getFamilyRelationshipEntryPath(selection));
+ assert.equal(getCompatibilityGuideEntryHref(guide),path+"#family-relationship-selector");
+ assert.equal(getCustomerContinuation(path),path);
+ const destination=parseEntryDestination(path)!;assert.equal(destination.kind,"compatibility");
+ assert.equal(buildEntryReturnPath(destination,syntheticSelf.id),path);
+ const profileHref=buildEntryProfileHref(destination);
+ assert.equal(new URL(profileHref,"https://fixture.invalid").searchParams.get("entryReturnTo"),path);
+ assert.equal(getCustomerContinuation(profileHref),profileHref);
+ assert.equal(parseFamilyRelationshipSelection(selection),selection);
+}
+for(const bad of [undefined,null,["siblings"],"unknown","siblings&next=/admin"])assert.equal(parseFamilyRelationshipSelection(bad),null);
+for(const bad of ["?relationship=unknown","?relationship=siblings&next=/admin","?relationship=siblings&relationship=other_family"])assert.equal(parseEntryDestination("/special-analysis/compatibility/family/parent-child"+bad),null);
+console.log("family compatibility: PASS exact subtype guide/checkout/auth/profile return on existing form; no engine or payment changes");

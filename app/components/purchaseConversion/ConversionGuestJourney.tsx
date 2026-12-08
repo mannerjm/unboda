@@ -5,10 +5,9 @@ import type {GuestSaveAction} from "../../lib/purchaseConversion/guestPilotContr
 import {ConversionIntroDesign,ConversionPreviewDesign} from "./ConversionDesign";
 import {ConversionBirthInput,type GuestPreviewSelection} from "./ConversionBirthInput";
 import {ConversionPersonalPreview} from "./ConversionPersonalPreview";
-import {BIRTH_TIME_RANGES} from "../../lib/guestFreeAnalyses/birthTimeRanges";
 import {ConversionChartPreview} from "./ConversionChartPreview";
 
-export function ConversionGuestJourney({model,catalogHref,beginPurchase,initialSelection,clearIntent}:{model:ConversionDesignModel;catalogHref:string;beginPurchase?:GuestSaveAction;initialSelection?:GuestPreviewSelection;clearIntent?:()=>Promise<void>}){
+export function ConversionGuestJourney({model,catalogHref,beginPurchase,initialSelection,clearIntent,selfOnly=false}:{model:ConversionDesignModel;catalogHref:string;beginPurchase?:GuestSaveAction;initialSelection?:GuestPreviewSelection;clearIntent?:()=>Promise<void>;selfOnly?:boolean}){
  const [selection,setSelection]=useState<GuestPreviewSelection|null>(initialSelection??null);
  const [pending,setPending]=useState(false);
  const [error,setError]=useState("");
@@ -25,12 +24,12 @@ export function ConversionGuestJourney({model,catalogHref,beginPurchase,initialS
    }catch{setError("구매를 준비하지 못했어요. 다시 시도해 주세요.");}
    finally{busy.current=false;setPending(false);}
  }
- if(!selection)return <ConversionIntroDesign model={model} pilotCatalogHref={catalogHref} birthEntry={<ConversionBirthInput productId={model.id} onPreview={setSelection}/>}/>;
+ if(!selection)return <ConversionIntroDesign model={model} pilotCatalogHref={catalogHref} birthEntry={<ConversionBirthInput productId={model.id} onPreview={setSelection} selfOnly={selfOnly}/>}/>;
  const {birth,chart,draft}=selection;
  return <div ref={heading} tabIndex={-1} data-conversion-guest-result="true" className="outline-none">
    <ConversionPreviewDesign model={model} personalPreview={<>
      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#f2e9fc] p-3">
-       <div className="min-w-0 flex-1 text-sm leading-6"><p className="break-all font-black">{birth.label}님의 사주</p><p>{draft.calendarType} {draft.birthDate}{draft.calendarType==="음력"?(draft.isLeapMonth?" (윤달)":" (평달)"):""} · {birth.gender}</p><p>{birth.birthTimeKnown?(draft.rangeOnly?BIRTH_TIME_RANGES.find(r=>r.id===draft.range)?.label+" · 시간대 기준":birth.birthTime):"태어난 시간 모름"}</p></div>
+       <div className="min-w-0 flex-1 text-sm leading-6"><p className="break-all font-black">{birth.label}님의 사주</p><p>{draft.calendarType} {draft.birthDate}{draft.calendarType==="음력"?(draft.isLeapMonth?" (윤달)":" (평달)"):""} · {birth.gender}</p><p>{birth.birthTimeKnown?birth.birthTime:"태어난 시간 모름"}</p></div>
        <button type="button" disabled={pending} className="min-h-11 rounded-full border border-[#dccdea] bg-white px-3 text-xs font-bold text-[#7040ac]" onClick={()=>{setError("");setSelection(null);if(clearIntent)void clearIntent().catch(()=>{});}}>다시 입력 ›</button>
      </div>
      <ConversionChartPreview chart={chart}/>

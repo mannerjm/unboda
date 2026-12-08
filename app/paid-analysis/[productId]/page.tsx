@@ -20,6 +20,8 @@ import { isProductSaved } from "@/app/lib/interestedAnalyses/server";
 import { notFound } from "next/navigation";
 import { getPublicProductPreview } from "@/app/lib/publicProductPreview";
 import { buildPublicMetadata, NOINDEX_METADATA } from "@/app/lib/seo";
+import {getPublicConversionMemberPreviewHref} from "@/app/lib/purchaseConversion/publicMemberServer";
+import {buildPublicConversionGuestEntryHref} from "@/app/lib/purchaseConversion/entryReadiness";
 
 type PaidAnalysisPageProps = {
   params: Promise<{
@@ -85,7 +87,7 @@ export default async function PaidAnalysisPage({
     return <AppShell activeProfileId={seasonalProfile?.id}>
       <main data-new-year-detail className="min-h-screen bg-[#f7f2fc] px-3 py-5 text-[#11162d] sm:px-6 sm:py-8">
         <div className="mx-auto max-w-5xl overflow-hidden rounded-2xl">
-          {seasonalProfile ? <PaidAnalysisAccessPanel productId={product.id} profileId={seasonalProfile.id} newYearYear={year} /> : <PremiumProductDetail product={product} state="not_purchased" newYearCheckoutAllowed={user ? isNewYearCheckoutAllowed(user.id) : isNewYearPublicSaleEnabled()} newYearYear={year} isSaved={user ? await isProductSaved(user.id, product.id) : false} />}
+          {seasonalProfile ? <PaidAnalysisAccessPanel productId={product.id} profileId={seasonalProfile.id} newYearYear={year} /> : <PremiumProductDetail product={product} state="not_purchased" newYearCheckoutAllowed={user ? isNewYearCheckoutAllowed(user.id) : isNewYearPublicSaleEnabled()} newYearYear={year} isSaved={user ? await isProductSaved(user.id, product.id) : false} conversionPreviewHref={!user&&!profileId&&isNewYearPublicSaleEnabled()?buildPublicConversionGuestEntryHref(process.env,product.id):undefined} />}
         </div>
       </main>
     </AppShell>;
@@ -116,6 +118,7 @@ export default async function PaidAnalysisPage({
             standaloneHeading
             guestRecommendation={!user && from === "guest-recommendation"}
             isSaved={user ? await isProductSaved(user.id, product.id) : false}
+            conversionPreviewHref={user ? await getPublicConversionMemberPreviewHref(user.id, product.id) : from==="guest-recommendation"?undefined:buildPublicConversionGuestEntryHref(process.env,product.id)}
           />
         )}
       </div>

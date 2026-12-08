@@ -185,9 +185,10 @@ export default function NiceAdultVerificationButton({
       {accountStatus !== "ACTIVE" && (
         <p className="mt-2 text-xs leading-5 text-amber-700">현재 계정 상태에서는 본인확인을 진행할 수 없습니다.</p>
       )}
-      <p className="mt-2 text-xs leading-5 text-stone-500">
-        NICE 휴대폰 본인확인 결과에서 만 19세 이상 여부만 판정하며, 성명·생년월일·휴대폰번호·CI/DI 등 원본 인증정보는 운보다 DB에 저장하지 않습니다.
-      </p>
+      <details className="mt-2 text-xs leading-5 text-stone-500">
+        <summary className="cursor-pointer">개인정보 처리 안내</summary>
+        <p className="mt-1">NICE 휴대폰 본인확인 결과에서 만 19세 이상 여부만 판정하며, 성명·생년월일·휴대폰번호·CI/DI 등 원본 인증정보는 운보다 DB에 저장하지 않습니다.</p>
+      </details>
       {conversionReturnTo && message && message.type !== "success" && (
         <button type="button" onClick={()=>window.location.reload()} className="mt-3 text-xs font-semibold text-stone-700 underline">인증 상태 다시 확인하기</button>
       )}

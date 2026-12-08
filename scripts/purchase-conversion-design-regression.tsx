@@ -438,3 +438,22 @@ console.log("signup recovery contract: PASS original expiry, same account/produc
  assert.equal(new Set(guides.map(guide=>guide.entryPath.split("#")[0])).size,5);
  console.log("catalog integration boundary: PASS 58 direct-product contracts and 7 compatibility products on 5 existing forms; TEST payment allowlist stays at 2");
 }
+
+import {buildConversionCatalogPreviewHref,buildConversionCatalogPreviewModels,CONVERSION_CATALOG_PREVIEW_PATH} from "../app/lib/purchaseConversion/catalogPreview";
+{
+ const models=buildConversionCatalogPreviewModels(2027);
+ assert.equal(models.length,65);
+ assert.equal(new Set(models.map(model=>model.id)).size,65);
+ for(const [kind,count] of [["topic",50],["period",8],["compatibility",7]] as const)assert.equal(models.filter(model=>model.kind===kind).length,count);
+ for(const model of models){
+  const link=buildConversionCatalogPreviewHref(model.id)!;
+  assert.equal(new URL(link,"https://fixture.invalid").pathname,CONVERSION_CATALOG_PREVIEW_PATH);
+  assert.equal(new URL(link,"https://fixture.invalid").searchParams.get("product"),model.id);
+  const html=renderToStaticMarkup(<ConversionIntroDesign model={model} pilotCatalogHref={CONVERSION_CATALOG_PREVIEW_PATH} pilotPreviewHref={model.kind==="compatibility"?undefined:buildConversionCatalogPreviewHref(model.id,"preview")!}/>);
+  assert(!/href="\\/(checkout|api|auth)\\//.test(html));
+ }
+ assert.equal(buildConversionCatalogPreviewHref("unknown"),null);
+ assert.equal(buildConversionCatalogPreviewHref("../checkout/wealth"),null);
+ assert.equal(models.find(model=>model.id==="new-year-fortune")?.seasonalYear,2027);
+ console.log("named-account catalog preview: PASS 65 grouped models, seasonal title and read-only destinations");
+}

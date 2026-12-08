@@ -19,6 +19,7 @@ type Props = {
   product: PremiumProductDefinition;
   state: PremiumAnalysisProductState;
   profileId?: string;
+  conversionPreviewHref?: string;
   isSaved?: boolean;
   guestRecommendation?: boolean;
   standaloneHeading?: boolean;
@@ -72,6 +73,7 @@ export default function MoneySharedFinancePilotDetail({
   isSaved = false,
   guestRecommendation = false,
   standaloneHeading = false,
+  conversionPreviewHref,
 }: Props) {
   const [savedState, setSavedState] = useState(isSaved);
   const [isSaving, setIsSaving] = useState(false);
@@ -80,7 +82,8 @@ export default function MoneySharedFinancePilotDetail({
   useEffect(() => { setSavedState(isSaved); }, [isSaved]);
 
   const HeadlineTag = standaloneHeading ? "h1" : "h2";
-  const href = getPremiumAnalysisHref(product.id, state, profileId);
+  const previewLink = state === "not_purchased" ? conversionPreviewHref : undefined;
+  const href = previewLink ?? getPremiumAnalysisHref(product.id, state, profileId);
   const price = getProductPricing(product.id).amount.toLocaleString("ko-KR") + "원";
   const headline = getReadablePaidQuestion(product.id, product.title);
   const commaIndex = headline.indexOf(",");
@@ -310,7 +313,7 @@ export default function MoneySharedFinancePilotDetail({
                 <GuestRecommendationPurchaseButton productId={product.id} label={ACTION_LABELS[state]} />
               ) : href ? (
                 <Link href={href} className="flex min-h-12 w-full items-center justify-center rounded-xl bg-[#704ad0] px-4 py-3 text-center text-base font-extrabold text-white transition hover:bg-[#5e38bd] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#704ad0]">
-                {ACTION_LABELS[state]}
+                {previewLink ? "내 분석 미리보기" : ACTION_LABELS[state]}
                 </Link>
               ) : (
                 <p className="text-sm font-semibold text-[#6d5983]">분석할 프로필을 선택한 뒤 리포트를 확인해 주세요.</p>

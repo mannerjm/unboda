@@ -20,6 +20,7 @@ import { isProductSaved } from "@/app/lib/interestedAnalyses/server";
 import { notFound } from "next/navigation";
 import { getPublicProductPreview } from "@/app/lib/publicProductPreview";
 import { buildPublicMetadata, NOINDEX_METADATA } from "@/app/lib/seo";
+import {getPublicConversionMemberPreviewHref} from "@/app/lib/purchaseConversion/publicMemberServer";
 
 type PaidAnalysisPageProps = {
   params: Promise<{
@@ -116,6 +117,7 @@ export default async function PaidAnalysisPage({
             standaloneHeading
             guestRecommendation={!user && from === "guest-recommendation"}
             isSaved={user ? await isProductSaved(user.id, product.id) : false}
+            conversionPreviewHref={user ? await getPublicConversionMemberPreviewHref(user.id, product.id) : undefined}
           />
         )}
       </div>

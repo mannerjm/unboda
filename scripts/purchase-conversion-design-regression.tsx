@@ -223,7 +223,7 @@ assert(personal.includes("테스트 본인님의 사주")&&personal.includes("�
 assert(!personal.includes("AI가 생성")&&!personal.includes("결제 완료"));
 console.log("personal preview: PASS ten day stems, exact computed wealth element share, distinct two-product reading and unknown-hour scope");
 
-import {isConversionCheckoutPilotEnabled,prepareMemberCheckoutHandoff,conversionCheckoutBackHref} from "../app/lib/purchaseConversion/memberCheckoutContract";
+import {isConversionCheckoutPilotEnabled,prepareMemberCheckoutHandoff,preparePublicMemberCheckoutHandoff,conversionCheckoutBackHref} from "../app/lib/purchaseConversion/memberCheckoutContract";
 const checkoutEnv={...pilotEnv,PURCHASE_CONVERSION_CHECKOUT_PILOT_ENABLED:"true",DIRECT_PRODUCT_ENTRY_ENABLED:"true",DIRECT_PRODUCT_CONFIRMATION_SECRET:"synthetic-secret-only-for-regression-123456"};
 assert(!isConversionCheckoutPilotEnabled(pilotEnv));
 assert(isConversionCheckoutPilotEnabled(checkoutEnv));
@@ -316,7 +316,7 @@ for(const productId of ["wealth","money-shared-finance"]){
 }
 console.log("guest authentication return paths and range provenance: PASS");
 
-import {isConversionProductionDirectHandoffReady,isConversionFirstProfileReady,isConversionCatalogCheckoutReady} from "../app/lib/purchaseConversion/entryReadiness";
+import {isConversionProductionDirectHandoffReady,isConversionFirstProfileReady,isConversionCatalogCheckoutReady,isPublicConversionMemberReady} from "../app/lib/purchaseConversion/entryReadiness";
 import {sealGuestPreview,openGuestPreview,guestPreviewRevision,planProductionFirstProfile} from "../app/lib/purchaseConversion/productionGuestContinuation";
 import {ConversionFirstProfileReview} from "../app/components/purchaseConversion/ConversionFirstProfileReview";
 const readyEnv={...twoTestEnv,CUSTOMER_ENTRY_PUBLIC_ENABLED:"true",CUSTOMER_ENTRY_PREPARE_ENABLED:"true",DIRECT_PRODUCT_ENTRY_ENABLED:"true",DIRECT_PRODUCT_CONFIRMATION_SECRET:"synthetic-secret-only-for-regression-123456",PURCHASE_CONVERSION_DIRECT_HANDOFF_READY:"true",PURCHASE_CONVERSION_FIRST_PROFILE_READY:"true",PURCHASE_CONVERSION_TEST_ORDER_RAIL_READY:"true",PURCHASE_CONVERSION_SIGNUP_RECOVERY_READY:"true",PURCHASE_CONVERSION_SIGNUP_RETENTION_READY:"true",PURCHASE_CONVERSION_SIGNUP_APPROVAL_KEY:"b".repeat(64),PURCHASE_CONVERSION_SIGNUP_EMAIL_DIGEST:"a".repeat(64),SUPABASE_SERVICE_ROLE_KEY:"synthetic-secret-only-for-regression-123456"};
@@ -493,3 +493,26 @@ async function catalogCheckoutRegression(){
  console.log("catalog checkout expansion: PASS original TEST account only, canonical handoff, stale/other profile and duplicate checks; no provider IO");
 }
 catalogCheckoutRegression().catch(e=>{console.error(e);process.exitCode=1;});
+
+// Public-member presentation is default-off and independent of TEST designation.
+const publicMemberEnv={...catalogCheckoutEnv,PURCHASE_CONVERSION_PUBLIC_MEMBER_READY:"true",TOSS_LIVE_CHECKOUT_ENABLED:"true"};
+for(const id of getLaunchProductIds()){
+ assert(isPublicConversionMemberReady(publicMemberEnv,syntheticSelf.id,id),id);
+ assert(!isPublicConversionMemberReady(catalogCheckoutEnv,syntheticSelf.id,id),id);
+ assert(!isPublicConversionMemberReady(publicMemberEnv,pilotUser,id),id);
+ assert(!isPublicConversionMemberReady(publicMemberEnv,newConversionTestId,id),id);
+}
+for(const key of ["PURCHASE_CONVERSION_PUBLIC_MEMBER_READY","CUSTOMER_ENTRY_PUBLIC_ENABLED","CUSTOMER_ENTRY_PREPARE_ENABLED","TOSS_LIVE_CHECKOUT_ENABLED","DIRECT_PRODUCT_ENTRY_ENABLED","DIRECT_PRODUCT_CONFIRMATION_SECRET","VERCEL_ENV","NEXT_PUBLIC_SUPABASE_URL"])assert(!isPublicConversionMemberReady({...publicMemberEnv,[key]:undefined},syntheticSelf.id,"wealth"),key);
+for(const slug of COMPATIBILITY_GUIDE_SLUGS)assert(!isPublicConversionMemberReady(publicMemberEnv,syntheticSelf.id,getCompatibilityPublicGuide(slug)!.product.id));
+async function publicMemberRegression(){
+ const input={productId:"wealth",profileId:syntheticSelf.id,updatedAt:syntheticSelf.updatedAt};
+ const deps={loadOwned:async(id:string)=>id===syntheticSelf.id?syntheticSelf:null,loadActive:async()=>syntheticSelf,checkSale:async()=> "ready" as const};
+ assert.deepEqual(await preparePublicMemberCheckoutHandoff(input,publicMemberEnv,syntheticSelf.id,deps),{ok:true,href:"/checkout/wealth?profileId="+syntheticSelf.id});
+ assert.deepEqual(await preparePublicMemberCheckoutHandoff(input,catalogCheckoutEnv,syntheticSelf.id,deps),{ok:false,reason:"UNAVAILABLE"});
+ assert.deepEqual(await preparePublicMemberCheckoutHandoff(input,publicMemberEnv,newConversionTestId,deps),{ok:false,reason:"UNAVAILABLE"});
+ assert.deepEqual(await preparePublicMemberCheckoutHandoff(input,publicMemberEnv,syntheticSelf.id,{...deps,loadActive:async()=>syntheticSpouse}),{ok:false,reason:"ACTIVE_PROFILE_REQUIRED"});
+ assert.deepEqual(await preparePublicMemberCheckoutHandoff({...input,updatedAt:"old"},publicMemberEnv,syntheticSelf.id,deps),{ok:false,reason:"PROFILE_CHANGED"});
+ assert.deepEqual(await preparePublicMemberCheckoutHandoff(input,publicMemberEnv,syntheticSelf.id,{...deps,checkSale:async()=>({ownedEdition:"YEAR:2026"})}),{ok:false,reason:"ALREADY_OWNED",reportHref:"/paid-analysis/wealth/report?profileId="+syntheticSelf.id+"&edition=YEAR%3A2026"});
+ console.log("public member conversion: PASS default-off, TEST separation, canonical checkout, active profile and owned report; no provider IO");
+}
+publicMemberRegression().catch(e=>{console.error(e);process.exitCode=1;});

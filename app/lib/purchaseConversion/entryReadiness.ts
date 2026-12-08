@@ -2,7 +2,8 @@ import { isConversionProductionTestEnvironment,isConversionMemberPilotAccount,is
 import { isConversionNewTestAccount } from "../toss/config";
 import { isDirectProductPilotEnabled,isSupportedDirectProduct } from "../customerEntry/productPreparation";
 import { getDirectConfirmationSecret } from "../customerEntry/directOrderContract";
-import { isCustomerEntryPaymentEnvironmentAllowed } from "../customerEntry/isolation";
+import { isCustomerEntryPaymentEnvironmentAllowed,isPublicCustomerEntryEnabled } from "../customerEntry/isolation";
+import {isProfileId} from "../profiles/types";
 
 /** Reuse the canonical direct-order path. Never authorize an order from this check.
  * Production conversion remains account-gated and separately opt-in. */
@@ -43,4 +44,15 @@ export function isConversionCatalogCheckoutReady(env:Record<string,string|undefi
   &&userId.toLowerCase()===env.TOSS_TEST_ACCOUNT_ID?.trim().toLowerCase()
   &&isSupportedDirectProduct(productId)&&isDirectProductPilotEnabled(env,userId)
   &&Boolean(getDirectConfirmationSecret(env))&&isCustomerEntryPaymentEnvironmentAllowed(env,"sandbox");
+}
+
+/** Public member presentation is separately opt-in. This never authorizes
+ * payment or widens either designated TEST account. */
+export function isPublicConversionMemberReady(env:Record<string,string|undefined>,userId:string,productId:string):boolean{
+ return env.PURCHASE_CONVERSION_PUBLIC_MEMBER_READY==="true"
+  &&isPublicCustomerEntryEnabled(env)&&env.TOSS_LIVE_CHECKOUT_ENABLED==="true"
+  &&isProfileId(userId)&&userId.toLowerCase()!==env.TOSS_TEST_ACCOUNT_ID?.trim().toLowerCase()
+  &&userId.toLowerCase()!==env.TOSS_CONVERSION_NEW_TEST_ACCOUNT_ID?.trim().toLowerCase()
+  &&isSupportedDirectProduct(productId)&&isDirectProductPilotEnabled(env,userId)
+  &&Boolean(getDirectConfirmationSecret(env));
 }

@@ -27,6 +27,7 @@ type Props = {
   product: PremiumProductDefinition;
   state: PremiumAnalysisProductState;
   profileId?: string;
+  conversionPreviewHref?: string;
   isSaved?: boolean;
   guestRecommendation?: boolean;
   standaloneHeading?: boolean;
@@ -108,7 +109,7 @@ function getCustomerStory(product: PremiumProductDefinition) {
  * the existing authoritative systems, never duplicated inside this component.
  */
 export default function CustomerFirstPremiumDetail({
-  product, state, profileId, isSaved = false, guestRecommendation = false, standaloneHeading = false, newYearYear, newYearCheckoutAllowed = false,
+  product, state, profileId, isSaved = false, guestRecommendation = false, standaloneHeading = false, newYearYear, newYearCheckoutAllowed = false, conversionPreviewHref,
 }: Props) {
   const [savedState, setSavedState] = useState(isSaved);
   const [isSaving, setIsSaving] = useState(false);
@@ -116,7 +117,8 @@ export default function CustomerFirstPremiumDetail({
   useEffect(() => { setSavedState(isSaved); }, [isSaved]);
   useEffect(() => { setPhotoFallback(false); }, [product.id]);
 
-  const href = getPremiumAnalysisHref(product.id, state, profileId);
+  const previewLink = state === "not_purchased" ? conversionPreviewHref : undefined;
+  const href = previewLink ?? getPremiumAnalysisHref(product.id, state, profileId);
   const price = getProductPricing(product.id).amount.toLocaleString("ko-KR") + "원";
   const [currentYear, currentMonth] = getKoreaEvaluationDate().split("-").map(Number);
   const seasonalYear = product.id === "new-year-fortune" ? newYearYear ?? newYearTargetYear({year:currentYear,month:currentMonth}) : null;
@@ -351,7 +353,7 @@ export default function CustomerFirstPremiumDetail({
                 <GuestRecommendationPurchaseButton productId={product.id} label={seasonalYear && state === "not_purchased" ? "신년운세 구매하기" : ACTION_LABELS[state]} />
               ) : href ? (
                 <Link href={href} className="flex min-h-12 w-full items-center justify-center rounded-xl bg-[#704ad0] px-4 py-3 text-center text-base font-extrabold text-white transition hover:bg-[#5e38bd] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#704ad0]">
-                {seasonalYear && state === "not_purchased" ? "신년운세 구매하기" : ACTION_LABELS[state]}
+                {previewLink ? "내 분석 미리보기" : seasonalYear && state === "not_purchased" ? "신년운세 구매하기" : ACTION_LABELS[state]}
                 </Link>
               ) : (
                 <p className="text-sm font-semibold text-[#6d5983]">분석할 프로필을 선택한 뒤 리포트를 확인해 주세요.</p>

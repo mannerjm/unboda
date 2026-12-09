@@ -2,9 +2,7 @@
 import React,{useRef,useState} from "react";
 import type {ProfileInput} from "../../lib/profiles/types";
 import type {CompatibilityPartnerInput} from "../../lib/compatibilityCustomerInput";
-import type {CompatibilityGuestContext} from "../../lib/purchaseConversion/compatibilityGuestContract";
-import {WORKPLACE_RELATIONS} from "../../lib/workplaceCompatibilityRelation";
-import {getFamilyOtherRelationshipLabel,getFamilyOtherRoleLabel,type FamilyOtherRelationshipKind,type FamilyOtherRole} from "../../lib/familyCompatibilityExtended";
+import {compatibilityGuestContextLabel,type CompatibilityGuestContext} from "../../lib/purchaseConversion/compatibilityGuestContract";
 
 type ContinueResult={ok:true;href:string;sessionKey:string;payload:object}|{ok:false};
 export function CompatibilityGuestResume({slug,revision,mine,partner,context,matches,activeProfileId,firstProfile,continuePurchase,clearCompleted}:{slug:string;revision:string;mine:ProfileInput;partner:CompatibilityPartnerInput;context:CompatibilityGuestContext;matches:{id:string;label:string}[];activeProfileId?:string;firstProfile:boolean;continuePurchase:(input:{slug:string;revision:string;consent:boolean;profileId?:string})=>Promise<ContinueResult>;clearCompleted:(slug:string,revision:string)=>Promise<void>}){
@@ -12,7 +10,7 @@ export function CompatibilityGuestResume({slug,revision,mine,partner,context,mat
  const [consent,setConsent]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState("");
  const running=useRef(false);
  const valid=firstProfile||matches.some(p=>p.id===selected);
- const relation=context.workplaceRelation?WORKPLACE_RELATIONS.find(r=>r.id===context.workplaceRelation)?.label:context.relationshipKind?getFamilyOtherRelationshipLabel(context.relationshipKind as FamilyOtherRelationshipKind)+" · "+getFamilyOtherRoleLabel(context.userRole as FamilyOtherRole):context.userRole==="parent"?"내 역할: 부모":context.userRole==="child"?"내 역할: 자녀":null;
+ const relation=compatibilityGuestContextLabel(context);
  async function next(){
   if(!valid||!consent||running.current)return;
   running.current=true;setBusy(true);setError("");

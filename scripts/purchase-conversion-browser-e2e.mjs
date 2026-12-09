@@ -319,6 +319,19 @@ try{
    await button("다시 입력 ›").click();
    await page.locator('[data-conversion-design="intro"]').waitFor();
    assert.equal(await page.locator("[data-conversion-guest-result]").count(),0);
+   // Representative newly enabled member previews: all other categories and seasonal products.
+   for(const product of ["career","relationship","relationship-friendship","health-sleep-rhythm","study-focus-routine","business-startup-readiness","monthly-next","new-year-fortune","daeun-current"]){
+     await page.goto(origin+"/?shell=1&view=preview&product="+product);
+     await expectChart("calculated");await checkPreviewReading();await checkWidth();
+     if(product==="new-year-fortune")assert((await page.locator("[data-conversion-personal-fact]").innerText()).includes("2027년 신년운세"));
+   }
+   for(const product of ["compatibility-romantic","compatibility-workplace","compatibility-friend","compatibility-business","compatibility-family-parent-child","compatibility-family-siblings","compatibility-family-other"]){
+     await page.goto(origin+"/?shell=1&view=pair-reading&product="+product);
+     const reading=page.locator("[data-conversion-personal-fact]");
+     await reading.getByText("내 사주 풀이 미리보기",{exact:true}).waitFor({state:"visible"});
+     assert((await reading.locator("[data-conversion-preview-reading]").innerText()).includes("상대의"));
+     await checkWidth();
+   }
    // Production-style signed-out route: no action or persistence, both representative products.
    for(const product of ["wealth","money-shared-finance"]){
     await page.goto(origin+"/?shell=1&view=guest-readonly&product="+product);

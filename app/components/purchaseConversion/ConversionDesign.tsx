@@ -70,7 +70,7 @@ export function ConversionPreviewDesign({model,activeProfile,pilotIntroHref,conf
       </header>
       <section data-preview-placeholder="profile" className="rounded-2xl border border-[#e5dcef] bg-white/70 p-3 sm:p-4">
         <h2 className="text-lg font-bold"><span className="mr-2 inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#7040ac] text-sm text-white">1</span>내 사주 정보</h2>
-        {personalPreview??(model.kind==="compatibility"?<p className="mt-2 text-sm leading-6">궁합은 두 사람의 생일과 태어난 시간이 필요해요.</p>:activeProfile!==undefined?<ConversionMemberProfileInput key={model.id} productId={model.id} profile={activeProfile} confirmOnServer={confirmOnServer}/>:<ConversionBirthInput key={model.id} productId={model.id}/>)}
+        {personalPreview??(model.kind==="compatibility"?<p className="mt-2 text-sm leading-6">궁합은 두 사람의 생일과 태어난 시간이 필요해요.</p>:activeProfile!==undefined?<ConversionMemberProfileInput key={model.id} productId={model.id} seasonalYear={model.seasonalYear} profile={activeProfile} confirmOnServer={confirmOnServer}/>:<ConversionBirthInput key={model.id} productId={model.id}/>)}
       </section>
       {model.kind==="compatibility"?<section data-preview-placeholder="chart" className="rounded-2xl border border-[#e5dcef] p-4">
         <h2 className="text-lg font-bold">사주팔자와 오행</h2>

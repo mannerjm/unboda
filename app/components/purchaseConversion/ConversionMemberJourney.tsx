@@ -27,7 +27,7 @@ export function ConversionMemberJourney({model,profile,introHref,confirm,checkou
   finally{busy.current=false;setPending(false);}
  }
  return <ConversionPreviewDesign model={model} pilotIntroHref={introHref} previewReady={Boolean(valid)} owned={owned} ownedHref={ownedHref}
- personalPreview={<ConversionMemberProfileInput productId={model.id} profile={profile} confirmOnServer={confirm} onConfirmed={setSelection} locked={pending}/>}
+ personalPreview={<ConversionMemberProfileInput productId={model.id} seasonalYear={model.seasonalYear} profile={profile} confirmOnServer={confirm} onConfirmed={setSelection} locked={pending}/>}
  purchaseAction={!owned&&valid?()=>void buy():undefined} purchasePending={pending}
  purchaseNotice={error?<p role="alert">{error}</p>:null}/>;
 }

@@ -1,3 +1,7 @@
+import type {ConversionChart} from "@/app/lib/purchaseConversion/chartPreview";
+import {buildConversionChart} from "@/app/lib/purchaseConversion/chartPreview";
+import {buildPairPersonalPreview} from "@/app/lib/purchaseConversion/personalPreview";
+import {ConversionPersonalPreviewCard} from "@/app/components/purchaseConversion/ConversionPersonalPreview";
 import EditorialProductCover from "@/app/components/EditorialProductCover";
 import { getEditorialProductCover } from "@/app/lib/editorialProductCover";
 import Image from "next/image";
@@ -119,20 +123,27 @@ export default function CompatibilityReportValuePreview({
   mode,
   evaluationYear,
   relationshipLabel,
+  personalInput,
 }: {
   mode: CompatibilityPreviewMode;
   evaluationYear: number;
   relationshipLabel?: string | null;
+  personalInput?: {mine:ConversionChart|null;partner:{label:string;birthDate:string;birthTimeKnown:boolean;birthTime:string;gender:""|"남성"|"여성";calendarType:"양력"|"음력";isLeapMonth:boolean}};
 }) {
   const config = PREVIEW_CONFIG[mode];
   const visual = PREVIEW_VISUALS[mode];
   const coverId = REVIEW_PRODUCT_BY_MODE[mode];
+  // Reuse the existing validated natal-chart calculation; wealth selects only its normal natal policy, never purchase authorization.
+  const partner=personalInput?.partner;
+  const partnerChart=partner&&partner.gender?buildConversionChart({...partner,gender:partner.gender,relationshipType:"other",birthTime:partner.birthTimeKnown?partner.birthTime:"12:00",isLeapMonth:partner.calendarType==="음력"&&partner.isLeapMonth},"wealth"):null;
+  const reading=personalInput?.mine&&partnerChart?buildPairPersonalPreview(coverId,personalInput.mine,partnerChart):null;
   const relationshipContext = mode === "other_family" && relationshipLabel
     ? `${relationshipLabel} 관계에 맞는 역할과 거리 기준을 반영합니다.`
     : null;
 
   return (
     <>
+    {reading?<ConversionPersonalPreviewCard reading={reading} heading={"두 사람의 사주 · "+reading.topic}/>:null}
     <section
       data-compatibility-report-preview={mode}
       className="mt-7 overflow-hidden rounded-[28px] border border-[#dfe3ef] bg-[#f9faff] shadow-[0_12px_36px_rgba(32,38,72,0.06)]"
@@ -160,7 +171,7 @@ export default function CompatibilityReportValuePreview({
           ))}
         </div>
         <p className="mt-5 break-keep text-center text-sm leading-6 text-[#746984]">
-          사주를 바탕으로 관계를 돌아보는 참고용 해석이며, 실제 개인별 결과를 미리 보여주는 화면은 아닙니다.
+          이 영역은 리포트 구성을 소개하며, 실제 개인별 결과를 미리 보여주는 화면은 아닙니다. 사주 풀이는 관계를 돌아보는 참고용 해석입니다.
         </p>
         {relationshipContext ? <p className="mt-2 text-center text-sm text-[#625674]">{relationshipContext}</p> : null}
       </div>

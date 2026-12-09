@@ -1,4 +1,5 @@
 import Link from "next/link";
+import {buildConversionChart} from "@/app/lib/purchaseConversion/chartPreview";
 import { isDirectCompatibilityPilotEnabled } from "@/app/lib/customerEntry/compatibilityPreparation";
 import { getDirectConfirmationSecret } from "@/app/lib/customerEntry/directOrderContract";
 import { parseEntryDestination, buildEntryProfileHref } from "@/app/lib/customerEntry/returnTo";
@@ -57,7 +58,7 @@ export default async function PairCompatibilityPage({
             <HwadamCompatibilityTeacherCard placement="detail" relationship={config.label} />
           </div>
           <PaidCompatibilityAnalysisClient
-            myProfileLabel={activeProfile.label}
+            myProfileLabel={activeProfile.label} myChart={buildConversionChart(activeProfile,"wealth")}
             profileId={activeProfile.id}
             productId={productId}
             relationshipLabel={config.label}

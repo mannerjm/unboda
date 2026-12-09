@@ -1,5 +1,6 @@
 "use client";
 
+import type {ConversionChart} from "@/app/lib/purchaseConversion/chartPreview";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, type FormEvent } from "react";
 import CompatibilityReportValuePreview from "@/app/components/CompatibilityReportValuePreview";
@@ -158,9 +159,10 @@ function roleOptions(kind: FormState["relationshipKind"]): readonly { value: Fam
   }
 }
 
-export default function PaidFamilyExtendedAnalysisClient({ mode, myProfileLabel, profileId, initialInterestSaved = false, onInterestSaved }: {
+export default function PaidFamilyExtendedAnalysisClient({ mode, myProfileLabel, myChart, profileId, initialInterestSaved = false, onInterestSaved }: {
   mode: Mode;
   myProfileLabel: string;
+  myChart?: ConversionChart|null;
   profileId: string;
   initialInterestSaved?: boolean;
   onInterestSaved?: () => void;
@@ -302,6 +304,7 @@ export default function PaidFamilyExtendedAnalysisClient({ mode, myProfileLabel,
         <CompatibilityReportValuePreview
           mode={mode === "siblings" ? "siblings" : "other_family"}
           evaluationYear={evaluationYear}
+          personalInput={canSubmit&&myChart?{mine:myChart,partner:{...form,birthDate}}:undefined}
           relationshipLabel={mode === "other_family" ? selectedRelationship?.title : null}
         />
 

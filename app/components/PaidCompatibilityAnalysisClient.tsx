@@ -1,5 +1,6 @@
 "use client";
 
+import type {ConversionChart} from "@/app/lib/purchaseConversion/chartPreview";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { WORKPLACE_RELATIONS, getWorkplaceRelation, type WorkplaceRelation } from "@/app/lib/workplaceCompatibilityRelation";
@@ -167,6 +168,7 @@ function BirthDateSelector({
 
 export default function PaidCompatibilityAnalysisClient({
   myProfileLabel,
+  myChart,
   profileId,
   productId = COMPATIBILITY_ROMANTIC_PRODUCT_ID,
   relationshipLabel = "연인·배우자",
@@ -177,6 +179,7 @@ export default function PaidCompatibilityAnalysisClient({
   initialInterestSaved = false,
 }: {
   myProfileLabel: string;
+  myChart?: ConversionChart|null;
   profileId: string;
   productId?: CompatibilityPairProductId;
   relationshipLabel?: string;
@@ -358,7 +361,7 @@ export default function PaidCompatibilityAnalysisClient({
           </div>
         </div>
 
-        <CompatibilityReportValuePreview mode={previewMode} evaluationYear={evaluationYear} />
+        <CompatibilityReportValuePreview mode={previewMode} evaluationYear={evaluationYear} personalInput={canSubmit&&myChart?{mine:myChart,partner:{...form,birthDate}}:undefined} />
 
         {error ? <p className="mt-5 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p> : null}
 

@@ -5,7 +5,7 @@ export function ConversionPersonalPreview({productId,chart,label}:{productId:str
  const reading=buildPersonalPreview(productId,chart);
  if(!reading)return null;
  return <section data-conversion-personal-fact="true" className="mt-3 space-y-3 rounded-xl border border-[#e5dcef] bg-[#f8f1ff] p-4 text-sm leading-6">
-  <p className="text-xs font-bold text-[#7951ab]">내 사주 풀이 미리보기</p>
+  <p className="text-sm font-bold text-[#7951ab] sm:text-xs">내 사주 풀이 미리보기</p>
   <h3 className="break-keep text-base font-black">{label}님의 사주 · {reading.topic}</h3>
   <p data-conversion-preview-fact="true">{reading.fact}</p>
   <p data-conversion-preview-reading="true">{reading.interpretation}</p>

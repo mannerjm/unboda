@@ -8,7 +8,7 @@ import type { ProfileInput, ProfileRelationshipType } from "@/app/lib/profiles/t
 import { GUEST_BIRTH_DATE_MIN, getGuestBirthDateMax } from "@/app/lib/guestFreeAnalyses/date";
 import GuestBirthDatePicker from "@/app/components/GuestBirthDatePicker";
 import { isSelectableBirthDate } from "@/app/lib/guestFreeAnalyses/calendarPicker";
-import { BIRTH_TIME_RANGES, getBirthTimeOptions } from "@/app/lib/guestFreeAnalyses/birthTimeRanges";
+import { BirthClockInput, formatBirthClock } from "@/app/components/BirthClockInput";
 
 const relationshipOptions: Array<{ value: ProfileRelationshipType; label: string }> = [
   { value: "self", label: "본인" },
@@ -31,7 +31,9 @@ export default function GuestSajuPage() {
     calendarType: "양력",
     isLeapMonth: false,
   });
-  const [birthTimeRange, setBirthTimeRange] = useState("");
+  const [clockParts, setClockParts] = useState(["",""]);
+  const invalidHour=input.birthTimeKnown!==false&&clockParts[0]!==""&&Number(clockParts[0])>23;
+  const invalidMinute=input.birthTimeKnown!==false&&clockParts[1]!==""&&Number(clockParts[1])>59;
   const [isSubmitting, setIsSubmitting] = useState(false);
   const hasStartedForm = useRef(false);
   const [error, setError] = useState<string | null>(null);
@@ -81,8 +83,9 @@ export default function GuestSajuPage() {
       document.getElementById("guest-birth-date")?.focus();
       return;
     }
-    if (input.birthTimeKnown !== false && (!/^([01]\d|2[0-3]):[0-5]\d$/.test(input.birthTime) || !birthTimeRange || !getBirthTimeOptions(birthTimeRange).includes(input.birthTime))) {
-      setError("정확한 출생 시각을 선택하거나 출생 시간 모름을 확인해 주세요.");
+    if (input.birthTimeKnown !== false && (!formatBirthClock(clockParts) || input.birthTime !== formatBirthClock(clockParts))) {
+      setError("태어난 시각을 정확히 입력하거나 출생 시간 모름을 확인해 주세요.");
+      document.getElementById(invalidHour||!clockParts[0]?"guest-birth-hour":"guest-birth-minute")?.focus();
       return;
     }
     emitMarketingEvent("FREE_SUBMIT_CLICKED");
@@ -177,18 +180,13 @@ export default function GuestSajuPage() {
               <GuestBirthDatePicker id="guest-birth-date" value={input.birthDate} min={GUEST_BIRTH_DATE_MIN} max={getGuestBirthDateMax()} onChange={birthDate=>{setInput(previous=>({...previous,birthDate}));if(!hasStartedForm.current){hasStartedForm.current=true;emitMarketingEvent("FREE_FORM_STARTED");}}}/>
             </div>
             <div className="flex min-w-0 flex-col gap-2">
-              <label className="block text-sm font-bold leading-5" htmlFor="guest-birth-range">시간대</label>
-              <select id="guest-birth-range" value={input.birthTimeKnown===false?"":birthTimeRange} disabled={input.birthTimeKnown===false} required={input.birthTimeKnown!==false} onChange={event=>{setBirthTimeRange(event.target.value);setInput(previous=>({...previous,birthTime:""}));}} className="block box-border h-11 w-full min-w-0 max-w-full rounded-xl border border-[#d8ddea] bg-[#fbfcff] px-3 text-base font-medium text-[#11162d] outline-none focus:border-[#7a67e8] focus:ring-4 focus:ring-[#7a67e8]/10 disabled:bg-slate-100 sm:text-sm">
-                <option value="" disabled hidden>{input.birthTimeKnown===false?"출생 시간 모름":"시간대 선택"}</option>
-                {BIRTH_TIME_RANGES.map(range=><option key={range.id} value={range.id}>{range.label}</option>)}
-              </select>
-              {input.birthTimeKnown!==false&&birthTimeRange?<div className="min-w-0 space-y-2">
-                <label htmlFor="guest-birth-time" className="block text-xs font-semibold text-[#685a7b]">정확한 출생 시각</label>
-                <select id="guest-birth-time" value={input.birthTime} onChange={event=>setInput(previous=>({...previous,birthTime:event.target.value}))} className="block box-border h-11 w-full min-w-0 max-w-full rounded-xl border border-[#d8ddea] bg-[#fbfcff] px-3 text-base sm:text-sm" required><option value="">시 · 분 선택</option>{getBirthTimeOptions(birthTimeRange).map(time=><option key={time} value={time}>{time}</option>)}</select>
-                <p className="text-xs leading-5 text-[#685a7b]">정확한 시각을 모르면 아래 ‘출생 시간 모름’을 선택해 주세요.</p>
-              </div>:null}
+              <fieldset className="w-[6.75rem] min-w-0 space-y-2">
+                <legend className="block text-sm font-bold leading-5">태어난 시각</legend>
+                <BirthClockInput prefix="guest-birth-" clockParts={clockParts} known={input.birthTimeKnown!==false} onChange={next=>{setClockParts(next);setInput(previous=>({...previous,birthTime:formatBirthClock(next)}));}}/>
+              </fieldset>
+              {invalidHour||invalidMinute?<p id="guest-birth-clock-error" aria-live="polite" className="text-xs leading-5 text-red-700">{invalidHour?"시는 00~23 사이로 입력해 주세요.":"분은 00~59 사이로 입력해 주세요."}</p>:null}
               <label className="flex min-h-11 items-center gap-2 text-sm font-semibold">
-                <input type="checkbox" checked={input.birthTimeKnown === false} onChange={(event) => { setBirthTimeRange(""); setInput({ ...input, birthTimeKnown: !event.target.checked, birthTime: event.target.checked ? "12:00" : "" }); }} className="h-4 w-4 accent-[#6f5ce7]" />
+                <input type="checkbox" checked={input.birthTimeKnown === false} onChange={(event) => { setClockParts(["",""]); setInput({ ...input, birthTimeKnown: !event.target.checked, birthTime: event.target.checked ? "12:00" : "" }); }} className="h-4 w-4 accent-[#6f5ce7]" />
                 출생 시간 모름
               </label>
               {input.birthTimeKnown === false ? <p className="text-xs leading-5 text-slate-600">임시 시각은 사주 계산에만 사용하며, 결과의 시주는 ‘시간 미상’으로 표시합니다.</p> : null}

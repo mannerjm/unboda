@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { BIRTH_TIME_RANGES,getBirthTimeOptions } from "../app/lib/guestFreeAnalyses/birthTimeRanges";
+import { formatBirthClock } from "../app/components/BirthClockInput";
+import { validateProfileInput } from "../app/lib/profiles/types";
 import { birthCalendarCells,birthMonthDays,isSelectableBirthDate } from "../app/lib/guestFreeAnalyses/calendarPicker";
 const src=readFileSync("app/guest-saju/page.tsx","utf8");
 const picker=readFileSync("app/components/GuestBirthDatePicker.tsx","utf8");
@@ -10,15 +12,25 @@ assert(src.includes('grid grid-cols-1 gap-5 sm:grid-cols-2'));
 assert.equal((src.match(/flex min-w-0 flex-col gap-2/g)??[]).length,2);
 assert(src.includes('GuestBirthDatePicker id="guest-birth-date"')&&src.includes('min={GUEST_BIRTH_DATE_MIN}')&&src.includes('max={getGuestBirthDateMax()}'));
 assert(src.includes('isSelectableBirthDate(input.birthDate,GUEST_BIRTH_DATE_MIN,getGuestBirthDateMax())'));
-assert(src.includes('htmlFor="guest-birth-date"')&&src.includes('htmlFor="guest-birth-range"'));
+assert(src.includes('htmlFor="guest-birth-date"')&&src.includes("태어난 시각"));
 assert(picker.includes('box-border h-11 w-full')&&picker.includes('role="dialog"')&&picker.includes('aria-label="출생 연도"')&&picker.includes('aria-label="출생 월"'));
 assert(src.includes('placeholder="이름 또는 구분" className="mt-2 block box-border h-11'));
-const range=src.match(/<select id="guest-birth-range"[^\n]*/)?.[0]??"";
-assert(range.includes("h-11 w-full min-w-0 max-w-full"));
-assert(range.includes("disabled={input.birthTimeKnown===false}")&&range.includes("required={input.birthTimeKnown!==false}"));
-assert(src.includes('<option value="" disabled hidden>')&&!src.includes("태어난 시간대 선택")&&!src.includes("정확한 시각 직접 입력")&&!src.includes('birthTimeRange==="exact"'));
-assert(src.includes('birthTime: event.target.checked ? "12:00" : ""'));
-assert(src.includes('birthTime:""')&&src.includes('getBirthTimeOptions(birthTimeRange).includes(input.birthTime)')&&src.includes('getBirthTimeOptions(birthTimeRange).map'));
+const clock=readFileSync("app/components/BirthClockInput.tsx","utf8");
+assert(src.includes('<BirthClockInput prefix="guest-birth-"')&&src.includes("formatBirthClock(clockParts)")&&src.includes("birthTime:formatBirthClock(next)"));
+assert(!/BIRTH_TIME_RANGES|getBirthTimeOptions|guest-birth-range|birthTimeRange|시 · 분 선택/.test(src));
+assert(clock.includes('aria-label="태어난 시"')&&clock.includes('aria-label="태어난 분"')&&clock.includes('inputMode="numeric"')&&clock.includes("maxLength={2}"));
+assert(clock.includes("minuteRef.current?.focus()")&&clock.includes("disabled={!known}"));
+assert(src.includes('birthTime: event.target.checked ? "12:00" : ""')&&src.includes('setClockParts(["",""])'));
+for(let h=0;h<24;h++)for(let m=0;m<60;m++){
+ const hour=String(h).padStart(2,"0"),minute=String(m).padStart(2,"0");
+ assert.equal(formatBirthClock([hour,minute]),hour+":"+minute);
+}
+for(const parts of [["",""],["12",""],["","34"],["24","00"],["00","60"],["-1","30"],["1.5","00"],["ab","00"],["000","01"],["12","001"]])assert.equal(formatBirthClock(parts),"");
+assert.equal(formatBirthClock(["0","5"]),"00:05");
+const profile={label:"합성 검증",relationshipType:"self",birthDate:"1990-01-01",gender:"남성",calendarType:"양력",isLeapMonth:false};
+for(const parts of [["00","00"],["01","30"],["01","31"],["23","30"],["23","31"],["23","59"]])assert(validateProfileInput({...profile,birthTime:formatBirthClock(parts),birthTimeKnown:true}).valid);
+assert(validateProfileInput({...profile,birthTime:"12:00",birthTimeKnown:false}).valid);
+assert(!validateProfileInput({...profile,birthTime:"09:30",birthTimeKnown:false}).valid);
 assert(src.includes('method: "POST"')&&src.includes('"/api/guest-free-analysis/start"'));
 assert(!src.includes("로그인 없이 출생 정보를 입력하면")&&!src.includes("결과에서 궁금한 질문이 생기면"));
 assert.equal(BIRTH_TIME_RANGES.length,13);
@@ -34,4 +46,4 @@ for(const valid of ["1900-01-01","2000-02-29","2026-12-05"])assert(isSelectableB
 const footer=readFileSync("app/components/HomeExperience.tsx","utf8").split("function Footer()")[1].split("function StarField()")[0];
 assert(footer.includes("text-xs")&&footer.includes("sm:text-[13px]")&&footer.includes("leading-5"));
 for(const path of ["/terms","/privacy","/refund"])assert(footer.includes('href="'+path+'"'));
-console.log("guest-saju-mobile-field-layout-regression: PASS (compact inputs, custom calendar 1524 months, date bounds and leap years, 13 ranges and 1440 exact minutes, no direct entry, legal links)");
+console.log("guest-saju-mobile-field-layout-regression: PASS (compact inputs, custom calendar 1524 months, date bounds and leap years, legacy range coverage and all 1440 direct-entry minutes, legal links)");

@@ -1,5 +1,6 @@
 "use client";
-import React,{useId,useRef,useState} from "react";
+import React,{useId,useState} from "react";
+import {BirthClockInput,formatBirthClock} from "../BirthClockInput";
 import type {ProfileInput} from "../../lib/profiles/types";
 export type GuestPreviewSelection={draft:ConversionBirthDraft;confirmedSolarDate?:string;birth:ProfileInput;chart:ConversionChart};
 import { buildConversionChart,type ConversionChart } from "../../lib/purchaseConversion/chartPreview";
@@ -19,7 +20,6 @@ export function ConversionBirthInput({productId,onPreview,selfOnly=false,formId,
  const [draft,setDraft]=useState(()=>initialDraft??emptyConversionBirthDraft());
  const [lunarParts,setLunarParts]=useState(()=>initialDraft?.calendarType==="음력"?initialDraft.birthDate.split("-").map((value,index)=>index===0?value:String(Number(value))):["","",""]);
  const [clockParts,setClockParts]=useState(()=>initialDraft?.birthTimeKnown&&initialDraft.birthTime?initialDraft.birthTime.split(":"):["",""]);
- const minuteRef=useRef<HTMLInputElement>(null);
  const invalidHour=draft.birthTimeKnown&&clockParts[0]!==""&&Number(clockParts[0])>23;
  const invalidMinute=draft.birthTimeKnown&&clockParts[1]!==""&&Number(clockParts[1])>59;
  const [chart,setChart]=useState<ConversionChart|null>(null);
@@ -33,13 +33,6 @@ export function ConversionBirthInput({productId,onPreview,selfOnly=false,formId,
  function lunarPart(index:number,value:string){
    const next=lunarParts.map((v,i)=>i===index?value:v);setLunarParts(next);
    patch({birthDate:next.every(Boolean)?next[0]+"-"+pad(next[1])+"-"+pad(next[2]):""});
- }
- function changeClock(index:number,value:string){
-   const next=clockParts.map((part,i)=>i===index?value.replace(/[^0-9]/g,"").slice(0,2):part);
-   setClockParts(next);
-   patch({range:"",rangeOnly:false,birthTime:next.every(Boolean)?next.map(pad).join(":"):""});
-   // Move focus only after a valid two-digit hour; keep invalid hours editable.
-   if(index===0&&next[0].length===2&&Number(next[0])<=23){minuteRef.current?.focus();minuteRef.current?.select();}
  }
  function clear(){setClockParts(["",""]);setChart(null);setConfirmation(null);setApprovedSolarDate(undefined);setDraft(emptyConversionBirthDraft());setLunarParts(["","",""]);setResult(null);setMessage("");}
  return <form id={formId} data-conversion-birth-draft="true" autoComplete="off" className="mt-4 space-y-4" onSubmit={event=>{
@@ -62,11 +55,7 @@ export function ConversionBirthInput({productId,onPreview,selfOnly=false,formId,
    <div data-conversion-birth-row="true" className={"relative flex flex-wrap items-start gap-2 "+(draft.calendarType==="양력"?"max-w-[19rem]":"max-w-[28rem]")}>
    {draft.calendarType==="양력"?<div data-conversion-birth-date="true" className="min-w-0 max-w-[11.5rem] flex-[1_1_10rem] space-y-2"><label htmlFor={prefix+"date"} className="block text-sm font-bold">생년월일</label><GuestBirthDatePicker id={prefix+"date"} value={draft.birthDate} min={GUEST_BIRTH_DATE_MIN} max={max} compact inlineRow onChange={birthDate=>patch({birthDate})}/></div>:<fieldset className="min-w-0 w-full max-w-[20rem] space-y-2"><legend className="text-sm font-bold">음력 생년월일</legend><div className="grid grid-cols-3 gap-2">{[Array.from({length:Number(max.slice(0,4))-1899},(_,i)=>String(Number(max.slice(0,4))-i)),Array.from({length:12},(_,i)=>String(i+1)),Array.from({length:30},(_,i)=>String(i+1))].map((options,i)=><select key={i} aria-label={["음력 연도","음력 월","음력 일"][i]} value={lunarParts[i]} onChange={e=>lunarPart(i,e.target.value)} className={field}><option value="">{["연도","월","일"][i]}</option>{options.map(v=><option key={v} value={v}>{v}{["년","월","일"][i]}</option>)}</select>)}</div><label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" checked={draft.isLeapMonth} onChange={e=>patch({isLeapMonth:e.target.checked})}/>윤달</label><p className="text-xs leading-5 text-[#645677]">음력 생일과 윤달이 맞는지 확인할게요. 윤달은 음력에서 같은 달이 한 번 더 있는 달이에요.</p></fieldset>}
    <fieldset className="w-[6.75rem] min-w-0 shrink-0 space-y-2"><legend className="text-sm font-bold">태어난 시각</legend>
-   <div data-conversion-birth-clock="true" role="group" aria-label="시 · 분 직접 입력 (24시간제)" className={"flex h-11 w-full min-w-0 items-center justify-center gap-1 rounded-xl border border-[#dccdea] bg-white px-2 focus-within:border-[#8452d2] focus-within:ring-1 focus-within:ring-[#8452d2]"+(!draft.birthTimeKnown?" opacity-60":"")}>
-     <input id={prefix+"hour"} aria-label="태어난 시" aria-invalid={invalidHour} aria-describedby={invalidHour?prefix+"clock-error":undefined} type="text" inputMode="numeric" autoComplete="off" maxLength={2} value={clockParts[0]} disabled={!draft.birthTimeKnown} onChange={e=>changeClock(0,e.target.value)} className="h-full w-8 min-w-0 rounded-md border-0 bg-transparent px-1 text-center text-base tabular-nums text-[#382052] placeholder:text-[#9c90ae] focus:outline-none focus-visible:bg-[#f5effd] aria-invalid:text-red-700 disabled:cursor-not-allowed" placeholder="__"/>
-     <span aria-hidden="true" className="select-none text-base font-semibold text-[#685a7b]">:</span>
-     <input ref={minuteRef} id={prefix+"minute"} aria-label="태어난 분" aria-invalid={invalidMinute} aria-describedby={invalidMinute?prefix+"clock-error":undefined} type="text" inputMode="numeric" autoComplete="off" maxLength={2} value={clockParts[1]} disabled={!draft.birthTimeKnown} onChange={e=>changeClock(1,e.target.value)} className="h-full w-8 min-w-0 rounded-md border-0 bg-transparent px-1 text-center text-base tabular-nums text-[#382052] placeholder:text-[#9c90ae] focus:outline-none focus-visible:bg-[#f5effd] aria-invalid:text-red-700 disabled:cursor-not-allowed" placeholder="__"/>
-   </div>
+   <BirthClockInput prefix={prefix} clockParts={clockParts} known={draft.birthTimeKnown} onChange={next=>{setClockParts(next);patch({range:"",rangeOnly:false,birthTime:formatBirthClock(next)});}}/>
    </fieldset>
    </div>
    {invalidHour||invalidMinute?<p id={prefix+"clock-error"} aria-live="polite" className="text-xs leading-5 text-red-700">{invalidHour?"시는 00~23 사이로 입력해 주세요.":"분은 00~59 사이로 입력해 주세요."}</p>:null}

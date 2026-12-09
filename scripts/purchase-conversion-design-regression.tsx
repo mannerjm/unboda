@@ -691,27 +691,19 @@ console.log("public storefront shared design mount: PASS");
  }
 }
 
-// Direct numeric input must replace the two-step traditional hour selection.
+// Direct numeric entry uses the same control on free and paid guest routes.
 {
  const birthUI=readFileSync("app/components/purchaseConversion/ConversionBirthInput.tsx","utf8");
- assert(birthUI.includes('aria-label="태어난 시"') && birthUI.includes('aria-label="태어난 분"') && birthUI.includes('inputMode="numeric"') && !birthUI.includes("BIRTH_TIME_RANGES") && !birthUI.includes("getBirthTimeOptions"), "direct clock UI without traditional-hour dropdown");
-}
-
-// One visual time field; retain both accessible numeric inputs and their direct-entry behavior.
-assert(readFileSync("app/components/purchaseConversion/ConversionBirthInput.tsx","utf8").includes('data-conversion-birth-clock="true"'), "birth clock must have a single shared field");
-
-// Compact side-by-side date and clock; calendar remains anchored to the full row.
-{
- const birthUI=readFileSync("app/components/purchaseConversion/ConversionBirthInput.tsx","utf8");
+ const clockUI=readFileSync("app/components/BirthClockInput.tsx","utf8");
+ const freeUI=readFileSync("app/guest-saju/page.tsx","utf8");
  const picker=readFileSync("app/components/GuestBirthDatePicker.tsx","utf8");
- assert(birthUI.includes('data-conversion-birth-row="true"') && birthUI.includes("w-[6.75rem]") && birthUI.includes("compact inlineRow") && (birthUI.match(/placeholder="__"/g)||[]).length===2);
- assert(picker.includes("inlineRow=false") && picker.includes('inlineRow?"static":"relative"'));
-}
-
-// Auto-advance only for a valid two-digit hour, preserving empty placeholders and correction.
-{
- const birthUI=readFileSync("app/components/purchaseConversion/ConversionBirthInput.tsx","utf8");
- assert(birthUI.includes("index===0&&next[0].length===2&&Number(next[0])<=23")&&birthUI.includes("minuteRef.current?.focus()")&&birthUI.includes("aria-invalid={invalidHour}")&&birthUI.includes("aria-invalid={invalidMinute}"));
+ assert(birthUI.includes("<BirthClockInput")&&freeUI.includes("<BirthClockInput"),"reuse direct clock");
+ assert(clockUI.includes('aria-label="태어난 시"')&&clockUI.includes('aria-label="태어난 분"')&&clockUI.includes('inputMode="numeric"'));
+ assert(![birthUI,freeUI].some(source=>source.includes("BIRTH_TIME_RANGES")||source.includes("getBirthTimeOptions")));
+ assert(clockUI.includes('data-conversion-birth-clock="true"')&&(clockUI.match(/placeholder="__"/g)||[]).length===2);
+ assert(birthUI.includes('data-conversion-birth-row="true"')&&birthUI.includes("w-[6.75rem]")&&birthUI.includes("compact inlineRow"));
+ assert(picker.includes("inlineRow=false")&&picker.includes('inlineRow?"static":"relative"'));
+ assert(clockUI.includes("index===0&&next[0].length===2&&Number(next[0])<=23")&&clockUI.includes("minuteRef.current?.focus()")&&clockUI.includes("aria-invalid={invalidHour}")&&clockUI.includes("aria-invalid={invalidMinute}"));
 }
 
 // Canonical detail uses the same already-tested guest form and purchase transition.

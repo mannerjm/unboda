@@ -92,7 +92,7 @@ export function buildPersonalPreview(productId:string,chart:ConversionChart,seas
  return {fact,interpretation,question:productId==="wealth"?"내 사주에 맞는 돈 관리 방법은 무엇일까요?":"함께 쓰는 돈, 나는 어떤 기준을 세우면 좋을까요?",topic:productId==="wealth"?"내 사주 속 돈의 흐름":"내 사주와 함께 쓰는 돈"};
 }
 
-/** Two verified natal charts, never a compatibility score or a prediction of the other person's feelings. */
+/** Two validated natal calculations, never a compatibility score or a prediction of the other person's feelings. This is display-only, not purchase authorization. */
 const pairFocus:Readonly<Record<string,{topic:string;advice:string}>>={
  "compatibility-romantic":{topic:"연인·배우자 궁합",advice:"애정 표현과 함께 보내는 시간에 대해 서로 기대하는 점을 이야기해 보세요."},
  "compatibility-workplace":{topic:"직장·동료 궁합",advice:"업무 속도와 보고 방식, 역할 분담에 대한 서로의 기대를 확인해 보세요."},

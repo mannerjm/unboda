@@ -38,6 +38,7 @@ export function ConversionBirthInput({productId,onPreview,selfOnly=false}:{produ
    const next=clockParts.map((part,i)=>i===index?value.replace(/[^0-9]/g,"").slice(0,2):part);
    setClockParts(next);
    patch({range:"",rangeOnly:false,birthTime:next.every(Boolean)?next.map(pad).join(":"):""});
+   // Move focus only after a valid two-digit hour; keep invalid hours editable.
    if(index===0&&next[0].length===2&&Number(next[0])<=23){minuteRef.current?.focus();minuteRef.current?.select();}
  }
  function clear(){setClockParts(["",""]);setChart(null);setConfirmation(null);setApprovedSolarDate(undefined);setDraft(emptyConversionBirthDraft());setLunarParts(["","",""]);setResult(null);setMessage("");}

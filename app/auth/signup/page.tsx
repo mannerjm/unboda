@@ -1,7 +1,7 @@
 "use client";
 import { useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import {getConversionResumeProduct,getPublicConversionResumeProduct} from "@/app/lib/customerEntry/returnTo";
+import {getConversionResumeProduct,getPublicConversionResumeProduct,getCompatibilityGuestResumeSlug} from "@/app/lib/customerEntry/returnTo";
 import {ConversionAuthContext} from "@/app/components/purchaseConversion/ConversionAuthContext";
 import { getAuthBackHref, getSafeReturnTo } from "@/app/lib/auth";
 import { getSignupCompletionState } from "@/app/lib/signupPolicy/completion";
@@ -15,6 +15,7 @@ function SignupPageContent() {
   const returnTo = searchParams.get("returnTo") ?? undefined;
   const safeReturnTo = getSafeReturnTo(returnTo, "/saju");
   const conversionResume=Boolean(getConversionResumeProduct(safeReturnTo)||getPublicConversionResumeProduct(safeReturnTo));
+  const compatibilityResume=Boolean(getCompatibilityGuestResumeSlug(safeReturnTo));
   const origin = searchParams.get("origin");
   const isGuestOrigin = origin === "guest-result" || origin === "guest-result-navigation" || origin === "guest-navigation";
   const isGuestRecommendationContinuation = safeReturnTo === "/recommendations"
@@ -129,12 +130,12 @@ function SignupPageContent() {
             <p className="mt-4 text-sm leading-7 text-[#626b85]">
               <strong>{email}</strong> 주소로 확인 이메일을 보냈습니다.
               <br />
-              {conversionResume?"이메일의 인증 링크를 누르면 선택한 상품으로 돌아가요.":"이메일의 링크를 클릭하면 로그인이 완료됩니다."}
+              {(conversionResume||compatibilityResume)?"이메일의 인증 링크를 누르면 선택한 상품으로 돌아가요.":"이메일의 링크를 클릭하면 로그인이 완료됩니다."}
             </p>
             <p className="mt-4 text-xs text-[#7b8299]">
               이메일이 오지 않으면 스팸함을 확인해 주세요.
             </p>
-            {conversionResume?<><ConversionAuthContext returnTo={safeReturnTo}/><Link href={safeReturnTo} className="mt-4 block rounded-xl bg-[#704ad0] px-4 py-3 font-bold text-white">이메일 인증 완료했어요</Link>{!conversionRecoverySaved?<p className="mt-2 text-xs text-[#626b85]">사주를 입력한 브라우저에서 계속해 주세요.</p>:null}</>:null}
+            {(conversionResume||compatibilityResume)?<><ConversionAuthContext returnTo={safeReturnTo}/><Link href={safeReturnTo} className="mt-4 block rounded-xl bg-[#704ad0] px-4 py-3 font-bold text-white">이메일 인증 완료했어요</Link>{!conversionRecoverySaved?<p className="mt-2 text-xs text-[#626b85]">사주를 입력한 브라우저에서 계속해 주세요.</p>:null}</>:null}
           </section>
         </div>
       </main>

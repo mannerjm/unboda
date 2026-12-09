@@ -60,6 +60,7 @@ try{
      assert((await body.innerText()).trim().length>0,"personal reading must not be empty");
      const steps=page.locator("[data-conversion-steps]");
      assert.equal(await steps.locator("span.sr-only").count(),3);
+     assert(await steps.locator("span.sr-only").first().evaluate(el=>{const r=el.getBoundingClientRect();return r.width<=1&&r.height<=1;}),"stage label is visually hidden");
      assert.equal(await steps.locator("span:not(.sr-only)").count(),3);
      assert.equal(await steps.locator("[aria-current=step]").count(),1);
      if(viewport.width<1024){

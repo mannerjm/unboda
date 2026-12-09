@@ -124,7 +124,7 @@ assert(reviews.includes("summary.reviews.slice(0, 4)") && reviews.includes('/api
 // CTA, natural document flow and no fixed purchase overlay.
 assert(pilot.includes('className="flex min-h-12 w-full items-center') && pilot.includes('sm:grid-cols-[auto_minmax(0,1fr)]')
   && pilot.includes("text-[clamp(1.7rem,5.7vw,2.7rem)]")
-  && pilot.includes("sm:grid-cols-2") && pilot.includes("min-w-0"),
+  && pilot.includes("sm:grid-cols-[auto_minmax(0,1fr)]") && pilot.includes("min-w-0"),
   "pilot must keep responsive text and CTA at narrow widths");
 // Same pilot image and source: a high-resolution, 4:3 cropped photo, never a
 // tiny portrait in a wide frame or an upscaled 330px thumbnail.

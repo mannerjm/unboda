@@ -706,7 +706,7 @@ assert(readFileSync("app/components/purchaseConversion/ConversionBirthInput.tsx"
  assert(detail.includes("publicGuestJourney&&unpurchased&&!pendingSale&&!profileId&&!guestRecommendation")&&detail.includes("selfOnly renderIntro={renderIntro}"));
  assert(legacyGuest.includes("getPublicGuestSelection(productId)")&&legacyGuest.includes("await getCurrentUser()"));
  for(const id of getLaunchProductIds()){
-  const model=buildConversionDesignModel(id)!;
+  const model=buildConversionDesignModel(id,id==="new-year-fortune"?2027:undefined)!;
   const html=renderToStaticMarkup(<ConversionGuestJourney model={model} catalogHref={model.canonicalPath} selfOnly beginPurchase={async()=>({ok:false})} renderIntro={entry=><ConversionIntroDesign model={model} birthEntry={entry} beforePurchase={<div>구매 인증 후기</div>}/>}/>);
   assert(html.includes('data-conversion-birth-draft="true"')&&html.includes("구매 인증 후기")&&!html.includes("내 분석 미리보기")&&!html.includes("data-conversion-guest-result"),id);
  }

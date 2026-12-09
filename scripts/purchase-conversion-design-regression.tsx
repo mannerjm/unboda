@@ -689,3 +689,9 @@ assert(readFileSync("app/components/purchaseConversion/ConversionBirthInput.tsx"
  assert(birthUI.includes('data-conversion-birth-row="true"') && birthUI.includes("w-[6.75rem]") && birthUI.includes("compact inlineRow") && (birthUI.match(/placeholder="__"/g)||[]).length===2);
  assert(picker.includes("inlineRow=false") && picker.includes('inlineRow?"static":"relative"'));
 }
+
+// Auto-advance only for a valid two-digit hour, preserving empty placeholders and correction.
+{
+ const birthUI=readFileSync("app/components/purchaseConversion/ConversionBirthInput.tsx","utf8");
+ assert(birthUI.includes("index===0&&next[0].length===2&&Number(next[0])<=23")&&birthUI.includes("minuteRef.current?.focus()")&&birthUI.includes("aria-invalid={invalidHour}")&&birthUI.includes("aria-invalid={invalidMinute}"));
+}

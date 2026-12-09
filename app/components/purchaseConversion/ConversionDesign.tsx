@@ -12,7 +12,7 @@ import { getConversionTeacher } from "../../lib/purchaseConversion/teacherPresen
 import type { ConversionDesignModel } from "../../lib/purchaseConversion/designModel";
 
 const formatPrice=(amount:number)=>amount.toLocaleString("ko-KR")+"원";
-const frame="mx-auto w-full max-w-[760px] min-w-0 rounded-3xl border border-[#e8dcf5] bg-[#fcf9ff] text-[#2e2044] shadow-sm";
+const frame="mx-auto w-full max-w-[760px] lg:max-w-[836px] min-w-0 rounded-3xl border border-[#e8dcf5] bg-[#fcf9ff] text-[#2e2044] shadow-sm";
 /** Shared storefront presentation. Only the explicitly isolated pilot supplies a navigation destination. */
 export function ConversionIntroDesign({model,pilotPreviewHref,pilotCatalogHref,birthEntry,beforePurchase,publicAction,headingLevel="h1"}:{model:ConversionDesignModel;pilotPreviewHref?:string;pilotCatalogHref?:string;birthEntry?:React.ReactNode;beforePurchase?:React.ReactNode;publicAction?:{eyebrow:string;heading:string;description:string};headingLevel?:"h1"|"h2"}) {
   const Heading=headingLevel;

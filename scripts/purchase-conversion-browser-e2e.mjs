@@ -74,6 +74,11 @@ try{
    assert.equal(await page.locator('[data-conversion-design="preview"]').count(),1);
    assert.equal(await page.locator('[data-conversion-birth-draft="true"]').count(),0);
    await checkWidth();
+   assert.equal(await page.evaluate(()=>document.documentElement.dataset.purchaseIntent),undefined);
+   assert(!page.url().includes("1990")&&!page.url().includes(encodeURIComponent("합성 신규 고객")));
+   await button("결제하고 전체 풀이 보기").click();
+   await page.getByRole("alert").filter({hasText:"구매를 준비하지 못했어요."}).waitFor();
+   assert.equal(await page.evaluate(()=>document.documentElement.dataset.purchaseIntent),"confirmed");
    await button("다시 입력 ›").click();
    await page.locator('[data-conversion-birth-draft="true"]').waitFor();
    await page.goto(origin);await expectChart("empty");

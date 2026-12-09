@@ -182,7 +182,7 @@ export default function GuestSajuPage() {
             <div className="flex min-w-0 flex-col gap-2">
               <fieldset className="w-[6.75rem] min-w-0 space-y-2">
                 <legend className="block text-sm font-bold leading-5">태어난 시각</legend>
-                <BirthClockInput prefix="guest-birth-" clockParts={clockParts} known={input.birthTimeKnown!==false} onChange={next=>{setClockParts(next);setInput(previous=>({...previous,birthTime:formatBirthClock(next)}));}}/>
+                <BirthClockInput prefix="guest-birth-" appearance="free" clockParts={clockParts} known={input.birthTimeKnown!==false} onChange={next=>{setClockParts(next);setInput(previous=>({...previous,birthTime:formatBirthClock(next)}));}}/>
               </fieldset>
               {invalidHour||invalidMinute?<p id="guest-birth-clock-error" aria-live="polite" className="text-xs leading-5 text-red-700">{invalidHour?"시는 00~23 사이로 입력해 주세요.":"분은 00~59 사이로 입력해 주세요."}</p>:null}
               <label className="flex min-h-11 items-center gap-2 text-sm font-semibold">

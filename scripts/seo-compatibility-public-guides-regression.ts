@@ -67,6 +67,7 @@ const breadcrumbSource = readFileSync("app/components/PublicBreadcrumbs.tsx", "u
 assert(breadcrumbSource.includes("<StructuredData data={buildBreadcrumbStructuredData(items)}"), "preserve product breadcrumb JSON-LD");
 assert(!/<(?:nav|ol|li|Link)\b/.test(breadcrumbSource), "product details must not show a redundant breadcrumb navigation row");
 const guidePage = readFileSync("app/special-analysis/compatibility/guide/[slug]/page.tsx", "utf8");
+assert(!guidePage.includes("다른 궁합 분석") && !guidePage.includes("COMPATIBILITY_GUIDE_SLUGS.filter"), "keep other product link rows off all compatibility details");
 assert(guidePage.includes("generateStaticParams"), "guide should be statically enumerated");
 assert(guidePage.includes("dynamicParams = false"), "unknown guide URL must 404");
 assert(guidePage.includes("buildPublicMetadata"), "public guide needs title, description, canonical and index");

@@ -14,11 +14,11 @@ const option=(selected:boolean)=>field+(selected?" !border-[#8452d2] !bg-[#f1e7f
 const relationships=[["self","본인"],["spouse","배우자"],["child","자녀"],["parent","부모"],["sibling","형제·자매"],["other","기타"]] as const;
 const pad=(v:string)=>v.padStart(2,"0");
 /** Unmounted, offline UI. No API calls, browser storage, analytics, or profile creation. */
-export function ConversionBirthInput({productId,onPreview,selfOnly=false}:{productId:string;onPreview?:(selection:GuestPreviewSelection)=>void;selfOnly?:boolean}){
+export function ConversionBirthInput({productId,onPreview,selfOnly=false,formId,externalActions=false,hideRelationship=false,initialDraft,initialSolarDate,maxLabelLength=100}:{productId:string;onPreview?:(selection:GuestPreviewSelection)=>void;selfOnly?:boolean;formId?:string;externalActions?:boolean;hideRelationship?:boolean;initialDraft?:ConversionBirthDraft;initialSolarDate?:string;maxLabelLength?:number}){
  const prefix=useId();
- const [draft,setDraft]=useState(emptyConversionBirthDraft);
- const [lunarParts,setLunarParts]=useState(["","",""]);
- const [clockParts,setClockParts]=useState(["",""]);
+ const [draft,setDraft]=useState(()=>initialDraft??emptyConversionBirthDraft());
+ const [lunarParts,setLunarParts]=useState(()=>initialDraft?.calendarType==="음력"?initialDraft.birthDate.split("-"):["","",""]);
+ const [clockParts,setClockParts]=useState(()=>initialDraft?.birthTimeKnown&&initialDraft.birthTime?initialDraft.birthTime.split(":"):["",""]);
  const minuteRef=useRef<HTMLInputElement>(null);
  const invalidHour=draft.birthTimeKnown&&clockParts[0]!==""&&Number(clockParts[0])>23;
  const invalidMinute=draft.birthTimeKnown&&clockParts[1]!==""&&Number(clockParts[1])>59;
@@ -26,7 +26,7 @@ export function ConversionBirthInput({productId,onPreview,selfOnly=false}:{produ
  const [result,setResult]=useState<"valid"|"invalid"|null>(null);
  const [message,setMessage]=useState("");
  const [confirmation,setConfirmation]=useState<{originalBirthDate:string;isLeapMonth:boolean;solarDate:string}|null>(null);
- const [approvedSolarDate,setApprovedSolarDate]=useState<string|undefined>();
+ const [approvedSolarDate,setApprovedSolarDate]=useState<string|undefined>(initialSolarDate);
  const max=getGuestBirthDateMax();
  const requiresTime=getAnalysisEditionPolicy(productId)==="DAEUN";
  function patch(value:Partial<ConversionBirthDraft>){setChart(null);setConfirmation(null);setApprovedSolarDate(undefined);setResult(null);setMessage("");setDraft(old=>({...old,...value}));}
@@ -42,7 +42,7 @@ export function ConversionBirthInput({productId,onPreview,selfOnly=false}:{produ
    if(index===0&&next[0].length===2&&Number(next[0])<=23){minuteRef.current?.focus();minuteRef.current?.select();}
  }
  function clear(){setClockParts(["",""]);setChart(null);setConfirmation(null);setApprovedSolarDate(undefined);setDraft(emptyConversionBirthDraft());setLunarParts(["","",""]);setResult(null);setMessage("");}
- return <form data-conversion-birth-draft="true" autoComplete="off" className="mt-4 space-y-4" onSubmit={event=>{
+ return <form id={formId} data-conversion-birth-draft="true" autoComplete="off" className="mt-4 space-y-4" onSubmit={event=>{
    event.preventDefault();
    const checked=validateConversionBirthDraft(draft,productId,new Date(),approvedSolarDate);
    setConfirmation(checked.valid?null:checked.solarConfirmation??null);
@@ -53,8 +53,8 @@ export function ConversionBirthInput({productId,onPreview,selfOnly=false}:{produ
    setMessage(checked.valid?(calculated?"사주를 확인했어요.":"사주를 볼 수 없어요. 생일과 시간을 다시 확인해 주세요."):checked.error);
  }}>
    <fieldset className="space-y-4 min-w-0">
-   <div className="space-y-2"><label htmlFor={prefix+"label"} className="text-sm font-bold">이름 또는 별명</label><input id={prefix+"label"} autoComplete="off" maxLength={100} value={draft.label} onChange={e=>patch({label:e.target.value})} className={field} placeholder="이름 또는 별명" required/></div>
-   <div className="space-y-2"><label htmlFor={prefix+"relation"} className="text-sm font-bold">누구의 사주인가요?</label><select id={prefix+"relation"} value={draft.relationshipType} className={field} onChange={e=>patch({relationshipType:e.target.value as ConversionBirthDraft["relationshipType"]})}>{relationships.filter(([v])=>!selfOnly||v==="self").map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></div>
+   <div className="space-y-2"><label htmlFor={prefix+"label"} className="text-sm font-bold">이름 또는 별명</label><input id={prefix+"label"} autoComplete="off" maxLength={maxLabelLength} value={draft.label} onChange={e=>patch({label:e.target.value})} className={field} placeholder="이름 또는 별명" required/></div>
+   {!hideRelationship?<div className="space-y-2"><label htmlFor={prefix+"relation"} className="text-sm font-bold">누구의 사주인가요?</label><select id={prefix+"relation"} value={draft.relationshipType} className={field} onChange={e=>patch({relationshipType:e.target.value as ConversionBirthDraft["relationshipType"]})}>{relationships.filter(([v])=>!selfOnly||v==="self").map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></div>:null}
    <fieldset className="space-y-2"><legend className="text-sm font-bold">성별</legend><div className="grid grid-cols-2 gap-2">{(["남성","여성"] as const).map(g=><button key={g} type="button" aria-pressed={draft.gender===g} onClick={()=>patch({gender:g})} className={option(draft.gender===g)}>{g}</button>)}</div></fieldset>
    <fieldset className="space-y-2"><legend className="text-sm font-bold">양력 · 음력</legend><div className="grid grid-cols-2 gap-2">{(["양력","음력"] as const).map(v=><button key={v} type="button" aria-pressed={draft.calendarType===v} onClick={()=>{if(v!==draft.calendarType){setLunarParts(["","",""]);patch({calendarType:v,isLeapMonth:false,birthDate:""});}}} className={option(draft.calendarType===v)}>{v}</button>)}</div></fieldset>
    <div className="space-y-1">
@@ -79,7 +79,7 @@ export function ConversionBirthInput({productId,onPreview,selfOnly=false}:{produ
      <p>같은 날의 양력 생일로 저장할 준비를 해요. 이미 저장한 생일은 바뀌지 않아요.</p>
      <label className="flex min-h-11 items-start gap-2"><input type="checkbox" className="mt-1" checked={approvedSolarDate===confirmation.solarDate} onChange={e=>{setChart(null);setApprovedSolarDate(e.target.checked?confirmation.solarDate:undefined);setResult(null);setMessage("");}}/>위 양력 생일로 준비해 주세요.</label>
    </section>:null}
-   <div className="flex gap-2"><button type="button" onClick={clear} className="min-h-11 rounded-xl border border-[#dccdea] px-4 text-sm font-bold">다시 입력</button><button type="submit" className="min-h-11 flex-1 rounded-xl bg-[#704ad0] px-3 py-2 font-bold text-white">사주 미리 보기</button></div>
+   {!externalActions?<div className="flex gap-2"><button type="button" onClick={clear} className="min-h-11 rounded-xl border border-[#dccdea] px-4 text-sm font-bold">다시 입력</button><button type="submit" className="min-h-11 flex-1 rounded-xl bg-[#704ad0] px-3 py-2 font-bold text-white">사주 미리 보기</button></div>:null}
    <p role="status" aria-live="polite" className={"text-sm leading-6 "+(result==="invalid"?"text-red-700":"text-[#645677]")}>{message}</p>
    {onPreview?null:<ConversionChartPreview chart={chart}/>}
    </fieldset>

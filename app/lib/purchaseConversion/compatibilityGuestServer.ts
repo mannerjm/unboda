@@ -29,3 +29,9 @@ export async function readCompatibilityGuestForUser(productId:string){
   return {user,owned,active,matches,intent,isBound,revision:compatibilityGuestRevision((isBound?bound:raw)!)};
  }catch{return null;}
 }
+
+/** Restore only the anonymous, product-bound draft in the same browser. */
+export async function readAnonymousCompatibilityGuest(productId:string){
+ if(!isCompatibilityGuestReady(process.env))return undefined;
+ try{if(await getCurrentUser())return undefined;const jar=await cookies();return openCompatibilityGuest(process.env,productId,jar.get(COMPATIBILITY_GUEST_COOKIE)?.value)?.request;}catch{return undefined;}
+}

@@ -11,7 +11,6 @@ import type { PremiumProductDefinition } from "@/app/lib/premiumProductRegistry"
 import { getProductPricing } from "@/app/lib/productPricing";
 import { getReadablePaidQuestion } from "@/app/lib/premiumQuestionDisplay";
 import { saveAnalysisAction } from "@/app/lib/interestedAnalyses/actions";
-import { buildPaidAnalysisV4PreviewModel } from "@/app/lib/paidAnalysisV4PreviewModel";
 import ProductReviewSummary from "@/app/components/ProductReviewSummary";
 import WealthTeacherCard from "@/app/components/WealthTeacherCard";
 
@@ -95,7 +94,6 @@ export default function MoneySharedFinancePilotDetail({
   // Keep the original pilot photo and subject framing, matching the 4:3
   // high-resolution center crop used across the other 56 detail pages.
   const originalPhotoUrl = "https://images.pexels.com/photos/6964105/pexels-photo-6964105.jpeg?auto=compress&cs=tinysrgb&fit=crop&w=1200&h=900";
-  const preview = buildPaidAnalysisV4PreviewModel(product);
 
   const handleSave = async () => {
     if (savedState || isSaving) return;
@@ -238,60 +236,6 @@ export default function MoneySharedFinancePilotDetail({
           <p className="mt-5 break-keep text-center text-xs leading-6 text-[#83758e]">
             AI 상담은 보유한 리포트 범위와 질문권 등 별도 이용 조건에 따라 제공됩니다.
           </p>
-        </section>
-
-        <section className="mb-6 border-t border-[#ece5f4] pt-8" aria-labelledby="finance-purchase-note">
-          <h3 id="finance-purchase-note" className="text-xl font-black text-[#302048]">구매 전 확인할 내용</h3>
-          <p className="mt-2 break-keep text-sm leading-7 text-[#6e607b]">
-            이 리포트는 나의 사주와 공동 지출을 살펴보는 질문을 바탕으로 해석합니다.
-            상대방의 재산·속마음이나 관계 결과를 단정하지 않으며, 금융·법률 자문을 대신하지 않습니다.
-          </p>
-          <div className="mt-5 space-y-3">
-            {state === "not_purchased" ? (
-              <details className="rounded-xl border border-[#e5dcef] bg-[#fcfaff] px-4 py-4">
-                <summary className="cursor-pointer text-sm font-extrabold text-[#644696]">
-                  구매 후 리포트에서 확인할 내용
-                </summary>
-                <div className="mt-4 space-y-2 text-sm leading-7 text-[#5f5371]">
-                  <p>① 내 사주에서 살펴볼 수 있는 돈 관리 성향</p>
-                  <p>② 공동 비용의 결정·정산·분담을 확인할 질문</p>
-                  <p>③ 상황이 바뀔 때 다시 합의할 기준과 점검 순서</p>
-                </div>
-                <details className="mt-4 rounded-lg border border-[#e7e0ef] bg-white px-4 py-3">
-                  <summary className="cursor-pointer text-sm font-bold text-[#7658a7]">
-                    이 분석에서는 무엇을 알아볼까요?
-                  </summary>
-                  <p className="mt-4 text-sm leading-7 text-[#645573]">
-                    구매 후 받을 리포트의 주요 내용을 미리 살펴보세요.
-                  </p>
-                  {preview ? (
-                    <ol className="mt-3 grid gap-x-5 gap-y-4 sm:grid-cols-2">
-                      {preview.cards.map((card, index) => {
-                        const step = FRIENDLY_REPORT_STEPS[index];
-                        return (
-                          <li key={card.step} className="min-w-0 border-b border-[#eee5f5] pb-3">
-                            <p className="text-xs font-black text-[#9069c0]">{card.step} · {step?.title ?? card.eyebrow}</p>
-                            <p className="mt-1 break-keep text-sm leading-6 text-[#625471]">{step?.description ?? card.title}</p>
-                          </li>
-                        );
-                      })}
-                    </ol>
-                  ) : null}
-                  <p className="mt-4 break-keep text-xs leading-6 text-[#81728e]">
-                    개인별 분석 결과는 결제 후 생성되는 리포트에서 확인할 수 있습니다.
-                  </p>
-                </details>
-              </details>
-            ) : null}
-            <details className="rounded-xl border border-[#e5dcef] bg-white px-4 py-4">
-              <summary className="cursor-pointer text-sm font-extrabold text-[#644696]">결제 후 이용 순서와 보관 기간</summary>
-              <ol className="mt-3 list-decimal space-y-1.5 pl-5 text-sm leading-7 text-[#645673]">
-                <li>분석 대상 프로필과 결제 금액을 확인해요.</li>
-                <li>결제가 승인되면 개인화 리포트 생성이 시작돼요.</li>
-                <li>새로 구매한 리포트는 결제일부터 12개월 동안 구매한 분석에서 다시 볼 수 있어요.</li>
-              </ol>
-            </details>
-          </div>
         </section>
 
         {state === "not_purchased" ? <ProductReviewSummary productId={product.id} compactWhenEmpty /> : null}

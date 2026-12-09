@@ -54,6 +54,28 @@ try{
    const checkWidth=async()=>assert(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),"horizontal overflow "+viewport.width);
    page.setDefaultTimeout(12000);
    try{
+   await page.goto(origin+"/?shell=1&view=guest-inline&product=money-shared-finance");
+   assert.equal(await page.locator('[data-conversion-design="intro"]').count(),1);
+   assert.equal(await page.locator('[data-conversion-birth-draft="true"]').count(),1);
+   assert.equal(await button("내 분석 미리보기").count(),0);
+   assert.equal(await page.getByText("구매 인증 후기",{exact:true}).count(),1);
+   assert.equal(await button("관심 분석에 저장").count(),1);
+   await page.getByLabel("이름 또는 별명",{exact:true}).fill("합성 신규 고객");
+   await button("남성").click();
+   await page.getByRole("button",{name:"생년월일",exact:true}).click();
+   await page.getByLabel("출생 연도",{exact:true}).selectOption("1990");
+   await page.getByLabel("출생 월",{exact:true}).selectOption("1");
+   await button("1990-01-15").click();
+   await page.getByLabel("태어난 시",{exact:true}).fill("22");
+   await page.getByLabel("태어난 분",{exact:true}).fill("30");
+   await button("사주 미리 보기").click();
+   await page.locator('[data-conversion-guest-result="true"]').waitFor();
+   assert.equal(await page.locator('[data-conversion-design="intro"]').count(),0);
+   assert.equal(await page.locator('[data-conversion-design="preview"]').count(),1);
+   assert.equal(await page.locator('[data-conversion-birth-draft="true"]').count(),0);
+   await checkWidth();
+   await button("다시 입력 ›").click();
+   await page.locator('[data-conversion-birth-draft="true"]').waitFor();
    await page.goto(origin);await expectChart("empty");
    assert(await button("결제하고 전체 풀이 보기").isDisabled());
    const outline=page.locator("[data-conversion-locked-topics]");

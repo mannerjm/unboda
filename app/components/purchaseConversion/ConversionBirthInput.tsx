@@ -6,7 +6,6 @@ import { buildConversionChart,type ConversionChart } from "../../lib/purchaseCon
 import { ConversionChartPreview } from "./ConversionChartPreview";
 import GuestBirthDatePicker from "../GuestBirthDatePicker";
 import { GUEST_BIRTH_DATE_MIN,getGuestBirthDateMax } from "../../lib/guestFreeAnalyses/date";
-import { BIRTH_TIME_RANGES,getBirthTimeOptions } from "../../lib/guestFreeAnalyses/birthTimeRanges";
 import { getAnalysisEditionPolicy } from "../../lib/analysisEditionPolicy";
 import { emptyConversionBirthDraft,validateConversionBirthDraft,type ConversionBirthDraft } from "../../lib/purchaseConversion/birthDraft";
 
@@ -19,6 +18,7 @@ export function ConversionBirthInput({productId,onPreview,selfOnly=false}:{produ
  const prefix=useId();
  const [draft,setDraft]=useState(emptyConversionBirthDraft);
  const [lunarParts,setLunarParts]=useState(["","",""]);
+ const [clockParts,setClockParts]=useState(["",""]);
  const [chart,setChart]=useState<ConversionChart|null>(null);
  const [result,setResult]=useState<"valid"|"invalid"|null>(null);
  const [message,setMessage]=useState("");
@@ -31,7 +31,12 @@ export function ConversionBirthInput({productId,onPreview,selfOnly=false}:{produ
    const next=lunarParts.map((v,i)=>i===index?value:v);setLunarParts(next);
    patch({birthDate:next.every(Boolean)?next[0]+"-"+pad(next[1])+"-"+pad(next[2]):""});
  }
- function clear(){setChart(null);setConfirmation(null);setApprovedSolarDate(undefined);setDraft(emptyConversionBirthDraft());setLunarParts(["","",""]);setResult(null);setMessage("");}
+ function changeClock(index:number,value:string){
+   const next=clockParts.map((part,i)=>i===index?value.replace(/[^0-9]/g,"").slice(0,2):part);
+   setClockParts(next);
+   patch({range:"",rangeOnly:false,birthTime:next.every(Boolean)?next.map(pad).join(":"):""});
+ }
+ function clear(){setClockParts(["",""]);setChart(null);setConfirmation(null);setApprovedSolarDate(undefined);setDraft(emptyConversionBirthDraft());setLunarParts(["","",""]);setResult(null);setMessage("");}
  return <form data-conversion-birth-draft="true" autoComplete="off" className="mt-4 space-y-4" onSubmit={event=>{
    event.preventDefault();
    const checked=validateConversionBirthDraft(draft,productId,new Date(),approvedSolarDate);
@@ -48,10 +53,13 @@ export function ConversionBirthInput({productId,onPreview,selfOnly=false}:{produ
    <fieldset className="space-y-2"><legend className="text-sm font-bold">성별</legend><div className="grid grid-cols-2 gap-2">{(["남성","여성"] as const).map(g=><button key={g} type="button" aria-pressed={draft.gender===g} onClick={()=>patch({gender:g})} className={option(draft.gender===g)}>{g}</button>)}</div></fieldset>
    <fieldset className="space-y-2"><legend className="text-sm font-bold">양력 · 음력</legend><div className="grid grid-cols-2 gap-2">{(["양력","음력"] as const).map(v=><button key={v} type="button" aria-pressed={draft.calendarType===v} onClick={()=>{if(v!==draft.calendarType){setLunarParts(["","",""]);patch({calendarType:v,isLeapMonth:false,birthDate:""});}}} className={option(draft.calendarType===v)}>{v}</button>)}</div></fieldset>
    {draft.calendarType==="양력"?<div className="space-y-2"><label htmlFor={prefix+"date"} className="text-sm font-bold">생년월일</label><GuestBirthDatePicker id={prefix+"date"} value={draft.birthDate} min={GUEST_BIRTH_DATE_MIN} max={max} compact onChange={birthDate=>patch({birthDate})}/></div>:<fieldset className="space-y-2"><legend className="text-sm font-bold">음력 생년월일</legend><div className="grid grid-cols-3 gap-2">{[Array.from({length:Number(max.slice(0,4))-1899},(_,i)=>String(Number(max.slice(0,4))-i)),Array.from({length:12},(_,i)=>String(i+1)),Array.from({length:30},(_,i)=>String(i+1))].map((options,i)=><select key={i} aria-label={["음력 연도","음력 월","음력 일"][i]} value={lunarParts[i]} onChange={e=>lunarPart(i,e.target.value)} className={field}><option value="">{["연도","월","일"][i]}</option>{options.map(v=><option key={v} value={v}>{v}{["년","월","일"][i]}</option>)}</select>)}</div><label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" checked={draft.isLeapMonth} onChange={e=>patch({isLeapMonth:e.target.checked})}/>윤달</label><p className="text-xs leading-5 text-[#645677]">음력 생일과 윤달이 맞는지 확인할게요. 윤달은 음력에서 같은 달이 한 번 더 있는 달이에요.</p></fieldset>}
-   <div className="space-y-2"><label htmlFor={prefix+"range"} className="text-sm font-bold">태어난 시각</label><select id={prefix+"range"} className={field} value={draft.range} disabled={!draft.birthTimeKnown} onChange={e=>patch({range:e.target.value,birthTime:"",rangeOnly:false})}><option value="">태어난 시각 선택</option>{BIRTH_TIME_RANGES.map(v=><option key={v.id} value={v.id}>{v.label}</option>)}</select>
-   {draft.birthTimeKnown&&draft.range?<><label htmlFor={prefix+"time"} className="text-sm font-bold">정확한 시 · 분</label><select id={prefix+"time"} value={draft.birthTime} className={field} onChange={e=>patch({birthTime:e.target.value})}><option value="">시 · 분 선택</option>{getBirthTimeOptions(draft.range).map(v=><option key={v}>{v}</option>)}</select></>:null}
-   <label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" disabled={requiresTime} checked={!draft.birthTimeKnown} onChange={e=>patch({birthTimeKnown:!e.target.checked,range:"",birthTime:"",rangeOnly:false})}/>태어난 시간 모름</label>
-   {requiresTime||!draft.birthTimeKnown?<p className="text-xs leading-5 text-[#645677]">{requiresTime?"이 상품은 정확히 몇 시에 태어났는지 알아야 볼 수 있어요.":"태어난 시간을 모르면 시간에 해당하는 사주 글자는 보여주지 않아요."}</p>:null}</div>
+   <fieldset className="space-y-2"><legend className="text-sm font-bold">태어난 시각</legend>
+   <div className="grid grid-cols-2 gap-2">
+     <label className="min-w-0 space-y-1"><span className="text-xs font-semibold">시 (00~23)</span><input id={prefix+"hour"} aria-label="태어난 시" type="text" inputMode="numeric" autoComplete="off" maxLength={2} value={clockParts[0]} disabled={!draft.birthTimeKnown} onChange={e=>changeClock(0,e.target.value)} className={field+" disabled:opacity-60"} placeholder="예: 22"/></label>
+     <label className="min-w-0 space-y-1"><span className="text-xs font-semibold">분 (00~59)</span><input id={prefix+"minute"} aria-label="태어난 분" type="text" inputMode="numeric" autoComplete="off" maxLength={2} value={clockParts[1]} disabled={!draft.birthTimeKnown} onChange={e=>changeClock(1,e.target.value)} className={field+" disabled:opacity-60"} placeholder="예: 30"/></label>
+   </div>
+   <label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" disabled={requiresTime} checked={!draft.birthTimeKnown} onChange={e=>{setClockParts(["",""]);patch({birthTimeKnown:!e.target.checked,range:"",birthTime:"",rangeOnly:false});}}/>태어난 시간 모름</label>
+   {requiresTime||!draft.birthTimeKnown?<p className="text-xs leading-5 text-[#645677]">{requiresTime?"이 상품은 정확히 몇 시에 태어났는지 알아야 볼 수 있어요.":"태어난 시간을 모르면 시간에 해당하는 사주 글자는 보여주지 않아요."}</p>:null}</fieldset>
    {confirmation?<section aria-label="양력 변환 확인" className="space-y-3 rounded-xl border border-[#dac4f2] bg-[#faf3ff] p-4 text-sm leading-6">
      <p className="font-bold">음력과 양력 날짜 확인</p>
      <p>입력한 음력: {confirmation.originalBirthDate} {confirmation.isLeapMonth?"(윤달)":"(평달)"}</p>

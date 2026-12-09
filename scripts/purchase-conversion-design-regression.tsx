@@ -784,3 +784,21 @@ assert(readFileSync("app/components/purchaseConversion/ConversionBirthInput.tsx"
   assert(pairPreview.includes("buildPairPersonalPreview(coverId,personalInput.mine,partnerChart)")&&pairPreview.includes("<ConversionPersonalPreviewCard"));
   console.log("personal preview coverage: PASS 65 unique launch readings (58 single + 7 pair), known/unknown time, seasonal year, existing member markup and pair input wiring");
  }
+
+ // Public horizontal card layouts: preserve all product identities, images, amounts and destinations.
+ {
+  const ids=[...getLaunchProductIds().filter(id=>buildConversionDesignModel(id,id==="new-year-fortune"?2027:undefined)?.kind==="period"),...COMPATIBILITY_GUIDE_SLUGS.map(slug=>getCompatibilityPublicGuide(slug)!.product.id)];
+  assert.equal(new Set(ids).size,15);
+  for(const kind of ["period","compatibility"]){
+   const items=ids.map(id=>buildConversionDesignModel(id,id==="new-year-fortune"?2027:undefined)!).filter(m=>m.kind===kind).map(model=>({model,href:model.canonicalPath}));
+   assert.equal(items.length,kind==="period"?8:7);
+   const html=renderToStaticMarkup(<ConversionPilotCatalog publicStorefront items={items}/>);
+   assert(html.includes('data-conversion-horizontal-grid="true"')&&html.includes("grid gap-3 sm:grid-cols-2"));
+   assert(html.includes("grid-cols-[minmax(0,42%)_minmax(0,1fr)]")&&html.includes("sm:grid-cols-[minmax(0,44%)_minmax(0,1fr)]")&&html.includes("aspect-[4/3]"));
+   assert(!html.includes("max-w-[760px]")&&!html.includes("상품 설명 보기"));
+   for(const {model,href} of items){assert(html.includes('data-conversion-pilot-product="'+model.id+'"')&&html.includes('href="'+href+'"')&&html.includes(model.amount.toLocaleString("ko-KR")+"원"),model.id);}
+  }
+  const page=readFileSync("app/special-analysis/compatibility/page.tsx","utf8");
+  assert(page.includes("max-w-6xl")&&page.includes("<ConversionPilotCatalog publicStorefront items={publicModels}"));
+  console.log("public horizontal catalog: PASS 8 period including seasonal + 7 compatibility; original topic list and isolated pilot preserved");
+ }

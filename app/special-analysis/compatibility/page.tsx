@@ -82,7 +82,7 @@ export default async function CompatibilityAnalysisPage() {
   return (
     <AppShell activeProfileId={activeProfile?.id}>
       <main className="min-h-screen bg-[linear-gradient(180deg,#fbf7ff_0%,#f2eaff_100%)] px-5 py-7 text-[#281744] sm:px-8 sm:py-9">
-        <div className="mx-auto w-full max-w-5xl">
+        <div className="mx-auto w-full max-w-6xl">
           <h1 className="sr-only">궁합 분석</h1>
           <HwadamCompatibilityTeacherCard placement="catalog" />
 

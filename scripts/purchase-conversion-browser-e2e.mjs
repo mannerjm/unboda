@@ -232,6 +232,23 @@ try{
      await page.waitForURL("**/?view=intro&product="+product);
      await page.locator('[data-conversion-design="intro"]').waitFor();
    }
+   // Actual public list component: same horizontal proportions at desktop and mobile.
+   for(const kind of ["period","compatibility"]){
+     await page.goto(origin+"/?shell=1&view=public-catalog&kind="+kind);
+     const list=page.locator("[data-conversion-horizontal-grid]");await list.waitFor();
+     const cards=list.locator("[data-conversion-pilot-product]");
+     assert.equal(await cards.count(),kind==="period"?8:7);
+     const first=await cards.first().boundingBox(),second=await cards.nth(1).boundingBox();
+     assert(first&&second);
+     if(viewport.width>=640)assert(Math.abs(first.y-second.y)<2&&second.x>first.x,"two desktop columns");
+     else assert(second.y>first.y&&Math.abs(second.x-first.x)<2,"one mobile column");
+     const geometry=await cards.evaluateAll(nodes=>nodes.every(el=>{const a=el.children[0].getBoundingClientRect(),b=el.children[1].getBoundingClientRect();return a.width>0&&Math.abs(a.width/a.height-4/3)<.03&&b.left>=a.right&&b.width>0;}));
+     assert(geometry,"all artwork and text remain horizontal, with original 4:3 artwork");
+     await cards.locator("img").evaluateAll(imgs=>Promise.all(imgs.map(img=>img.decode())));
+     assert(await cards.locator("img").evaluateAll(imgs=>imgs.every(img=>img.naturalWidth>0)));
+     await checkWidth();await page.screenshot({path:join(artifacts,"public-"+kind+"-"+viewport.width+".png"),fullPage:true});
+     await cards.first().click();await page.locator('[data-conversion-design="intro"]').waitFor();
+   }
    // Exercise the actual shared shell around the read-only pilot; never visit other app routes.
    await page.goto(origin+"/?shell=1&view=list");
    const shell=page.locator('[data-conversion-shell="pilot"]');

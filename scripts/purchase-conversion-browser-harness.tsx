@@ -34,7 +34,7 @@ function Harness(){
  </main>;
 }
 // Simulated transport only; the actual server action is not invoked in the static harness.
-async function fixtureConfirm(input:MemberPreviewRequest){return confirmOwnedMemberPreview(input,async id=>[self,spouse,legacy].find(p=>p.id===id)??null);}
+async function fixtureConfirm(input:MemberPreviewRequest){return confirmOwnedMemberPreview(input,async id=>[self,spouse,legacy].find(p=>p.id===id)??null,new Date(),id=>{const model=buildConversionDesignModel(id,id==="new-year-fortune"?2027:undefined);return Boolean(model&&model.kind!=="compatibility");});}
 function ShellHarness(){
  const query=new URLSearchParams(window.location.search);
  const requested=query.get("product")??"wealth";

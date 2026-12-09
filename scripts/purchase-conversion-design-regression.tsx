@@ -711,3 +711,13 @@ assert(readFileSync("app/components/purchaseConversion/ConversionBirthInput.tsx"
   assert(html.includes('data-conversion-birth-draft="true"')&&html.includes("구매 인증 후기")&&!html.includes("내 분석 미리보기")&&!html.includes("data-conversion-guest-result"),id);
  }
 }
+
+// Preserve accessible stage labels without showing their visual text, and use the same mobile purchase offset in public and pilot shells.
+{
+ const previewSource=readFileSync("app/components/purchaseConversion/ConversionDesign.tsx","utf8");
+ const readingSource=readFileSync("app/components/purchaseConversion/ConversionPersonalPreview.tsx","utf8");
+ const shellSource=readFileSync("app/components/AppShell.tsx","utf8");
+ assert(previewSource.includes('<span className="sr-only">{label}</span>'));
+ assert(readingSource.includes('text-sm font-bold text-[#7951ab] sm:text-xs'));
+ assert(shellSource.includes('className="unboda-detail-theme min-h-screen bg-[#f5f7fc] text-[#11162d] [--conversion-purchase-bottom:calc(5.5rem+env(safe-area-inset-bottom))] lg:[--conversion-purchase-bottom:0px]"'));
+}

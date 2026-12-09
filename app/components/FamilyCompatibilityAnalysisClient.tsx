@@ -1,6 +1,7 @@
 "use client";
 
 import EditorialProductCover from "@/app/components/EditorialProductCover";
+import type {ConversionChart} from "@/app/lib/purchaseConversion/chartPreview";
 import { useState } from "react";
 import PaidFamilyExtendedAnalysisClient from "@/app/components/PaidFamilyExtendedAnalysisClient";
 import PaidFamilyParentChildAnalysisClient from "@/app/components/PaidFamilyParentChildAnalysisClient";
@@ -33,11 +34,13 @@ const RELATIONSHIP_OPTIONS: readonly FamilyRelationshipOption[] = [
 
 export default function FamilyCompatibilityAnalysisClient({
   myProfileLabel,
+  myChart,
   profileId,
   initialInterestSaved = false,
   initialRelationship = "parent_child",
 }: {
   myProfileLabel: string;
+  myChart?: ConversionChart|null;
   profileId: string;
   initialInterestSaved?: boolean;
   initialRelationship?: FamilyRelationshipType;
@@ -98,17 +101,17 @@ export default function FamilyCompatibilityAnalysisClient({
 
       {selectedRelationship === "parent_child" ? (
         <div data-family-relationship-content="parent_child" className="scroll-mt-6">
-          <PaidFamilyParentChildAnalysisClient myProfileLabel={myProfileLabel} profileId={profileId} initialInterestSaved={interestSaved} onInterestSaved={() => setInterestSaved(true)} />
+          <PaidFamilyParentChildAnalysisClient myProfileLabel={myProfileLabel} myChart={myChart} profileId={profileId} initialInterestSaved={interestSaved} onInterestSaved={() => setInterestSaved(true)} />
         </div>
       ) : null}
       {selectedRelationship === "siblings" ? (
         <div data-family-relationship-content="siblings" className="scroll-mt-6">
-          <PaidFamilyExtendedAnalysisClient mode="siblings" myProfileLabel={myProfileLabel} profileId={profileId} initialInterestSaved={interestSaved} onInterestSaved={() => setInterestSaved(true)} />
+          <PaidFamilyExtendedAnalysisClient mode="siblings" myProfileLabel={myProfileLabel} myChart={myChart} profileId={profileId} initialInterestSaved={interestSaved} onInterestSaved={() => setInterestSaved(true)} />
         </div>
       ) : null}
       {selectedRelationship === "other_family" ? (
         <div data-family-relationship-content="other_family" className="scroll-mt-6">
-          <PaidFamilyExtendedAnalysisClient mode="other_family" myProfileLabel={myProfileLabel} profileId={profileId} initialInterestSaved={interestSaved} onInterestSaved={() => setInterestSaved(true)} />
+          <PaidFamilyExtendedAnalysisClient mode="other_family" myProfileLabel={myProfileLabel} myChart={myChart} profileId={profileId} initialInterestSaved={interestSaved} onInterestSaved={() => setInterestSaved(true)} />
         </div>
       ) : null}
     </div>

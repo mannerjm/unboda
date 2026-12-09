@@ -9,7 +9,7 @@ import type { InterestedAnalysisRecord, InterestedAnalysisCurrentState } from ".
 
 const storefront = readFileSync("app/components/PremiumCatalogMarketplace.tsx", "utf8");
 assert(!storefront.includes("상품 상세 보기 →"), "Deep analysis catalog must not show an extra detail CTA");
-assert(storefront.includes("onClick={()=>onSelectProduct(product.id)}"),
+assert(storefront.includes("onClick={()=>separateCatalog?router.push(publicDetailHref(product.id)):onSelectProduct(product.id)}"),
   "Existing entire product card still opens its detail");
 const makeRecord = (id: string, n: number): InterestedAnalysisRecord => ({
   id: "sample-" + n, userId: "test", profileId: "test-profile",

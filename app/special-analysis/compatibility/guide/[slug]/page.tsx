@@ -14,6 +14,7 @@ import {ConversionIntroDesign} from "@/app/components/purchaseConversion/Convers
 import {buildConversionDesignModel} from "@/app/lib/purchaseConversion/designModel";
 import {getCurrentUser} from "@/app/lib/supabase/auth";
 import {isCompatibilityGuestReady} from "@/app/lib/purchaseConversion/compatibilityGuestRecovery";
+import {readAnonymousCompatibilityGuest} from "@/app/lib/purchaseConversion/compatibilityGuestServer";
 import {CompatibilityGuestJourney} from "@/app/components/purchaseConversion/CompatibilityGuestJourney";
 import {beginCompatibilityGuestPurchase,clearAnonymousCompatibilityGuest} from "./resume/actions";
 
@@ -49,7 +50,7 @@ export default async function CompatibilityPublicGuidePage({ params }: GuidePage
   if(model)return <main data-conversion-public-detail={model.id} className="min-h-screen bg-[#f7f2fc] px-3 py-5 sm:px-6">
     <div className={guest?"mx-auto max-w-[760px] lg:max-w-[836px]":"mx-auto max-w-[760px]"}>
       <PublicBreadcrumbs items={[{name:"홈",path:"/"},{name:"궁합 분석",path:"/special-analysis/compatibility"},{name:product.title,path:getCompatibilityPublicGuidePath(guide.slug)}]}/>
-      {guest?<CompatibilityGuestJourney key={model.id} model={model} beginPurchase={beginCompatibilityGuestPurchase} clearIntent={clearAnonymousCompatibilityGuest}/>:<ConversionIntroDesign model={model} pilotCatalogHref="/special-analysis/compatibility" publicAction={{eyebrow:"두 사람의 사주로 확인하는 궁합",heading:"이 궁합 분석을 시작할까요?",description:"로그인 후 내 프로필과 상대방 정보를 확인하고 분석을 진행하세요."}}
+      {guest?<CompatibilityGuestJourney key={model.id} model={model} beginPurchase={beginCompatibilityGuestPurchase} clearIntent={clearAnonymousCompatibilityGuest} initialRequest={await readAnonymousCompatibilityGuest(model.id)}/>:<ConversionIntroDesign model={model} pilotCatalogHref="/special-analysis/compatibility" publicAction={{eyebrow:"두 사람의 사주로 확인하는 궁합",heading:"이 궁합 분석을 시작할까요?",description:"로그인 후 내 프로필과 상대방 정보를 확인하고 분석을 진행하세요."}}
         birthEntry={<div className="mx-auto max-w-[28rem]"><Link href={getCompatibilityGuideEntryHref(guide)} className="flex min-h-12 w-full items-center justify-center rounded-xl bg-[linear-gradient(135deg,#8150ca,#492787)] px-4 py-3 text-center font-bold text-white">{guide.isFamily?"가족 궁합 분석 시작":"이 궁합 분석 시작하기"} ›</Link><p className="mt-2 text-center text-xs">실제 분석을 시작할 때는 로그인과 프로필이 필요합니다.</p></div>}/> }
       <section className="mt-4 flex flex-wrap gap-2" aria-label="다른 궁합 분석">{COMPATIBILITY_GUIDE_SLUGS.filter(other=>other!==slug).map(other=>{const g=getCompatibilityPublicGuide(other);return g?<Link key={other} href={getCompatibilityPublicGuidePath(g.slug)} className="rounded-full border bg-white px-3 py-2 text-sm">{g.product.title}</Link>:null;})}</section>
     </div>

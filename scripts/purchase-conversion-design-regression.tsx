@@ -208,8 +208,8 @@ for(const model of [pilot,financePilot]){
 }
 console.log("purchase-first guest introduction and masked public report scope: PASS static markup");
 
-import {buildPersonalPreview} from "../app/lib/purchaseConversion/personalPreview";
-import {ConversionPersonalPreview} from "../app/components/purchaseConversion/ConversionPersonalPreview";
+import {buildPersonalPreview,buildPairPersonalPreview} from "../app/lib/purchaseConversion/personalPreview";
+import {ConversionPersonalPreview,ConversionPersonalPreviewCard} from "../app/components/purchaseConversion/ConversionPersonalPreview";
 for(const [stem,day,wealth] of [["甲","목","토"],["乙","목","토"],["丙","화","금"],["丁","화","금"],["戊","토","수"],["己","토","수"],["庚","금","목"],["辛","금","목"],["壬","수","화"],["癸","수","화"]]){
  const chart={...computed,pillars:{...computed.pillars,day:stem+"子"}};
  const a=buildPersonalPreview("wealth",chart),b=buildPersonalPreview("money-shared-finance",chart);
@@ -721,3 +721,47 @@ assert(readFileSync("app/components/purchaseConversion/ConversionBirthInput.tsx"
  assert(readingSource.includes('text-sm font-bold text-[#7951ab] sm:text-xs'));
  assert(shellSource.includes('className="unboda-detail-theme min-h-screen bg-[#f5f7fc] text-[#11162d] [--conversion-purchase-bottom:calc(5.5rem+env(safe-area-inset-bottom))] lg:[--conversion-purchase-bottom:0px]"'));
 }
+
+ // Exhaustive launch coverage, actual computed evidence, member markup, time uncertainty and pair direction.
+ {
+  const ordinary=getLaunchProductIds(),pairIds=COMPATIBILITY_GUIDE_SLUGS.map(s=>getCompatibilityPublicGuide(s)!.product.id);
+  assert.equal(ordinary.length,58);assert.equal(pairIds.length,7);
+  const distinct=new Set<string>();
+  for(const productId of ordinary){
+   const year=productId==="new-year-fortune"?2028:undefined;
+   const reading=buildPersonalPreview(productId,computed,year);assert(reading,productId);
+   assert(reading.fact&&reading.interpretation&&reading.question&&reading.topic,productId);
+   assert(Object.values(computed.percentages).some(v=>reading.interpretation.includes(v.toFixed(1)+"%")),productId);
+   assert(!distinct.has(reading.interpretation),productId);distinct.add(reading.interpretation);
+   const other=buildPersonalPreview(productId,{...computed,pillars:{...computed.pillars,day:computed.pillars.day[0]==="甲"?"丙子":"甲子"}},year);
+   assert(other&&other.fact!==reading.fact,productId);
+   const unknown=buildPersonalPreview(productId,unknownChart,year);
+   if(productId==="daeun-current")assert.equal(unknown,null);
+   else assert(unknown?.interpretation.includes("태어난 시간을 뺀 사주"),productId);
+   const model=buildConversionDesignModel(productId,year)!;
+   const member=renderToStaticMarkup(<ConversionPreviewDesign model={model} activeProfile={syntheticSelf}/>);
+   assert(member.includes('data-conversion-preview-reading="true"'),productId);
+   const card=renderToStaticMarkup(<ConversionPersonalPreview productId={productId} chart={computed} label="합성 고객" seasonalYear={year}/>);
+   assert(card.includes("내 사주 풀이 미리보기")&&card.includes('data-conversion-personal-fact="true"'),productId);
+   if(year)assert(card.includes("2028년 신년운세"));
+  }
+  const second=buildConversionChart({...syntheticSpouse,birthDate:"1992-05-20"},"wealth");assert(second);
+  for(const id of pairIds){
+   const reading=buildPairPersonalPreview(id,computed,second);assert(reading,id);
+   assert(!distinct.has(reading.interpretation),id);distinct.add(reading.interpretation);
+   assert(reading.fact.includes(computed.pillars.day[0])&&reading.fact.includes(second.pillars.day[0]),id);
+   assert(buildPairPersonalPreview(id,unknownChart,second)?.interpretation.includes("시주를 제외한"),id);
+   const reversed=buildPairPersonalPreview(id,second,computed);assert(reversed,id);
+   const card=renderToStaticMarkup(<ConversionPersonalPreviewCard reading={reading} heading={"두 사람의 사주 · "+reading.topic}/>);
+   assert(card.includes("내 사주 풀이 미리보기")&&card.includes('data-conversion-preview-reading="true"'),id);
+  }
+  assert.equal(distinct.size,65);
+  assert.equal(buildPairPersonalPreview("unknown",computed,second),null);
+  for(const path of ["PaidCompatibilityAnalysisClient","PaidFamilyExtendedAnalysisClient","PaidFamilyParentChildAnalysisClient"]){
+   const source=readFileSync("app/components/"+path+".tsx","utf8");
+   assert(source.includes("personalInput={canSubmit&&myChart?")&&source.includes("partner:{...form,birthDate}"),path);
+  }
+  const pairPreview=readFileSync("app/components/CompatibilityReportValuePreview.tsx","utf8");
+  assert(pairPreview.includes("buildPairPersonalPreview(coverId,personalInput.mine,partnerChart)")&&pairPreview.includes("<ConversionPersonalPreviewCard"));
+  console.log("personal preview coverage: PASS 65 unique launch readings (58 single + 7 pair), known/unknown time, seasonal year, existing member markup and pair input wiring");
+ }

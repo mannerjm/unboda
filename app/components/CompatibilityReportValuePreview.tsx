@@ -171,7 +171,7 @@ export default function CompatibilityReportValuePreview({
           ))}
         </div>
         <p className="mt-5 break-keep text-center text-sm leading-6 text-[#746984]">
-          이 영역은 리포트 구성을 소개합니다. 사주 풀이는 관계를 돌아보는 참고용 해석입니다.
+          이 영역은 리포트 구성을 소개하며, 실제 개인별 결과를 미리 보여주는 화면은 아닙니다. 사주 풀이는 관계를 돌아보는 참고용 해석입니다.
         </p>
         {relationshipContext ? <p className="mt-2 text-center text-sm text-[#625674]">{relationshipContext}</p> : null}
       </div>

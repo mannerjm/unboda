@@ -52,17 +52,20 @@ try{
    const chart=page.locator("[data-conversion-chart]");
    const expectChart=async state=>{await page.locator('[data-conversion-chart="'+state+'"]').waitFor();};
    const checkWidth=async()=>assert(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),"horizontal overflow "+viewport.width);
+   const checkHiddenSteps=async()=>{
+     const steps=page.locator("[data-conversion-steps]");
+     assert.equal(await steps.count(),1);
+     assert(await steps.evaluate(el=>{const r=el.getBoundingClientRect(),s=getComputedStyle(el);return r.width<=1&&r.height<=1&&s.position==="absolute"&&s.overflow==="hidden";}),"top progress is visually hidden without occupying layout");
+     assert(!/[123]/.test(await steps.textContent()),"no top progress digits");
+     assert.equal(await steps.locator("[aria-current=step]").count(),1);
+   };
    const checkPreviewReading=async()=>{
      const reading=page.locator("[data-conversion-personal-fact]");
      const heading=reading.getByText("내 사주 풀이 미리보기",{exact:true});
      const body=reading.locator("[data-conversion-preview-reading]");
      await heading.waitFor({state:"visible"});await body.waitFor({state:"visible"});
      assert((await body.innerText()).trim().length>0,"personal reading must not be empty");
-     const steps=page.locator("[data-conversion-steps]");
-     assert.equal(await steps.locator("span.sr-only").count(),3);
-     assert(await steps.locator("span.sr-only").first().evaluate(el=>{const r=el.getBoundingClientRect();return r.width<=1&&r.height<=1;}),"stage label is visually hidden");
-     assert.equal(await steps.locator("span:not(.sr-only)").count(),3);
-     assert.equal(await steps.locator("[aria-current=step]").count(),1);
+     await checkHiddenSteps();
      if(viewport.width<1024){
        assert(parseFloat(await heading.evaluate(el=>getComputedStyle(el).fontSize))>=14,"readable mobile label");
        for(const part of [heading,body]){
@@ -217,7 +220,7 @@ try{
      await checkWidth();await page.screenshot({path:join(artifacts,product+"-intro-"+viewport.width+".png"),fullPage:true});
      await intro.getByRole("link",{name:/내 분석 미리보기/}).click();
      await page.waitForURL("**/?view=preview&product="+product);
-     await expectChart("empty");assert(await page.locator("[data-conversion-steps]").isVisible());
+     await expectChart("empty");await checkHiddenSteps();
      assert.equal(await page.locator("[data-conversion-legacy-story]").count(),0);
      await button("회원 시험").click();await expectChart("calculated");
      assert(await button("결제하고 전체 풀이 보기").isDisabled());await checkWidth();await barInViewport();

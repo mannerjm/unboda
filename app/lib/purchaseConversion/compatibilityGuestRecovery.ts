@@ -1,8 +1,7 @@
 import {createHash,createHmac,timingSafeEqual} from "node:crypto";
 import {sealGuestPreview,openGuestPreview,GUEST_PREVIEW_COOKIE_OPTIONS} from "./productionGuestContinuation";
-import {isPublicConversionGuestJourneyReady} from "./entryReadiness";
+import {isPublicConversionGuestJourneyReady,isPublicConversionMemberReady} from "./entryReadiness";
 import {getCompatibilityPublicGuide} from "../compatibilityPublicGuides";
-import {isProfileId} from "../profiles/types";
 import {validateCompatibilityGuestRequest,type CompatibilityGuestRequest} from "./compatibilityGuestContract";
 import {getCompatibilityGuestResumeSlug} from "../customerEntry/returnTo";
 
@@ -44,12 +43,12 @@ export function openCompatibilityGuest(env:Env,productId:string,token:unknown,no
 /** Only call after the existing signup service proves a newly created account. */
 export function bindCompatibilityGuestSignup(env:Env,returnTo:string,token:unknown,userId:string,email:unknown,now=new Date()){
  const slug=getCompatibilityGuestResumeSlug(returnTo),guide=slug?getCompatibilityPublicGuide(slug):undefined;
- if(!guide||!isProfileId(userId)||typeof email!=="string"||!email.trim()||typeof token!=="string")return null;
+ if(!guide||!isPublicConversionMemberReady(env,userId,"wealth")||typeof email!=="string"||!email.trim()||typeof token!=="string")return null;
  const intent=openCompatibilityGuest(env,guide.product.id,token,now);if(!intent)return null;
  return {token:token+"."+sign(env,"account",userId,email.trim().toLowerCase(),token),expiresAt:intent.expiresAt};
 }
 export function openBoundCompatibilityGuest(env:Env,productId:string,bound:unknown,userId:string,email:unknown,now=new Date()){
- if(!isCompatibilityGuestReady(env)||!isProfileId(userId)||typeof email!=="string"||typeof bound!=="string"||bound.length>3465)return null;
+ if(!isCompatibilityGuestReady(env)||!isPublicConversionMemberReady(env,userId,"wealth")||typeof email!=="string"||typeof bound!=="string"||bound.length>3465)return null;
  const [encoded,sig,binding,...rest]=bound.split(".");
  if(rest.length||!encoded||!sig||!binding)return null;
  const token=encoded+"."+sig;

@@ -678,3 +678,6 @@ console.log("public storefront shared design mount: PASS");
  const birthUI=readFileSync("app/components/purchaseConversion/ConversionBirthInput.tsx","utf8");
  assert(birthUI.includes('aria-label="태어난 시"') && birthUI.includes('aria-label="태어난 분"') && birthUI.includes('inputMode="numeric"') && !birthUI.includes("BIRTH_TIME_RANGES") && !birthUI.includes("getBirthTimeOptions"), "direct clock UI without traditional-hour dropdown");
 }
+
+// One visual time field; retain both accessible numeric inputs and their direct-entry behavior.
+assert(readFileSync("app/components/purchaseConversion/ConversionBirthInput.tsx","utf8").includes('data-conversion-birth-clock="true"'), "birth clock must have a single shared field");

@@ -52,7 +52,6 @@ export default async function CompatibilityPublicGuidePage({ params }: GuidePage
       <PublicBreadcrumbs items={[{name:"홈",path:"/"},{name:"궁합 분석",path:"/special-analysis/compatibility"},{name:product.title,path:getCompatibilityPublicGuidePath(guide.slug)}]}/>
       {guest?<CompatibilityGuestJourney key={model.id} model={model} beginPurchase={beginCompatibilityGuestPurchase} clearIntent={clearAnonymousCompatibilityGuest} initialRequest={await readAnonymousCompatibilityGuest(model.id)}/>:<ConversionIntroDesign model={model} pilotCatalogHref="/special-analysis/compatibility" publicAction={{eyebrow:"두 사람의 사주로 확인하는 궁합",heading:"이 궁합 분석을 시작할까요?",description:"로그인 후 내 프로필과 상대방 정보를 확인하고 분석을 진행하세요."}}
         birthEntry={<div className="mx-auto max-w-[28rem]"><Link href={getCompatibilityGuideEntryHref(guide)} className="flex min-h-12 w-full items-center justify-center rounded-xl bg-[linear-gradient(135deg,#8150ca,#492787)] px-4 py-3 text-center font-bold text-white">{guide.isFamily?"가족 궁합 분석 시작":"이 궁합 분석 시작하기"} ›</Link><p className="mt-2 text-center text-xs">실제 분석을 시작할 때는 로그인과 프로필이 필요합니다.</p></div>}/> }
-      <section className="mt-4 flex flex-wrap gap-2" aria-label="다른 궁합 분석">{COMPATIBILITY_GUIDE_SLUGS.filter(other=>other!==slug).map(other=>{const g=getCompatibilityPublicGuide(other);return g?<Link key={other} href={getCompatibilityPublicGuidePath(g.slug)} className="rounded-full border bg-white px-3 py-2 text-sm">{g.product.title}</Link>:null;})}</section>
     </div>
   </main>;
 
@@ -134,24 +133,6 @@ export default async function CompatibilityPublicGuidePage({ params }: GuidePage
           </div>
         </section>
 
-        <section className="mt-8">
-          <h2 className="text-lg font-black">다른 궁합 분석 둘러보기</h2>
-          <div className="mt-4 flex flex-wrap gap-2">
-            {COMPATIBILITY_GUIDE_SLUGS.filter((otherSlug) => otherSlug !== slug).map((otherSlug) => {
-              const other = getCompatibilityPublicGuide(otherSlug);
-              if (!other) return null;
-              return (
-                <Link
-                  key={otherSlug}
-                  href={getCompatibilityPublicGuidePath(other.slug)}
-                  className="rounded-full border border-[#dadfec] bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:border-[#b6a6ee] hover:text-[#5e4bd1]"
-                >
-                  {other.product.title}
-                </Link>
-              );
-            })}
-          </div>
-        </section>
       </div>
     </main>
   );

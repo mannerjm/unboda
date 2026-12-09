@@ -235,6 +235,11 @@ try{
      assert((await page.locator("[data-conversion-personal-fact]").innerText()).includes(product==="wealth"?"내 사주에 맞는 돈 관리 방법은 무엇일까요?":"함께 쓰는 돈, 나는 어떤 기준을 세우면 좋을까요?"));
      const checkNavOverlap=async()=>{await barInViewport();await checkPurchasePrice();if(await page.getByRole("navigation",{name:"모바일 네비게이션"}).isVisible()){const navRect=await page.getByRole("navigation",{name:"모바일 네비게이션"}).boundingBox(),barRect=await bar.boundingBox();assert(navRect&&barRect&&barRect.y+barRect.height<=navRect.y+1,"purchase bar overlaps mobile navigation");}};
      await checkNavOverlap();await checkWidth();
+     const previewFrame=page.locator('[data-conversion-design="preview"]');
+     assert.equal(await previewFrame.evaluate(el=>getComputedStyle(el).maxWidth),viewport.width>=1024?"836px":"760px","desktop-only preview width");
+     const frameRect=await previewFrame.boundingBox(),purchaseRect=await bar.boundingBox();
+     assert(frameRect&&purchaseRect&&Math.abs(frameRect.width-purchaseRect.width)<=2,"purchase bar follows preview width");
+     if(viewport.width>=1024)assert(Math.abs(frameRect.width-836)<=1,"desktop shell preview uses expanded width");
      await page.screenshot({path:join(artifacts,"shell-"+product+"-preview-"+viewport.width+".png"),fullPage:false});
      await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));await checkNavOverlap();
      if(viewport.width===390){await page.setViewportSize({width:320,height:844});await checkNavOverlap();await checkWidth();await page.setViewportSize(viewport);}

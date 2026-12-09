@@ -123,12 +123,15 @@ for(const id of ids){
  assert(!a.includes("data-conversion-recommendations")&&!a.includes("이런 분들께 추천드려요"),id);
  assert(a.includes("data-conversion-legacy-story"),id);
  assert(!b.includes("AI 상담에는 질문권이 따로 필요할 수 있어요.")&&!b.includes(model.disclaimer)&&!b.includes("결제 후 이런 내용을 모두 확인할 수 있어요!"),id);
- assert(b.includes('data-conversion-steps="true"')&&b.includes("내 사주 확인")&&b.includes("풀이 미리보기")&&b.includes("결제하고 보기"),id);
+ assert(b.includes('data-conversion-steps="true" aria-label="구매 진행 단계" class="sr-only"')&&b.includes("내 사주 확인")&&b.includes("풀이 미리보기")&&b.includes("결제하고 보기"),id);
+ const stageMarkup=b.match(/<nav data-conversion-steps="true"[^>]*>.*?<\/nav>/)?.[0];
+ assert(stageMarkup&&!/>[123]</.test(stageMarkup)&&!stageMarkup.includes("before:"),id+" no visual progress digits or line");
+ assert(b.includes(">1</span>내 사주 정보")&&b.includes(">2</span>풀이 미리보기"),id+" preserve body sections");
  assert.equal((b.match(/<details\b/g)??[]).length,model.lockedTopics.length,id);
  assert(b.includes("결제하고 전체 풀이 보기")&&b.includes("나만의 풀이는 결제 후에 볼 수 있어요."),id);
  assert(!b.includes("/checkout/"),id);
 }
-console.log("reference layout: PASS all 65 public models, no duplicate recommendations, stage indicators, accordion and locked purchase bar");
+console.log("reference layout: PASS all 65 public models, no duplicate recommendations, screen-reader-only stages, accordion and locked purchase bar");
 
 // Customer-facing new common UI should avoid internal engineering terms.
 const easyChart=renderToStaticMarkup(<ConversionChartPreview chart={computed}/>);
@@ -712,12 +715,13 @@ assert(readFileSync("app/components/purchaseConversion/ConversionBirthInput.tsx"
  }
 }
 
-// Preserve accessible stage labels without showing their visual text, and use the same mobile purchase offset in public and pilot shells.
+// Preserve accessible stages without any visual numbers or connecting line, and use the same mobile purchase offset in public and pilot shells.
 {
  const previewSource=readFileSync("app/components/purchaseConversion/ConversionDesign.tsx","utf8");
  const readingSource=readFileSync("app/components/purchaseConversion/ConversionPersonalPreview.tsx","utf8");
  const shellSource=readFileSync("app/components/AppShell.tsx","utf8");
- assert(previewSource.includes('<span className="sr-only">{label}</span>'));
+ assert(previewSource.includes('data-conversion-steps="true" aria-label="구매 진행 단계" className="sr-only"'));
+ assert(!previewSource.split("\n").find(line=>line.includes("data-conversion-steps"))?.includes("{i+1}"));
  assert(readingSource.includes('text-sm font-bold text-[#7951ab] sm:text-xs'));
  assert(shellSource.includes('className="unboda-detail-theme min-h-screen bg-[#f5f7fc] text-[#11162d] [--conversion-purchase-bottom:calc(5.5rem+env(safe-area-inset-bottom))] lg:[--conversion-purchase-bottom:0px]"'));
 }

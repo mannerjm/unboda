@@ -7,7 +7,7 @@ import {ConversionBirthInput,type GuestPreviewSelection} from "./ConversionBirth
 import {ConversionPersonalPreview} from "./ConversionPersonalPreview";
 import {ConversionChartPreview} from "./ConversionChartPreview";
 
-export function ConversionGuestJourney({model,catalogHref,beginPurchase,initialSelection,clearIntent,selfOnly=false}:{model:ConversionDesignModel;catalogHref:string;beginPurchase?:GuestSaveAction;initialSelection?:GuestPreviewSelection;clearIntent?:()=>Promise<void>;selfOnly?:boolean}){
+export function ConversionGuestJourney({model,catalogHref,beginPurchase,initialSelection,clearIntent,selfOnly=false,renderIntro}:{model:ConversionDesignModel;catalogHref:string;beginPurchase?:GuestSaveAction;initialSelection?:GuestPreviewSelection;clearIntent?:()=>Promise<void>;selfOnly?:boolean;renderIntro?:(birthEntry:React.ReactNode)=>React.ReactNode}){
  const [selection,setSelection]=useState<GuestPreviewSelection|null>(initialSelection??null);
  const [pending,setPending]=useState(false);
  const [error,setError]=useState("");
@@ -24,7 +24,11 @@ export function ConversionGuestJourney({model,catalogHref,beginPurchase,initialS
    }catch{setError("구매를 준비하지 못했어요. 다시 시도해 주세요.");}
    finally{busy.current=false;setPending(false);}
  }
- if(!selection)return <ConversionIntroDesign model={model} pilotCatalogHref={catalogHref} birthEntry={<ConversionBirthInput productId={model.id} onPreview={setSelection} selfOnly={selfOnly}/>}/>;
+ if(!selection){
+   const birthEntry=<ConversionBirthInput productId={model.id} onPreview={setSelection} selfOnly={selfOnly}/>;
+   // The canonical detail retains its existing reviews and save control via this slot.
+   return renderIntro?renderIntro(birthEntry):<ConversionIntroDesign model={model} pilotCatalogHref={catalogHref} birthEntry={birthEntry}/>;
+ }
  const {birth,chart,draft}=selection;
  return <div ref={heading} tabIndex={-1} data-conversion-guest-result="true" className="outline-none">
    <ConversionPreviewDesign model={model} personalPreview={<>

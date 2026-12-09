@@ -695,3 +695,19 @@ assert(readFileSync("app/components/purchaseConversion/ConversionBirthInput.tsx"
  const birthUI=readFileSync("app/components/purchaseConversion/ConversionBirthInput.tsx","utf8");
  assert(birthUI.includes("index===0&&next[0].length===2&&Number(next[0])<=23")&&birthUI.includes("minuteRef.current?.focus()")&&birthUI.includes("aria-invalid={invalidHour}")&&birthUI.includes("aria-invalid={invalidMinute}"));
 }
+
+// Canonical detail uses the same already-tested guest form and purchase transition.
+{
+ const route=readFileSync("app/paid-analysis/[productId]/page.tsx","utf8");
+ const detail=readFileSync("app/components/PremiumProductDetail.tsx","utf8");
+ const legacyGuest=readFileSync("app/paid-analysis/[productId]/preview/guest/page.tsx","utf8");
+ assert(route.includes('!user&&!profileId&&from!=="guest-recommendation"')&&route.includes("initialSelection:await getPublicGuestSelection(product.id)")&&route.includes("beginPurchase:savePublicGuestJourney"));
+ assert.equal((route.match(/publicGuestJourney=\{publicGuestJourney\}/g)||[]).length,2);
+ assert(detail.includes("publicGuestJourney&&unpurchased&&!pendingSale&&!profileId&&!guestRecommendation")&&detail.includes("selfOnly renderIntro={renderIntro}"));
+ assert(legacyGuest.includes("getPublicGuestSelection(productId)")&&legacyGuest.includes("await getCurrentUser()"));
+ for(const id of getLaunchProductIds()){
+  const model=buildConversionDesignModel(id,id==="new-year-fortune"?2027:undefined)!;
+  const html=renderToStaticMarkup(<ConversionGuestJourney model={model} catalogHref={model.canonicalPath} selfOnly beginPurchase={async()=>({ok:false})} renderIntro={entry=><ConversionIntroDesign model={model} birthEntry={entry} beforePurchase={<div>구매 인증 후기</div>}/>}/>);
+  assert(html.includes('data-conversion-birth-draft="true"')&&html.includes("구매 인증 후기")&&!html.includes("내 분석 미리보기")&&!html.includes("data-conversion-guest-result"),id);
+ }
+}

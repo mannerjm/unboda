@@ -5,7 +5,10 @@ import GuestRecommendationPurchaseButton from "@/app/components/GuestRecommendat
 import Image from "next/image";
 import { PREMIUM_PRODUCT_PHOTOS } from "@/app/lib/premiumProductPhotos";
 import { getReadablePaidQuestion } from "@/app/lib/premiumQuestionDisplay";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import {ConversionGuestJourney} from "@/app/components/purchaseConversion/ConversionGuestJourney";
+import type {GuestPreviewSelection} from "@/app/components/purchaseConversion/ConversionBirthInput";
+import type {GuestSaveAction} from "@/app/lib/purchaseConversion/guestPilotContract";
 import { getPaidAnalysisTopicConfig } from "@/app/lib/paidAnalysisTopicConfig";
 import { getPremiumAnalysisHref, type PremiumAnalysisProductState } from "@/app/lib/premiumAnalysisNavigation";
 import type { PremiumProductDefinition } from "@/app/lib/premiumProductRegistry";
@@ -31,6 +34,7 @@ type PremiumProductDetailProps = {
   state: PremiumAnalysisProductState;
   profileId?: string;
   conversionPreviewHref?: string;
+  publicGuestJourney?: {beginPurchase:GuestSaveAction;clearIntent:()=>Promise<void>;initialSelection?:GuestPreviewSelection};
   publicConversionDesign?: boolean;
   conversionCatalogHref?: string;
   conversionDetailHref?: string;
@@ -148,6 +152,7 @@ export default function PremiumProductDetail({
   newYearYear,
   newYearCheckoutAllowed = false,
   conversionPreviewHref,
+  publicGuestJourney,
   publicConversionDesign=false,
   conversionCatalogHref,
   conversionDetailHref,
@@ -185,7 +190,8 @@ export default function PremiumProductDetail({
       const catalogHref=conversionCatalogHref??(product.kind==="PERIOD"?"/period-analysis":"/deep-analysis?category="+encodeURIComponent(product.category))+(profileId?(product.kind==="PERIOD"?"?":"&")+"profileId="+encodeURIComponent(profileId):"");
       const actionLabel=preview?"내 분석 미리보기":conversionDetailHref&&unpurchased?"상품 상세에서 분석 시작":unpurchased?(product.id==="new-year-fortune"?"신년운세 구매하기":product.kind==="PERIOD"?"기간별 분석 구매하기":"심층분석 구매하기"):ACTION_LABELS[state];
       const primaryClass="flex min-h-12 w-full items-center justify-center rounded-xl bg-[linear-gradient(135deg,#8150ca,#492787)] px-4 py-3 text-center font-bold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#704ad0]";
-      return <div data-conversion-public-detail={model.id}>
+      const saveButton=<button type="button" onClick={handleSave} disabled={savedState||isSaving} className="min-h-12 rounded-xl border border-[#d9cbea] bg-white px-4 py-3 text-center text-sm font-bold text-[#654789] disabled:opacity-60">{isSaving?"저장 중...":savedState?"관심 분석에 저장됨":"관심 분석에 저장"}</button>;
+      const renderIntro=(inlineBirthEntry?:ReactNode)=><div data-conversion-public-detail={model.id}>
         <ConversionIntroDesign model={model} pilotCatalogHref={catalogHref} headingLevel={standaloneHeading||product.id==="new-year-fortune"?"h1":"h2"}
           publicAction={unpurchased?undefined:{eyebrow:STATUS_LABELS[state],heading:"구매한 분석 이어보기",description:"기존 구매 기록과 선택한 프로필로 리포트를 확인하세요."}}
           beforePurchase={<>{product.kind!=="TOPIC"?<details className="rounded-xl border border-[#e8dcf5] bg-white px-4 py-3 text-sm leading-6"><summary className="cursor-pointer font-bold text-[#382052]">상품 이용 안내</summary>
@@ -193,12 +199,14 @@ export default function PremiumProductDetail({
             {unpurchased?<ul className="mt-2 list-disc space-y-1 pl-5">{model.lockedTopics.map((topic,i)=><li key={i}>{topic}</li>)}</ul>:null}
             <p className="mt-2">새로 구매하는 리포트는 결제일부터 12개월 동안 구매 보관함에서 다시 열람할 수 있어요. 분석 대상과 금액은 결제 전에 확인합니다. 결제가 승인되면 개인화 분석 생성이 바로 시작됩니다.</p>
           </details>:null}{unpurchased?<ProductReviewSummary productId={product.id} compactWhenEmpty/>:null}</>}
-          birthEntry={<div className="mx-auto flex max-w-[28rem] flex-col gap-2">
+          birthEntry={inlineBirthEntry?<>{inlineBirthEntry}<div className="mx-auto mt-2 flex max-w-[28rem] flex-col gap-2">{saveButton}<p className="text-center text-xs leading-5 text-[#77698a]">회원가입 없이 내 사주를 먼저 확인할 수 있어요.</p></div></>:<div className="mx-auto flex max-w-[28rem] flex-col gap-2">
             {pendingSale?<p role="status" className="rounded-xl bg-white px-4 py-3 text-center font-bold">정식 판매 준비 중 · 상품 내용을 먼저 살펴보세요.</p>:guestRecommendation&&unpurchased?<GuestRecommendationPurchaseButton productId={product.id} label={actionLabel}/>:destination?<Link href={destination} className={primaryClass}>{actionLabel} <span aria-hidden="true">›</span></Link>:<p className="text-center text-sm">분석할 프로필을 선택해 주세요.</p>}
-            <button type="button" onClick={handleSave} disabled={savedState||isSaving} className="min-h-12 rounded-xl border border-[#d9cbea] bg-white px-4 py-3 text-center text-sm font-bold text-[#654789] disabled:opacity-60">{isSaving?"저장 중...":savedState?"관심 분석에 저장됨":"관심 분석에 저장"}</button>
+            {saveButton}
             {unpurchased&&!pendingSale?<p className="text-center text-xs leading-5 text-[#77698a]">{preview?"사주 미리보기 후 구매를 선택할 수 있어요.":"기존 상품 구매 절차로 이어집니다."}</p>:null}
           </div>}/>
       </div>;
+      if(publicGuestJourney&&unpurchased&&!pendingSale&&!profileId&&!guestRecommendation&&model.kind!=="compatibility")return <ConversionGuestJourney key={model.id} model={model} catalogHref={catalogHref} beginPurchase={publicGuestJourney.beginPurchase} clearIntent={publicGuestJourney.clearIntent} initialSelection={publicGuestJourney.initialSelection} selfOnly renderIntro={renderIntro}/>;
+      return renderIntro();
     }
   }
 

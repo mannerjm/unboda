@@ -113,13 +113,6 @@ export default async function CompatibilityPublicGuidePage({ params }: GuidePage
           </section>
         </div>
 
-        <section className="mt-5 rounded-[1.75rem] border border-[#dcd8f5] bg-[#f8f7ff] p-6 sm:p-8">
-          <h2 className="text-xl font-black">이 궁합 분석의 특징</h2>
-          <p className="mt-3 text-[15px] leading-8 text-slate-700">{guide.distinction}</p>
-          <p className="mt-4 text-sm leading-7 text-slate-600">
-            궁합은 관계를 이해하고 대화를 준비하는 참고 자료입니다. 상대의 마음이나 미래 결과를 확정하거나 보장하지 않습니다.
-          </p>
-        </section>
 
         <section id="compatibility-guide-action" className="mt-5 rounded-[1.75rem] border border-[#e2e4ee] bg-white p-6 shadow-sm sm:p-8">
           <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center">

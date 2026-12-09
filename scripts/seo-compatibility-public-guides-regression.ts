@@ -68,6 +68,8 @@ assert(breadcrumbSource.includes("<StructuredData data={buildBreadcrumbStructure
 assert(!/<(?:nav|ol|li|Link)\b/.test(breadcrumbSource), "product details must not show a redundant breadcrumb navigation row");
 const guidePage = readFileSync("app/special-analysis/compatibility/guide/[slug]/page.tsx", "utf8");
 assert(!guidePage.includes("다른 궁합 분석") && !guidePage.includes("COMPATIBILITY_GUIDE_SLUGS.filter"), "keep other product link rows off all compatibility details");
+const compatibilityStory = readFileSync("app/components/purchaseConversion/ConversionLegacyStory.tsx", "utf8");
+for (const source of [guidePage, compatibilityStory]) assert(!source.includes("이 궁합 분석의 특징") && !source.includes("{guide.distinction}"), "remove redundant compatibility distinction card in both layouts");
 assert(guidePage.includes("generateStaticParams"), "guide should be statically enumerated");
 assert(guidePage.includes("dynamicParams = false"), "unknown guide URL must 404");
 assert(guidePage.includes("buildPublicMetadata"), "public guide needs title, description, canonical and index");

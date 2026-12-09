@@ -37,7 +37,8 @@ for(const id of ids){
   assert(!preview.includes("data-conversion-legacy-story"),id);
   if(model.kind==="compatibility"){
     const g=COMPATIBILITY_GUIDE_SLUGS.map(getCompatibilityPublicGuide).find(g=>g?.product.id===id)!;
-    for(const item of [g.audience,...g.questions,...g.focus,g.distinction])assert(textOf(story).includes(item),id+" "+item);
+    for(const item of [g.audience,...g.questions,...g.focus])assert(textOf(story).includes(item),id+" "+item);
+    assert(!story.includes("이 궁합 분석의 특징")&&!textOf(story).includes(g.distinction)&&!story.includes("궁합은 관계를 이해하고 대화를 준비하는 참고 자료입니다"),id+" redundant distinction card removed");
     counts.compatibility++;
   }else if(id==="money-shared-finance"){
     for(const item of ["생활비를 함께 쓰는데, 부담은 한쪽으로 쏠리나요?","누가 무엇을 내기로 했는지 애매할 때","큰 지출을 결정할 때, 서로의 의견이 엇갈리나요?","결정하는 사람과 비용을 내는 사람이 다를 때","수입이 달라졌는데도 예전 약속 그대로인가요?","상황이 바뀐 뒤에도 분담을 다시 정하지 못할 때","누가 맞는지보다,","무엇을 함께 정하면 좋을지","내 사주를 해석한 뒤 현실에서 확인해 볼 공동 지출의 기준을 정리합니다.","상대방의 행동이나 재정 상태를 미리 단정하는 분석은 아닙니다.","누가 결정하나요?","함께 쓰는 돈을 누가 정하는지","언제, 누가 부담하나요?","언제 돈을 나누고 누가 얼마나 내는지","상황이 달라지면 어떻게 하나요?","수입이나 상황이 달라질 때 다시 이야기할 부분"])assert(textOf(story).includes(item),item);

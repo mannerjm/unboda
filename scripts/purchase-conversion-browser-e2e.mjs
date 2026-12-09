@@ -398,6 +398,8 @@ try{
        await next.click();
        await page.locator('[data-pair-checkout-ready="true"]').waitFor();
        await checkWidth();
+       // Remove the synthetic checkout handoff before the original no-persistence assertions.
+       await page.evaluate(()=>{for(const key of Object.keys(sessionStorage))if(key.includes('compatibility'))sessionStorage.removeItem(key);});
      }
    }
    // Production-style signed-out route: no action or persistence, both representative products.

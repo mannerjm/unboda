@@ -52,6 +52,25 @@ try{
    const chart=page.locator("[data-conversion-chart]");
    const expectChart=async state=>{await page.locator('[data-conversion-chart="'+state+'"]').waitFor();};
    const checkWidth=async()=>assert(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),"horizontal overflow "+viewport.width);
+   const checkPreviewReading=async()=>{
+     const reading=page.locator("[data-conversion-personal-fact]");
+     const heading=reading.getByText("내 사주 풀이 미리보기",{exact:true});
+     const body=reading.locator("[data-conversion-preview-reading]");
+     await heading.waitFor({state:"visible"});await body.waitFor({state:"visible"});
+     assert((await body.innerText()).trim().length>0,"personal reading must not be empty");
+     const steps=page.locator("[data-conversion-steps]");
+     assert.equal(await steps.locator("span.sr-only").count(),3);
+     assert(await steps.locator("span.sr-only").first().evaluate(el=>{const r=el.getBoundingClientRect();return r.width<=1&&r.height<=1;}),"stage label is visually hidden");
+     assert.equal(await steps.locator("span:not(.sr-only)").count(),3);
+     assert.equal(await steps.locator("[aria-current=step]").count(),1);
+     if(viewport.width<1024){
+       assert(parseFloat(await heading.evaluate(el=>getComputedStyle(el).fontSize))>=14,"readable mobile label");
+       for(const part of [heading,body]){
+         await part.evaluate(el=>el.scrollIntoView({block:"center",behavior:"instant"}));
+         assert(await part.evaluate(el=>{const r=el.getBoundingClientRect();const x=r.left+r.width/2,y=r.top+r.height/2;const top=document.elementFromPoint(x,y);return r.width>0&&r.height>0&&x>=0&&x<innerWidth&&y>=0&&y<innerHeight&&!!top&&(el===top||el.contains(top));}),"mobile personal reading is not covered by navigation or payment bar");
+       }
+     }
+   };
    page.setDefaultTimeout(12000);
    try{
    await page.goto(origin+"/?shell=1&view=guest-inline&product=money-shared-finance");
@@ -73,7 +92,7 @@ try{
    assert.equal(await page.locator('[data-conversion-design="intro"]').count(),0);
    assert.equal(await page.locator('[data-conversion-design="preview"]').count(),1);
    assert.equal(await page.locator('[data-conversion-birth-draft="true"]').count(),0);
-   await checkWidth();
+   await checkPreviewReading();await checkWidth();
    assert.equal(await page.evaluate(()=>document.documentElement.dataset.purchaseIntent),undefined);
    assert(!page.url().includes("1990")&&!page.url().includes(encodeURIComponent("합성 신규 고객")));
    await button("결제하고 전체 풀이 보기").click();
@@ -231,7 +250,7 @@ try{
      await expectChart("calculated");
      assert.equal(await page.locator("[data-conversion-member-profile] button").count(),0);
      assert(await button("결제하고 전체 풀이 보기").isDisabled());
-     assert(await page.locator("[data-conversion-preview-reading]").isVisible());
+     await checkPreviewReading();
      assert((await page.locator("[data-conversion-personal-fact]").innerText()).includes(product==="wealth"?"내 사주에 맞는 돈 관리 방법은 무엇일까요?":"함께 쓰는 돈, 나는 어떤 기준을 세우면 좋을까요?"));
      const checkNavOverlap=async()=>{await barInViewport();await checkPurchasePrice();if(await page.getByRole("navigation",{name:"모바일 네비게이션"}).isVisible()){const navRect=await page.getByRole("navigation",{name:"모바일 네비게이션"}).boundingBox(),barRect=await bar.boundingBox();assert(navRect&&barRect&&barRect.y+barRect.height<=navRect.y+1,"purchase bar overlaps mobile navigation");}};
      await checkNavOverlap();await checkWidth();

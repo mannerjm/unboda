@@ -808,3 +808,53 @@ assert(readFileSync("app/components/purchaseConversion/ConversionBirthInput.tsx"
   assert(getLaunchProductIds().includes("new-year-fortune")&&buildConversionDesignModel("new-year-fortune",2027),"standalone new-year product remains registered");
   console.log("public horizontal catalog: PASS 7 period + 7 compatibility; standalone new-year product, topic list and pilot preserved");
  }
+
+
+import {CompatibilityGuestJourney} from "../app/components/purchaseConversion/CompatibilityGuestJourney";
+import {CompatibilityGuestResume} from "../app/components/purchaseConversion/CompatibilityGuestResume";
+import {validateCompatibilityGuestRequest,compatibilityGuestCheckoutPayload,sameCompatibilityGuestBirth,type CompatibilityGuestRequest} from "../app/lib/purchaseConversion/compatibilityGuestContract";
+import {sealCompatibilityGuest,openCompatibilityGuest,bindCompatibilityGuestSignup,openBoundCompatibilityGuest} from "../app/lib/purchaseConversion/compatibilityGuestRecovery";
+import {prepareDirectCompatibilityInput} from "../app/lib/customerEntry/compatibilityPreparation";
+for(const slug of COMPATIBILITY_GUIDE_SLUGS){
+ const guide=getCompatibilityPublicGuide(slug)!;
+ const id=guide.product.id,model=buildConversionDesignModel(id)!;
+ const context=slug==="workplace"?{workplaceRelation:"peer"}:slug==="parent-child"?{userRole:"parent"}:slug==="other-family"?{relationshipKind:"cousins",userRole:"cousin"}:{};
+ const input:CompatibilityGuestRequest={productId:id,mine:{draft:{...exactDraft,label:"합성 본인"}},partner:{draft:{...exactDraft,label:"합성 상대",birthDate:"1992-02-11",birthTime:"10:00",gender:"여성",calendarType:"음력"}},context};
+ const checked=validateCompatibilityGuestRequest(input,publicGuestNow);
+ assert(checked,id+" validated pair");
+ for(const mineKnown of [true,false])for(const partnerKnown of [true,false]){
+  const v=validateCompatibilityGuestRequest({...input,mine:{draft:{...input.mine.draft,birthTimeKnown:mineKnown,birthTime:mineKnown?"12:11":""}},partner:{draft:{...input.partner.draft,birthTimeKnown:partnerKnown,birthTime:partnerKnown?"10:00":""}}},publicGuestNow);
+  assert(v,id+" known/unknown time");
+  assert(prepareDirectCompatibilityInput({productId:id,profile:{...syntheticSelf,...v.mine},partner:v.partner,userRole:v.context.userRole,relationshipKind:v.context.relationshipKind,evaluationDate:"2026-12-08"}));
+ }
+ assert(sameCompatibilityGuestBirth(checked.mine,{...syntheticSelf,...checked.mine}));
+ assert(!sameCompatibilityGuestBirth(checked.mine,{...checked.mine,birthDate:"1991-01-15"}));
+ const handoff=compatibilityGuestCheckoutPayload(id,checked.partner,checked.context);assert(handoff);
+ assert.deepEqual("familyMember" in handoff.payload?handoff.payload.familyMember:handoff.payload,checked.partner);
+ const token=sealCompatibilityGuest(publicJourneyEnv,input,publicGuestNow);assert(token,id+" cookie");
+ assert(token.length<=3400);
+ assert(!Buffer.from(token.split(".")[0],"base64url").toString("utf8").includes("합성 상대"));
+ assert.deepEqual(openCompatibilityGuest(publicJourneyEnv,id,token,publicGuestNow)?.checked.context,checked.context);
+ assert.equal(openCompatibilityGuest(publicJourneyEnv,"wealth",token,publicGuestNow),null);
+ assert.equal(openCompatibilityGuest(publicJourneyEnv,id,token+"x",publicGuestNow),null);
+ assert.equal(openCompatibilityGuest(publicJourneyEnv,id,token,new Date(publicGuestNow.getTime()+3600000)),null);
+ assert.equal(sealCompatibilityGuest({},input,publicGuestNow),null);
+ assert.equal(sealCompatibilityGuest(publicJourneyEnv,{...input,context:{...context,workplaceRelation:"invalid"}},publicGuestNow),null);
+ const resume="/special-analysis/compatibility/guide/"+slug+"/resume";
+ const bound=bindCompatibilityGuestSignup(publicJourneyEnv,resume,token,syntheticSelf.id,fixtureEmail,publicGuestNow);assert(bound);
+ assert(openBoundCompatibilityGuest(publicJourneyEnv,id,bound.token,syntheticSelf.id,fixtureEmail,publicGuestNow));
+ assert.equal(openBoundCompatibilityGuest(publicJourneyEnv,id,bound.token,syntheticSpouse.id,fixtureEmail,publicGuestNow),null);
+ assert.equal(openBoundCompatibilityGuest(publicJourneyEnv,id,bound.token,syntheticSelf.id,"other@example.invalid",publicGuestNow),null);
+ assert.equal(bindCompatibilityGuestSignup(publicJourneyEnv,resume,token,pilotUser,fixtureEmail,publicGuestNow),null);
+ assert.equal(bindCompatibilityGuestSignup(publicJourneyEnv,resume,token,newConversionTestId,fixtureEmail,publicGuestNow),null);
+ assert.equal(getCustomerContinuation(resume),resume);
+ assert.equal(getAuthBackHref(resume),resume.slice(0,-7));
+ const markup=renderToStaticMarkup(<CompatibilityGuestJourney model={model} beginPurchase={async()=>({ok:false})}/>);
+ assert.equal((markup.match(/data-conversion-birth-draft/g)||[]).length,2,id+" both input forms");
+ assert(markup.includes("궁합 미리 보기")&&!markup.includes('href="/auth/login'));
+ const restored=renderToStaticMarkup(<CompatibilityGuestJourney model={model} initialRequest={input} beginPurchase={async()=>({ok:false})}/>);
+ assert(restored.includes('data-compatibility-guest-preview="true"')&&restored.includes("합성 상대"));
+ const review=renderToStaticMarkup(<CompatibilityGuestResume slug={slug} revision="fixture" mine={checked.mine} partner={checked.partner} context={checked.context} firstProfile matches={[]} continuePurchase={async()=>({ok:false})} clearCompleted={async()=>{}}/>);
+ assert(review.includes("내 사주 등록하고 결제 계속하기")&&review.includes("합성 상대"));
+}
+console.log("compatibility public guest contracts: 7 products, both birth-time modes, paid snapshot agreement, protected recovery, account isolation");

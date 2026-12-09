@@ -354,6 +354,54 @@ try{
      assert((await reading.locator("[data-conversion-preview-reading]").innerText()).includes("상대의"));
      await checkWidth();
    }
+   // Seven actual guest compatibility forms, product-specific roles and consent.
+   for(const product of ["compatibility-romantic","compatibility-workplace","compatibility-friend","compatibility-business","compatibility-family-parent-child","compatibility-family-siblings","compatibility-family-other"]){
+     await page.goto(origin+"/?shell=1&view=compatibility-guest&product="+product);
+     const forms=page.locator('[data-conversion-birth-draft="true"]');
+     assert.equal(await forms.count(),2);
+     for(const [index,gender,year,month,day] of [[0,"남성","1990","1","1990-01-15"],[1,"여성","1992","2","1992-02-11"]]){
+       const form=forms.nth(index);
+       await form.getByLabel("이름 또는 별명",{exact:true}).fill(index===0?"합성 본인":"합성 상대");
+       await form.getByRole("button",{name:gender,exact:true}).click();
+       await form.getByRole("button",{name:"생년월일",exact:true}).click();
+       await page.getByLabel("출생 연도",{exact:true}).selectOption(year);
+       await page.getByLabel("출생 월",{exact:true}).selectOption(month);
+       await button(day).click();
+       await form.getByLabel("태어난 시",{exact:true}).fill("12");
+       await form.getByLabel("태어난 분",{exact:true}).fill("11");
+     }
+     if(product==="compatibility-workplace")await page.getByLabel("나를 기준으로 직장 관계").selectOption("peer");
+     if(product==="compatibility-family-parent-child")await page.getByLabel("나의 역할").selectOption("parent");
+     if(product==="compatibility-family-other"){await page.getByLabel("가족 관계").selectOption("cousins");await page.getByLabel("나의 역할").selectOption("cousin");}
+     await button("궁합 미리 보기").click();
+     await page.locator('[data-compatibility-guest-preview="true"]').waitFor();
+     assert.equal(await page.locator('[data-conversion-chart="calculated"]').count(),2);
+     assert((await page.locator('[data-compatibility-guest-preview="true"]').innerText()).includes("합성 상대"));
+     await checkPreviewReading();await checkWidth();
+     const purchase=button("결제하고 전체 풀이 보기");
+     assert(await purchase.isDisabled());
+     assert.equal(await page.evaluate(()=>document.documentElement.dataset.compatibilityIntent),undefined);
+     await page.getByRole("checkbox",{name:/상대방 정보를 이용할 권한/}).check();
+     await purchase.click();
+     await page.getByRole("alert").filter({hasText:"구매를 준비하지 못했어요."}).waitFor();
+     assert.equal(await page.evaluate(()=>document.documentElement.dataset.compatibilityIntent),"confirmed");
+     await button("다시 입력 ›").click();
+     await forms.first().waitFor();
+     assert.equal(await forms.nth(1).getByLabel("이름 또는 별명",{exact:true}).inputValue(),"합성 상대");
+     for(const first of [true,false]){
+       await page.goto(origin+"/?shell=1&view=compatibility-resume&product="+product+(first?"&new=1":""));
+       const review=page.locator('[data-compatibility-guest-resume="true"]');
+       assert(await review.getByText("방금 확인한 두 사람의 사주").isVisible());
+       const next=button(first?"내 사주 등록하고 결제 계속하기":"결제 계속하기");
+       assert(await next.isDisabled());
+       await review.getByRole("checkbox").check();
+       await next.click();
+       await page.locator('[data-pair-checkout-ready="true"]').waitFor();
+       await checkWidth();
+       // Remove the synthetic checkout handoff before the original no-persistence assertions.
+       await page.evaluate(()=>{for(const key of Object.keys(sessionStorage))if(key.includes('compatibility'))sessionStorage.removeItem(key);});
+     }
+   }
    // Production-style signed-out route: no action or persistence, both representative products.
    for(const product of ["wealth","money-shared-finance"]){
     await page.goto(origin+"/?shell=1&view=guest-readonly&product="+product);

@@ -65,14 +65,14 @@ export function ConversionPreviewDesign({model,activeProfile,pilotIntroHref,conf
       {pilotIntroHref?<nav aria-label="미리보기 상품 경로" className="flex items-center justify-between gap-2"><a href={pilotIntroHref} className="inline-flex min-h-10 items-center rounded-full border border-[#dcc9f3] bg-white px-3 text-xs font-bold text-[#7040ac]">‹ 상품 설명</a><span className="text-right text-xs font-bold text-[#7951ab]">{getConversionTeacher(model)?.label??model.category} · 미리보기</span></nav>:null}
       <header className="px-2 pb-1 pt-1 text-center text-[#382052] sm:px-4 sm:pb-2">
         <p className="text-sm text-[#7951ab]">{model.teacher} 선생님의 맞춤 분석</p>
-        <h1 className="mt-2 break-keep text-xl font-black leading-snug sm:text-2xl">내 사주로 미리 보는 {model.title}</h1>
+        <h1 className="mt-2 break-keep text-xl font-black leading-snug sm:text-2xl">{model.kind==="compatibility"&&personalPreview?"두 사람의 사주로 미리 보는":"내 사주로 미리 보는"} {model.title}</h1>
         <p className="mt-2 text-sm leading-6 text-[#645677]">{owned?"이미 구매한 풀이를 이어서 볼 수 있어요.":"내 사주를 확인하고 결제하면 어떤 내용을 볼 수 있는지 살펴보세요."}</p>
       </header>
       <section data-preview-placeholder="profile" className="rounded-2xl border border-[#e5dcef] bg-white/70 p-3 sm:p-4">
-        <h2 className="text-lg font-bold"><span className="mr-2 inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#7040ac] text-sm text-white">1</span>내 사주 정보</h2>
+        <h2 className="text-lg font-bold"><span className="mr-2 inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#7040ac] text-sm text-white">1</span>{model.kind==="compatibility"&&personalPreview?"두 사람의 사주 정보":"내 사주 정보"}</h2>
         {personalPreview??(model.kind==="compatibility"?<p className="mt-2 text-sm leading-6">궁합은 두 사람의 생일과 태어난 시간이 필요해요.</p>:activeProfile!==undefined?<ConversionMemberProfileInput key={model.id} productId={model.id} seasonalYear={model.seasonalYear} profile={activeProfile} confirmOnServer={confirmOnServer}/>:<ConversionBirthInput key={model.id} productId={model.id}/>)}
       </section>
-      {model.kind==="compatibility"?<section data-preview-placeholder="chart" className="rounded-2xl border border-[#e5dcef] p-4">
+      {model.kind==="compatibility"&&!personalPreview?<section data-preview-placeholder="chart" className="rounded-2xl border border-[#e5dcef] p-4">
         <h2 className="text-lg font-bold">사주팔자와 오행</h2>
         <p className="mt-2 text-sm leading-6">두 사람의 사주를 확인하는 기능은 아직 준비 중이에요.</p>
       </section>:null}

@@ -56,10 +56,15 @@ export function getPublicConversionResumeProduct(value:unknown):string|null{
  if(typeof value!=="string"||value.length>128)return null;
  return /^\/paid-analysis\/([a-z0-9][a-z0-9-]{0,79})\/preview\/resume$/.exec(value)?.[1]??null;
 }
+/** Exact public compatibility continuation. Product slug only, no personal information. */
+export function getCompatibilityGuestResumeSlug(value:unknown):string|null{
+ if(typeof value!=="string")return null;
+ return /^\/special-analysis\/compatibility\/guide\/(romantic|workplace|friend|business|parent-child|siblings|other-family)\/resume$/.exec(value)?.[1]??null;
+}
 /** Strict continuation allowlist, no birth information or arbitrary query strings. */
 export function getCustomerContinuation(value:unknown):string|null {
   if(typeof value!=="string" || value.length>240 || /[\s%\\#\x00-\x1f\x7f]/.test(value)) return null;
-  if(getConversionResumeProduct(value)||getPublicConversionResumeProduct(value)||parseEntryDestination(value)) return value;
+  if(getConversionResumeProduct(value)||getPublicConversionResumeProduct(value)||getCompatibilityGuestResumeSlug(value)||parseEntryDestination(value)) return value;
   const checkout=/^(\/checkout\/[a-z0-9][a-z0-9-]{0,79})\?profileId=([0-9a-f-]+)$/i.exec(value);
   if(checkout && parseEntryDestination(checkout[1]) && PROFILE_ID.test(checkout[2])) return value;
   const conversion=/^\/checkout\/(wealth|money-shared-finance)\?profileId=([0-9a-f-]+)&source=conversion$/.exec(value);

@@ -1,4 +1,4 @@
-import {getConversionResumeProduct,getPublicConversionResumeProduct} from "./customerEntry/returnTo";
+import {getConversionResumeProduct,getPublicConversionResumeProduct,getCompatibilityGuestResumeSlug} from "./customerEntry/returnTo";
 import type { UserAccessLevel } from "./userAccess";
 
 export type AuthUser = {
@@ -75,6 +75,8 @@ export function getAuthBackHref(returnTo: string | undefined, origin?: string | 
   if(getConversionResumeProduct(safe))return safe.replace("view=resume","view=preview");
   const publicProduct=getPublicConversionResumeProduct(safe);
   if(publicProduct)return "/paid-analysis/"+publicProduct+"/preview/guest";
+  const compatibilitySlug=getCompatibilityGuestResumeSlug(safe);
+  if(compatibilitySlug)return "/special-analysis/compatibility/guide/"+compatibilitySlug;
   const pathname = new URL(safe, "https://internal.invalid").pathname.replace(/\/+$/, "") || "/";
   const compatibility = "/special-analysis/compatibility";
   if (pathname.startsWith(compatibility + "/")) return compatibility;

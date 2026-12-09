@@ -7,21 +7,21 @@ function colorOf(character:string){
  const groups=["甲乙寅卯","丙丁巳午","戊己辰戌丑未","庚辛申酉","壬癸亥子"];
  return elements[groups.findIndex(group=>group.includes(character)&&character.length===1)]?.[2]??"#82728e";
 }
-export function ConversionChartPreview({chart}:{chart:ConversionChart|null}){
+export function ConversionChartPreview({chart,subject="나"}:{chart:ConversionChart|null;subject?:string}){
  return <section data-conversion-chart={chart?"calculated":"empty"} className="mt-4 space-y-3 rounded-2xl border border-[#e5dcef] bg-white p-3 sm:p-4">
    <h2 className="text-base font-black">사주팔자와 오행</h2>
    {!chart?<p className="text-sm leading-6">누구의 사주를 볼지 고르면 결과가 나와요.</p>:<>
      <div className="grid min-w-0 gap-4 sm:grid-cols-2">
       <div className="min-w-0">
-       <h3 className="mb-2 text-sm font-black">나의 사주팔자</h3>
+       <h3 className="mb-2 text-sm font-black">{subject}의 사주팔자</h3>
        <div className="grid grid-cols-4 gap-1.5">{names.map(([key,label])=><div key={key} aria-label={label+" "+(chart.pillars[key]??"시간 모름")} className="min-w-0 text-center">{[0,1].map(i=>{const ch=chart.pillars[key]?.[i]??"—";return <p key={i} style={{backgroundColor:colorOf(ch)}} className="mb-1 rounded-lg py-2 text-lg font-bold text-white sm:text-2xl">{ch}<span className="ml-1 text-xs font-medium">{readings[ch]??""}</span></p>})}{key==="hour"&&!chart.birthTimeKnown?<p className="text-xs">시간 모름</p>:null}</div>)}</div>
       </div>
       <div className="min-w-0 border-t border-[#e5dcef] pt-3 sm:border-l sm:border-t-0 sm:pl-4 sm:pt-0">
-       <h3 className="mb-2 text-sm font-black">나의 오행 구성</h3>
+       <h3 className="mb-2 text-sm font-black">{subject}의 오행 구성</h3>
        <div className="grid grid-cols-5 gap-1">{elements.map(([key,hanja,color])=><div key={key} className="min-w-0 text-center"><span className="text-[11px] font-semibold tabular-nums" style={{color}}>{chart.percentages[key].toFixed(1)}%</span><div className="mx-auto flex h-24 w-full max-w-9 items-end rounded bg-[#f6f1fa]"><div className="w-full rounded-t" style={{backgroundColor:color,height:chart.percentages[key]+"%"}}/></div><p data-conversion-element={key} className="mt-1 text-xs font-semibold">{key} <span className="font-normal">{hanja}</span></p></div>)}</div>
       </div>
      </div>
-     <p className="text-xs leading-5 text-[#645677]">{chart.birthTimeKnown?"오행은 목·화·토·금·수, 다섯 가지 기운을 말해요. 내 사주에 어떤 기운이 얼마나 있는지 살펴보세요.":"태어난 시간을 모르기 때문에 시간에 해당하는 두 글자는 빼고 계산했어요. 오행도 나머지 여섯 글자를 바탕으로 보여줘요."}</p>
+     <p className="text-xs leading-5 text-[#645677]">{chart.birthTimeKnown?"오행은 목·화·토·금·수, 다섯 가지 기운을 말해요. "+(subject==="나"?"내":"이")+" 사주에 어떤 기운이 얼마나 있는지 살펴보세요.":"태어난 시간을 모르기 때문에 시간에 해당하는 두 글자는 빼고 계산했어요. 오행도 나머지 여섯 글자를 바탕으로 보여줘요."}</p>
    </>}
  </section>;
 }

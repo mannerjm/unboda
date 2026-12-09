@@ -665,3 +665,10 @@ assert(publicIntro.includes('data-conversion-design="intro"')&&publicIntro.inclu
 const publicCatalog=renderToStaticMarkup(<ConversionPilotCatalog publicStorefront heading="재물운" items={[{model:pilot,href:pilot.canonicalPath},{model:financePilot,href:financePilot.canonicalPath}]}/>);
 assert(publicCatalog.includes('data-conversion-public-catalog="true"')&&publicCatalog.includes('href="/paid-analysis/wealth"'));
 console.log("public storefront shared design mount: PASS");
+
+// Topic product detail must omit the usage notice entirely while preserving reviews and other product kinds.
+{
+ const detailSource=readFileSync("app/components/PremiumProductDetail.tsx","utf8");
+ const noticeSource=detailSource.split("beforePurchase={")[1]?.split("birthEntry={")[0]??"";
+ assert(noticeSource.includes('product.kind!=="TOPIC"?<details') && noticeSource.includes("상품 이용 안내") && noticeSource.includes("</details>:null}{unpurchased?<ProductReviewSummary"), "topic details omit the entire usage notice; other kinds and independent verified reviews remain intact");
+}

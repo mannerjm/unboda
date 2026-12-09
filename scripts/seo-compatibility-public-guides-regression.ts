@@ -63,6 +63,9 @@ assert.equal(urls.filter((url) => !new URL(url).pathname.startsWith("/blog")).le
   "76 canonical SEO URLs including Instagram deletion instructions must remain while public magazine pages are additive");
 assert(urls.includes(`${SITE_ORIGIN}/instagram-data-deletion`), "Instagram deletion instructions must remain public");
 
+const breadcrumbSource = readFileSync("app/components/PublicBreadcrumbs.tsx", "utf8");
+assert(breadcrumbSource.includes("<StructuredData data={buildBreadcrumbStructuredData(items)}"), "preserve product breadcrumb JSON-LD");
+assert(!/<(?:nav|ol|li|Link)\b/.test(breadcrumbSource), "product details must not show a redundant breadcrumb navigation row");
 const guidePage = readFileSync("app/special-analysis/compatibility/guide/[slug]/page.tsx", "utf8");
 assert(guidePage.includes("generateStaticParams"), "guide should be statically enumerated");
 assert(guidePage.includes("dynamicParams = false"), "unknown guide URL must 404");

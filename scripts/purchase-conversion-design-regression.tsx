@@ -301,7 +301,7 @@ import {getAuthBackHref} from "../app/lib/auth";
 import {ConversionAuthContext} from "../app/components/purchaseConversion/ConversionAuthContext";
 import {emptyConversionBirthDraft,validateConversionBirthDraft} from "../app/lib/purchaseConversion/birthDraft";
 import {prepareConversionBirthRecord} from "../app/lib/purchaseConversion/birthProvenance";
-const exactDraft={...emptyConversionBirthDraft(),label:"합성 검증",birthDate:syntheticSelf.birthDate,gender:syntheticSelf.gender,range:"wu",rangeOnly:false,birthTime:"12:11"};
+const exactDraft={...emptyConversionBirthDraft(),label:"합성 검증",birthDate:syntheticSelf.birthDate,gender:syntheticSelf.gender,range:"",rangeOnly:false,birthTime:"12:11"};
 const rangeDraft={...exactDraft,rangeOnly:true,birthTime:"12:30"};
 assert(!prepareConversionBirthRecord(rangeDraft,"wealth",new Date("2026-12-06T03:00:00Z")).valid);
 assert(!validateConversionBirthDraft(rangeDraft,"wealth",new Date("2026-12-06T03:00:00Z")).valid);
@@ -671,4 +671,10 @@ console.log("public storefront shared design mount: PASS");
  const detailSource=readFileSync("app/components/PremiumProductDetail.tsx","utf8");
  const noticeSource=detailSource.split("beforePurchase={")[1]?.split("birthEntry={")[0]??"";
  assert(noticeSource.includes('product.kind!=="TOPIC"?<details') && noticeSource.includes("상품 이용 안내") && noticeSource.includes("</details>:null}{unpurchased?<ProductReviewSummary"), "topic details omit the entire usage notice; other kinds and independent verified reviews remain intact");
+}
+
+// Direct numeric input must replace the two-step traditional hour selection.
+{
+ const birthUI=readFileSync("app/components/purchaseConversion/ConversionBirthInput.tsx","utf8");
+ assert(birthUI.includes('aria-label="태어난 시"') && birthUI.includes('aria-label="태어난 분"') && birthUI.includes('inputMode="numeric"') && !birthUI.includes("BIRTH_TIME_RANGES") && !birthUI.includes("getBirthTimeOptions"), "direct clock UI without traditional-hour dropdown");
 }

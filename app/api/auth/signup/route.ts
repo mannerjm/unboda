@@ -16,6 +16,7 @@ import {GUEST_PREVIEW_COOKIE} from "@/app/lib/purchaseConversion/productionGuest
 import {CONVERSION_SIGNUP_BOUND_COOKIE,CONVERSION_SIGNUP_BOUND_OPTIONS,prepareConversionSignupRecovery,bindConversionSignupRecovery} from "@/app/lib/purchaseConversion/signupRecovery";
 import {saveConversionSignupRecovery} from "@/app/lib/purchaseConversion/signupRecoveryStore";
 import {PUBLIC_CONVERSION_GUEST_COOKIE,PUBLIC_CONVERSION_BOUND_COOKIE,PUBLIC_CONVERSION_COOKIE_OPTIONS,preparePublicSignupRecovery,bindPublicSignupRecovery} from "@/app/lib/purchaseConversion/publicGuestRecovery";
+import {bindCompatibilityGuestSignup,COMPATIBILITY_GUEST_COOKIE,COMPATIBILITY_GUEST_BOUND_COOKIE,COMPATIBILITY_GUEST_COOKIE_OPTIONS} from "@/app/lib/purchaseConversion/compatibilityGuestRecovery";
 import {savePublicSignupRecovery} from "@/app/lib/purchaseConversion/publicGuestRecoveryStore";
 
 type SignupRequest = {
@@ -64,6 +65,7 @@ export async function POST(request: NextRequest) {
     let recoverySaved=false;
     let publicRecovery:ReturnType<typeof bindPublicSignupRecovery>=null;
     let publicRecoverySaved=false;
+    let compatibilityRecovery:ReturnType<typeof bindCompatibilityGuestSignup>=null;
 
     if (userId) {
       const supabase = await createClient();
@@ -124,6 +126,7 @@ export async function POST(request: NextRequest) {
       // not a provider-masked duplicate. Never bind against client user IDs.
       if(recoveryCandidate)recovery=bindConversionSignupRecovery(process.env,userId,signup.user.email,recoveryCandidate);
       if(publicCandidate)publicRecovery=bindPublicSignupRecovery(process.env,userId,signup.user.email,publicCandidate);
+      compatibilityRecovery=bindCompatibilityGuestSignup(process.env,safeReturnTo,request.cookies.get(COMPATIBILITY_GUEST_COOKIE)?.value,userId,signup.user.email);
     }
 
     if (currentUser) {
@@ -156,6 +159,10 @@ export async function POST(request: NextRequest) {
         response.cookies.set(PUBLIC_CONVERSION_BOUND_COOKIE,publicRecovery.boundToken,{...PUBLIC_CONVERSION_COOKIE_OPTIONS,maxAge:remaining});
         response.cookies.delete(PUBLIC_CONVERSION_GUEST_COOKIE);
       }
+    }
+    if(policyComplete&&compatibilityRecovery){
+      const remaining=Math.floor((compatibilityRecovery.expiresAt-Date.now())/1000);
+      if(remaining>0){response.cookies.set(COMPATIBILITY_GUEST_BOUND_COOKIE,compatibilityRecovery.token,{...COMPATIBILITY_GUEST_COOKIE_OPTIONS,maxAge:remaining});response.cookies.delete(COMPATIBILITY_GUEST_COOKIE);}
     }
     return response;
   } catch (error) {

@@ -11,7 +11,7 @@ export function validateConversionBirthDraft(draft:ConversionBirthDraft,productI
  {valid:true;value:ProfileInput;normalizedFrom?:{birthDate:string;isLeapMonth:boolean}} | {valid:false;error:string;solarConfirmation?:{originalBirthDate:string;isLeapMonth:boolean;solarDate:string}}{
  const fail=(error:string)=>({valid:false as const,error});
  if(!getAnalysisEditionPolicy(productId))return fail("지금은 이 상품을 볼 수 없어요.");
- if(draft.rangeOnly===true)return fail("태어난 시간대와 정확한 시 · 분을 골라 주세요.");
+ if(draft.rangeOnly===true)return fail("정확한 시 · 분을 입력해 주세요.");
  if(typeof draft.birthTimeKnown!=="boolean")return fail("태어난 시간을 아는지 골라 주세요.");
  const max=getGuestBirthDateMax(now);
  let normalizedSolarDate:string|undefined;
@@ -30,7 +30,7 @@ export function validateConversionBirthDraft(draft:ConversionBirthDraft,productI
    // A valid lunar day that cannot fit SQL date requires explicit solar-save confirmation.
  }else if(draft.calendarType!=="양력"||!isSelectableBirthDate(draft.birthDate,GUEST_BIRTH_DATE_MIN,max))return fail("생년월일을 확인해 주세요.");
  if(!draft.birthTimeKnown&&getAnalysisEditionPolicy(productId)==="DAEUN")return fail("이 상품은 정확히 몇 시에 태어났는지 알아야 볼 수 있어요.");
- if(draft.birthTimeKnown&&!getBirthTimeOptions(draft.range).includes(draft.birthTime))return fail("태어난 시간을 골라 주세요. 모르면 ‘태어난 시간 모름’을 골라 주세요.");
+ if(draft.birthTimeKnown&&(!/^([01]\d|2[0-3]):[0-5]\d$/.test(draft.birthTime)||(draft.range!==""&&!getBirthTimeOptions(draft.range).includes(draft.birthTime))))return fail("태어난 시각을 시(00~23), 분(00~59)으로 정확히 입력해 주세요. 모르면 ‘태어난 시간 모름’을 골라 주세요.");
  const checked=validateProfileInput({...draft,birthTime:draft.birthTimeKnown?draft.birthTime:"12:00",...(normalizedSolarDate?{birthDate:normalizedSolarDate,calendarType:"양력",isLeapMonth:false}:{})});
  if(!checked.valid)return checked;
  if(normalizedSolarDate){

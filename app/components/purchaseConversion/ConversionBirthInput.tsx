@@ -17,7 +17,7 @@ const pad=(v:string)=>v.padStart(2,"0");
 export function ConversionBirthInput({productId,onPreview,selfOnly=false,formId,externalActions=false,hideRelationship=false,initialDraft,initialSolarDate,maxLabelLength=100}:{productId:string;onPreview?:(selection:GuestPreviewSelection)=>void;selfOnly?:boolean;formId?:string;externalActions?:boolean;hideRelationship?:boolean;initialDraft?:ConversionBirthDraft;initialSolarDate?:string;maxLabelLength?:number}){
  const prefix=useId();
  const [draft,setDraft]=useState(()=>initialDraft??emptyConversionBirthDraft());
- const [lunarParts,setLunarParts]=useState(()=>initialDraft?.calendarType==="음력"?initialDraft.birthDate.split("-"):["","",""]);
+ const [lunarParts,setLunarParts]=useState(()=>initialDraft?.calendarType==="음력"?initialDraft.birthDate.split("-").map((value,index)=>index===0?value:String(Number(value))):["","",""]);
  const [clockParts,setClockParts]=useState(()=>initialDraft?.birthTimeKnown&&initialDraft.birthTime?initialDraft.birthTime.split(":"):["",""]);
  const minuteRef=useRef<HTMLInputElement>(null);
  const invalidHour=draft.birthTimeKnown&&clockParts[0]!==""&&Number(clockParts[0])>23;

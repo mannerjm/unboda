@@ -103,7 +103,8 @@ const pairFocus:Readonly<Record<string,{topic:string;advice:string}>>={
  "compatibility-family-other":{topic:"기타 가족 궁합",advice:"실제 가족 관계와 역할에 맞는 연락, 도움, 경계의 기준을 확인해 보세요."},
 };
 export function buildPairPersonalPreview(productId:string,mine:ConversionChart,partner:ConversionChart):PersonalPreview|null{
- const focus=pairFocus[productId];if(!focus)return null;
+ if(!Object.prototype.hasOwnProperty.call(pairFocus,productId))return null;
+ const focus=pairFocus[productId];
  const a=mine.pillars.day[0],b=partner.pillars.day[0],ae=stemElementMap[a],be=stemElementMap[b];
  if(!ae||!be)return null;
  const offset=(order.indexOf(be)-order.indexOf(ae)+5)%5;

@@ -274,7 +274,7 @@ function AppShellContent({ children, activeProfileId }: { children: ReactNode; a
       : null;
 
   return (
-    <div data-conversion-shell={pilot?"pilot":undefined} className={"unboda-detail-theme min-h-screen bg-[#f5f7fc] text-[#11162d]"+(pilot?" [--conversion-purchase-bottom:calc(5.5rem+env(safe-area-inset-bottom))] lg:[--conversion-purchase-bottom:0px]":"")}>
+    <div data-conversion-shell={pilot?"pilot":undefined} className="unboda-detail-theme min-h-screen bg-[#f5f7fc] text-[#11162d] [--conversion-purchase-bottom:calc(5.5rem+env(safe-area-inset-bottom))] lg:[--conversion-purchase-bottom:0px]">
       <div className="flex min-h-screen">
         <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 shrink-0 overflow-y-auto border-r border-[#e9ddf6] bg-[linear-gradient(170deg,#ffffff_0%,#f8f3ff_52%,#efe7ff_100%)] px-4 py-6 text-[#281744] shadow-[8px_0_30px_rgba(111,74,169,0.07)] lg:flex lg:flex-col">
           <div className="mb-5">

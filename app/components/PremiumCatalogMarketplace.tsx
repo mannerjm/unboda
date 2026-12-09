@@ -414,7 +414,7 @@ export default function PremiumCatalogMarketplace({
               </div>
               <span className="rounded-full bg-white px-3 py-1.5 text-xs font-bold text-[#7148a2]">{currentGroup.products.length}개 상품</span>
             </div>
-            {publicListReady?<ConversionPilotCatalog publicStorefront items={publicModels} heading={headerTitle} category="심층 분석" renderMeta={publicMeta}/>:<div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid gap-3 sm:grid-cols-2">
               {currentGroup.products.map(product=>{
                 const config=getPaidAnalysisTopicConfig(product.id);
                 const question=config?.purchaseDecision?.decisionQuestion;
@@ -422,7 +422,7 @@ export default function PremiumCatalogMarketplace({
                 const thumbnailTitle=STUDY_THUMBNAIL_TITLES[product.id] ?? BUSINESS_THUMBNAIL_TITLES[product.id] ?? HEALTH_THUMBNAIL_TITLES[product.id] ?? MONEY_THUMBNAIL_TITLES[product.id] ?? CAREER_THUMBNAIL_TITLES[product.id] ?? SOCIAL_THUMBNAIL_TITLES[product.id] ?? RELATIONSHIP_THUMBNAIL_TITLES[product.id];
                 const wealthCopy = getWealthStorefrontCopy(product.id);
                 if(currentGroup.category==="money" && Object.prototype.hasOwnProperty.call(MONEY_THUMBNAIL_TITLES,product.id) && wealthCopy) return (
-                  <button key={product.id} type="button" onClick={()=>onSelectProduct(product.id)} data-wealth-cover={product.id} className="group grid grid-cols-[minmax(0,42%)_minmax(0,1fr)] sm:grid-cols-[minmax(0,44%)_minmax(0,1fr)] items-center gap-2.5 sm:gap-3 rounded-[1.3rem] border border-[#eadff5] bg-white p-3 text-left shadow-sm transition hover:border-[#c49be8] hover:shadow-md focus-visible:ring-2 focus-visible:ring-[#9164d1]" aria-label={product.title+" 상세 정보 보기"}>
+                  <button key={product.id} type="button" onClick={()=>separateCatalog?router.push(publicDetailHref(product.id)):onSelectProduct(product.id)} data-wealth-cover={product.id} className="group grid grid-cols-[minmax(0,42%)_minmax(0,1fr)] sm:grid-cols-[minmax(0,44%)_minmax(0,1fr)] items-center gap-2.5 sm:gap-3 rounded-[1.3rem] border border-[#eadff5] bg-white p-3 text-left shadow-sm transition hover:border-[#c49be8] hover:shadow-md focus-visible:ring-2 focus-visible:ring-[#9164d1]" aria-label={product.title+" 상세 정보 보기"}>
                     <div className="relative aspect-[4/3] w-full overflow-hidden rounded-xl bg-[#211b32]">
                       <WealthCover productId={product.id} title={wealthCopy.title}/>
                     </div>
@@ -443,7 +443,7 @@ export default function PremiumCatalogMarketplace({
                 );
                 const editorial = getEditorialProductCover(product.id);
                 if(editorial && editorial.category===currentGroup.category) return (
-                  <button key={product.id} type="button" onClick={()=>onSelectProduct(product.id)} data-standard-cover={product.id} className="group grid grid-cols-[minmax(0,42%)_minmax(0,1fr)] sm:grid-cols-[minmax(0,44%)_minmax(0,1fr)] items-center gap-2.5 sm:gap-3 rounded-[1.3rem] border border-[#eadff5] bg-white p-3 text-left shadow-sm transition hover:border-[#c49be8] hover:shadow-md focus-visible:ring-2 focus-visible:ring-[#9164d1]" aria-label={editorial.title+" 상세 정보 보기"}>
+                  <button key={product.id} type="button" onClick={()=>separateCatalog?router.push(publicDetailHref(product.id)):onSelectProduct(product.id)} data-standard-cover={product.id} className="group grid grid-cols-[minmax(0,42%)_minmax(0,1fr)] sm:grid-cols-[minmax(0,44%)_minmax(0,1fr)] items-center gap-2.5 sm:gap-3 rounded-[1.3rem] border border-[#eadff5] bg-white p-3 text-left shadow-sm transition hover:border-[#c49be8] hover:shadow-md focus-visible:ring-2 focus-visible:ring-[#9164d1]" aria-label={editorial.title+" 상세 정보 보기"}>
                     <div className="relative w-full overflow-hidden rounded-xl"><EditorialProductCover productId={product.id}/></div>
                     <div className="flex h-full min-w-0 flex-col justify-center gap-1.5">
                       <p className="break-keep text-xs font-bold text-[#8054ad]">{editorial.title}</p>
@@ -457,7 +457,7 @@ export default function PremiumCatalogMarketplace({
                     </div>
                   </button>
                 );
-                return <button key={product.id} type="button" onClick={()=>onSelectProduct(product.id)} className="group grid min-h-[148px] grid-cols-[116px_minmax(0,1fr)] gap-3 rounded-[1.3rem] border border-[#eadff5] bg-white p-3 text-left shadow-[0_9px_25px_rgba(110,76,165,.07)] transition hover:-translate-y-0.5 hover:border-[#c49be8] hover:shadow-[0_14px_30px_rgba(110,76,165,.14)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#9164d1] sm:grid-cols-[132px_minmax(0,1fr)]" aria-label={product.title+" 상세 정보 보기"}>
+                return <button key={product.id} type="button" onClick={()=>separateCatalog?router.push(publicDetailHref(product.id)):onSelectProduct(product.id)} className="group grid min-h-[148px] grid-cols-[116px_minmax(0,1fr)] gap-3 rounded-[1.3rem] border border-[#eadff5] bg-white p-3 text-left shadow-[0_9px_25px_rgba(110,76,165,.07)] transition hover:-translate-y-0.5 hover:border-[#c49be8] hover:shadow-[0_14px_30px_rgba(110,76,165,.14)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#9164d1] sm:grid-cols-[132px_minmax(0,1fr)]" aria-label={product.title+" 상세 정보 보기"}>
                   <div className="relative min-h-[122px] overflow-hidden rounded-xl bg-[#f8f1ff]">
                     <ProductArtwork category={currentGroup.category} productId={product.id}/>
                     {thumbnailTitle ? (
@@ -490,7 +490,7 @@ export default function PremiumCatalogMarketplace({
                   </div>
                 </button>;
               })}
-            </div>}
+            </div>
           </div>
         ) : separateCatalog && isPeriod ? (
           <div data-period-product-list>

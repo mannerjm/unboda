@@ -51,7 +51,7 @@ export function validateCompatibilityGuestRequest(input:CompatibilityGuestReques
   // Reject dates with an ambiguous unknown-time natal signature exactly as the paid compatibility path does.
   const a=buildPartnerCompatibilitySnapshot(toPartner(mine.value),date),b=buildPartnerCompatibilitySnapshot(checked.value,date);
   const myChart=buildConversionChart(mine.value,"wealth",now),partnerChart=buildConversionChart(other.value,"wealth",now);
-  if(!myChart||!partnerChart||!Object.keys(myChart.pillars).every(k=>myChart.pillars[k as keyof typeof myChart.pillars]===a.person.pillars[k as keyof typeof myChart.pillars]&&partnerChart.pillars[k as keyof typeof partnerChart.pillars]===b.person.pillars[k as keyof typeof partnerChart.pillars]))return null;
+  if(!myChart||!partnerChart||!(["year","month","day","hour"] as const).every(k=>myChart.pillars[k]===a.person.pillars[k]&&partnerChart.pillars[k]===b.person.pillars[k]))return null;
   const reading=buildPairPersonalPreview(input.productId,myChart,partnerChart);if(!reading)return null;
   return {mine:mine.value,partner:checked.value,context,myChart,partnerChart,reading};
  }catch{return null;}

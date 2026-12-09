@@ -3,8 +3,8 @@ import {buildConversionChart} from "./chartPreview";
 import {buildPartnerCompatibilitySnapshot,validateCompatibilityPartnerInput,type CompatibilityPartnerInput} from "../compatibilityCustomerInput";
 import {buildPairPersonalPreview} from "./personalPreview";
 import {isCompatibilityPairProductId,isCompatibilityFamilyParentChildProductId,isCompatibilityFamilySiblingProductId,isCompatibilityFamilyOtherProductId,getCompatibilityPairSessionKey,COMPATIBILITY_FAMILY_PARENT_CHILD_SESSION_KEY,COMPATIBILITY_FAMILY_SIBLING_SESSION_KEY,COMPATIBILITY_FAMILY_OTHER_SESSION_KEY,COMPATIBILITY_WORKPLACE_PRODUCT_ID} from "../specialAnalysisProducts";
-import {isWorkplaceRelation} from "../workplaceCompatibilityRelation";
-import {resolveFamilyOtherRolePair,FAMILY_OTHER_RELATIONSHIP_KINDS,type FamilyOtherRelationshipKind,type FamilyOtherRole} from "../familyCompatibilityExtended";
+import {isWorkplaceRelation,WORKPLACE_RELATIONS} from "../workplaceCompatibilityRelation";
+import {resolveFamilyOtherRolePair,getFamilyOtherRelationshipLabel,getFamilyOtherRoleLabel,FAMILY_OTHER_RELATIONSHIP_KINDS,type FamilyOtherRelationshipKind,type FamilyOtherRole} from "../familyCompatibilityExtended";
 import type {ProfileInput} from "../profiles/types";
 
 export type CompatibilityGuestDraft={draft:ConversionBirthDraft;confirmedSolarDate?:string};
@@ -25,6 +25,13 @@ export function validateGuestCompatibilityContext(productId:string,value:unknown
  }
  return c.userRole===undefined&&c.relationshipKind===undefined?{}:null;
 }
+export function compatibilityGuestContextLabel(context:CompatibilityGuestContext):string|undefined{
+ if(context.workplaceRelation)return WORKPLACE_RELATIONS.find(r=>r.id===context.workplaceRelation)?.label;
+ if(context.relationshipKind&&context.userRole)return getFamilyOtherRelationshipLabel(context.relationshipKind as FamilyOtherRelationshipKind)+" · "+getFamilyOtherRoleLabel(context.userRole as FamilyOtherRole);
+ if(context.userRole==="parent")return "내 역할: 부모";
+ if(context.userRole==="child")return "내 역할: 자녀";
+ return undefined;
+}
 function toPartner(birth:ProfileInput):CompatibilityPartnerInput{
  return {label:birth.label,birthDate:birth.birthDate,birthTimeKnown:birth.birthTimeKnown===true,birthTime:birth.birthTimeKnown?birth.birthTime:null,gender:birth.gender,calendarType:birth.calendarType,isLeapMonth:birth.isLeapMonth};
 }
@@ -44,7 +51,7 @@ export function validateCompatibilityGuestRequest(input:CompatibilityGuestReques
   // Reject dates with an ambiguous unknown-time natal signature exactly as the paid compatibility path does.
   const a=buildPartnerCompatibilitySnapshot(toPartner(mine.value),date),b=buildPartnerCompatibilitySnapshot(checked.value,date);
   const myChart=buildConversionChart(mine.value,"wealth",now),partnerChart=buildConversionChart(other.value,"wealth",now);
-  if(!myChart||!partnerChart||myChart.pillars.day!==a.person.pillars.day||partnerChart.pillars.day!==b.person.pillars.day)return null;
+  if(!myChart||!partnerChart||!Object.keys(myChart.pillars).every(k=>myChart.pillars[k as keyof typeof myChart.pillars]===a.person.pillars[k as keyof typeof myChart.pillars]&&partnerChart.pillars[k as keyof typeof partnerChart.pillars]===b.person.pillars[k as keyof typeof partnerChart.pillars]))return null;
   const reading=buildPairPersonalPreview(input.productId,myChart,partnerChart);if(!reading)return null;
   return {mine:mine.value,partner:checked.value,context,myChart,partnerChart,reading};
  }catch{return null;}

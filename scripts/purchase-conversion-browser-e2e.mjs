@@ -81,6 +81,8 @@ try{
    await page.getByRole("button",{name:"생년월일",exact:true}).click();
    const calendar=page.getByRole("dialog",{name:"생년월일 선택"});
    assert((await calendar.boundingBox()).width<=341,"compact calendar width");
+   await checkWidth();
+   const calBounds=await calendar.boundingBox();assert(calBounds&&calBounds.width>=200&&calBounds.x>=0&&calBounds.x+calBounds.width<=viewport.width+1,"calendar remains usable and within viewport");
    await page.getByLabel("출생 연도",{exact:true}).selectOption("1990");
    await page.getByLabel("출생 월",{exact:true}).selectOption("1");
    await button("1990-01-15").click();
@@ -89,6 +91,13 @@ try{
    const unifiedClock=page.locator("[data-conversion-birth-clock]");
    assert.equal(await unifiedClock.count(),1);
    assert.equal(await unifiedClock.locator("input").count(),2);
+   const dateControl=page.locator("[data-conversion-birth-date] button").first();
+   const clockRect=await unifiedClock.boundingBox(),dateRect=await dateControl.boundingBox();
+   assert(clockRect&&dateRect&&clockRect.width<=112&&dateRect.width<=188,"compact date and time control widths");
+   const rowRect=await page.locator("[data-conversion-birth-row]").boundingBox();
+   if(rowRect&&rowRect.width>=276){assert(Math.abs(clockRect.y-dateRect.y)<=4&&clockRect.x>=dateRect.x+dateRect.width,"date and clock must sit on one row when room permits");}
+   assert.equal(await hour.getAttribute("placeholder"),"__");assert.equal(await minute.getAttribute("placeholder"),"__");
+   if(viewport.width===390){await page.setViewportSize({width:320,height:844});await checkWidth();await dateControl.click();await checkWidth();await page.getByRole("button",{name:"달력 닫기"}).click();await page.setViewportSize(viewport);}
    assert.equal(await unifiedClock.locator("input").first().evaluate(el=>getComputedStyle(el).borderTopWidth),"0px");
    assert.equal(await unifiedClock.locator("input").last().evaluate(el=>getComputedStyle(el).borderTopWidth),"0px");
    assert.equal(await hour.inputValue(),"");assert.equal(await minute.inputValue(),"");

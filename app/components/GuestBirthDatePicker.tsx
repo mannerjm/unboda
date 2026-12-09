@@ -1,8 +1,8 @@
 "use client";
 import { useEffect,useRef,useState } from "react";
 import { birthCalendarCells,birthCalendarDate,isSelectableBirthDate } from "@/app/lib/guestFreeAnalyses/calendarPicker";
-type Props={id:string;value:string;min:string;max:string;onChange:(value:string)=>void;compact?:boolean};
-export default function GuestBirthDatePicker({id,value,min,max,onChange,compact=false}:Props){
+type Props={id:string;value:string;min:string;max:string;onChange:(value:string)=>void;compact?:boolean;inlineRow?:boolean};
+export default function GuestBirthDatePicker({id,value,min,max,onChange,compact=false,inlineRow=false}:Props){
   const [open,setOpen]=useState(false);
   const [year,setYear]=useState(Number((value||max).slice(0,4)));
   const [month,setMonth]=useState(Number((value||max).slice(5,7)));
@@ -36,10 +36,10 @@ export default function GuestBirthDatePicker({id,value,min,max,onChange,compact=
     if(first.slice(0,7)<min.slice(0,7)||first.slice(0,7)>max.slice(0,7))return;
     setYear(y);setMonth(m);
   }
-  return <div ref={root} className="relative min-w-0 w-full">
-    <button ref={trigger} id={id} type="button" aria-haspopup="dialog" aria-expanded={open} aria-controls={open?id+"-calendar":undefined} onClick={show} className="flex box-border h-11 w-full min-w-0 items-center gap-2 rounded-xl border border-[#d8ddea] bg-[#fbfcff] px-3 text-left text-base outline-none transition focus:border-[#7a67e8] focus:ring-4 focus:ring-[#7a67e8]/10 sm:text-sm">
+  return <div ref={root} className={(inlineRow?"static":"relative")+" min-w-0 w-full"}>
+    <button ref={trigger} id={id} type="button" aria-haspopup="dialog" aria-expanded={open} aria-controls={open?id+"-calendar":undefined} onClick={show} className={"flex box-border h-11 w-full min-w-0 items-center rounded-xl border border-[#d8ddea] bg-[#fbfcff] text-left text-base outline-none transition focus:border-[#7a67e8] focus:ring-4 focus:ring-[#7a67e8]/10 sm:text-sm "+(inlineRow?"gap-1 px-2":"gap-2 px-3")}>
       <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" className="h-4 w-4 shrink-0 text-[#8452d2]"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-14 5h2m3 0h2m3 0h2"/></svg>
-      <span className={value?"flex-1 truncate text-[#11162d]":"flex-1 truncate text-[#7b8299]"}>{value?value.replaceAll("-",". "):"생년월일 선택"}</span>
+      <span className={value?"flex-1 truncate text-[#11162d]":"flex-1 truncate text-[#7b8299]"}>{value?value.replaceAll("-",inlineRow?".":". "):inlineRow?"날짜 선택":"생년월일 선택"}</span>
       <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" className="h-3.5 w-3.5 shrink-0 text-[#7768c7]"><path d="m4 6 4 4 4-4" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/></svg>
     </button>
     {open?<div id={id+"-calendar"} role="dialog" aria-label="생년월일 선택" className={"absolute left-0 top-full z-30 mt-2 w-full min-w-0 rounded-2xl border border-[#e3d4f5] bg-white p-3 shadow-[0_12px_35px_rgba(93,58,150,.19)] "+(compact?"max-w-[340px]":"")}>

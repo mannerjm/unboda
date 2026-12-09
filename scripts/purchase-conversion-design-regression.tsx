@@ -681,3 +681,11 @@ console.log("public storefront shared design mount: PASS");
 
 // One visual time field; retain both accessible numeric inputs and their direct-entry behavior.
 assert(readFileSync("app/components/purchaseConversion/ConversionBirthInput.tsx","utf8").includes('data-conversion-birth-clock="true"'), "birth clock must have a single shared field");
+
+// Compact side-by-side date and clock; calendar remains anchored to the full row.
+{
+ const birthUI=readFileSync("app/components/purchaseConversion/ConversionBirthInput.tsx","utf8");
+ const picker=readFileSync("app/components/GuestBirthDatePicker.tsx","utf8");
+ assert(birthUI.includes('data-conversion-birth-row="true"') && birthUI.includes("w-[6.75rem]") && birthUI.includes("compact inlineRow") && (birthUI.match(/placeholder="__"/g)||[]).length===2);
+ assert(picker.includes("inlineRow=false") && picker.includes('inlineRow?"static":"relative"'));
+}

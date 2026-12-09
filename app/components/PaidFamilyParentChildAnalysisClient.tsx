@@ -1,5 +1,6 @@
 "use client";
 
+import type {ConversionChart} from "@/app/lib/purchaseConversion/chartPreview";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import CompatibilityReportValuePreview from "@/app/components/CompatibilityReportValuePreview";
@@ -167,11 +168,13 @@ function BirthDateSelector({
 
 export default function PaidFamilyParentChildAnalysisClient({
   myProfileLabel,
+  myChart,
   profileId,
   initialInterestSaved = false,
   onInterestSaved,
 }: {
   myProfileLabel: string;
+  myChart?: ConversionChart|null;
   profileId: string;
   initialInterestSaved?: boolean;
   onInterestSaved?: () => void;
@@ -348,7 +351,7 @@ export default function PaidFamilyParentChildAnalysisClient({
           </div>
         </div>
 
-        <CompatibilityReportValuePreview mode="parent_child" evaluationYear={evaluationYear} />
+        <CompatibilityReportValuePreview mode="parent_child" evaluationYear={evaluationYear} personalInput={canSubmit&&myChart?{mine:myChart,partner:{...form,birthDate}}:undefined} />
 
         {error ? <p className="mt-5 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p> : null}
 

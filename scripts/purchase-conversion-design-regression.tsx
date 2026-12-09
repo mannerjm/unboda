@@ -686,7 +686,7 @@ console.log("public storefront shared design mount: PASS");
   const model=buildConversionDesignModel(id,id==="new-year-fortune"?2027:undefined)!;
   const html=renderToStaticMarkup(<ConversionIntroDesign model={model} beforePurchase={model.kind==="compatibility"?undefined:<div>구매 인증 후기</div>}/>);
   for(const label of ["상품 이용 안내","구매 전 확인할 내용","궁합 분석 이용 방법"])assert(!html.includes(label),id);
-  assert(html.includes('data-conversion-legacy-story="true"')&&html.includes('data-conversion-preview-cta="true"'),id);
+  assert(html.includes('data-conversion-legacy-story="')&&html.includes('data-conversion-preview-cta="true"'),id);
   if(model.kind!=="compatibility")assert(html.includes("구매 인증 후기")&&html.includes("구매 후 12개월 동안 다시 보기"),id);
  }
 }

@@ -784,3 +784,5 @@ assert(readFileSync("app/components/purchaseConversion/ConversionBirthInput.tsx"
   assert(pairPreview.includes("buildPairPersonalPreview(coverId,personalInput.mine,partnerChart)")&&pairPreview.includes("<ConversionPersonalPreviewCard"));
   console.log("personal preview coverage: PASS 65 unique launch readings (58 single + 7 pair), known/unknown time, seasonal year, existing member markup and pair input wiring");
  }
+
+// Validate the complete final storefront change in the existing isolated catalog workflow.

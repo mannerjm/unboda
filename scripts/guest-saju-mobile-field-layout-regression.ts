@@ -17,6 +17,11 @@ assert(picker.includes('box-border h-11 w-full')&&picker.includes('role="dialog"
 assert(src.includes('placeholder="이름 또는 구분" className="mt-2 block box-border h-11'));
 const clock=readFileSync("app/components/BirthClockInput.tsx","utf8");
 assert(src.includes('<BirthClockInput prefix="guest-birth-"')&&src.includes("formatBirthClock(clockParts)")&&src.includes("birthTime:formatBirthClock(next)"));
+assert(src.includes('appearance="free"'));
+assert(clock.includes('appearance="product"'),"existing paid product clock retains its appearance by default");
+const freeSurface=clock.match(/const surface=free\?"([^"]+)"/)?.[1]??"";
+for(const token of ["border-[#d8ddea]","bg-[#fbfcff]","focus-within:border-[#7a67e8]","focus-within:ring-4","focus-within:ring-[#7a67e8]/10"])assert(freeSurface.includes(token),token);
+for(const token of ["border-[#d8ddea]","bg-[#fbfcff]","focus:border-[#7a67e8]","focus:ring-4","focus:ring-[#7a67e8]/10"])assert(src.includes(token)&&picker.includes(token),token);
 assert(!/BIRTH_TIME_RANGES|getBirthTimeOptions|guest-birth-range|birthTimeRange|시 · 분 선택/.test(src));
 assert(clock.includes('aria-label="태어난 시"')&&clock.includes('aria-label="태어난 분"')&&clock.includes('inputMode="numeric"')&&clock.includes("maxLength={2}"));
 assert(clock.includes("minuteRef.current?.focus()")&&clock.includes("disabled={!known}"));

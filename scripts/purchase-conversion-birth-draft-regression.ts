@@ -20,7 +20,10 @@ assert(!check({calendarType:"음력",birthDate:"2024-01-31"}).valid);
 assert(!check({calendarType:"음력",birthDate:"2026-12-05"}).valid);
 assert(!validateConversionBirthDraft({...base,birthTimeKnown:false,birthTime:"",range:""},"daeun-current",now).valid);
 assert(!validateConversionBirthDraft(base,"unknown",now).valid);
-console.log("purchase conversion birth draft: PASS 1440 civil minutes, solar bounds, lunar round-trip, leap month, unknown-time and DAEUN gate");
+for(let n=0;n<1440;n++){const birthTime=String(Math.floor(n/60)).padStart(2,"0")+":"+String(n%60).padStart(2,"0");const direct=check({range:"",birthTime});assert(direct.valid,birthTime);assert.equal(direct.value.birthTime,birthTime);}
+for(const birthTime of ["","24:00","23:60","-1:00","1:2","12","12:"])assert(!check({range:"",birthTime}).valid,birthTime);
+assert(!check({range:"",birthTime:"12:30",rangeOnly:true}).valid);
+console.log("purchase conversion birth draft: PASS all 1440 direct civil minutes, legacy range validation, invalid clock rejection, solar bounds, lunar round-trip, leap month, unknown-time and DAEUN gate");
 
 let convertedCases=0;
 for(let year=1990;year<=2025;year++){
@@ -236,6 +239,7 @@ for(const productId of getLaunchProductIds()){
  for(const r of exactTimeRanges){
   const time=exactTimeOptions(r.id)[0],d={...base,range:r.id,birthTime:time,rangeOnly:false};
   const result=validateConversionBirthDraft(d,productId,now);assert(result.valid);assert.equal(result.value.birthTime,time);
+  const direct=validateConversionBirthDraft({...d,range:""},productId,now);assert(direct.valid);assert.equal(direct.value.birthTime,time);
   assert(!validateConversionBirthDraft({...d,birthTime:""},productId,now).valid);
   assert(!validateConversionBirthDraft({...d,rangeOnly:true},productId,now).valid);
  }

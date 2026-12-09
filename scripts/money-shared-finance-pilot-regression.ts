@@ -33,7 +33,6 @@ for (const required of [
   "getPremiumAnalysisHref(product.id, state, profileId)",
   "getProductPricing(product.id)",
   "saveAnalysisAction(product.id)",
-  "buildPaidAnalysisV4PreviewModel(product)",
   "ProductReviewSummary productId={product.id} compactWhenEmpty",
   'state === "not_purchased"',
   "STATUS_LABELS[state]",
@@ -63,11 +62,8 @@ for (const required of [
   "언제, 누가 부담하나요?",
   "상황이 달라지면 어떻게 하나요?",
   "AI 상담은 보유한 리포트 범위와 질문권 등 별도 이용 조건",
-  "금융·법률 자문을 대신하지 않습니다.",
   "심층분석 구매하기",
   "버튼을 누르면 결제 내용을 확인하는 화면으로 이동합니다.",
-  "이 분석에서는 무엇을 알아볼까요?",
-  "구매 후 받을 리포트의 주요 내용을 미리 살펴보세요.",
 ]) {
   assert(pilot.includes(required), "customer-first pilot content missing: " + required);
 }
@@ -107,8 +103,8 @@ assert(pilot.includes('data-pilot-product="money-shared-finance"'),
 
 // Actual report-generation specs and their time policy are unchanged. Only the pilot's
 // marketing-facing preview is simplified (no generic annual-edition technical cards).
-assert(pilot.includes("preview.cards.map(") && pilot.includes("FRIENDLY_REPORT_STEPS"),
-  "simplified technical preview should track the real six-step report model");
+assert(!pilot.includes("구매 전 확인할 내용")&&!pilot.includes("결제 후 이용 순서와 보관 기간")&&!pilot.includes("preview.cards.map("),
+  "owner-requested duplicate usage card is removed; actual six-step report contract stays in the report model");
 assert(previewModel.includes("buildTopicTimeValue(policy)"),
   "the original purchased report edition policy must remain intact");
 assert(!pilot.includes("<PremiumReportValuePreview"),
@@ -128,7 +124,7 @@ assert(reviews.includes("summary.reviews.slice(0, 4)") && reviews.includes('/api
 // CTA, natural document flow and no fixed purchase overlay.
 assert(pilot.includes('className="flex min-h-12 w-full items-center') && pilot.includes('sm:grid-cols-[auto_minmax(0,1fr)]')
   && pilot.includes("text-[clamp(1.7rem,5.7vw,2.7rem)]")
-  && pilot.includes("sm:grid-cols-2") && pilot.includes("min-w-0"),
+  && pilot.includes("sm:grid-cols-[auto_minmax(0,1fr)]") && pilot.includes("min-w-0"),
   "pilot must keep responsive text and CTA at narrow widths");
 // Same pilot image and source: a high-resolution, 4:3 cropped photo, never a
 // tiny portrait in a wide frame or an upscaled 330px thumbnail.

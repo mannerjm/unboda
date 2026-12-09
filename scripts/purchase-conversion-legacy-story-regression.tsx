@@ -21,7 +21,7 @@ for(const [source,a,b] of [
   [legacy,'        <section className="py-11 sm:py-14" aria-labelledby="customer-concerns">','        <section className="py-11 sm:py-14" aria-labelledby="customer-ai">'],
   [finance,"const WORRIES = [","\n/** These are customer-facing labels"],
   [finance,'        <section className="py-11 sm:py-14" aria-labelledby="finance-concerns">','        <section className="py-11 sm:py-14" aria-labelledby="finance-ai">'],
-  [guide,'        <section className="mt-5 rounded-[1.75rem] border border-[#e2e4ee] bg-white p-6 shadow-sm sm:p-8">','        <section className="mt-5 rounded-[1.75rem] border border-[#e2e4ee] bg-white p-6 shadow-sm sm:p-8">\n          <h2 className="text-xl font-black">궁합 분석 이용 방법']
+  [guide,'        <section className="mt-5 rounded-[1.75rem] border border-[#e2e4ee] bg-white p-6 shadow-sm sm:p-8">','        <section id="compatibility-guide-action"']
 ] as const)assert(snapshot.includes(section(source,a,b)),"existing source must match exactly: "+a);
 const ids=[...getLaunchProductIds(),...COMPATIBILITY_GUIDE_SLUGS.map(s=>getCompatibilityPublicGuide(s)!.product.id)];
 assert.equal(new Set(ids).size,65);

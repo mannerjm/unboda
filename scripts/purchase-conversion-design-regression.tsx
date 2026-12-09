@@ -669,11 +669,26 @@ const publicCatalog=renderToStaticMarkup(<ConversionPilotCatalog publicStorefron
 assert(publicCatalog.includes('data-conversion-public-catalog="true"')&&publicCatalog.includes('href="/paid-analysis/wealth"'));
 console.log("public storefront shared design mount: PASS");
 
-// Topic product detail must omit the usage notice entirely while preserving reviews and other product kinds.
+// All 65 launch products: remove the duplicate detail usage notice; retain purchase disclosures at checkout.
 {
  const detailSource=readFileSync("app/components/PremiumProductDetail.tsx","utf8");
+ const guideSource=readFileSync("app/special-analysis/compatibility/guide/[slug]/page.tsx","utf8");
+ const oldDetail=readFileSync("app/components/CustomerFirstPremiumDetail.tsx","utf8");
+ const oldFinance=readFileSync("app/components/MoneySharedFinancePilotDetail.tsx","utf8");
+ const checkout=readFileSync("app/checkout/[productId]/CheckoutAccessPanel.tsx","utf8");
  const noticeSource=detailSource.split("beforePurchase={")[1]?.split("birthEntry={")[0]??"";
- assert(noticeSource.includes('product.kind!=="TOPIC"?<details') && noticeSource.includes("상품 이용 안내") && noticeSource.includes("</details>:null}{unpurchased?<ProductReviewSummary"), "topic details omit the entire usage notice; other kinds and independent verified reviews remain intact");
+ assert(noticeSource.trim()==='unpurchased?<ProductReviewSummary productId={product.id} compactWhenEmpty/>:null}',"shared storefront keeps only verified reviews in the former notice slot");
+ assert(!detailSource.includes("상품 이용 안내")&&!guideSource.includes("궁합 분석 이용 방법"));
+ for(const source of [oldDetail,oldFinance])assert(!source.includes("구매 전 확인할 내용")&&!source.includes("결제 후 이용 순서와 보관 기간")&&source.includes("<ProductReviewSummary"));
+ assert(guideSource.includes("getCompatibilityGuideEntryHref(guide)")&&guideSource.includes("실제 분석을 시작할 때는 로그인과 프로필이 필요합니다."));
+ assert(checkout.includes("결제 승인일부터 12개월")&&checkout.includes("결제 및 분석 생성 안내")&&checkout.includes("청약철회")&&checkout.includes("/refund"));
+ for(const id of [...getLaunchProductIds(),...COMPATIBILITY_GUIDE_SLUGS.map(slug=>getCompatibilityPublicGuide(slug)!.product.id)]){
+  const model=buildConversionDesignModel(id,id==="new-year-fortune"?2027:undefined)!;
+  const html=renderToStaticMarkup(<ConversionIntroDesign model={model} beforePurchase={model.kind==="compatibility"?undefined:<div>구매 인증 후기</div>}/>);
+  for(const label of ["상품 이용 안내","구매 전 확인할 내용","궁합 분석 이용 방법"])assert(!html.includes(label),id);
+  assert(html.includes('data-conversion-legacy-story="')&&html.includes('data-conversion-preview-cta="true"'),id);
+  if(model.kind!=="compatibility")assert(html.includes("구매 인증 후기")&&html.includes("구매 후 12개월 동안 다시 보기"),id);
+ }
 }
 
 // Direct numeric input must replace the two-step traditional hour selection.

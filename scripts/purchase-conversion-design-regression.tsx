@@ -787,11 +787,11 @@ assert(readFileSync("app/components/purchaseConversion/ConversionBirthInput.tsx"
 
  // Public horizontal card layouts: preserve all product identities, images, amounts and destinations.
  {
-  const ids=[...getLaunchProductIds().filter(id=>buildConversionDesignModel(id,id==="new-year-fortune"?2027:undefined)?.kind==="period"),...COMPATIBILITY_GUIDE_SLUGS.map(slug=>getCompatibilityPublicGuide(slug)!.product.id)];
-  assert.equal(new Set(ids).size,15);
+  const ids=[...getLaunchProductIds().filter(id=>id!=="new-year-fortune"&&buildConversionDesignModel(id)?.kind==="period"),...COMPATIBILITY_GUIDE_SLUGS.map(slug=>getCompatibilityPublicGuide(slug)!.product.id)];
+  assert.equal(new Set(ids).size,14);
   for(const kind of ["period","compatibility"]){
    const items=ids.map(id=>buildConversionDesignModel(id,id==="new-year-fortune"?2027:undefined)!).filter(m=>m.kind===kind).map(model=>({model,href:model.canonicalPath}));
-   assert.equal(items.length,kind==="period"?8:7);
+   assert.equal(items.length,7);
    const html=renderToStaticMarkup(<ConversionPilotCatalog publicStorefront items={items}/>);
    assert(html.includes('data-conversion-horizontal-grid="true"')&&html.includes("grid gap-3 sm:grid-cols-2"));
    assert(html.includes("grid-cols-[minmax(0,42%)_minmax(0,1fr)]")&&html.includes("sm:grid-cols-[minmax(0,44%)_minmax(0,1fr)]")&&html.includes("aspect-[4/3]"));
@@ -800,5 +800,11 @@ assert(readFileSync("app/components/purchaseConversion/ConversionBirthInput.tsx"
   }
   const page=readFileSync("app/special-analysis/compatibility/page.tsx","utf8");
   assert(page.includes("max-w-6xl")&&page.includes("<ConversionPilotCatalog publicStorefront items={publicModels}"));
-  console.log("public horizontal catalog: PASS 8 period including seasonal + 7 compatibility; original topic list and isolated pilot preserved");
+  const marketplace=readFileSync("app/components/PremiumCatalogMarketplace.tsx","utf8");
+  const section=readFileSync("app/components/PremiumCatalogSection.tsx","utf8");
+  assert(section.includes('separateCatalog ? listPeriodCatalogProducts().filter(p => p.id !== "new-year-fortune")'));
+  assert(!marketplace.includes("seasonalModel")&&!marketplace.includes("publicModels.push("),"do not reinsert the standalone new-year product");
+  assert(marketplace.includes("publicModels.length===(isPeriod?periodProducts.length:currentGroup?.products.length)"),"count equals the seven visible period products");
+  assert(getLaunchProductIds().includes("new-year-fortune")&&buildConversionDesignModel("new-year-fortune",2027),"standalone new-year product remains registered");
+  console.log("public horizontal catalog: PASS 7 period + 7 compatibility; standalone new-year product, topic list and pilot preserved");
  }

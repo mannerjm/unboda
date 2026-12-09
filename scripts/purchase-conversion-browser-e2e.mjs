@@ -237,7 +237,9 @@ try{
      await page.goto(origin+"/?shell=1&view=public-catalog&kind="+kind);
      const list=page.locator("[data-conversion-horizontal-grid]");await list.waitFor();
      const cards=list.locator("[data-conversion-pilot-product]");
-     assert.equal(await cards.count(),kind==="period"?8:7);
+     assert.equal(await cards.count(),7);
+     assert.equal(await cards.locator('[data-conversion-pilot-product="new-year-fortune"]').count(),0);
+     assert.equal(await list.locator('[data-conversion-pilot-product="new-year-fortune"]').count(),0);
      const first=await cards.first().boundingBox(),second=await cards.nth(1).boundingBox();
      assert(first&&second);
      if(viewport.width>=640)assert(Math.abs(first.y-second.y)<2&&second.x>first.x,"two desktop columns");

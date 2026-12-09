@@ -86,6 +86,11 @@ try{
    await button("1990-01-15").click();
    const hour=page.getByLabel("태어난 시",{exact:true}),minute=page.getByLabel("태어난 분",{exact:true});
    assert.equal(await page.locator('select[id$="range"]').count(),0);
+   const unifiedClock=page.locator("[data-conversion-birth-clock]");
+   assert.equal(await unifiedClock.count(),1);
+   assert.equal(await unifiedClock.locator("input").count(),2);
+   assert.equal(await unifiedClock.locator("input").first().evaluate(el=>getComputedStyle(el).borderTopWidth),"0px");
+   assert.equal(await unifiedClock.locator("input").last().evaluate(el=>getComputedStyle(el).borderTopWidth),"0px");
    assert.equal(await hour.inputValue(),"");assert.equal(await minute.inputValue(),"");
    await button("사주 미리 보기").click();await expectChart("empty");
    await hour.fill("24");await minute.fill("21");await button("사주 미리 보기").click();await expectChart("empty");

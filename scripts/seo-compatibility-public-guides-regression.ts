@@ -70,11 +70,14 @@ assert(guidePage.includes("buildPublicMetadata"), "public guide needs title, des
 assert(guidePage.includes("getCompatibilityPublicGuidePath(guide.slug)"), "canonical must use clean guide URL");
 assert(guidePage.includes('href={getCompatibilityGuideEntryHref(guide)}'), "CTA must lead to original authenticated entry with exact selected relationship");
 assert(guidePage.includes("실제 분석을 시작할 때는 로그인과 프로필이 필요합니다"), "login gating must be explained");
-assert(!guidePage.includes("getCurrentUser") && !guidePage.includes("getActiveProfile"),
-  "public guide must not require user or profile information");
+assert(guidePage.includes("!await getCurrentUser()") && guidePage.includes("guest?<CompatibilityGuestJourney") && !guidePage.includes("getActiveProfile"),
+  "optional session detection selects anonymous preview without requiring account or profile");
 assert(!guidePage.includes("redirect(") && !guidePage.includes("PaidCompatibilityAnalysisClient"),
-  "public guide must not perform authentication or expose any personalized analysis");
+  "public guide must not redirect to authentication or render the protected paid client");
 
+for(const path of paths)assert(!urls.includes(SITE_ORIGIN+path+"/resume"),"private recovery must not be indexed");
+const resumePage=readFileSync("app/special-analysis/compatibility/guide/[slug]/resume/page.tsx","utf8");
+assert(resumePage.includes("getCurrentUser")&&resumePage.includes("readCompatibilityGuestForUser")&&resumePage.includes("index:false"),"private recovery stays protected and noindex");
 const hub = readFileSync("app/special-analysis/compatibility/page.tsx", "utf8");
 assert(!hub.includes("compatibility-public-guides-heading") && !hub.includes("로그인 전에 7가지 궁합을 비교해 보세요"), "keep the compact catalog without the redundant guide comparison panel");
 assert(!hub.includes("CompatibilityGuideDiscoveryLinks") && !hub.includes("관계별 궁합 안내 보기"),

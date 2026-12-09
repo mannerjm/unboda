@@ -5,7 +5,7 @@ import {ConversionIntroDesign,ConversionPreviewDesign} from "./ConversionDesign"
 import {ConversionChartPreview} from "./ConversionChartPreview";
 import {ConversionPersonalPreviewCard} from "./ConversionPersonalPreview";
 import type {ConversionDesignModel} from "../../lib/purchaseConversion/designModel";
-import {validateCompatibilityGuestRequest,validateGuestCompatibilityContext,type CompatibilityGuestContext,type CompatibilityGuestRequest} from "../../lib/purchaseConversion/compatibilityGuestContract";
+import {validateCompatibilityGuestRequest,validateGuestCompatibilityContext,compatibilityGuestContextLabel,type CompatibilityGuestContext,type CompatibilityGuestRequest} from "../../lib/purchaseConversion/compatibilityGuestContract";
 import {WORKPLACE_RELATIONS} from "../../lib/workplaceCompatibilityRelation";
 import {FAMILY_OTHER_RELATIONSHIP_KINDS,getFamilyOtherRelationshipLabel,getFamilyOtherRoleLabel,resolveFamilyOtherRolePair,type FamilyOtherRelationshipKind,type FamilyOtherRole} from "../../lib/familyCompatibilityExtended";
 import {COMPATIBILITY_WORKPLACE_PRODUCT_ID,isCompatibilityFamilyParentChildProductId,isCompatibilityFamilyOtherProductId} from "../../lib/specialAnalysisProducts";
@@ -13,11 +13,11 @@ import {COMPATIBILITY_WORKPLACE_PRODUCT_ID,isCompatibilityFamilyParentChildProdu
 type Begin=(input:CompatibilityGuestRequest&{consent:boolean})=>Promise<{ok:true;loginHref:string}|{ok:false}>;
 const selectClass="block min-h-11 w-full rounded-xl border border-[#dccdea] bg-white px-3 text-base";
 const roles:FamilyOtherRole[]=["grandparent","grandchild","aunt_uncle","niece_nephew","cousin","in_law","relative"];
-export function CompatibilityGuestJourney({model,beginPurchase,clearIntent}:{model:ConversionDesignModel;beginPurchase:Begin;clearIntent?:()=>Promise<void>}){
+export function CompatibilityGuestJourney({model,beginPurchase,clearIntent,initialRequest}:{model:ConversionDesignModel;beginPurchase:Begin;clearIntent?:()=>Promise<void>;initialRequest?:CompatibilityGuestRequest}){
  const prefix=useId(),mineId=prefix+"mine",partnerId=prefix+"partner";
  const mineRef=useRef<GuestPreviewSelection|null>(null),partnerRef=useRef<GuestPreviewSelection|null>(null);
- const [context,setContext]=useState<CompatibilityGuestContext>({});
- const [result,setResult]=useState<{request:CompatibilityGuestRequest;checked:NonNullable<ReturnType<typeof validateCompatibilityGuestRequest>>}|null>(null);
+ const [context,setContext]=useState<CompatibilityGuestContext>(initialRequest?.context??{});
+ const [result,setResult]=useState<{request:CompatibilityGuestRequest;checked:NonNullable<ReturnType<typeof validateCompatibilityGuestRequest>>}|null>(()=>{const checked=initialRequest&&validateCompatibilityGuestRequest(initialRequest);return checked&&initialRequest?{request:initialRequest,checked}:null;});
  const [editing,setEditing]=useState<CompatibilityGuestRequest|undefined>();
  const [generation,setGeneration]=useState(0);
  const [error,setError]=useState(""),[consent,setConsent]=useState(false),[busy,setBusy]=useState(false);
@@ -61,6 +61,7 @@ export function CompatibilityGuestJourney({model,beginPurchase,clearIntent}:{mod
       <div className="rounded-xl bg-[#f2e9fc] p-3 text-sm leading-6"><p className="break-all font-black">{p.subject==="나"?"내 사주":"상대방 사주"} · {p.birth.label}</p><p>{p.birth.calendarType} {p.birth.birthDate}{p.birth.isLeapMonth?" (윤달)":""} · {p.birth.gender}</p><p>{p.birth.birthTimeKnown?p.birth.birthTime:"태어난 시간 모름"}</p></div>
       <ConversionChartPreview chart={p.chart} subject={p.subject}/>
      </section>)}
+     {compatibilityGuestContextLabel(checked.context)?<p className="mt-3 rounded-xl border p-3 text-sm font-bold">{compatibilityGuestContextLabel(checked.context)}</p>:null}
      <ConversionPersonalPreviewCard heading={"두 사람의 사주 · "+checked.reading.topic} reading={checked.reading}/>
      <label className="mt-4 flex items-start gap-2 text-sm leading-6"><input className="mt-1 shrink-0" type="checkbox" checked={consent} disabled={busy} onChange={e=>setConsent(e.target.checked)}/>상대방 정보를 이용할 권한이 있으며, 구매를 계속하기 위해 두 사람의 정보를 이 브라우저에 최대 1시간 임시 보관하는 데 동의해요.</label>
    </>} purchaseAction={consent?()=>void purchase():undefined} purchasePending={busy} purchaseNotice={<>{!consent?<span>구매를 계속하려면 위 임시 보관 동의를 확인해 주세요.</span>:<span>인증 후 이 브라우저에서 구매를 이어갈 수 있어요.</span>}{error?<p role="alert" className="text-red-700">{error}</p>:null}</>}/>

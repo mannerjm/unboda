@@ -37,7 +37,7 @@ export function ConversionGuestJourney({model,catalogHref,beginPurchase,initialS
        <button type="button" disabled={pending} className="min-h-11 rounded-full border border-[#dccdea] bg-white px-3 text-xs font-bold text-[#7040ac]" onClick={()=>{setError("");setSelection(null);if(clearIntent)void clearIntent().catch(()=>{});}}>다시 입력 ›</button>
      </div>
      <ConversionChartPreview chart={chart}/>
-     <ConversionPersonalPreview productId={model.id} chart={chart} label={birth.label}/>
+     <ConversionPersonalPreview productId={model.id} chart={chart} label={birth.label} seasonalYear={model.seasonalYear}/>
    </>} purchaseAction={beginPurchase?()=>void purchase():undefined} purchasePending={pending} purchaseNotice={<>{!beginPurchase?<span>비회원 미리보기 검증 · 결제는 아직 연결하지 않았어요.</span>:null}{error?<p role="alert" className="mt-1 text-red-700">{error}</p>:null}</>}/>
  </div>;
 }

@@ -91,3 +91,26 @@ export function buildPersonalPreview(productId:string,chart:ConversionChart,seas
  const interpretation=scope+" "+wealth+" 기운은 "+amount.toFixed(1)+"%예요. "+(productId==="wealth"?"돈을 벌고 관리하는 방식은 이 기운뿐 아니라 다른 기운과의 관계도 함께 살펴봐야 해요.":"함께 쓰는 돈을 살펴볼 때는 이 기운뿐 아니라 내가 돈을 결정하고 책임지는 방식도 함께 봐야 해요.");
  return {fact,interpretation,question:productId==="wealth"?"내 사주에 맞는 돈 관리 방법은 무엇일까요?":"함께 쓰는 돈, 나는 어떤 기준을 세우면 좋을까요?",topic:productId==="wealth"?"내 사주 속 돈의 흐름":"내 사주와 함께 쓰는 돈"};
 }
+
+/** Two verified natal charts, never a compatibility score or a prediction of the other person's feelings. */
+const pairFocus:Readonly<Record<string,{topic:string;advice:string}>>={
+ "compatibility-romantic":{topic:"연인·배우자 궁합",advice:"애정 표현과 함께 보내는 시간에 대해 서로 기대하는 점을 이야기해 보세요."},
+ "compatibility-workplace":{topic:"직장·동료 궁합",advice:"업무 속도와 보고 방식, 역할 분담에 대한 서로의 기대를 확인해 보세요."},
+ "compatibility-friend":{topic:"친구·지인 궁합",advice:"연락 빈도와 도움을 주고받는 범위에서 서로 편한 기준을 찾아보세요."},
+ "compatibility-business":{topic:"사업·동업 궁합",advice:"권한과 비용, 책임을 어떻게 나눌지 실제 합의 내용을 확인해 보세요."},
+ "compatibility-family-parent-child":{topic:"부모·자녀 궁합",advice:"도움을 주려는 마음과 스스로 선택할 여지를 함께 존중해 보세요."},
+ "compatibility-family-siblings":{topic:"형제·자매 궁합",advice:"비교나 경쟁보다 서로의 역할과 필요한 거리를 이야기해 보세요."},
+ "compatibility-family-other":{topic:"기타 가족 궁합",advice:"실제 가족 관계와 역할에 맞는 연락, 도움, 경계의 기준을 확인해 보세요."},
+};
+export function buildPairPersonalPreview(productId:string,mine:ConversionChart,partner:ConversionChart):PersonalPreview|null{
+ const focus=pairFocus[productId];if(!focus)return null;
+ const a=mine.pillars.day[0],b=partner.pillars.day[0],ae=stemElementMap[a],be=stemElementMap[b];
+ if(!ae||!be)return null;
+ const offset=(order.indexOf(be)-order.indexOf(ae)+5)%5;
+ const relation=["두 사람의 일간은 같은 오행이에요.","전통 오행 관계에서는 내 일간이 상대 일간을 생하는 관계예요.","전통 오행 관계에서는 내 일간이 상대 일간을 극하는 관계예요.","전통 오행 관계에서는 상대 일간이 내 일간을 극하는 관계예요.","전통 오행 관계에서는 상대 일간이 내 일간을 생하는 관계예요."][offset];
+ const fact="내 일간은 "+readings[a]+"("+a+"), "+ae+" 기운이고 상대 일간은 "+readings[b]+"("+b+"), "+be+" 기운이에요. "+relation;
+ const am=mine.percentages[ae],bm=partner.percentages[be];
+ if(![am,bm].every(v=>Number.isFinite(v)&&v>=0&&v<=100))return null;
+ const scope=mine.birthTimeKnown&&partner.birthTimeKnown?"두 명식의 오행 구성에서":"출생시간을 모르는 사람은 시주를 제외한 오행 구성에서";
+ return {topic:focus.topic,fact,interpretation:scope+" 내 "+ae+" 기운은 "+am.toFixed(1)+"%, 상대의 "+be+" 기운은 "+bm.toFixed(1)+"%예요. "+focus.advice+" 일간과 오행 비율만으로 실제 관계의 좋고 나쁨이나 상대의 마음을 단정할 수 없어요.",question:focus.topic+"에서 서로에게 맞는 기준은 무엇일까요?"};
+}

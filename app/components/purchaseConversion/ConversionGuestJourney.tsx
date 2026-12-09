@@ -26,6 +26,7 @@ export function ConversionGuestJourney({model,catalogHref,beginPurchase,initialS
  }
  if(!selection){
    const birthEntry=<ConversionBirthInput productId={model.id} onPreview={setSelection} selfOnly={selfOnly}/>;
+   // The canonical detail retains its existing reviews and save control via this slot.
    return renderIntro?renderIntro(birthEntry):<ConversionIntroDesign model={model} pilotCatalogHref={catalogHref} birthEntry={birthEntry}/>;
  }
  const {birth,chart,draft}=selection;

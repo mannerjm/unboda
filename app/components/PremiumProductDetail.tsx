@@ -188,11 +188,11 @@ export default function PremiumProductDetail({
       return <div data-conversion-public-detail={model.id}>
         <ConversionIntroDesign model={model} pilotCatalogHref={catalogHref} headingLevel={standaloneHeading||product.id==="new-year-fortune"?"h1":"h2"}
           publicAction={unpurchased?undefined:{eyebrow:STATUS_LABELS[state],heading:"구매한 분석 이어보기",description:"기존 구매 기록과 선택한 프로필로 리포트를 확인하세요."}}
-          beforePurchase={<><details className="rounded-xl border border-[#e8dcf5] bg-white px-4 py-3 text-sm leading-6"><summary className="cursor-pointer font-bold text-[#382052]">상품 이용 안내</summary>
+          beforePurchase={<>{product.kind!=="TOPIC"?<details className="rounded-xl border border-[#e8dcf5] bg-white px-4 py-3 text-sm leading-6"><summary className="cursor-pointer font-bold text-[#382052]">상품 이용 안내</summary>
             <p className="mt-2">{model.disclaimer}</p>
             {unpurchased?<ul className="mt-2 list-disc space-y-1 pl-5">{model.lockedTopics.map((topic,i)=><li key={i}>{topic}</li>)}</ul>:null}
             <p className="mt-2">새로 구매하는 리포트는 결제일부터 12개월 동안 구매 보관함에서 다시 열람할 수 있어요. 분석 대상과 금액은 결제 전에 확인합니다. 결제가 승인되면 개인화 분석 생성이 바로 시작됩니다.</p>
-          </details>{unpurchased?<ProductReviewSummary productId={product.id} compactWhenEmpty/>:null}</>}
+          </details>:null}{unpurchased?<ProductReviewSummary productId={product.id} compactWhenEmpty/>:null}</>}
           birthEntry={<div className="mx-auto flex max-w-[28rem] flex-col gap-2">
             {pendingSale?<p role="status" className="rounded-xl bg-white px-4 py-3 text-center font-bold">정식 판매 준비 중 · 상품 내용을 먼저 살펴보세요.</p>:guestRecommendation&&unpurchased?<GuestRecommendationPurchaseButton productId={product.id} label={actionLabel}/>:destination?<Link href={destination} className={primaryClass}>{actionLabel} <span aria-hidden="true">›</span></Link>:<p className="text-center text-sm">분석할 프로필을 선택해 주세요.</p>}
             <button type="button" onClick={handleSave} disabled={savedState||isSaving} className="min-h-12 rounded-xl border border-[#d9cbea] bg-white px-4 py-3 text-center text-sm font-bold text-[#654789] disabled:opacity-60">{isSaving?"저장 중...":savedState?"관심 분석에 저장됨":"관심 분석에 저장"}</button>

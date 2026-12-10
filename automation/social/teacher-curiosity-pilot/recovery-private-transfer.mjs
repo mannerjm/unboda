@@ -6,7 +6,9 @@ import {createHash} from "node:crypto";
 const ORIGIN="https://xdiitqyysmhicjcytckm.supabase.co";
 const ROOT=ORIGIN+"/storage/v1";
 const BUCKET="unboda-social-private-review";
-const KEY="teacher-recovery/teacher-v1-01.mp4";
+const VARIANT=process.env.TEACHER_REVIEW_VARIANT??"v1";
+if(!["v1","v2"].includes(VARIANT))throw Error("UNAPPROVED_REVIEW_VARIANT");
+const KEY="teacher-recovery/teacher-"+VARIANT+"-01.mp4";
 const OLD="d8c3fe22fd7aad3fb42abce3e83cc7123eb7864bdae3ed2fe8c149dc91bdace7";
 const MAX=45000000;
 const HASH=b=>createHash("sha256").update(b).digest("hex");
@@ -55,8 +57,8 @@ async function main(){
  const mode=process.argv[2];
  if(mode==="prepare"){
   const {request}=await config();
-  await noObject(request,"teacher-recovery","teacher-v1-01.mp4");
-  await noObject(request,"qa",OLD+".mp4");
+  await noObject(request,"teacher-recovery","teacher-"+VARIANT+"-01.mp4");
+  if(VARIANT==="v1")await noObject(request,"qa",OLD+".mp4");
   const r=await request(signPath,{method:"POST",headers:{"Content-Type":"application/json","x-upsert":"false"},body:"{}"});
   need(r.ok,"SCOPED_UPLOAD_AUTHORIZATION_FAILED");
   const data=await r.json();

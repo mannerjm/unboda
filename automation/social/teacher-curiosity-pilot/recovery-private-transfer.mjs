@@ -20,14 +20,26 @@ function signed(value){
    !!u.searchParams.get("token")&&[...u.searchParams.keys()].every(k=>k==="token"),"INVALID_SCOPED_UPLOAD_URL");
  return u;
 }
+function authHeaders(key){
+ // New opaque Supabase secret keys belong in apikey, not Bearer.
+ // Legacy service_role JWTs retain the Bearer header; reject public keys.
+ if(/^sb_secret_[A-Za-z0-9_-]+$/.test(key))return {apikey:key};
+ if(/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(key)){
+  let claims;
+  try{claims=JSON.parse(Buffer.from(key.split(".")[1],"base64url").toString("utf8"))}catch{throw Error("INVALID_LEGACY_KEY_FORMAT")}
+  need(claims.role==="service_role"&&claims.ref==="xdiitqyysmhicjcytckm","LEGACY_KEY_ROLE_OR_PROJECT_MISMATCH");
+  return {apikey:key,Authorization:"Bearer "+key};
+ }
+ throw Error("STAGING_SECRET_KEY_TYPE_UNSUPPORTED");
+}
 async function config(){
  const {cap}=checkConfig(process.env);
  need(cap===MAX,"EXACT_APPROVED_CAP_REQUIRED");
  const secret=process.env.UNBODA_STAGING_SERVICE_ROLE_KEY;
  const request=async(path,init={})=>fetch(ROOT+path,{...init,
-  headers:{apikey:secret,Authorization:"Bearer "+secret,...init.headers},redirect:"error",signal:AbortSignal.timeout(45000)});
+  headers:{...authHeaders(secret),...init.headers},redirect:"error",signal:AbortSignal.timeout(45000)});
  const b=await request("/bucket/"+BUCKET);
- need(b.ok,"STAGING_BUCKET_AUTHENTICATION_FAILED");
+ need(b.ok,"STAGING_BUCKET_AUTHENTICATION_HTTP_"+b.status);
  const info=await b.json();
  need(info.id===BUCKET&&info.public===false&&info.file_size_limit===MAX&&info.allowed_mime_types?.includes("video/mp4"),"PRIVATE_BUCKET_POLICY_CHANGED");
  return {request};
@@ -77,6 +89,11 @@ async function main(){
   console.log(JSON.stringify({state:"PRIVATE_RECOVERY_MP4_READBACK_VERIFIED",objectKey:KEY,sha256:expected,bytes:size,publicationAllowed:false,commercialApproval:false,humanReviewRequired:true,dbReceiptRecorded:false}));
  }else if(mode==="self-test"){
   const assert=(await import("node:assert/strict")).default;
+  const sampleLegacy="e30."+Buffer.from(JSON.stringify({role:"service_role",ref:"xdiitqyysmhicjcytckm"})).toString("base64url")+".mock";
+  assert.deepEqual(authHeaders("sb_secret_mock"),{apikey:"sb_secret_mock"});
+  assert.equal(authHeaders(sampleLegacy).Authorization,"Bearer "+sampleLegacy);
+  assert.throws(()=>authHeaders("sb_publishable_mock"));
+  assert.throws(()=>authHeaders("e30."+Buffer.from(JSON.stringify({role:"service_role",ref:"wrong"})).toString("base64url")+".mock"));
   const good=ROOT+signPath+"?token=mock";
   assert.equal(signed(good).pathname,"/storage/v1"+signPath);
   for(const bad of [good.replace(ORIGIN,"https://other.example"),good.replace(KEY,"qa/another.mp4"),good+"&upsert=true",good+"&token=second",good.replace("?token=mock",""),good+"#fragment"])assert.throws(()=>signed(bad));

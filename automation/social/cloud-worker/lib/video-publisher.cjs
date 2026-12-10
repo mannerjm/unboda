@@ -244,8 +244,10 @@ async function runVideoPublishCron({env=process.env,fetcher=fetch,
  now=Date.now(),reserveSlot,reserveSource}={}){
  if(!configOK(env))return {http:503,body:fail("VIDEO_AUTO_PUBLISH_NOT_ENABLED")};
  const rotation=env.SOCIAL_VIDEO_NETWORKS==="rotation";
- if(rotation&&(typeof reserveSlot!=="function"||typeof reserveSource!=="function"))
-  return {http:503,body:fail("THREE_CHANNEL_ORIGINAL_CLAIM_NOT_CONNECTED")};
+ // A single Instagram channel also needs a global original hash claim.
+ // Otherwise identical MP4 bytes can be reused in another date/slot.
+ if(typeof reserveSlot!=="function"||typeof reserveSource!=="function")
+  return {http:503,body:fail("VIDEO_ORIGINAL_AND_SLOT_CLAIMS_NOT_CONNECTED")};
  const fixedNetworks=rotation?null:enabledNetworks(env);
  if(!rotation&&(!fixedNetworks||typeof reserveSlot!=="function"))
   return {http:503,body:fail("PROVIDER_LIST_OR_ATOMIC_CLAIM_MISSING")};
@@ -255,7 +257,7 @@ async function runVideoPublishCron({env=process.env,fetcher=fetch,
  const networks=rotation?enabledNetworks(env,video.slot):fixedNetworks;
  if(!networks||typeof reserveSlot!=="function"||(rotation&&networks.length!==3))
   return {http:503,body:fail("PROVIDER_LIST_OR_ATOMIC_CLAIM_MISSING")};
- if(rotation){
+ {
   let original;
   try{original=await reserveSource({brandId:BRAND,slotUtc:video.slot.slotUtc,
    sourceSha256:video.sha256,sourceTag:video.releaseTag});}

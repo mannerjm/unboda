@@ -24,6 +24,38 @@ if sys.argv[1]=='voice':
     config=hf_hub_download('myshell-ai/MeloTTS-Korean','config.json',revision=rev)
     checkpoint=hf_hub_download('myshell-ai/MeloTTS-Korean','checkpoint.pth',revision=rev)
     voice=TTS(language='KR',device='cpu',config_path=config,ckpt_path=checkpoint)
+    from editorial_review_plan import review_plan
+    plan=review_plan(ROOT)
+    if plan is not None:
+        # Synthesize the exact natural phrases with the already proven voice,
+        # then time each caption from actual sample counts. No estimated splits.
+        chunks=[]; intervals=[]; offset=0; sr=None
+        for i,line in enumerate(p for group in plan['captionPhrases'] for p in group):
+            fn=OUT/f'voice-phrase-{i}.wav'
+            voice.tts_to_file(line,voice.hps.data.spk2id['KR'],str(fn),speed=1.05,quiet=True)
+            samples,rate=sf.read(fn)
+            if sr is None:sr=rate
+            assert rate==sr and samples.ndim==1 and np.isfinite(samples).all() and np.max(np.abs(samples))>.01,'INVALID_V2_PHRASE_AUDIO'
+            # Trim only long edge silence, retain 100ms context around signal.
+            active=np.flatnonzero(np.abs(samples)>.003)
+            assert len(active)>0,'V2_PHRASE_SILENT'
+            margin=round(sr*.10)
+            samples=samples[max(0,int(active[0])-margin):min(len(samples),int(active[-1])+margin+1)]
+            assert .35<=len(samples)/sr<=8,'INVALID_V2_PHRASE_DURATION'
+            if i:
+                pause=np.zeros(round(sr*.06),dtype=np.float32)
+                chunks.append(pause);offset+=len(pause)
+            intervals.append((offset,offset+len(samples),line))
+            chunks.append(samples);offset+=len(samples)
+        full=np.concatenate(chunks)
+        assert 20<=len(full)/sr<=35,'V2_NARRATION_OUTSIDE_20_35S'
+        sf.write(OUT/'full-narration.wav',full,sr,subtype='PCM_16')
+        def stamp(n):
+            ms=round(n*1000/sr)
+            return f'{ms//3600000:02}:{ms//60000%60:02}:{ms//1000%60:02},{ms%1000:03}'
+        (OUT/'captions.srt').write_text('\n\n'.join(f'{i}\n{stamp(a)} --> {stamp(b)}\n{line}' for i,(a,b,line) in enumerate(intervals,1))+'\n',encoding='utf-8')
+        print(json.dumps({'stage':'V2_NARRATION_READY','episodeId':plan['id'],'seconds':round(len(full)/sr,3),'phrases':len(intervals),'sha256':sha(OUT/'full-narration.wav'),'voiceModelSha256':sha(pathlib.Path(checkpoint)),'humanReview':False}),flush=True)
+        sys.exit(0)
     voice.tts_to_file(E['hook'],voice.hps.data.spk2id['KR'],str(OUT/'raw.wav'),speed=1.0,quiet=True)
     audio,sr=sf.read(OUT/'raw.wav')
     assert 2<=len(audio)/sr<=8 and np.isfinite(audio).all() and np.max(np.abs(audio))>.01,'VOICE_INVALID'

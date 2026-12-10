@@ -6,19 +6,25 @@ import {createHash} from "node:crypto";
 import {execFileSync} from "node:child_process";
 const library=JSON.parse(readFileSync(new URL("./library.json",import.meta.url),"utf8"));
 const episode=library.episodes.find(e=>e.id==="teacher-v1-01");
-const expectedCaptions=["hook","answer","example","cta"].map(k=>episode[k]);
+const plan=process.env.TEACHER_REVIEW_PLAN?JSON.parse(readFileSync(process.env.TEACHER_REVIEW_PLAN,"utf8")):null;
+if(plan){
+  const {buildBatch}=await import("./generate.mjs");
+  const expected=buildBatch(0)[0];
+  if(JSON.stringify(plan)!==JSON.stringify(expected)||plan.id!=="teacher-v2-01")throw Error("V2_EDITORIAL_PLAN_MISMATCH");
+}
+const expectedCaptions=plan?plan.captionPhrases.flat():["hook","answer","example","cta"].map(k=>episode[k]);
 function validate(m,p,thumb,wav,hashes,cues) {
   const fail = [];
   const need = (ok,code)=>{if(!ok)fail.push(code)};
   const v=p.streams?.filter(s=>s.codec_type==="video")??[], a=p.streams?.filter(s=>s.codec_type==="audio")??[];
   const duration=Number(p.format?.duration), vd=Number(v[0]?.duration), ad=Number(a[0]?.duration);
   const close=(x,y,t)=>Number.isFinite(x)&&Number.isFinite(y)&&Math.abs(x-y)<=t;
-  need(m.episodeId==="teacher-v1-01"&&m.fullVideoRendered===true,"EPISODE_OR_RENDER");
+  need(m.episodeId===(plan?.id??"teacher-v1-01")&&m.fullVideoRendered===true,"EPISODE_OR_RENDER");
   need(["humanLipSyncReview","commercialApproval","publishAllowed"].every(k=>m[k]===false),"REVIEW_FLAGS");
   need(m.sourceSha256==="1b09df8e84f98e34c24f3fc41a9cec2854f21a5fa59be623a51c684bfd57a116","SOURCE_HASH");
   need(v.length===1&&a.length===1&&v[0]?.codec_name==="h264"&&a[0]?.codec_name==="aac","STREAMS");
   need(v[0]?.width===1080&&v[0]?.height===1920&&v[0]?.pix_fmt==="yuv420p","VIDEO_FORMAT");
-  need(duration>=20&&duration<=30&&close(duration,m.durationSeconds,.1),"DURATION");
+  need(duration>=20&&duration<=(plan?35:30)&&close(duration,m.durationSeconds,.1),"DURATION");
   need(close(vd,ad,.6)&&close(duration,wav,.6),"AUDIO_VIDEO_DURATION");
   const [n,d]=String(v[0]?.avg_frame_rate??"0/1").split("/").map(Number), fps=n/d;
   need(fps>=20&&fps<=60&&close(fps,m.fps,.1),"FPS");
@@ -26,7 +32,7 @@ function validate(m,p,thumb,wav,hashes,cues) {
   need(Number.isInteger(m.distinctUncaptionedFrameHashes)&&m.distinctUncaptionedFrameHashes>=150&&m.distinctUncaptionedFrameHashes<=m.frames&&m.distinctUncaptionedFrameHashes/m.frames>.3,"MOTION_MANIFEST");
   need(thumb.width===1080&&thumb.height===1920&&thumb.codec_name==="png","THUMBNAIL");
   need(Object.keys(hashes).length===4&&Object.entries(hashes).every(([k,h])=>/^[a-f0-9]{64}$/.test(h)&&m.fileSha256?.[k]===h),"FILE_HASHES");
-  need(cues.length===4&&cues.every((c,i)=>Number.isFinite(c[0])&&Number.isFinite(c[1])&&c[0]>=0&&c[1]>c[0]&&c[2].trim().length>0&&(i===0||c[0]>=cues[i-1][1]))&&close(cues.at(-1)?.[1],wav,.03),"CAPTIONS");
+  need(cues.length===expectedCaptions.length&&cues.every((c,i)=>Number.isFinite(c[0])&&Number.isFinite(c[1])&&c[0]>=0&&c[1]>c[0]&&c[2].trim().length>0&&(i===0||c[0]>=cues[i-1][1]))&&close(cues.at(-1)?.[1],wav,.03),"CAPTIONS");
   need(cues.length===expectedCaptions.length&&cues.every((c,i)=>c[2]===expectedCaptions[i]),"CAPTION_SCRIPT_MISMATCH");
   return fail;
 }
@@ -112,6 +118,6 @@ function main(){
   const failures=validate(m,p,thumb,wav,hashes,cues);
   if(failures.length)throw Error(failures.join(","));
   const decoded=inspectDecodedMedia(files[names[0]],files[names[2]],Number(p.format.duration));
-  console.log(JSON.stringify({technicalReview:"passed",duration:Number(p.format.duration),frames:m.frames,motionEvidence:"decoded central crop change; not lip sync certification",decoded,artifactSha256:hashes[names[0]],humanReviewRequired:true,commercialApproval:false,publishAllowed:false}));
+  console.log(JSON.stringify({technicalReview:"passed",episodeId:m.episodeId,captionCount:cues.length,captionSha256:hashes[names[3]],thumbnailSha256:hashes[names[1]],duration:Number(p.format.duration),frames:m.frames,motionEvidence:"decoded central crop change; not lip sync certification",decoded,artifactSha256:hashes[names[0]],humanReviewRequired:true,commercialApproval:false,publishAllowed:false}));
 }
 try{main()}catch(e){console.error("TECHNICAL_REVIEW_FAILED:",e.message);process.exitCode=1}

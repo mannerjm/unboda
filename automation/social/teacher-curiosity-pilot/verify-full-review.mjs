@@ -1,5 +1,6 @@
 // Offline technical review only. Never decrypt, publish, or change approval flags.
-import {readFileSync,lstatSync,readdirSync} from "node:fs";
+import {readFileSync,lstatSync,readdirSync,mkdtempSync,rmSync} from "node:fs";
+import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {createHash} from "node:crypto";
 import {execFileSync} from "node:child_process";
@@ -60,10 +61,38 @@ function inspectDecodedMedia(file,narration,duration) {
     if(!windows||active/windows<.25)throw Error("DECODED_AUDIO_TOO_QUIET");
     return active/windows;
   };
-  return {sampledFrames:frames,movingTransitions:moving,videoAudioActiveFraction:audioStats(file),narrationActiveFraction:audioStats(narration)};
+  return {sampledFrames:frames,movingTransitions:moving,videoAudioActiveFraction:audioStats(file),...(narration?{narrationActiveFraction:audioStats(narration)}:{})};
 }
 const names=["geumun-full-review.mp4","geumun-thumbnail.png","full-narration.wav","captions.srt","full-review-manifest.json"];
+// The recovered MP4 is retained; the original PNG/WAV/SRT sidecars were
+// intentionally not archived. Recheck only claims supported by actual MP4.
+// A new thumbnail is a review frame, never proof that the original PNG passed.
+function verifyStored(file){
+  const need=(ok,code)=>{if(!ok)throw Error(code)};
+  const st=lstatSync(file);
+  need(st.isFile()&&!st.isSymbolicLink()&&st.size===2779353,"STORED_VIDEO_SIZE");
+  const digest=createHash("sha256").update(readFileSync(file)).digest("hex");
+  need(digest==="b275759ec888c860918afd1d52e230e3b93c2b2204b812224c0500840eb92ca0","STORED_VIDEO_HASH");
+  const probe=(f,count=false)=>JSON.parse(execFileSync("ffprobe",["-v","error",...(count?["-count_frames"]:[]),"-show_streams","-show_format","-of","json",f],{encoding:"utf8",timeout:120000,maxBuffer:1000000}));
+  const p=probe(file,true),v=p.streams?.filter(s=>s.codec_type==="video")??[],a=p.streams?.filter(s=>s.codec_type==="audio")??[];
+  need(v.length===1&&a.length===1&&v[0].codec_name==="h264"&&a[0].codec_name==="aac","STORED_STREAMS");
+  need(v[0].width===1080&&v[0].height===1920&&v[0].pix_fmt==="yuv420p","STORED_VIDEO_FORMAT");
+  const duration=Number(p.format?.duration),vd=Number(v[0].duration),ad=Number(a[0].duration);
+  const [n,d]=String(v[0].avg_frame_rate).split("/").map(Number),fps=n/d;
+  need(Math.abs(duration-22.36)<=.1&&Math.abs(vd-ad)<=.6&&fps===25&&Number(v[0].nb_read_frames)===559,"STORED_DURATION_OR_FRAME_COUNT");
+  const decoded=inspectDecodedMedia(file,null,duration);
+  const dir=mkdtempSync(join(tmpdir(),"teacher-thumbnail-review-"));
+  try{
+    const thumb=join(dir,"replacement-review-frame.png");
+    execFileSync("ffmpeg",["-nostdin","-v","error","-xerror","-i",file,"-map","0:v:0","-frames:v","1","-c:v","png","-threads","1",thumb],{timeout:120000,maxBuffer:1000000});
+    const t=probe(thumb).streams[0];
+    need(t.codec_name==="png"&&t.width===1080&&t.height===1920,"REPLACEMENT_THUMBNAIL_FORMAT");
+    execFileSync("ffmpeg",["-nostdin","-v","error","-xerror","-i",thumb,"-f","null","-"],{timeout:30000,maxBuffer:1000000});
+    console.log(JSON.stringify({state:"STORED_MP4_TECHNICAL_REVIEW_ONLY",artifactSha256:digest,bytes:st.size,duration,videoCodec:v[0].codec_name,audioCodec:a[0].codec_name,width:v[0].width,height:v[0].height,fps,frames:Number(v[0].nb_read_frames),decoded,replacementThumbnail:{format:"png",width:t.width,height:t.height,decoded:true,sha256:createHash("sha256").update(readFileSync(thumb)).digest("hex"),originalThumbnailRecovered:false,persisted:false},originalSidecarReview:"unavailable; original thumbnail failure remains historical",humanReviewRequired:true,commercialApproval:false,publishAllowed:false}));
+  }finally{rmSync(dir,{recursive:true,force:true})}
+}
 function main(){
+  if(process.argv[2]==="--stored-mp4"){verifyStored(process.argv[3]);return;}
   const dir=process.argv[2];
   if(!dir||!lstatSync(dir).isDirectory()||lstatSync(dir).isSymbolicLink())throw Error("Usage: node verify-full-review.mjs PRIVATE_EXTRACTED_DIRECTORY");
   if(readdirSync(dir).sort().join("|")!==[...names].sort().join("|"))throw Error("UNEXPECTED_MEMBERS");

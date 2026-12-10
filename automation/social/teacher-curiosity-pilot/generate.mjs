@@ -8,7 +8,11 @@ const editorial=JSON.parse(fs.readFileSync(new URL('./editorial-v2.json',import.
 const catalog=JSON.parse(fs.readFileSync(new URL('../saleable-product-catalog.json',import.meta.url),'utf8'));
 const products=new Map(catalog.products.map(p=>[p.id,p]));
 const old=new Map(library.episodes.map(e=>[e.id,e]));
-// Traditional terms are permitted when explained in context, not asserted as empirical predictions.
+// Owner requirement: speak everyday Korean only. Topic/product metadata remains internal.
+const everydayKeywords=Object.freeze({money:'돈',relationship:'연애',career:'직장',social:'사람',compatibility:'관계',business:'사업',health:'생활',growth:'공부'});
+// Match common technical terms even when separated by spaces or punctuation.
+// This list is a mechanical gate, not a substitute for human plain-language review.
+const jargon=/사주|명리|운세|팔자|궁합|재물운|연애운|직업운|대인관계운|사업운|건강운|학업운|재다신약|신강|신약|재성|재살|관성|식상|십성|십신|편재|정재|편관|정관|편인|정인|비견|겁재|비겁|상관격|식신|일간|일지|일주|월간|월지|월주|연간|연지|연주|년주|시주|시지|천간|지장간|지지합|오행|대운|세운|월운|용신|희신|기신|격국|합충|형충파해|원진|도화살|역마살|화개살|백호살|귀인|신살|공망|천을귀인|삼재|육친|십이운성|12운성/;
 const forbidden=/운보다|무료\s*사주|홈페이지|사이트|링크|프로필|구매|결제|할인|가입|이벤트|DM|디엠|보내\s*드|알려\s*드|무조건|반드시|100%|돈벼락|떼돈|부자가 된다|돈이 끊기지|망한다|이혼한다|치료된다|생년월일|태어난\s*시간|전화번호/i;
 const normalized=s=>s.normalize('NFKC').replace(/[^가-힣a-zA-Z0-9]/g,'');
 export function splitCaption(line){
@@ -25,12 +29,13 @@ export function splitCaption(line){
 export function validateEditorial(e,t){
  const lines=[e.hook,e.answer,e.example,e.cta];
  if(lines.some(s=>typeof s!=='string'||forbidden.test(s)))throw Error('AD_OR_UNSUPPORTED_PROMISE:'+e.id);
+ if(lines.some(s=>jargon.test(normalized(s))))throw Error('EVERYDAY_KOREAN_REQUIRED:'+e.id);
  const count=normalized(lines.join('')).length;
- if(!/[?？]$/.test(e.hook)||normalized(e.hook).length>20||!/(명리|사주|궁합)/.test(e.answer)||count<75||count>155)throw Error('EDITORIAL_CONTRACT:'+e.id+':'+count);
- if(lines.slice(0,3).some(s=>/댓글/.test(s))||e.keyword!==t.keyword||
-    !e.cta.includes("댓글에 '"+t.keyword+"'을 남겨 주세요.")||
+ if(!/[?？]$/.test(e.hook)||normalized(e.hook).length>20||count<75||count>155)throw Error('EDITORIAL_CONTRACT:'+e.id+':'+count);
+ if(!t||!everydayKeywords[e.category]||lines.slice(0,3).some(s=>/댓글/.test(s))||e.keyword!==everydayKeywords[e.category]||
+    !e.cta.endsWith("댓글에 '"+e.keyword+"' 남겨 주세요.")||
     (e.cta.match(/댓글/g)||[]).length!==1)throw Error('EXACT_COMMENT_KEYWORD_REQUIRED:'+e.id);
- if(e.category==='health'&&!/건강 진단은 아니에요|의학적 판단은 아니에요/.test(e.example))throw Error('HEALTH_NONDIAGNOSTIC_REQUIRED');
+ if(e.category==='health'&&/질병|진단|치료|완치|질환|우울증|불면증|의학|약물/.test(normalized(lines.join(' '))))throw Error('HEALTH_LIFESTYLE_ONLY');
  const captionPhrases=lines.map(splitCaption);
  if(captionPhrases.some((group,i)=>group.join(' ')!==lines[i]))throw Error('CAPTION_TEXT_DRIFT');
  return {lines,captionPhrases};
@@ -48,7 +53,7 @@ export function buildBatch(day,{usedIds=[],usedHooks=[]}={}){
   const {lines,captionPhrases}=validateEditorial(e,t);
   const key=normalized(e.hook);if(seenIds.has(e.id)||seenIds.has(e.supersedes)||seenHooks.has(key)||seenHooks.has(normalized(previous.hook)))throw Error('REPEAT_REJECTED:'+e.id);
   seenIds.add(e.id);seenHooks.add(key);
-  return {schemaVersion:2,id:e.id,supersedes:e.supersedes,category:e.category,teacher:t.name,portrait:t.portrait,mediaKind:'ai-talking-avatar',disclosure:'AI 생성 영상 · 전통 사주 해석',cover:e.hook,narration:lines,captionPhrases,visualBrief:{style:'editorial-not-advertisement',opening:'immediate spoken curiosity hook; no greeting, logo intro or promotion',captions:'short phrases, high contrast, audio-aligned; not approximate time splits',composition:'natural seated consultation framing where asset permits; no false claim of full-body motion',disclosurePlacement:'small readable persistent AI disclosure; brand attribution in account/profile, no spoken sales pitch',closing:'topic keyword only; no website, purchase, link or DM promise'},productId:p.id,landingPath:p.landingPath,commentKeywordFuture:t.keyword,ctaMode:'topic-comment-only',campaignStatus:'INACTIVE_NO_DM',targetSeconds:30,frame:{width:1080,height:1920},captionTiming:'ALIGN_PHRASES_TO_ACTUAL_AUDIO_REQUIRED',renderStatus:'NOT_RENDERED',rightsStatus:'UNVERIFIED',automatedPublicationAllowed:false,paidGenerationAllowed:false,dmAllowed:false};
+  return {schemaVersion:2,id:e.id,supersedes:e.supersedes,category:e.category,teacher:t.name,portrait:t.portrait,mediaKind:'ai-talking-avatar',disclosure:'AI 생성 영상',cover:e.hook,narration:lines,captionPhrases,visualBrief:{style:'everyday-story-not-advertisement',opening:'immediate concrete everyday situation; no fortune-telling jargon, greeting, logo intro or promotion',captions:'short phrases, high contrast, audio-aligned; not approximate time splits',composition:'natural seated consultation framing where asset permits; no false claim of full-body motion',disclosurePlacement:'small readable persistent AI disclosure; brand attribution in account/profile, no spoken sales pitch',closing:'topic keyword only; no website, purchase, link or DM promise'},productId:p.id,landingPath:p.landingPath,commentKeywordFuture:e.keyword,legacyTopicKeyword:t.keyword,ctaMode:'topic-comment-only',campaignStatus:'INACTIVE_NO_DM',targetSeconds:30,frame:{width:1080,height:1920},captionTiming:'ALIGN_PHRASES_TO_ACTUAL_AUDIO_REQUIRED',renderStatus:'NOT_RENDERED',rightsStatus:'UNVERIFIED',automatedPublicationAllowed:false,paidGenerationAllowed:false,dmAllowed:false};
  });
 }
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){

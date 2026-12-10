@@ -4,7 +4,7 @@ import {buildBatch,validateEditorial,splitCaption} from './generate.mjs';
 test('7 days, 28 curiosity-first unique scripts, four categories per day, eight teachers, existing catalog',()=>{
  const all=[];for(let day=0;day<7;day++){const batch=buildBatch(day,{usedIds:all.map(x=>x.id),usedHooks:all.map(x=>x.cover)});assert.equal(batch.length,4);all.push(...batch)}
  assert.equal(new Set(all.map(x=>x.id)).size,28);assert.equal(new Set(all.map(x=>x.cover)).size,28);assert.equal(new Set(all.map(x=>x.teacher)).size,8);
- for(const x of all){assert.equal(x.cover,x.narration[0]);assert.equal(x.ctaMode,'topic-comment-only');assert.match(x.narration[3],/댓글에/);assert.doesNotMatch(x.narration.join(' '),/운보다|무료 사주|구매|링크|DM|디엠/);assert.equal(x.campaignStatus,'INACTIVE_NO_DM');assert.equal(x.automatedPublicationAllowed,false);assert.equal(x.dmAllowed,false);assert.equal(x.paidGenerationAllowed,false);assert.equal(x.renderStatus,'NOT_RENDERED');assert.equal(x.rightsStatus,'UNVERIFIED');assert.equal(x.mediaKind,'ai-talking-avatar');assert.match(x.disclosure,/AI 생성/);assert.deepEqual(x.captionPhrases.map(p=>p.join(' ')),x.narration);assert.ok(x.captionPhrases.flat().every(p=>p.length<=18))}
+ for(const x of all){assert.equal(x.cover,x.narration[0]);assert.equal(x.ctaMode,'topic-comment-only');assert.match(x.narration[3],/댓글에/);assert.doesNotMatch(x.narration.join(' '),/운보다|사주|명리|운세|팔자|궁합|재성|재다신약|일간|일지|관성|식상|비견|겁재|대운|오행|구매|링크|DM|디엠/);assert.ok(['돈','연애','직장','사람','관계','사업','생활','공부'].includes(x.commentKeywordFuture));assert.ok(x.narration[3].endsWith("댓글에 '"+x.commentKeywordFuture+"' 남겨 주세요."));assert.equal(x.campaignStatus,'INACTIVE_NO_DM');assert.equal(x.automatedPublicationAllowed,false);assert.equal(x.dmAllowed,false);assert.equal(x.paidGenerationAllowed,false);assert.equal(x.renderStatus,'NOT_RENDERED');assert.equal(x.rightsStatus,'UNVERIFIED');assert.equal(x.mediaKind,'ai-talking-avatar');assert.match(x.disclosure,/AI 생성/);assert.deepEqual(x.captionPhrases.map(p=>p.join(' ')),x.narration);assert.ok(x.captionPhrases.flat().every(p=>p.length<=18))}
 });
 test('never loop a finite library or repeat an existing script including its superseded predecessor',()=>{
  for(const d of [-1,7,112,1.5,NaN])assert.throws(()=>buildBatch(d));
@@ -14,10 +14,18 @@ test('blocks advertising, false promises, wrong keywords, collecting personal da
  const a=buildBatch(0)[0],t={keyword:a.commentKeywordFuture};
  const e={id:a.id,category:a.category,hook:a.narration[0],answer:a.narration[1],example:a.narration[2],cta:a.narration[3],keyword:t.keyword};
  assert.doesNotThrow(()=>validateEditorial(e,t));
- for(const cta of ["운보다 무료 사주에서 함께하세요.","댓글에 '연애운'을 남겨 주세요.","댓글에 '재물운'을 남겨 주세요. 링크를 보내 드려요.","댓글에 생년월일을 남겨 주세요.","무조건 부자가 된다. 댓글에 '재물운'을 남겨 주세요."])assert.throws(()=>validateEditorial({...e,cta},t));
+ for(const cta of ["운보다 무료 사주에서 함께하세요.","댓글에 '연애' 남겨 주세요.","댓글에 '돈' 남겨 주세요. 링크를 보내 드려요.","댓글에 생년월일을 남겨 주세요.","무조건 부자가 된다. 댓글에 '돈' 남겨 주세요."])assert.throws(()=>validateEditorial({...e,cta},t));
  assert.throws(()=>validateEditorial({...e,hook:'운보다 홈페이지에서 만나요?'},t));
 });
 test('short captions preserve wording without fake timing or word truncation',()=>{
- const line='명리에서는 돈의 흐름을 여러 관점에서 살펴봐요.';
+ const line='돈이 들어와도 나가는 곳은 사람마다 달라요.';
  const p=splitCaption(line);assert.equal(p.join(' '),line);assert.ok(p.every(s=>s.length<=18));assert.throws(()=>splitCaption('가'.repeat(19)));
+});
+
+test('rejects jargon in hook, narration and closing even with punctuation or spaces; no legacy keyword',()=>{
+ const a=buildBatch(0)[0],t={keyword:a.legacyTopicKeyword};
+ const e={id:a.id,category:a.category,hook:a.narration[0],answer:a.narration[1],example:a.narration[2],cta:a.narration[3],keyword:a.commentKeywordFuture};
+ assert.doesNotThrow(()=>validateEditorial(e,t));
+ for(const term of ['재다신약','재 성','비·견','명리','일지','관성','대운','궁합','오행','도화살','용신','세운','재물운'])for(const field of ['hook','answer','example','cta'])assert.throws(()=>validateEditorial({...e,[field]:term+' '+e[field]},t),/EVERYDAY_KOREAN_REQUIRED/);
+ assert.throws(()=>validateEditorial({...e,keyword:'재물운',cta:"댓글에 '재물운' 남겨 주세요."},t));
 });

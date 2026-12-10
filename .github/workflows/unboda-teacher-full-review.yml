@@ -1,4 +1,4 @@
-name: UNBODA one-shot high-resolution full teacher review (encrypted only)
+name: UNBODA one-shot high-resolution full teacher review (private staging only)
 # Recovery only: never repeat CPU generation on every PR edit or CI retry.
 run-name: Teacher review recovery — ${{ github.event.label.name }}
 on:
@@ -12,9 +12,21 @@ concurrency:
   cancel-in-progress: false
 jobs:
   smoke:
-    if: github.event.pull_request.number == 649 && github.event.label.name == 'recover-teacher-review-once' && github.event.sender.login == github.repository_owner && github.run_attempt == 1
+    if: >-
+      github.repository == 'mannerjm/unboda' &&
+      github.event.pull_request.number == 649 &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.head_ref == 'test/teacher-full-review-verifier-20261205' &&
+      github.base_ref == 'test/teacher-korean-motion-smoke-20261205' &&
+      github.event.label.name == 'recover-teacher-private-once' &&
+      github.event.sender.login == github.repository_owner &&
+      github.run_attempt == 1
     runs-on: ubuntu-24.04
     timeout-minutes: 95
+    outputs:
+      video_sha: ${{ steps.media_identity.outputs.sha }}
+      video_bytes: ${{ steps.media_identity.outputs.bytes }}
+      qa: ${{ steps.decoded_review.outcome }}
     env:
       OMP_NUM_THREADS: '2'
       MKL_NUM_THREADS: '2'
@@ -26,7 +38,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Refuse repeated recovery and check owner review certificate before CPU work
+      - name: Refuse repeated recovery before CPU work
         env:
           GH_TOKEN: ${{ github.token }}
           RECOVERY_BRANCH: ${{ github.head_ref }}
@@ -42,13 +54,20 @@ jobs:
           if(!r.ok)throw Error("RECOVERY_HISTORY_UNVERIFIED");
           const result=await r.json();
           if(!Array.isArray(result.workflow_runs)||result.total_count>100||!result.workflow_runs.some(x=>String(x.id)===process.env.RUN_ID))throw Error("RECOVERY_HISTORY_INCOMPLETE");
-          const prior=result.workflow_runs.filter(x=>String(x.id)!==process.env.RUN_ID&&x.display_title==="Teacher review recovery — recover-teacher-review-once");
+          const prior=result.workflow_runs.filter(x=>String(x.id)!==process.env.RUN_ID&&["Teacher review recovery — recover-teacher-review-once","Teacher review recovery — recover-teacher-private-once"].includes(x.display_title));
           if(prior.length)throw Error("RECOVERY_ALREADY_REQUESTED_NO_AUTOMATIC_REPEAT");
           JS
-          cert=automation/social/teacher-curiosity-pilot/review-transport-public.crt
-          test "$(openssl x509 -in "$cert" -noout -fingerprint -sha256 | cut -d= -f2)" = "35:59:A5:65:FD:77:03:7A:19:A8:B1:7B:0E:1A:45:F4:40:65:ED:63:53:38:6A:5E:5C:97:B1:48:C1:AA:30:27"
-          openssl x509 -in "$cert" -checkend 7200 -noout
-          echo "RECOVERY_PREFLIGHT_OK_PRIVATE_KEY_MUST_REMAIN_WITH_OWNER"
+          echo "ONE_SHOT_HISTORY_CHECK_OK"
+      - name: Confirm existing staging bucket and mint one restricted upload authorization
+        env:
+          UNBODA_PRIVATE_STAGING_APPROVAL: PRIVATE_STAGING_TEACHER_REVIEW_ONE_MP4_ONLY
+          UNBODA_PRIVATE_MAX_BYTES: '45000000'
+          UNBODA_STAGING_SUPABASE_URL: ${{ secrets.UNBODA_STAGING_SUPABASE_URL }}
+          UNBODA_STAGING_SERVICE_ROLE_KEY: ${{ secrets.UNBODA_STAGING_SERVICE_ROLE_KEY }}
+        run: |
+          set -euo pipefail
+          node automation/social/teacher-curiosity-pilot/recovery-private-transfer.mjs self-test
+          node automation/social/teacher-curiosity-pilot/recovery-private-transfer.mjs prepare
       - uses: actions/setup-python@v5
         with:
           python-version: '3.10'
@@ -149,7 +168,7 @@ jobs:
           set -euo pipefail
           source "$RUNNER_TEMP/face/bin/activate"
           timeout 600s python automation/social/teacher-curiosity-pilot/full-review.py edit "$RUNNER_TEMP/teacher-full-review"
-      - name: Verify actual decoded review media before encrypted handoff
+      - name: Verify actual decoded review media before private handoff
         id: decoded_review
         continue-on-error: true
         run: |
@@ -160,24 +179,45 @@ jobs:
             cp "$RUNNER_TEMP/teacher-full-review/$n" "$RUNNER_TEMP/teacher-verified-members/$n"
           done
           node automation/social/teacher-curiosity-pilot/verify-full-review.mjs "$RUNNER_TEMP/teacher-verified-members"
-      - name: Encrypt full review media without plaintext upload
+      - name: Record only non-secret MP4 identity and exact size
+        id: media_identity
         run: |
           set -euo pipefail
-          source "$RUNNER_TEMP/face/bin/activate"
-          python automation/social/teacher-curiosity-pilot/full-review.py export "$RUNNER_TEMP/teacher-full-review" "$RUNNER_TEMP/teacher-full-encrypted"
-      - name: Transfer ciphertext only (seven-day retention, no plaintext)
-        uses: actions/upload-artifact@v4
-        with:
-          name: unboda-geumun-full-encrypted-review
-          path: ${{ runner.temp }}/teacher-full-encrypted/geumun-full-review.cms
-          if-no-files-found: error
-          retention-days: 7
-          compression-level: 0
-      - name: Report technical QA result after retaining encrypted review
-        if: steps.decoded_review.outcome != 'success'
+          file="$RUNNER_TEMP/teacher-full-review/geumun-full-review.mp4"
+          bytes="$(stat -c %s "$file")"
+          test "$bytes" -ge 1024 && test "$bytes" -le 45000000
+          digest="$(sha256sum "$file" | cut -d' ' -f1)"
+          echo "sha=$digest" >> "$GITHUB_OUTPUT"
+          echo "bytes=$bytes" >> "$GITHUB_OUTPUT"
+      - name: Upload only the single private MP4 with scoped non-upsert authorization
+        env:
+          EXPECTED_VIDEO_SHA: ${{ steps.media_identity.outputs.sha }}
         run: |
-          echo "DECODED_REVIEW_FAILED_OR_UNVERIFIED — encrypted review retained, do not publish" >&2
-          exit 1
-      - name: Remove all experimental media after encrypted-only transfer
+          set -euo pipefail
+          node automation/social/teacher-curiosity-pilot/recovery-private-transfer.mjs upload "$RUNNER_TEMP/teacher-full-review/geumun-full-review.mp4"
+      - name: Remove all experimental media and scoped authorization
         if: always()
-        run: rm -rf "$RUNNER_TEMP/teacher-verified-members" "$RUNNER_TEMP/teacher-full-review" "$RUNNER_TEMP/voice" "$RUNNER_TEMP/face" "$RUNNER_TEMP/teacher-full-encrypted"
+        run: rm -rf "$RUNNER_TEMP/teacher-private-upload.url" "$RUNNER_TEMP/teacher-verified-members" "$RUNNER_TEMP/teacher-full-review" "$RUNNER_TEMP/voice" "$RUNNER_TEMP/face" "$RUNNER_TEMP/teacher-full-encrypted"
+  verify-private-storage:
+    needs: smoke
+    if: always() && needs.smoke.outputs.video_sha != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Read back complete MP4 independently (no models, no upload)
+        env:
+          UNBODA_PRIVATE_STAGING_APPROVAL: PRIVATE_STAGING_TEACHER_REVIEW_ONE_MP4_ONLY
+          UNBODA_PRIVATE_MAX_BYTES: '45000000'
+          UNBODA_STAGING_SUPABASE_URL: ${{ secrets.UNBODA_STAGING_SUPABASE_URL }}
+          UNBODA_STAGING_SERVICE_ROLE_KEY: ${{ secrets.UNBODA_STAGING_SERVICE_ROLE_KEY }}
+          EXPECTED_VIDEO_SHA: ${{ needs.smoke.outputs.video_sha }}
+          EXPECTED_VIDEO_BYTES: ${{ needs.smoke.outputs.video_bytes }}
+        run: node automation/social/teacher-curiosity-pilot/recovery-private-transfer.mjs readback
+      - name: Distinguish technical QA from private storage success
+        if: needs.smoke.outputs.qa != 'success'
+        run: |
+          echo "PRIVATE_REVIEW_RETAINED_BUT_TECHNICAL_QA_UNVERIFIED — DO NOT PUBLISH" >&2
+          exit 1

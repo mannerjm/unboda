@@ -4,6 +4,7 @@ on:
     paths:
       - 'automation/social/teacher-curiosity-pilot/verify-full-review.mjs'
       - 'automation/social/teacher-curiosity-pilot/verify-full-review-regression.py'
+      - 'automation/social/teacher-curiosity-pilot/archive-teacher-review.mjs'
       - '.github/workflows/unboda-teacher-review-verifier.yml'
 permissions:
   contents: read
@@ -35,5 +36,7 @@ jobs:
           grep -q 'libx264' "$RUNNER_TEMP/teacher-review-encoders.txt"
           grep -q ' png ' "$RUNNER_TEMP/teacher-review-encoders.txt"
           grep -q ' aac ' "$RUNNER_TEMP/teacher-review-encoders.txt"
+      - name: Verify new private handoff contract (mock only, no credentials)
+        run: node automation/social/teacher-curiosity-pilot/archive-teacher-review.mjs --self-test
       - name: Verify existing synthetic review regression
         run: python3 automation/social/teacher-curiosity-pilot/verify-full-review-regression.py

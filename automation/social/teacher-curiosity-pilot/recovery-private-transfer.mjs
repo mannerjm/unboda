@@ -74,7 +74,7 @@ async function main(){
   const r=await fetch(url,{method:"PUT",headers:{"Content-Type":"video/mp4","Cache-Control":"max-age=0","x-upsert":"false"},body:b,redirect:"error",signal:AbortSignal.timeout(120000)});
   need(r.ok,"PRIVATE_UPLOAD_UNCERTAIN_NO_AUTOMATIC_RETRY");
   console.log(JSON.stringify({state:"PRIVATE_UPLOAD_ACKNOWLEDGED_READBACK_REQUIRED",sha256:expected,bytes:b.length,objectKey:KEY,publishAllowed:false}));
- }else if(mode==="readback"){
+ }else if(mode==="readback"||mode==="review-download"){
   const expected=process.env.EXPECTED_VIDEO_SHA,n=Number(process.env.EXPECTED_VIDEO_BYTES);
   need(/^[a-f0-9]{64}$/.test(expected??"")&&Number.isSafeInteger(n)&&n>=1024&&n<=MAX,"EXPECTED_MEDIA_PROOF_MISSING");
   const {request}=await config();
@@ -82,10 +82,12 @@ async function main(){
   need(r.ok,"PRIVATE_OBJECT_READBACK_FAILED");
   const declared=Number(r.headers.get("content-length")??0);
   need(declared===0||declared===n,"READBACK_LENGTH_MISMATCH");
-  let size=0;const hash=createHash("sha256");
+  let size=0;const hash=createHash("sha256"),chunks=[];
   const reader=r.body.getReader();
-  for(;;){const {done,value}=await reader.read();if(done)break;size+=value.length;need(size<=n,"READBACK_EXCEEDS_CAP");hash.update(value)}
+  for(;;){const {done,value}=await reader.read();if(done)break;size+=value.length;need(size<=n,"READBACK_EXCEEDS_CAP");hash.update(value);if(mode==="review-download")chunks.push(Buffer.from(value))}
   need(size===n&&hash.digest("hex")===expected,"READBACK_HASH_MISMATCH");
+  // Private runner file only, never an artifact, URL or second Storage object.
+  if(mode==="review-download")writeFileSync(process.env.RUNNER_TEMP+"/teacher-stored-review.mp4",Buffer.concat(chunks),{mode:0o600,flag:"wx"});
   console.log(JSON.stringify({state:"PRIVATE_RECOVERY_MP4_READBACK_VERIFIED",objectKey:KEY,sha256:expected,bytes:size,publicationAllowed:false,commercialApproval:false,humanReviewRequired:true,dbReceiptRecorded:false}));
  }else if(mode==="self-test"){
   const assert=(await import("node:assert/strict")).default;

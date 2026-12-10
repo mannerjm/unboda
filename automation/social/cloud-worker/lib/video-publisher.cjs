@@ -144,6 +144,18 @@ async function postOne({fetcher,token,video,network,reserveSlot}){
  if(!existing)return fail("METRICOOL_EXISTING_POSTS_SCHEMA_FAILED");
  if(listedAtSlot(existing,network,video))
   return {state:"EXISTING_PROVIDER_SLOT_NOT_DUPLICATED",network,scheduled:false};
+ // A normalization request can create remote media even though it uses GET.
+ // Reserve BEFORE that request: a replay or concurrent invocation must not
+ // normalize/upload the same slot twice. Never release after uncertain I/O.
+ let claim;
+ try{claim=await reserveSlot({
+  brandId:BRAND,network,
+  slotUtc:video.slot.slotUtc,sourceSha256:video.sha256,
+  sourceTag:video.releaseTag
+ });}
+ catch{return fail("PERSISTENT_POST_CLAIM_FAILED",{network})}
+ if(claim?.state!=="FIRST_ATOMIC_CLAIM_GRANTED")
+  return fail("PREVIOUS_POST_CLAIM_EXISTS_NO_RETRY",{network});
  const normalized=new URL("/api/actions/normalize/image/url",METRICOOL);
  // The Metricool normalize endpoint accepts a public MP4 URL; it requires
  // userId and folder=PLANNER, and may return a *plain-text hosted URL*.
@@ -157,7 +169,7 @@ async function postOne({fetcher,token,video,network,reserveSlot}){
   const response=await request(fetcher,normalized.toString(),token,
    {accept:"*/*",timeoutMs:90000});
   if(!response.ok)return fail("METRICOOL_MP4_NORMALIZATION_FAILED",{
-   network,httpStatus:response.status});
+   network,httpStatus:response.status,doNotBlindlyRetry:true});
   const raw=typeof response.text==="function"?await response.text():
    JSON.stringify(await response.json());
   if(raw.length>4096)throw Error("MEDIA_REFERENCE_TOO_LARGE");
@@ -166,26 +178,17 @@ async function postOne({fetcher,token,video,network,reserveSlot}){
   mediaId=typeof data==="string"?data:
     data?.mediaId??data?.data?.mediaId??data?.id??data?.data?.id??
     data?.url??data?.data?.url;
- }catch{return fail("METRICOOL_MP4_MEDIA_REFERENCE_UNREADABLE",{network})}
+ }catch{return fail("METRICOOL_MP4_MEDIA_REFERENCE_UNREADABLE",{network,doNotBlindlyRetry:true})}
  if(typeof mediaId==="string"&&mediaId.startsWith("https://")){
   try{
    const u=new URL(mediaId);
    if(u.username||u.password||u.hostname==="localhost"||
      /^([0-9.]+|.*\\.local)$/.test(u.hostname))throw Error("UNSAFE_URL");
-  }catch{return fail("METRICOOL_NORMALIZED_MEDIA_URL_UNSAFE",{network})}
+  }catch{return fail("METRICOOL_NORMALIZED_MEDIA_URL_UNSAFE",{network,doNotBlindlyRetry:true})}
  }else if(!(typeof mediaId==="string"||typeof mediaId==="number")||
      String(mediaId).length<4||String(mediaId).length>180){
-  return fail("METRICOOL_NORMALIZATION_DID_NOT_RETURN_VIDEO_ID",{network});
+  return fail("METRICOOL_NORMALIZATION_DID_NOT_RETURN_VIDEO_ID",{network,doNotBlindlyRetry:true});
  }
- let claim;
- try{claim=await reserveSlot({
-  brandId:BRAND,network,
-  slotUtc:video.slot.slotUtc,sourceSha256:video.sha256,
-  sourceTag:video.releaseTag
- });}
- catch{return fail("PERSISTENT_POST_CLAIM_FAILED",{network})}
- if(claim?.state!=="FIRST_ATOMIC_CLAIM_GRANTED")
-  return fail("PREVIOUS_POST_CLAIM_EXISTS_NO_RETRY",{network});
  const url=new URL("/api/v2/scheduler/posts",METRICOOL);
  url.searchParams.set("blogId",BRAND);url.searchParams.set("userId",USER);
  let response;
@@ -208,21 +211,27 @@ async function postOne({fetcher,token,video,network,reserveSlot}){
   const json=await verified.json();post=json?.data??json;
  }catch{return fail("METRICOOL_CREATED_BUT_VERIFICATION_UNAVAILABLE",{
   network,metricoolPostId:Number(id),doNotBlindlyRetry:true})}
- const hasVideo=Array.isArray(post?.media)&&post.media.some(m=>
-  typeof m==="string"?m.includes(".mp4"):m&&(
-   (typeof m.url==="string"&&m.url.includes(".mp4"))||
-   String(m.mediaId??m.id??"")===String(mediaId)));
- const correctNetwork=Array.isArray(post.providers)&&
-  post.providers.some(p=>p.network===network);
- if(!hasVideo||!correctNetwork||
-    String(post.publicationDate?.dateTime)!==video.slot.slotKst){
-  // Important: never allow our OWN freshly-created text-only video post to go live.
-  // DELETE only the exact positive ID returned by THIS POST, not prior schedules.
+ // A random .mp4 URL is not proof of the intended original. Compare the
+ // exact normalized media reference, exact post identity and single provider.
+ const isUrl=typeof mediaId==="string"&&mediaId.startsWith("https://");
+ const exactMedia=m=>isUrl?(typeof m==="string"?m===mediaId:m?.url===mediaId):
+   (m!==null&&typeof m==="object"&&String(m.mediaId??m.id??"")===String(mediaId));
+ const hasVideo=Array.isArray(post?.media)&&post.media.length===1&&exactMedia(post.media[0]);
+ const sameId=String(post?.id??"")===String(id);
+ const correctNetwork=Array.isArray(post?.providers)&&post.providers.length===1&&
+  post.providers[0]?.network===network;
+ const pending=correctNetwork&&post.providers[0]?.status==="PENDING";
+ const sameSlot=String(post?.publicationDate?.dateTime??"")===video.slot.slotKst;
+ if(!sameId||!hasVideo||!correctNetwork||!pending||!sameSlot){
+  // Cancel only our own confirmed, still-pending post for this exact slot.
+  // Unknown identities or states require manual reconciliation, not DELETE.
   let canceled=false;
-  try{
-   const del=await request(fetcher,checkUrl.toString(),token,{method:"DELETE"});
-   canceled=!!del.ok;
-  }catch{/* retain details for safe manual reconciliation */}
+  if(sameId&&pending&&sameSlot){
+   try{
+    const del=await request(fetcher,checkUrl.toString(),token,{method:"DELETE"});
+    canceled=!!del.ok;
+   }catch{/* retain details for safe manual reconciliation */}
+  }
   return fail("NEW_POST_HAS_NO_VERIFIED_MP4_CANCELED_OR_RECONCILE",{
    network,metricoolPostId:Number(id),canceled,doNotBlindlyRetry:true});
  }

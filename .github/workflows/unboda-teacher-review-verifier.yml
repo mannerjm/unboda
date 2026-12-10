@@ -37,6 +37,9 @@ jobs:
           grep -q ' png ' "$RUNNER_TEMP/teacher-review-encoders.txt"
           grep -q ' aac ' "$RUNNER_TEMP/teacher-review-encoders.txt"
       - name: Verify new private handoff contract (mock only, no credentials)
-        run: node automation/social/teacher-curiosity-pilot/archive-teacher-review.mjs --self-test
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --depth=1 origin 275e4dcf72a45d48130f960ce81f8a3db42cb43d
+          node automation/social/teacher-curiosity-pilot/archive-teacher-review.mjs --self-test
       - name: Verify existing synthetic review regression
         run: python3 automation/social/teacher-curiosity-pilot/verify-full-review-regression.py

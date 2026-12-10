@@ -23,7 +23,7 @@ export function checkConfig(env){
  return {cap,origin:ORIGIN};
 }
 export async function handoff({bytes,proof,storage,inspectExisting,store,cap}){
- if(!(bytes instanceof Uint8Array)||bytes.length<1024||bytes.length>cap||
+ if(!Number.isSafeInteger(cap)||cap<1024||cap>45000000||!(bytes instanceof Uint8Array)||bytes.length<1024||bytes.length>cap||
   bytes.length>45000000||proof?.technicalReview!=="passed"||proof?.artifactSha256!==sha(bytes)||
   proof?.humanReviewRequired!==true||proof?.commercialApproval!==false||proof?.publishAllowed!==false)
   return blocked("INDEPENDENT_REVIEW_AND_BYTES_REQUIRED");
@@ -37,7 +37,8 @@ export async function handoff({bytes,proof,storage,inspectExisting,store,cap}){
  }
  if(existing?.state!=="ABSENT")return blocked("EXISTING_OBJECT_STATE_UNKNOWN_NO_WRITE");
  const result=await store({bytes,storage,qa:{state:"PASS_TECHNICAL_ONLY",technicalChecksPassed:true,publicationAllowed:false,reasons:[],video:{sha256:digest,bytes:bytes.length}},ownerApprovedPrivateStorage:true,authorizedMonthlyStorageBytes:cap});
- if(result?.state!=="PRIVATE_ARCHIVE_HASH_VERIFIED")return {...blocked("STORAGE_RECONCILIATION_REQUIRED"),objectKey:key,doNotBlindlyRetry:true};
+ if(result?.state!=="PRIVATE_ARCHIVE_HASH_VERIFIED"||result.objectKey!==key||result.sha256!==digest||
+  result.bytes!==bytes.length||result.publicationAllowed!==false||result.publicUrl!==null)return {...blocked("STORAGE_RECONCILIATION_REQUIRED"),objectKey:key,doNotBlindlyRetry:true};
  return {state:"PRIVATE_MP4_READBACK_VERIFIED",objectKey:key,sha256:digest,bytes:bytes.length,publicationAllowed:false,dbReceiptRecorded:false};
 }
 async function loadExistingAdapters(){
@@ -61,7 +62,7 @@ async function main(){
   assert.equal(checkConfig(env).cap,6000000);
   const bytes=Buffer.alloc(2000);bytes.write("ftyp",4);
   const proof={technicalReview:"passed",artifactSha256:sha(bytes),humanReviewRequired:true,commercialApproval:false,publishAllowed:false};
-  let writes=0;const store=async()=>{writes++;return {state:"PRIVATE_ARCHIVE_HASH_VERIFIED"}};
+  let writes=0;const store=async()=>{writes++;return {state:"PRIVATE_ARCHIVE_HASH_VERIFIED",objectKey:"qa/"+sha(bytes)+".mp4",sha256:sha(bytes),bytes:bytes.length,publicationAllowed:false,publicUrl:null}};
   const args={bytes,proof,store,cap:6000000,storage:{}};
   assert.equal((await handoff({...args,inspectExisting:async()=>({state:"FOUND",bytes})})).state,"EXISTING_PRIVATE_MP4_VERIFIED_NO_UPLOAD");
   assert.equal((await handoff({...args,inspectExisting:async()=>({state:"FOUND",bytes:Buffer.alloc(2000)})})).state,"BLOCKED");
@@ -72,7 +73,20 @@ async function main(){
   assert.equal(writes,1);
   const uncertain=await handoff({...args,store:async()=>({state:"STORAGE_RECONCILIATION_REQUIRED"}),inspectExisting:async()=>({state:"ABSENT"})});
   assert.equal(uncertain.doNotBlindlyRetry,true);
-  console.log("8/8 staging handoff assertions passed; no render or storage request");return;
+  // Exercise the exact shared modules, not a second implementation.
+  const shared=await loadExistingAdapters();
+  let remote=null,remoteWrites=0;
+  const mockClient={storage:{getBucket:async()=>({data:{id:BUCKET,public:false,file_size_limit:45000000,allowed_mime_types:["video/mp4"]}}),from:()=>({
+   upload:async(key,body,options)=>{assert.equal(options.upsert,false);remoteWrites++;remote=Buffer.from(body);return {data:{path:key,fullPath:BUCKET+"/"+key}}},
+   download:async()=>({data:{arrayBuffer:async()=>remote.buffer.slice(remote.byteOffset,remote.byteOffset+remote.byteLength)}})
+  })}};
+  const adapter=await shared.makeAdapter({client:mockClient,serviceRoleEnvVerified:true});
+  assert.ok(adapter);
+  const real={...args,storage:adapter,store:shared.store,inspectExisting:async()=>remote?{state:"FOUND",bytes:remote}:{state:"ABSENT"}};
+  assert.equal((await handoff(real)).state,"PRIVATE_MP4_READBACK_VERIFIED");
+  assert.equal((await handoff(real)).state,"EXISTING_PRIVATE_MP4_VERIFIED_NO_UPLOAD");
+  assert.equal(remoteWrites,1);
+  console.log("PRIVATE_HANDOFF_SELF_TEST_PASS — existing pinned modules, one mock upload, replay no upload, no external storage or render");return;
  }
  if(!arg)throw Error("USE_PREFLIGHT_OR_PRIVATE_REVIEW_DIRECTORY");
  const {cap,origin}=checkConfig(process.env);

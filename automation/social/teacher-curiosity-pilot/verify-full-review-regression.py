@@ -21,7 +21,10 @@ def main():
         run("ffmpeg","-v","error","-y","-f","lavfi","-i","testsrc2=size=270x480:rate=25:duration=22","-f","lavfi","-i","sine=frequency=440:sample_rate=16000:duration=22","-vf","scale=1080:1920","-c:v","libx264","-preset","ultrafast","-crf","32","-threads","2","-pix_fmt","yuv420p","-c:a","aac",str(video))
         run("ffmpeg","-v","error","-y","-i",str(video),"-frames:v","1","-threads","1",str(thumb))
         run("ffmpeg","-v","error","-y","-f","lavfi","-i","sine=frequency=440:sample_rate=16000:duration=22",str(wav))
-        cap.write_text("1\n00:00:00,000 --> 00:00:05,000\nTEST 1\n\n2\n00:00:05,000 --> 00:00:10,000\nTEST 2\n\n3\n00:00:10,000 --> 00:00:15,000\nTEST 3\n\n4\n00:00:15,000 --> 00:00:22,000\nTEST 4\n",encoding="utf-8")
+        episode=json.loads(VERIFIER.with_name("library.json").read_text(encoding="utf-8"))["episodes"][0]
+        stamps=["00:00:00,000","00:00:05,000","00:00:10,000","00:00:15,000","00:00:22,000"]
+        keys=["hook","answer","example","cta"]
+        cap.write_text("\n\n".join(f"{i+1}\n{stamps[i]} --> {stamps[i+1]}\n{episode[key]}" for i,key in enumerate(keys))+"\n",encoding="utf-8")
         # A synthetic manifest exercises the contract; does not prove face motion.
         base={"episodeId":"teacher-v1-01","fullVideoRendered":True,"humanLipSyncReview":False,"commercialApproval":False,"publishAllowed":False,"sourceSha256":"1b09df8e84f98e34c24f3fc41a9cec2854f21a5fa59be623a51c684bfd57a116","durationSeconds":22,"frames":550,"fps":25,"distinctUncaptionedFrameHashes":550,"fileSha256":{f.name:digest(f) for f in (video,thumb,wav,cap)}}
         def write(data):
@@ -43,13 +46,34 @@ def main():
         write(base)
         cap.write_bytes(original+b"\n")
         check("caption integrity","FILE_HASHES")
-        cap.write_bytes(original.replace(b"00:00:05,000\nTEST 1",b"00:00:06,000\nTEST 1"))
+        cap.write_bytes(original.replace(b"--> 00:00:05,000",b"--> 00:00:06,000",1))
         write({**base,"fileSha256":{**base["fileSha256"],"captions.srt":digest(cap)}})
         check("caption overlap","CAPTIONS")
         cap.write_bytes(original)
         write(base)
+        cap.write_text(original.decode("utf-8").replace(episode["hook"],"다른 영상의 대본입니다."),encoding="utf-8")
+        write({**base,"fileSha256":{**base["fileSha256"],"captions.srt":digest(cap)}})
+        check("wrong script with valid hash","CAPTION_SCRIPT_MISMATCH")
+        cap.write_bytes(original)
+        # Only synthetic media: reuse the existing valid 22-second asset for
+        # negative tests by freezing the first frame or replacing its audio.
+        valid_video=video.read_bytes()
+        run("ffmpeg","-v","error","-y","-loop","1","-framerate","25","-i",str(thumb),"-i",str(wav),"-t","22","-c:v","libx264","-preset","ultrafast","-crf","32","-threads","2","-pix_fmt","yuv420p","-c:a","aac",str(video))
+        write({**base,"fileSha256":{**base["fileSha256"],video.name:digest(video)}})
+        check("static video with forged motion manifest","DECODED_MOTION_TOO_LOW")
+        video.write_bytes(valid_video)
+        silent=p.parent/(p.name+"-silent.mp4")
+        try:
+            run("ffmpeg","-v","error","-y","-i",str(video),"-f","lavfi","-i","anullsrc=r=16000:cl=mono","-map","0:v:0","-map","1:a:0","-t","22","-c:v","copy","-c:a","aac",str(silent))
+            video.write_bytes(silent.read_bytes())
+        finally:
+            silent.unlink(missing_ok=True)
+        write({**base,"fileSha256":{**base["fileSha256"],video.name:digest(video)}})
+        check("silent video with valid codec and hash","DECODED_AUDIO_TOO_QUIET")
+        video.write_bytes(valid_video)
+        write(base)
         (p/"extra.txt").write_text("test",encoding="utf-8")
         check("unexpected member","UNEXPECTED_MEMBERS")
-        print("6/6 synthetic-media checks passed; no human or commercial approval",flush=True)
+        print("9/9 synthetic-media checks passed; no human or commercial approval",flush=True)
 if __name__=="__main__":
     main()

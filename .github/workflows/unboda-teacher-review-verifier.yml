@@ -13,17 +13,27 @@ concurrency:
 jobs:
   verify:
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Existing runner tools (no model downloads or paid APIs)
+      - name: Ensure FFmpeg and FFprobe are available (no AI models)
         run: |
           set -euo pipefail
+          # The actual runner lacked FFmpeg. Use Ubuntu's signed package,
+          # not the older static binary that lacks a PNG encoder.
+          if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
+            timeout 120s sudo apt-get -o Acquire::Retries=2 update -qq
+            timeout 180s sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
           node --version
           python3 --version
           ffmpeg -hide_banner -version
           ffprobe -hide_banner -version
+          ffmpeg -hide_banner -encoders > "$RUNNER_TEMP/teacher-review-encoders.txt"
+          grep -q 'libx264' "$RUNNER_TEMP/teacher-review-encoders.txt"
+          grep -q ' png ' "$RUNNER_TEMP/teacher-review-encoders.txt"
+          grep -q ' aac ' "$RUNNER_TEMP/teacher-review-encoders.txt"
       - name: Verify existing synthetic review regression
         run: python3 automation/social/teacher-curiosity-pilot/verify-full-review-regression.py

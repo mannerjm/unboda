@@ -1,4 +1,4 @@
-name: UNBODA one-shot high-resolution full teacher review (private staging only)
+name: UNBODA private teacher editorial sample and stored review
 # Recovery only: never repeat CPU generation on every PR edit or CI retry.
 run-name: Teacher review recovery — ${{ github.event.label.name }}
 on:
@@ -11,17 +11,15 @@ concurrency:
   group: teacher-full-review
   cancel-in-progress: false
 jobs:
-  smoke:
-    # The authorized one-shot render already completed in run 48525108900.
-    # Permanently retire generation from this recovery workflow.
+  render-v2:
+    # v1 completed in 48525108900; the old recovery label can never render again.
     if: >-
-      false &&
       github.repository == 'mannerjm/unboda' &&
       github.event.pull_request.number == 649 &&
       github.event.pull_request.head.repo.full_name == github.repository &&
       github.head_ref == 'test/teacher-full-review-verifier-20261205' &&
       github.base_ref == 'test/teacher-korean-motion-smoke-20261205' &&
-      github.event.label.name == 'recover-teacher-private-once' &&
+      github.event.label.name == 'render-teacher-v2-once' &&
       github.event.sender.login == github.repository_owner &&
       github.run_attempt == 1
     runs-on: ubuntu-24.04
@@ -31,6 +29,7 @@ jobs:
       video_bytes: ${{ steps.media_identity.outputs.bytes }}
       qa: ${{ steps.decoded_review.outcome }}
     env:
+      TEACHER_REVIEW_VARIANT: v2
       OMP_NUM_THREADS: '2'
       MKL_NUM_THREADS: '2'
       HF_HUB_DISABLE_XET: '1'
@@ -57,25 +56,22 @@ jobs:
           if(!r.ok)throw Error("RECOVERY_HISTORY_UNVERIFIED");
           const result=await r.json();
           if(!Array.isArray(result.workflow_runs)||result.total_count>100||!result.workflow_runs.some(x=>String(x.id)===process.env.RUN_ID))throw Error("RECOVERY_HISTORY_INCOMPLETE");
-          const prior=result.workflow_runs.filter(x=>String(x.id)!==process.env.RUN_ID&&["Teacher review recovery — recover-teacher-review-once","Teacher review recovery — recover-teacher-private-once"].includes(x.display_title));
-          // Only the three observed credential-preflight failures are exempt: it ran
-          // no setup, synthesis, rendering or upload. All other attempts block.
-          for(const attempt of prior){
-            if(!["48523829164","48524348104","48524627429"].includes(String(attempt.id))||attempt.status!=="completed"||attempt.conclusion!=="failure")
-              throw Error("RECOVERY_ALREADY_REQUESTED_NO_AUTOMATIC_REPEAT");
-            const jobs=await fetch("https://api.github.com/repos/"+process.env.GITHUB_REPOSITORY+"/actions/runs/"+attempt.id+"/jobs",{headers:{Authorization:"Bearer "+process.env.GH_TOKEN,Accept:"application/vnd.github+json"},signal:AbortSignal.timeout(15000)});
-            if(!jobs.ok)throw Error("PREFLIGHT_FAILURE_NOT_VERIFIED");
-            const j=await jobs.json(),smoke=j.jobs?.find(x=>x.name==="smoke");
-            if(!smoke||smoke.conclusion!=="failure"||
-              !smoke.steps?.some(x=>x.name==="Confirm existing staging bucket and mint one restricted upload authorization"&&x.conclusion==="failure")||
-              !smoke.steps?.some(x=>x.name==="Render the entire Korean narration as real high-resolution face motion"&&x.conclusion==="skipped")||
-              !smoke.steps?.some(x=>x.name==="Upload only the single private MP4 with scoped non-upsert authorization"&&x.conclusion==="skipped")||
-              !smoke.steps?.some(x=>x.name==="Run actions/setup-python@v5"&&x.conclusion==="skipped"))
-              throw Error("PREFLIGHT_FAILURE_NOT_VERIFIED");
-            console.log("EXACT_PRE_CPU_AUTH_FAILURE_EXEMPTED");
-          }
+          const prior=result.workflow_runs.filter(x=>String(x.id)!==process.env.RUN_ID&&x.display_title==="Teacher review recovery — render-teacher-v2-once");
+          if(prior.length)throw Error("V2_ALREADY_REQUESTED_NO_AUTOMATIC_REPEAT");
           JS
           echo "ONE_SHOT_HISTORY_CHECK_OK"
+      - name: Validate exact everyday editorial plan before CPU work
+        run: |
+          set -euo pipefail
+          node --input-type=module - <<'JS'
+          import {buildBatch} from './automation/social/teacher-curiosity-pilot/generate.mjs';
+          import {writeFileSync} from 'node:fs';
+          const plan=buildBatch(0)[0];
+          if(plan.id!=="teacher-v2-01"||plan.commentKeywordFuture!=="돈"||plan.dmAllowed!==false)throw Error("WRONG_V2_PLAN");
+          writeFileSync(process.env.RUNNER_TEMP+"/teacher-v2-plan.json",JSON.stringify(plan),{mode:0o600,flag:"wx"});
+          console.log("V2_APPROVED_PLAN_READY");
+          JS
+          echo "TEACHER_REVIEW_PLAN=$RUNNER_TEMP/teacher-v2-plan.json" >> "$GITHUB_ENV"
       - name: Confirm existing staging bucket and mint one restricted upload authorization
         env:
           UNBODA_PRIVATE_STAGING_APPROVAL: PRIVATE_STAGING_TEACHER_REVIEW_ONE_MP4_ONLY
@@ -89,37 +85,16 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.10'
-      - name: Install verified FFmpeg and FFprobe
+      - name: Install verified Ubuntu FFmpeg and FFprobe with PNG support
         run: |
           set -euo pipefail
-          # Shaka GPL FFmpeg+FFprobe generic x64 binaries, without Ubuntu24 VAAPI link requirements.
-          # Exact release/tag and SHA256s checked before any media processing.
-          bin="$RUNNER_TEMP/unboda-shaka-ffmpeg"
-          mkdir -p "$bin"
-          for item in \
-            ffmpeg:9eac5b2b5076db5ff853a6fa0dcd6b8de7d0cac8481eadda6c47cd935825f1ee \
-            ffprobe:065d3c56926052a76e884c4e4b51b7d95248da9391ab7effdcca6b94ceab98cf; do
-            exe="$(printf '%s' "$item" | cut -d: -f1)"
-            digest="$(printf '%s' "$item" | cut -d: -f2)"
-            if test -s "$bin/$exe" && printf '%s  %s\n' "$digest" "$bin/$exe" | sha256sum -c -; then
-              echo "SHARED_PINNED_FFMPEG_BINARY_CACHE_HIT:$exe"
-            else
-              curl --fail --silent --show-error --location --retry 2 --retry-delay 3 \
-                --connect-timeout 15 --max-time 240 \
-                "https://github.com/shaka-project/static-ffmpeg-binaries/releases/download/n8.1.2-2/$exe-linux-x64" \
-                --output "$bin/$exe"
-              printf '%s  %s\n' "$digest" "$bin/$exe" | sha256sum -c - || {
-                echo "UNTRUSTED_FFMPEG_BINARY_CHECKSUM" >&2
-                exit 1
-              }
-            fi
-            chmod 0755 "$bin/$exe"
-          done
-          "$bin/ffmpeg" -hide_banner -encoders > "$bin/encoders.txt"
-          grep -q 'libx264' "$bin/encoders.txt" || { echo "FFMPEG_H264_ENCODER_MISSING"; exit 1; }
-          "$bin/ffprobe" -hide_banner -version >/dev/null
-          echo "$bin" >> "$GITHUB_PATH"
-          echo "PINNED_FFMPEG_FFPROBE_SHA256_VERIFIED"
+          timeout 120s sudo apt-get -o Acquire::Retries=2 update -qq
+          timeout 180s sudo apt-get install -y --no-install-recommends ffmpeg
+          ffmpeg -hide_banner -encoders > "$RUNNER_TEMP/v2-encoders.txt"
+          grep -q 'libx264' "$RUNNER_TEMP/v2-encoders.txt"
+          grep -q ' png ' "$RUNNER_TEMP/v2-encoders.txt"
+          grep -q ' aac ' "$RUNNER_TEMP/v2-encoders.txt"
+          ffprobe -hide_banner -version >/dev/null
       - name: Inspect public teacher asset and tools
         run: |
           set -euo pipefail
@@ -181,7 +156,7 @@ jobs:
           set -euo pipefail
           source "$RUNNER_TEMP/face/bin/activate"
           timeout 4200s python automation/social/teacher-curiosity-pilot/full-review.py render "$RUNNER_TEMP/teacher-full-review"
-      - name: Edit the moving video with measured Korean captions, branding and thumbnail
+      - name: Edit with measured everyday captions and small AI disclosure, no promotional panel
         run: |
           set -euo pipefail
           source "$RUNNER_TEMP/face/bin/activate"
@@ -215,12 +190,14 @@ jobs:
           node automation/social/teacher-curiosity-pilot/recovery-private-transfer.mjs upload "$RUNNER_TEMP/teacher-full-review/geumun-full-review.mp4"
       - name: Remove all experimental media and scoped authorization
         if: always()
-        run: rm -rf "$RUNNER_TEMP/teacher-private-upload.url" "$RUNNER_TEMP/teacher-verified-members" "$RUNNER_TEMP/teacher-full-review" "$RUNNER_TEMP/voice" "$RUNNER_TEMP/face" "$RUNNER_TEMP/teacher-full-encrypted"
+        run: rm -rf "$RUNNER_TEMP/teacher-v2-plan.json" "$RUNNER_TEMP/teacher-private-upload.url" "$RUNNER_TEMP/teacher-verified-members" "$RUNNER_TEMP/teacher-full-review" "$RUNNER_TEMP/voice" "$RUNNER_TEMP/face" "$RUNNER_TEMP/teacher-full-encrypted"
   verify-private-storage:
-    needs: smoke
-    if: always() && needs.smoke.outputs.video_sha != ''
+    needs: render-v2
+    if: always() && needs.render-v2.outputs.video_sha != ''
     runs-on: ubuntu-24.04
     timeout-minutes: 5
+    env:
+      TEACHER_REVIEW_VARIANT: v2
     steps:
       - uses: actions/checkout@v4
         with:
@@ -231,11 +208,11 @@ jobs:
           UNBODA_PRIVATE_MAX_BYTES: '45000000'
           UNBODA_STAGING_SUPABASE_URL: https://xdiitqyysmhicjcytckm.supabase.co
           UNBODA_STAGING_SERVICE_ROLE_KEY: ${{ secrets.UNBODA_STAGING_SERVICE_ROLE_KEY }}
-          EXPECTED_VIDEO_SHA: ${{ needs.smoke.outputs.video_sha }}
-          EXPECTED_VIDEO_BYTES: ${{ needs.smoke.outputs.video_bytes }}
+          EXPECTED_VIDEO_SHA: ${{ needs.render-v2.outputs.video_sha }}
+          EXPECTED_VIDEO_BYTES: ${{ needs.render-v2.outputs.video_bytes }}
         run: node automation/social/teacher-curiosity-pilot/recovery-private-transfer.mjs readback
       - name: Distinguish technical QA from private storage success
-        if: needs.smoke.outputs.qa != 'success'
+        if: needs.render-v2.outputs.qa != 'success'
         run: |
           echo "PRIVATE_REVIEW_RETAINED_BUT_TECHNICAL_QA_UNVERIFIED — DO NOT PUBLISH" >&2
           exit 1

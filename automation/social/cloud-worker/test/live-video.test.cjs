@@ -3,7 +3,11 @@ const test=require("node:test"),assert=require("node:assert/strict");
 const {createHash}=require("node:crypto");
 const {nextSlotFromCron,loadReleaseVideo}=require("../lib/release-video.cjs");
 const {makeVideoClaim,makeSourceClaim}=require("../lib/video-claim.cjs");
-const {runVideoPublishCron,enabledNetworks,postBody,channelCaption,videoTitle}=require("../lib/video-publisher.cjs");
+const {runVideoPublishCron:runWithClaims,enabledNetworks,postBody,channelCaption,videoTitle}=require("../lib/video-publisher.cjs");
+// Most independent fixtures model a fresh source; dedicated replay tests below
+// exercise the same durable source claim across invocations.
+const runVideoPublishCron=options=>runWithClaims({
+ reserveSource:async()=>({state:"FIRST_ORIGINAL_CLAIM_GRANTED"}),...options});
 const now=Date.parse("2026-10-28T23:45:00+09:00");
 const slot=nextSlotFromCron(now);
 const goodMp4=Buffer.alloc(1800);goodMp4.write("ftyp",4);
@@ -405,4 +409,23 @@ test("wrong post identity or unknown provider state must never delete",async()=>
   assert.equal(r.http,207);assert.equal(r.body.scheduledCount,0);
   assert.equal(m.calls.filter(x=>x.method==="DELETE").length,0);
  }
+});
+
+test("fixed Instagram refuses to run without a durable original claim",async()=>{
+ const m=fetcherFactory();
+ const r=await runWithClaims({now,fetcher:m.fetcher,env,reserveSlot:async()=>({state:"FIRST_ATOMIC_CLAIM_GRANTED"})});
+ assert.equal(r.http,503);assert.equal(r.body.reason,"VIDEO_ORIGINAL_AND_SLOT_CLAIMS_NOT_CONNECTED");
+ assert.equal(m.calls.length,0);
+});
+test("fixed Instagram cannot use an original already reserved for another slot",async()=>{
+ const m=fetcherFactory();let sourceClaims=0,slotClaims=0;
+ const reserveSource=async args=>{
+  assert.equal(args.sourceSha256,sha);sourceClaims++;
+  return {state:"ORIGINAL_USED_OR_CLAIM_UNCERTAIN_NO_RETRY"};
+ };
+ const r=await runWithClaims({now,fetcher:m.fetcher,env,reserveSource,reserveSlot:async()=>{slotClaims++;return {state:"FIRST_ATOMIC_CLAIM_GRANTED"}}});
+ assert.equal(r.http,503);assert.equal(r.body.reason,"ORIGINAL_USED_OR_CLAIM_UNCERTAIN_NO_REPOST");
+ assert.equal(sourceClaims,1);assert.equal(slotClaims,0);
+ assert.equal(m.calls.filter(x=>new URL(x.url).pathname==="/api/actions/normalize/image/url").length,0);
+ assert.equal(m.calls.filter(x=>x.method==="POST").length,0);
 });

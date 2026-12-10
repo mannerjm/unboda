@@ -1,0 +1,29 @@
+name: UNBODA existing teacher review verifier (synthetic only)
+on:
+  pull_request:
+    paths:
+      - 'automation/social/teacher-curiosity-pilot/verify-full-review.mjs'
+      - 'automation/social/teacher-curiosity-pilot/verify-full-review-regression.py'
+      - '.github/workflows/unboda-teacher-review-verifier.yml'
+permissions:
+  contents: read
+concurrency:
+  group: teacher-review-verifier-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Existing runner tools (no model downloads or paid APIs)
+        run: |
+          set -euo pipefail
+          node --version
+          python3 --version
+          ffmpeg -hide_banner -version
+          ffprobe -hide_banner -version
+      - name: Verify existing synthetic review regression
+        run: python3 automation/social/teacher-curiosity-pilot/verify-full-review-regression.py

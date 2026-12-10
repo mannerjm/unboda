@@ -36,8 +36,8 @@ export function validateEditorial(e,t){
     !e.cta.endsWith("댓글에 '"+e.keyword+"' 남겨 주세요.")||
     (e.cta.match(/댓글/g)||[]).length!==1)throw Error('EXACT_COMMENT_KEYWORD_REQUIRED:'+e.id);
  if(e.category==='health'&&/질병|진단|치료|완치|질환|우울증|불면증|의학|약물/.test(normalized(lines.join(' '))))throw Error('HEALTH_LIFESTYLE_ONLY');
- const captionPhrases=lines.map(splitCaption);
- if(captionPhrases.some((group,i)=>group.join(' ')!==lines[i]))throw Error('CAPTION_TEXT_DRIFT');
+ const captionPhrases=e.captionPhrases??lines.map(splitCaption);
+ if(!Array.isArray(captionPhrases)||captionPhrases.length!==4||captionPhrases.some((group,i)=>!Array.isArray(group)||!group.length||group.some(s=>typeof s!=='string'||!s.trim()||s!==s.trim()||s.length>18)||group.join(' ')!==lines[i]))throw Error('CAPTION_TEXT_DRIFT');
  return {lines,captionPhrases};
 }
 export function buildBatch(day,{usedIds=[],usedHooks=[]}={}){

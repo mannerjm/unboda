@@ -55,10 +55,10 @@ jobs:
           const result=await r.json();
           if(!Array.isArray(result.workflow_runs)||result.total_count>100||!result.workflow_runs.some(x=>String(x.id)===process.env.RUN_ID))throw Error("RECOVERY_HISTORY_INCOMPLETE");
           const prior=result.workflow_runs.filter(x=>String(x.id)!==process.env.RUN_ID&&["Teacher review recovery — recover-teacher-review-once","Teacher review recovery — recover-teacher-private-once"].includes(x.display_title));
-          // Only the two observed credential-preflight failures are exempt: it ran
+          // Only the three observed credential-preflight failures are exempt: it ran
           // no setup, synthesis, rendering or upload. All other attempts block.
           for(const attempt of prior){
-            if(!["48523829164","48524348104"].includes(String(attempt.id))||attempt.status!=="completed"||attempt.conclusion!=="failure")
+            if(!["48523829164","48524348104","48524627429"].includes(String(attempt.id))||attempt.status!=="completed"||attempt.conclusion!=="failure")
               throw Error("RECOVERY_ALREADY_REQUESTED_NO_AUTOMATIC_REPEAT");
             const jobs=await fetch("https://api.github.com/repos/"+process.env.GITHUB_REPOSITORY+"/actions/runs/"+attempt.id+"/jobs",{headers:{Authorization:"Bearer "+process.env.GH_TOKEN,Accept:"application/vnd.github+json"},signal:AbortSignal.timeout(15000)});
             if(!jobs.ok)throw Error("PREFLIGHT_FAILURE_NOT_VERIFIED");

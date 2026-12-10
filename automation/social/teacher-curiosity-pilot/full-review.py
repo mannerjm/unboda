@@ -23,6 +23,11 @@ FINGERPRINT = "35:59:A5:65:FD:77:03:7A:19:A8:B1:7B:0E:1A:45:F4:40:65:ED:63:53:38
 LIB = json.loads((ROOT / "library.json").read_text())
 E = LIB["episodes"][0]
 assert E["id"] == "teacher-v1-01" and LIB["automatedPublicationAllowed"] is False
+from editorial_review_plan import review_plan
+PLAN = review_plan(ROOT)
+if PLAN is not None:
+    E = dict(zip(("hook","answer","example","cta"), PLAN["narration"]), id=PLAN["id"])
+EXPECTED = [p for group in PLAN["captionPhrases"] for p in group] if PLAN else [E[k] for k in ("hook","answer","example","cta")]
 W, H = 1080, 1920
 CAP = 45_000_000
 NAMES = ("geumun-full-review.mp4", "geumun-thumbnail.png", "full-narration.wav", "captions.srt", "full-review-manifest.json")
@@ -71,6 +76,17 @@ def wrap(text, f, limit):
     return lines
 
 def subtitle_patch(text, *, title=False):
+    if PLAN:
+        require(text in EXPECTED,"V2_UNAPPROVED_CAPTION")
+        f=font(68 if title else 64)
+        lines=wrap(text,f,880)
+        require(1<=len(lines)<=2,"V2_CAPTION_LAYOUT")
+        height=28+88*len(lines)
+        img=Image.new("RGBA",(960,height),(0,0,0,0))
+        d=ImageDraw.Draw(img)
+        for i,line in enumerate(lines):
+            d.text((480,14+i*88),line,font=f,fill=(255,255,255,255),stroke_width=5,stroke_fill=(17,17,17,255),anchor="mt")
+        return (42,1450-height,np.asarray(img).copy())
     f = font(70 if title else 54)
     lines = wrap(text, f, 900)
     if len(lines) > 3 and not title:
@@ -88,6 +104,12 @@ def subtitle_patch(text, *, title=False):
     return (52, 1590-height, np.asarray(img).copy())
 
 def brand_patch():
+    if PLAN:
+        img=Image.new("RGBA",(230,56),(0,0,0,0))
+        d=ImageDraw.Draw(img)
+        d.rounded_rectangle((0,0,229,55),radius=12,fill=(0,0,0,150))
+        d.text((115,9),"AI 생성 영상",font=font(30),fill=(255,255,255,255),anchor="mt")
+        return (54,100,np.asarray(img).copy())
     img = Image.new("RGBA",(600,108),(0,0,0,0))
     d = ImageDraw.Draw(img)
     d.rounded_rectangle((0,0,599,107),radius=22,fill=(27,18,30,216))
@@ -111,7 +133,7 @@ def captions(path):
         rows=block.splitlines()
         a,b=rows[1].split(" --> ")
         cues.append((sec(a),sec(b)," ".join(rows[2:])))
-    require([c[2] for c in cues] == [E[k] for k in ("hook","answer","example","cta")],"CAPTIONS_ORIGINAL_MISMATCH")
+    require([c[2] for c in cues] == EXPECTED,"CAPTIONS_ORIGINAL_MISMATCH")
     require(all(b>a>=0 for a,b,_ in cues) and all(cues[i][1]<=cues[i+1][0] for i in range(len(cues)-1)),"CAPTIONS_TIMING")
     return cues
 
@@ -154,7 +176,7 @@ def preflight(out):
             w.writeframes(np.zeros(6400,dtype="<i2").tobytes())
         sample=cv2.cvtColor(cv2.resize(rgb,(W,H)),cv2.COLOR_RGB2BGR)
         apply(sample,brand_patch())
-        apply(sample,subtitle_patch(E["example"]))
+        apply(sample,subtitle_patch(EXPECTED[0]))
         p=encoder(tmp/"test.mp4",wav,25,copy_audio=False)
         try:
             for _ in range(10):
@@ -165,8 +187,8 @@ def preflight(out):
             if p.poll() is None:p.kill()
         v,a,d=probe(tmp/"test.mp4")
         require((v["width"],v["height"])==(W,H) and v["codec_name"]=="h264" and a["codec_name"]=="aac" and .3<=d<=.7,"HD_EDIT_TEST_INVALID")
-        for k in ("hook","answer","example","cta"): subtitle_patch(E[k])
-        subtitle_patch(E["hook"],title=True)
+        for phrase in EXPECTED: subtitle_patch(phrase)
+        subtitle_patch(EXPECTED[0],title=True)
     log("FULL_EDIT_PREFLIGHT",resolution=[W,H],synthetic=True,publishAllowed=False)
 
 def encoder(path,audio,fps,copy_audio):
@@ -230,16 +252,16 @@ def edit(out):
     require(first is not None and len(hashes)>=150 and len(hashes)/count>.3 and abs(count/fps-d)<.6,"FULL_FRAME_MOTION_INVALID")
     thumb=first.copy()
     apply(thumb,brand)
-    apply(thumb,subtitle_patch(E["hook"],title=True))
+    apply(thumb,subtitle_patch(EXPECTED[0],title=True))
     Image.fromarray(cv2.cvtColor(thumb,cv2.COLOR_BGR2RGB)).save(out/NAMES[1],"PNG")
     with Image.open(out/NAMES[1]) as im:
         require(im.size==(W,H),"THUMBNAIL_DIMENSIONS")
         im.verify()
     fv,fa,fd=probe(final)
     require((fv["width"],fv["height"])==(W,H) and fv["codec_name"]=="h264" and fa["codec_name"]=="aac" and abs(fd-d)<.6,"FINAL_VIDEO_VALIDATION")
-    manifest={"episodeId":E["id"],"sourceSha256":SOURCE_SHA,"nativeSourceResolution":[1024,1536],"croppedSourceResolution":[864,1536],"outputResolution":[W,H],"resampledOutput":True,"durationSeconds":fd,"frames":count,"distinctUncaptionedFrameHashes":len(hashes),"fps":fps,"fullVideoRendered":True,"humanLipSyncReview":False,"commercialApproval":False,"publishAllowed":False,"captions":"measured sentence boundaries; not phoneme aligned","sourceType":"generated resemblance candidate, not original restored","fileSha256":{n:sha(out/n) for n in NAMES[:-1]}}
+    manifest={"episodeId":E["id"],"sourceSha256":SOURCE_SHA,"nativeSourceResolution":[1024,1536],"croppedSourceResolution":[864,1536],"outputResolution":[W,H],"resampledOutput":True,"durationSeconds":fd,"frames":count,"distinctUncaptionedFrameHashes":len(hashes),"fps":fps,"fullVideoRendered":True,"humanLipSyncReview":False,"commercialApproval":False,"publishAllowed":False,"captions":"measured individual phrase boundaries; not phoneme aligned" if PLAN else "measured sentence boundaries; not phoneme aligned","sourceType":"generated resemblance candidate, not original restored","fileSha256":{n:sha(out/n) for n in NAMES[:-1]}}
     (out/NAMES[-1]).write_text(json.dumps(manifest,ensure_ascii=False,indent=2),encoding="utf-8")
-    log("FULL_EDIT_READY",seconds=fd,frames=count,uniqueFrames=len(hashes),width=W,height=H,videoSha256=sha(final),commercialApproval=False,humanReview=False,publishAllowed=False)
+    log("FULL_EDIT_READY",episodeId=E["id"],seconds=fd,frames=count,uniqueFrames=len(hashes),width=W,height=H,videoSha256=sha(final),commercialApproval=False,humanReview=False,publishAllowed=False)
 
 def export(out,dest):
     fingerprint=cmd("openssl","x509","-in",str(CERT),"-noout","-fingerprint","-sha256").decode().strip().split("=",1)[1]

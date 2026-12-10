@@ -12,7 +12,10 @@ concurrency:
   cancel-in-progress: false
 jobs:
   smoke:
+    # The authorized one-shot render already completed in run 48525108900.
+    # Permanently retire generation from this recovery workflow.
     if: >-
+      false &&
       github.repository == 'mannerjm/unboda' &&
       github.event.pull_request.number == 649 &&
       github.event.pull_request.head.repo.full_name == github.repository &&
@@ -236,3 +239,42 @@ jobs:
         run: |
           echo "PRIVATE_REVIEW_RETAINED_BUT_TECHNICAL_QA_UNVERIFIED — DO NOT PUBLISH" >&2
           exit 1
+  review-existing-mp4:
+    if: >-
+      github.repository == 'mannerjm/unboda' &&
+      github.event.pull_request.number == 649 &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.head_ref == 'test/teacher-full-review-verifier-20261205' &&
+      github.base_ref == 'test/teacher-korean-motion-smoke-20261205' &&
+      github.event.label.name == 'review-stored-teacher-mp4' &&
+      github.event.sender.login == github.repository_owner &&
+      github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Prepare existing-video tools only (no AI models)
+        run: |
+          set -euo pipefail
+          if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
+            timeout 120s sudo apt-get -o Acquire::Retries=2 update -qq
+            timeout 180s sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
+          ffmpeg -hide_banner -encoders > "$RUNNER_TEMP/stored-review-encoders.txt"
+          grep -q ' png ' "$RUNNER_TEMP/stored-review-encoders.txt"
+      - name: Read existing exact private MP4, no uploads
+        env:
+          UNBODA_PRIVATE_STAGING_APPROVAL: PRIVATE_STAGING_TEACHER_REVIEW_ONE_MP4_ONLY
+          UNBODA_PRIVATE_MAX_BYTES: '45000000'
+          UNBODA_STAGING_SUPABASE_URL: https://xdiitqyysmhicjcytckm.supabase.co
+          UNBODA_STAGING_SERVICE_ROLE_KEY: ${{ secrets.UNBODA_STAGING_SERVICE_ROLE_KEY }}
+          EXPECTED_VIDEO_SHA: b275759ec888c860918afd1d52e230e3b93c2b2204b812224c0500840eb92ca0
+          EXPECTED_VIDEO_BYTES: '2779353'
+        run: node automation/social/teacher-curiosity-pilot/recovery-private-transfer.mjs review-download
+      - name: Decode exact stored MP4 and validate replacement review frame
+        run: node automation/social/teacher-curiosity-pilot/verify-full-review.mjs --stored-mp4 "$RUNNER_TEMP/teacher-stored-review.mp4"
+      - name: Clean private local files (never publish or transfer)
+        if: always()
+        run: rm -f "$RUNNER_TEMP/teacher-stored-review.mp4"

@@ -37,7 +37,7 @@ const env={SOCIAL_PUBLISH_ENABLED:"true",SOCIAL_PAID_GENERATION_ENABLED:"false",
  METRICOOL_USER_ID:"5729495",METRICOOL_BLOG_ID:"7377653",
  METRICOOL_API_TOKEN:"SIMULATED_ADVANCED_METRICOOL_TOKEN_SAFE_123456789"};
 const seen={calls:[],posts:0};
-function fetcherFactory({badSha=false,preExisting=false,noMediaId=false,badPost=false,normalizedUrl=false}={}){
+function fetcherFactory({badSha=false,preExisting=false,noMediaId=false,badPost=false,normalizedUrl=false,wrongMedia=false,wrongPostId=false,unexpectedStatus=false}={}){
  const calls=[];
  const fetcher=async(url,opts)=>{
   const u=new URL(url);calls.push({url,method:opts.method});
@@ -70,8 +70,8 @@ function fetcherFactory({badSha=false,preExisting=false,noMediaId=false,badPost=
    return reply({id:234567});
   }
   if(u.pathname==="/api/v2/scheduler/posts/234567"&&opts.method==="GET")
-   return reply({id:234567,media:badPost?[]:["https://static.metricool.com/planner/video.mp4"],
-    providers:[{network:"instagram",status:"PENDING"}],
+   return reply({id:wrongPostId?234568:234567,media:badPost?[]:wrongMedia?["https://static.metricool.com/planner/unrelated.mp4"]:normalizedUrl?["https://static.metricool.com/planner/normalized-video.mp4"]:[{mediaId:"metricool-ready-video-123"}],
+    providers:[{network:"instagram",status:unexpectedStatus?"PUBLISHED":"PENDING"}],
     publicationDate:{dateTime:slot.slotKst}});
   if(u.pathname==="/api/v2/scheduler/posts/234567"&&opts.method==="DELETE")return reply({});
   throw Error("Unexpected simulated fetch "+u.href);
@@ -153,7 +153,7 @@ test("non-Metricool plain response without media reference must never POST",asyn
  const result=await runVideoPublishCron({now,fetcher:m.fetcher,env,
   reserveSlot:async()=>{claims++;return {state:"FIRST_ATOMIC_CLAIM_GRANTED"}}});
  assert.equal(result.http,207);
- assert.equal(claims,0);
+ assert.equal(claims,1);
  assert.equal(m.calls.filter(x=>x.method==="POST").length,0);
 });
 test("existing video time never POSTS or claims again",async()=>{
@@ -167,7 +167,7 @@ test("normalized mediaId missing cannot create text-only post",async()=>{
  const m=fetcherFactory({noMediaId:true});let claims=0;
  const r=await runVideoPublishCron({now,fetcher:m.fetcher,env,
   reserveSlot:async()=>{claims++;return {state:"FIRST_ATOMIC_CLAIM_GRANTED"}}});
- assert.equal(r.http,207);assert.equal(claims,0);
+ assert.equal(r.http,207);assert.equal(claims,1);
  assert.equal(m.calls.filter(x=>x.method==="POST").length,0);
 });
 test("bad post GET with no MP4 deletes ONLY newly created id",async()=>{
@@ -372,4 +372,37 @@ test("four content formats use distinct direct-link campaign IDs for Facebook an
   assert(channelCaption(network,video).includes("saju_video_self_understanding_legacy_lifestyle"));
  }
  assert.throws(()=>channelCaption("facebook",{...video,editorialFormat:"unsafe format"}),/UNREVIEWED_SOCIAL_CONTENT_FORMAT/);
+});
+
+test("concurrent same-slot requests normalize and POST at most once",async()=>{
+ const m=fetcherFactory();let claimed=false;
+ const reserveSlot=async()=>{if(claimed)return {state:"PREVIOUS_OR_UNCERTAIN_ATOMIC_CLAIM_NO_RETRY"};claimed=true;return {state:"FIRST_ATOMIC_CLAIM_GRANTED"}};
+ const results=await Promise.all([1,2].map(()=>runVideoPublishCron({now,fetcher:m.fetcher,env,reserveSlot})));
+ assert.equal(results.filter(r=>r.body.scheduledCount===1).length,1);
+ assert.equal(m.calls.filter(x=>new URL(x.url).pathname==="/api/actions/normalize/image/url").length,1);
+ assert.equal(m.calls.filter(x=>x.method==="POST").length,1);
+});
+test("an uncertain normalization cannot be retried automatically",async()=>{
+ const m=fetcherFactory({noMediaId:true});let claimed=false;
+ const reserveSlot=async()=>{if(claimed)return {state:"PREVIOUS_OR_UNCERTAIN_ATOMIC_CLAIM_NO_RETRY"};claimed=true;return {state:"FIRST_ATOMIC_CLAIM_GRANTED"}};
+ const first=await runVideoPublishCron({now,fetcher:m.fetcher,env,reserveSlot});
+ const again=await runVideoPublishCron({now,fetcher:m.fetcher,env,reserveSlot});
+ assert.equal(first.http,207);assert.equal(again.http,207);
+ assert.equal(first.body.providerResults[0].doNotBlindlyRetry,true);
+ assert.equal(m.calls.filter(x=>new URL(x.url).pathname==="/api/actions/normalize/image/url").length,1);
+ assert.equal(m.calls.filter(x=>x.method==="POST").length,0);
+});
+test("a different MP4 is not success even with a pending post",async()=>{
+ const m=fetcherFactory({wrongMedia:true,normalizedUrl:true});
+ const r=await runVideoPublishCron({now,fetcher:m.fetcher,env,reserveSlot:async()=>({state:"FIRST_ATOMIC_CLAIM_GRANTED"})});
+ assert.equal(r.http,207);assert.equal(r.body.scheduledCount,0);
+ assert.equal(m.calls.filter(x=>x.method==="DELETE").length,1);
+});
+test("wrong post identity or unknown provider state must never delete",async()=>{
+ for(const flags of [{wrongPostId:true},{unexpectedStatus:true}]){
+  const m=fetcherFactory(flags);
+  const r=await runVideoPublishCron({now,fetcher:m.fetcher,env,reserveSlot:async()=>({state:"FIRST_ATOMIC_CLAIM_GRANTED"})});
+  assert.equal(r.http,207);assert.equal(r.body.scheduledCount,0);
+  assert.equal(m.calls.filter(x=>x.method==="DELETE").length,0);
+ }
 });

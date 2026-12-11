@@ -429,3 +429,13 @@ test("fixed Instagram cannot use an original already reserved for another slot",
  assert.equal(m.calls.filter(x=>new URL(x.url).pathname==="/api/actions/normalize/image/url").length,0);
  assert.equal(m.calls.filter(x=>x.method==="POST").length,0);
 });
+
+
+test("everyday teacher preview preserves copy, blocks ads, jargon and any live scheduling",()=>{
+ const {previewTeacherEverydayCaption}=require("../lib/video-publisher.cjs");
+ const v={editorialFormat:"teacher_everyday",reviewOnly:true,publicationAllowed:false,dmAllowed:false,category:"money",commentKeyword:"돈",title:"돈 잘 벌어도 왜 안 모일까?",narration:["돈 잘 벌어도 왜 안 모일까?","돈이 생기면 더 벌 기회부터 찾는 사람이 있어요.","반대로 월급날 저축부터 떼어 놓는 사람도 있죠. 쓰는 순서가 다른 거예요.","나는 어느 쪽일까요? 내 돈 관리 방식이 궁금하면 댓글에 '돈' 남겨 주세요."]};
+ const p=previewTeacherEverydayCaption(v);assert.equal(p.text,v.narration.join("\n\n")+"\n\nAI 생성 영상");assert.equal(p.publicationAllowed,false);assert.equal(p.dmAllowed,false);
+ for(const bad of [{...v,publicationAllowed:true},{...v,dmAllowed:true},{...v,commentKeyword:"재물운"},{...v,narration:[...v.narration.slice(0,3),"운보다 무료 사주 댓글에 '돈' 남겨 주세요."]}])assert.throws(()=>previewTeacherEverydayCaption(bad),/TEACHER_COPY_REVIEW_BLOCKED/);
+ assert.throws(()=>channelCaption("instagram",v),/TEACHER_PRIVATE_SOURCE_NOT_RELEASED/);
+ assert.throws(()=>postBody("instagram","fixture-media",{...v,slot}),/TEACHER_PRIVATE_SOURCE_NOT_RELEASED/);
+});

@@ -30,7 +30,7 @@ test("duplicate same mapping is idempotent, changed or active mapping is rejecte
 test("V3 everyday one-character keyword is exact and money-scoped; no invented approval or receipt",()=>{
  const draft=JSON.parse(readFileSync(new URL("../teacher-curiosity-pilot/v3-release-review.json",import.meta.url),"utf8"));
  assert.equal(draft.active,false);assert.equal(draft.dmAllowed,false);assert.equal(draft.publicationAllowed,false);
- assert.equal(draft.gates.ownerAudioVisualApproval,"pending_explicit_confirmation");assert.equal(draft.gates.commercialRights,"pending");assert.equal(draft.gates.verifiedPublishedInstagramMedia,"missing");
+ assert.equal(draft.gates.ownerAudioVisualApproval,"approved_by_owner");assert.equal(draft.artifact.ownerAudiovisualReview.approved,true);assert.equal(draft.rights.portrait.ownerAttestation.commercialUsePermitted,true);assert.equal(draft.gates.commercialRights,"pending");assert.equal(draft.gates.verifiedPublishedInstagramMedia,"missing");
  assert.equal(normalizeCampaignKeyword("돈"),"돈");assert.equal(normalizeCampaignKeyword(" 돈 "),"돈");assert.equal(normalizeCampaignKeyword("금"),null);assert.equal(normalizeCampaignKeyword("돈!"),null);assert.equal(normalizeCampaignKeyword("돈 부탁"),null);
  const a={...approval,keyword:"돈",productId:draft.productId,artifactSha256:draft.artifact.sha256};
  const r={...receipt,artifactSha256:a.artifactSha256};

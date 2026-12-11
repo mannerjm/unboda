@@ -169,6 +169,20 @@
       "actualInstagramPublication": false,
       "dmAllowed": false,
       "doNotBlindlyRetry": true
+    },
+    "directConnectorAttempt": {
+      "state": "RESERVED_ONCE_DO_NOT_REPEAT",
+      "date": "2026-12-11",
+      "sourceSha256": "b2c75f4c1aeae6250c3d0452705bd011d8e2191fa757761b489174566c1f0329",
+      "brandId": "7377653",
+      "draft": true,
+      "autoPublish": false,
+      "source": "temporary capability-scoped staging relay; no durable media copy",
+      "previousRunnerWriteConfirmedAbsent": true,
+      "providerDraftId": null,
+      "liveWorkerClaimReserved": false,
+      "publicationAllowed": false,
+      "dmAllowed": false
     }
   }
 }

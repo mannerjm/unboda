@@ -178,7 +178,7 @@
       "autoPublish": false,
       "source": "temporary capability-scoped staging relay; no durable media copy",
       "previousRunnerWriteConfirmedAbsent": true,
-      "providerDraftId": "463814486",
+      "providerDraftId": "463820526",
       "liveWorkerClaimReserved": false,
       "publicationAllowed": false,
       "dmAllowed": false,
@@ -190,7 +190,7 @@
       "aiGenerated": true,
       "network": "instagram",
       "providerStatus": "PENDING",
-      "placeholderDate": "2026-12-18T12:00:00+09:00",
+      "placeholderDate": "2026-12-18T00:00:00+09:00",
       "actualPublishedInstagramMediaId": null,
       "verifiedMatchingDraftCount": 1,
       "temporaryRelay": {
@@ -199,7 +199,31 @@
         "version": 2,
         "state": "retired_deny_all_410_and_jwt_required",
         "noStorageAccess": true
+      },
+      "previousProviderDraftId": "463814486",
+      "midnightUpdateVerified": {
+        "date": "2026-12-11",
+        "sameUuid": true,
+        "sameMediaReference": true,
+        "oldIdAbsent": true,
+        "matchingDraftCount": 1,
+        "draft": true,
+        "autoPublish": false,
+        "instagramAutoPublish": false
       }
+    },
+    "launchSchedule": {
+      "timezone": "Asia/Seoul",
+      "dailySlots": [
+        "00:00",
+        "08:00",
+        "12:00",
+        "20:00"
+      ],
+      "firstSlot": "00:00",
+      "startDate": null,
+      "launchAuthorized": false,
+      "requiresCommentAndDmReadiness": true
     }
   }
 }

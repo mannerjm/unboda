@@ -8,8 +8,11 @@ def review_plan(root):
     if not value:
         return None
     plan = json.loads(Path(value).read_text(encoding="utf-8"))
-    source = json.loads((root / "editorial-v2.json").read_text(encoding="utf-8"))
-    episode = next(e for e in source["episodes"] if e["id"] == "teacher-v2-01")
+    version = {"teacher-v2-01": "v2", "teacher-v3-01": "v3"}.get(plan.get("id"))
+    if version is None:
+        raise RuntimeError("UNKNOWN_EDITORIAL_PLAN")
+    source = json.loads((root / ("editorial-" + version + ".json")).read_text(encoding="utf-8"))
+    episode = next(e for e in source["episodes"] if e["id"] == plan["id"])
     lines = [episode[k] for k in ("hook", "answer", "example", "cta")]
     if (plan.get("id") != episode["id"] or plan.get("narration") != lines
         or plan.get("captionPhrases") != episode["captionPhrases"]
@@ -22,4 +25,6 @@ def review_plan(root):
     for line, group in zip(lines, plan["captionPhrases"]):
         if not group or " ".join(group) != line or any(not s or len(s) > 18 for s in group):
             raise RuntimeError("V2_CAPTION_PLAN_INVALID")
+    if version == "v3" and plan.get("emphasis") != episode["emphasis"]:
+        raise RuntimeError("V3_EMPHASIS_MISMATCH")
     return plan

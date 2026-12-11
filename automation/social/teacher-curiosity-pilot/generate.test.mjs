@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {buildBatch,validateEditorial,splitCaption} from './generate.mjs';
+import {buildBatch,buildV3Review,validateEditorial,splitCaption} from './generate.mjs';
 test('7 days, 28 curiosity-first unique scripts, four categories per day, eight teachers, existing catalog',()=>{
  const all=[];for(let day=0;day<7;day++){const batch=buildBatch(day,{usedIds:all.map(x=>x.id),usedHooks:all.map(x=>x.cover)});assert.equal(batch.length,4);all.push(...batch)}
  assert.equal(new Set(all.map(x=>x.id)).size,28);assert.equal(new Set(all.map(x=>x.cover)).size,28);assert.equal(new Set(all.map(x=>x.teacher)).size,8);
@@ -28,4 +28,12 @@ test('rejects jargon in hook, narration and closing even with punctuation or spa
  assert.doesNotThrow(()=>validateEditorial(e,t));
  for(const term of ['재다신약','재 성','비·견','명리','일지','관성','대운','궁합','오행','도화살','용신','세운','재물운'])for(const field of ['hook','answer','example','cta'])assert.throws(()=>validateEditorial({...e,[field]:term+' '+e[field]},t),/EVERYDAY_KOREAN_REQUIRED/);
  assert.throws(()=>validateEditorial({...e,keyword:'재물운',cta:"댓글에 '재물운' 남겨 주세요."},t));
+});
+
+test('V3 is a distinct private, plain-language comparison sample with unchanged historical V2',()=>{
+ const v=buildV3Review(),prior=buildBatch(0)[0];
+ assert.equal(v.id,'teacher-v3-01');assert.equal(v.supersedes,prior.id);assert.notEqual(v.cover,prior.cover);assert.equal(v.productId,prior.productId);assert.equal(v.commentKeywordFuture,'돈');
+ assert.deepEqual(v.captionPhrases.map(g=>g.join(' ')),v.narration);assert.ok(v.captionPhrases.flat().every(s=>s.length<=18));assert.ok(v.emphasis.every(s=>v.narration.join(' ').includes(s)));assert.equal(v.disclosure,'AI 생성 영상');
+ assert.equal(v.automatedPublicationAllowed,false);assert.equal(v.paidGenerationAllowed,false);assert.equal(v.dmAllowed,false);assert.equal(v.renderStatus,'NOT_RENDERED');assert.equal(v.rightsStatus,'UNVERIFIED');
+ assert.throws(()=>buildV3Review({usedIds:[v.id]}));assert.throws(()=>buildV3Review({usedHooks:[v.cover]}));assert.equal(buildBatch(0)[0].id,'teacher-v2-01');
 });

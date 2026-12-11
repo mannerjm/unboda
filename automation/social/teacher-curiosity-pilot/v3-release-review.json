@@ -102,7 +102,7 @@
       "publicUrl": null
     },
     "schedulerRequestCreated": false,
-    "mediaTransferAuthorized": false,
+    "mediaTransferAuthorized": true,
     "publicationAuthorized": false,
     "dmAllowed": false,
     "blockers": [
@@ -136,6 +136,17 @@
         48775261530
       ],
       "liveClaimReserved": false
+    },
+    "draftOnlyAuthorization": {
+      "date": "2026-12-11",
+      "count": 1,
+      "network": "instagram",
+      "account": "unboda.kr",
+      "sourceSha256": "b2c75f4c1aeae6250c3d0452705bd011d8e2191fa757761b489174566c1f0329",
+      "draft": true,
+      "autoPublish": false,
+      "publicationAuthorized": false,
+      "dmAllowed": false
     }
   }
 }

@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {createHash} from "node:crypto";
 import {buildInactiveCampaign} from "./campaign-mapping.mjs";
-import {dispatchPublicPilot,projectSignedEvents} from "./public-dispatch.mjs";
+import {dispatchPublicPilot,projectSignedEvents,postPublicReplyJson} from "./public-dispatch.mjs";
 const accountId="17841436588126954",personId="99000000000000002",mediaId="99000000000000003",commentId="99000000000000004",now=Date.parse("2026-12-11T11:30:00Z");
 const at=ms=>new Date(now-ms).toISOString();
 const gates={globalEnabled:true,metaAccessVerified:true,privacyReviewed:true,ownerApproved:true,rightsApproved:true,voiceApproved:true,publicCommentReplyAccessVerified:true};
@@ -62,4 +62,12 @@ test("explicit confirmation delivers only catalog link; opt-out produces no outb
  const s=setup({pending});await dispatchPublicPilot(message("확인 ABCD1234"),env,s.db,s.deps);assert.equal(s.posts.length,1);assert.equal(s.posts[0].recipient.id,personId);assert(s.posts[0].message.text.endsWith("https://unboda.kr/paid-analysis/money-saving-discipline?utm_source=instagram&utm_medium=dm&utm_campaign=reel_"+mediaId));assert(!s.calls.includes("reply"));
  const bad=setup({pending});await dispatchPublicPilot(message("확인 ABCD0000"),env,bad.db,bad.deps);assert.equal(bad.posts.length,0);
  const stop=setup({gates:{}});await dispatchPublicPilot(message("수신거부"),env,stop.db,stop.deps);assert.deepEqual(stop.calls,["suppress"]);
+});
+
+test("real Graph reply adapter rejects every unapproved destination or body before networking",async()=>{
+ const u=new URL("https://graph.facebook.com/v27.0/"+commentId+"/replies?appsecret_proof="+"a".repeat(64));
+ const body={message:"댓글 감사합니다! DM을 확인해 주세요 😊"},token="fixture-only-not-a-real-token";
+ for(const x of [new URL(u.href.replace("graph.facebook.com","example.invalid")),new URL(u.href.replace("/replies","/messages")),new URL(u.href+"&extra=1"),new URL(u.href.replace("a".repeat(64),"invalid"))])assert.equal(await postPublicReplyJson(x,token,body),null);
+ assert.equal(await postPublicReplyJson(u,token,{message:"https://example.invalid"}),null);
+ assert.equal(await postPublicReplyJson(u,token,{...body,recipient:personId}),null);
 });

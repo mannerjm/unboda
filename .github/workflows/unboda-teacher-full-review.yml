@@ -255,3 +255,41 @@ jobs:
       - name: Clean private local files (never publish or transfer)
         if: always()
         run: rm -f "$RUNNER_TEMP/teacher-stored-review.mp4"
+
+  verify-v3-weight-license:
+    # Metadata only: no model downloads, no credentials, no media or storage writes.
+    if: >-
+      github.repository == 'mannerjm/unboda' &&
+      github.event.pull_request.number == 649 &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.head_ref == 'test/teacher-full-review-verifier-20261205' &&
+      github.base_ref == 'test/teacher-korean-motion-smoke-20261205' &&
+      github.event.label.name == 'verify-v3-weight-license-once' &&
+      github.event.sender.login == github.repository_owner &&
+      github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - name: Read exact official model metadata and pinned license header
+        run: |
+          set -euo pipefail
+          node --input-type=module - <<'JS'
+          const revision="4b65dd2b5df7c69264302a086d09dd999f26a185";
+          const repo="ampixa/talkinghead";
+          async function read(path,max){
+            const u=new URL(path,"https://huggingface.co");
+            const r=await fetch(u,{redirect:"error",signal:AbortSignal.timeout(15000)});
+            if(!r.ok||!r.body)throw Error("UPSTREAM_METADATA_UNAVAILABLE_"+r.status);
+            const reader=r.body.getReader();let n=0;const parts=[];
+            while(true){const {done,value}=await reader.read();if(done)break;n+=value.length;if(n>max){await reader.cancel();throw Error("METADATA_TOO_LARGE");}parts.push(Buffer.from(value))}
+            return Buffer.concat(parts).toString("utf8");
+          }
+          const metadata=JSON.parse(await read("/api/models/"+repo+"/revision/"+revision,524288));
+          const license=metadata.cardData?.license;
+          if(metadata.sha!==revision||metadata.id!==repo||metadata.private!==false||license!=="apache-2.0")throw Error("EXACT_REVISION_LICENSE_NOT_CONFIRMED");
+          const card=await read("/"+repo+"/raw/"+revision+"/README.md",262144);
+          const header=/^---\r?\n([\s\S]*?)\r?\n---/.exec(card)?.[1]??"";
+          if(!/^license:\s*apache-2\.0\s*$/m.test(header))throw Error("PINNED_MODEL_CARD_LICENSE_NOT_CONFIRMED");
+          const {createHash}=await import("node:crypto");
+          console.log(JSON.stringify({result:"OFFICIAL_PINNED_WEIGHT_LICENSE_METADATA_CONFIRMED",repo,revision,license,cardSha256:createHash("sha256").update(card).digest("hex"),publicationAllowed:false}));
+          JS

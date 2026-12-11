@@ -11,15 +11,15 @@ concurrency:
   group: teacher-full-review
   cancel-in-progress: false
 jobs:
-  render-v2:
-    # v1 completed in 48525108900; the old recovery label can never render again.
+  render-v3:
+    # v1 and v2 completed (48525108900, 48536730580); old labels cannot render again.
     if: >-
       github.repository == 'mannerjm/unboda' &&
       github.event.pull_request.number == 649 &&
       github.event.pull_request.head.repo.full_name == github.repository &&
       github.head_ref == 'test/teacher-full-review-verifier-20261205' &&
       github.base_ref == 'test/teacher-korean-motion-smoke-20261205' &&
-      github.event.label.name == 'render-teacher-v2-once' &&
+      github.event.label.name == 'render-teacher-v3-once' &&
       github.event.sender.login == github.repository_owner &&
       github.run_attempt == 1
     runs-on: ubuntu-24.04
@@ -29,7 +29,7 @@ jobs:
       video_bytes: ${{ steps.media_identity.outputs.bytes }}
       qa: ${{ steps.decoded_review.outcome }}
     env:
-      TEACHER_REVIEW_VARIANT: v2
+      TEACHER_REVIEW_VARIANT: v3
       OMP_NUM_THREADS: '2'
       MKL_NUM_THREADS: '2'
       HF_HUB_DISABLE_XET: '1'
@@ -56,22 +56,22 @@ jobs:
           if(!r.ok)throw Error("RECOVERY_HISTORY_UNVERIFIED");
           const result=await r.json();
           if(!Array.isArray(result.workflow_runs)||result.total_count>100||!result.workflow_runs.some(x=>String(x.id)===process.env.RUN_ID))throw Error("RECOVERY_HISTORY_INCOMPLETE");
-          const prior=result.workflow_runs.filter(x=>String(x.id)!==process.env.RUN_ID&&x.display_title==="Teacher review recovery — render-teacher-v2-once");
-          if(prior.length)throw Error("V2_ALREADY_REQUESTED_NO_AUTOMATIC_REPEAT");
+          const prior=result.workflow_runs.filter(x=>String(x.id)!==process.env.RUN_ID&&x.display_title==="Teacher review recovery — render-teacher-v3-once");
+          if(prior.length)throw Error("V3_ALREADY_REQUESTED_NO_AUTOMATIC_REPEAT");
           JS
           echo "ONE_SHOT_HISTORY_CHECK_OK"
       - name: Validate exact everyday editorial plan before CPU work
         run: |
           set -euo pipefail
           node --input-type=module - <<'JS'
-          import {buildBatch} from './automation/social/teacher-curiosity-pilot/generate.mjs';
+          import {buildV3Review} from './automation/social/teacher-curiosity-pilot/generate.mjs';
           import {writeFileSync} from 'node:fs';
-          const plan=buildBatch(0)[0];
-          if(plan.id!=="teacher-v2-01"||plan.commentKeywordFuture!=="돈"||plan.dmAllowed!==false)throw Error("WRONG_V2_PLAN");
-          writeFileSync(process.env.RUNNER_TEMP+"/teacher-v2-plan.json",JSON.stringify(plan),{mode:0o600,flag:"wx"});
-          console.log("V2_APPROVED_PLAN_READY");
+          const plan=buildV3Review();
+          if(plan.id!=="teacher-v3-01"||plan.commentKeywordFuture!=="돈"||plan.dmAllowed!==false)throw Error("WRONG_V3_PLAN");
+          writeFileSync(process.env.RUNNER_TEMP+"/teacher-v3-plan.json",JSON.stringify(plan),{mode:0o600,flag:"wx"});
+          console.log("V3_APPROVED_PLAN_READY");
           JS
-          echo "TEACHER_REVIEW_PLAN=$RUNNER_TEMP/teacher-v2-plan.json" >> "$GITHUB_ENV"
+          echo "TEACHER_REVIEW_PLAN=$RUNNER_TEMP/teacher-v3-plan.json" >> "$GITHUB_ENV"
       - name: Confirm existing staging bucket and mint one restricted upload authorization
         env:
           UNBODA_PRIVATE_STAGING_APPROVAL: PRIVATE_STAGING_TEACHER_REVIEW_ONE_MP4_ONLY
@@ -90,10 +90,10 @@ jobs:
           set -euo pipefail
           timeout 120s sudo apt-get -o Acquire::Retries=2 update -qq
           timeout 180s sudo apt-get install -y --no-install-recommends ffmpeg
-          ffmpeg -hide_banner -encoders > "$RUNNER_TEMP/v2-encoders.txt"
-          grep -q 'libx264' "$RUNNER_TEMP/v2-encoders.txt"
-          grep -q ' png ' "$RUNNER_TEMP/v2-encoders.txt"
-          grep -q ' aac ' "$RUNNER_TEMP/v2-encoders.txt"
+          ffmpeg -hide_banner -encoders > "$RUNNER_TEMP/v3-encoders.txt"
+          grep -q 'libx264' "$RUNNER_TEMP/v3-encoders.txt"
+          grep -q ' png ' "$RUNNER_TEMP/v3-encoders.txt"
+          grep -q ' aac ' "$RUNNER_TEMP/v3-encoders.txt"
           ffprobe -hide_banner -version >/dev/null
       - name: Inspect public teacher asset and tools
         run: |
@@ -156,7 +156,7 @@ jobs:
           set -euo pipefail
           source "$RUNNER_TEMP/face/bin/activate"
           timeout 4200s python automation/social/teacher-curiosity-pilot/full-review.py render "$RUNNER_TEMP/teacher-full-review"
-      - name: Edit with measured everyday captions and small AI disclosure, no promotional panel
+      - name: Edit with larger V3 captions, selective emphasis, subtle crop and AI disclosure
         run: |
           set -euo pipefail
           source "$RUNNER_TEMP/face/bin/activate"
@@ -190,14 +190,14 @@ jobs:
           node automation/social/teacher-curiosity-pilot/recovery-private-transfer.mjs upload "$RUNNER_TEMP/teacher-full-review/geumun-full-review.mp4"
       - name: Remove all experimental media and scoped authorization
         if: always()
-        run: rm -rf "$RUNNER_TEMP/teacher-v2-plan.json" "$RUNNER_TEMP/teacher-private-upload.url" "$RUNNER_TEMP/teacher-verified-members" "$RUNNER_TEMP/teacher-full-review" "$RUNNER_TEMP/voice" "$RUNNER_TEMP/face" "$RUNNER_TEMP/teacher-full-encrypted"
+        run: rm -rf "$RUNNER_TEMP/teacher-v3-plan.json" "$RUNNER_TEMP/teacher-private-upload.url" "$RUNNER_TEMP/teacher-verified-members" "$RUNNER_TEMP/teacher-full-review" "$RUNNER_TEMP/voice" "$RUNNER_TEMP/face" "$RUNNER_TEMP/teacher-full-encrypted"
   verify-private-storage:
-    needs: render-v2
-    if: always() && needs.render-v2.outputs.video_sha != ''
+    needs: render-v3
+    if: always() && needs.render-v3.outputs.video_sha != ''
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     env:
-      TEACHER_REVIEW_VARIANT: v2
+      TEACHER_REVIEW_VARIANT: v3
     steps:
       - uses: actions/checkout@v4
         with:
@@ -208,11 +208,11 @@ jobs:
           UNBODA_PRIVATE_MAX_BYTES: '45000000'
           UNBODA_STAGING_SUPABASE_URL: https://xdiitqyysmhicjcytckm.supabase.co
           UNBODA_STAGING_SERVICE_ROLE_KEY: ${{ secrets.UNBODA_STAGING_SERVICE_ROLE_KEY }}
-          EXPECTED_VIDEO_SHA: ${{ needs.render-v2.outputs.video_sha }}
-          EXPECTED_VIDEO_BYTES: ${{ needs.render-v2.outputs.video_bytes }}
+          EXPECTED_VIDEO_SHA: ${{ needs.render-v3.outputs.video_sha }}
+          EXPECTED_VIDEO_BYTES: ${{ needs.render-v3.outputs.video_bytes }}
         run: node automation/social/teacher-curiosity-pilot/recovery-private-transfer.mjs readback
       - name: Distinguish technical QA from private storage success
-        if: needs.render-v2.outputs.qa != 'success'
+        if: needs.render-v3.outputs.qa != 'success'
         run: |
           echo "PRIVATE_REVIEW_RETAINED_BUT_TECHNICAL_QA_UNVERIFIED — DO NOT PUBLISH" >&2
           exit 1

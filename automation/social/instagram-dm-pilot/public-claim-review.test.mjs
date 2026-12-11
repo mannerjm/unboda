@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {createHash} from "node:crypto";
 import {buildInactiveCampaign} from "./campaign-mapping.mjs";
-import {reviewPublicClaim} from "./public-claim-review.mjs";
+import {reviewPublicClaim,reviewConfirmedPublicReply} from "./public-claim-review.mjs";
 const accountId="17841400000000000",personId="17841400000000001",mediaId="17900000000000001",commentId="18000000000000001",now=Date.parse("2026-12-11T11:30:00Z");
 const at=ms=>new Date(now-ms).toISOString();
 const gates={globalEnabled:true,metaAccessVerified:true,privacyReviewed:true,ownerApproved:true,rightsApproved:true,voiceApproved:true};
@@ -46,4 +46,15 @@ test("explicit reply code, exact recipient, pending media/artifact and expiry ar
  for(const p of [{...pending,state:"first_uncertain"},{...pending,recipientId:"99999"},{...pending,mediaId:"99999"},{...pending,artifactSha256:"b".repeat(64)},{...pending,sentAt:at(8*86400000)},{...pending,sentAt:at(0)}])assert.equal(check({...input,pending:p}).reason,"CONSENT_NOT_VERIFIED");
  assert.equal(check({...input,event:{...message,text:"확인 ABCD0000"}}).reason,"CONSENT_NOT_VERIFIED");
  assert.equal(check({...input,ledger:[row(2,{commentId,stage:"link",outcome:"uncertain"})]}).reason,"LINK_ALREADY_CLAIMED");
+});
+
+test("public reply is review-only and never promises an unconfirmed DM or leaks the link",()=>{
+ const firstDelivery={state:"confirmed",providerResponseVerified:true,accountId,personId,commentId,mediaId,artifactSha256:approval.artifactSha256,messageId:"fixture-confirmed-message",confirmedAt:at(500)};
+ const input={...base,gates:{...gates,publicCommentReplyAccessVerified:true},firstDelivery,publicReplyHistory:[],publicReplyHistoryComplete:true};
+ const good=reviewConfirmedPublicReply(input);
+ assert.equal(good.decision,"PUBLIC_REPLY_CLAIM_REVIEW");assert.equal(good.sendAllowed,false);assert.equal(good.requiresAtomicClaim,true);
+ assert.equal(good.text,"댓글 감사합니다! DM을 확인해 주세요 😊");assert(!good.text.includes("http"));
+ for(const patch of [{firstDelivery:null},{firstDelivery:{...firstDelivery,state:"uncertain"}},{firstDelivery:{...firstDelivery,personId:"12345"}},{firstDelivery:{...firstDelivery,mediaId:"12345"}},{firstDelivery:{...firstDelivery,confirmedAt:at(2000)}},{recipientOptedOut:true},{gates},{publicReplyHistoryComplete:false},{publicReplyHistory:[{accountId,personId,commentId,outcome:"uncertain",claimedAt:at(500)}]},{event:{...event,isTopLevel:false}}]){
+ const result=reviewConfirmedPublicReply({...input,...patch});assert.equal(result.decision,"BLOCKED");assert.equal(result.sendAllowed,false);
+ }
 });

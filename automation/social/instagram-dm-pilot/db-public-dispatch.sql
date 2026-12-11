@@ -137,7 +137,7 @@ begin
  if st='public_reply' and (not c.public_reply_access_verified or p->>'text' is distinct from '댓글 감사합니다! DM을 확인해 주세요 😊') then return null; end if;
  select count(*) filter(where claimed_at>t-interval '1 hour'),count(*),count(*) filter(where person_id=person),count(*) filter(where person_id=person and stage='first')
  into h,d,u,firsts from social_automation.ig_dm_live_claims where account_id=a and claimed_at>t-interval '24 hours' and ((st='public_reply' and stage='public_reply') or (st<>'public_reply' and stage in ('first','link')));
- if h>=10 or d>=30 or u>=case when st='public_reply' then 1 else 2 end then return null; end if;
+ if h>=10 or d>=30 or u>=(case when st='public_reply' then 1 else 2 end) then return null; end if;
  if st='first' and (firsts>=1 or exists(select 1 from social_automation.ig_dm_live_claims where account_id=a and media_id=mid and person_id=person and stage='first')) then return null; end if;
  if st<>'first' and not exists(select 1 from social_automation.ig_dm_live_claims where account_id=a and person_id=person and media_id=mid and comment_id=cid and stage='first' and outcome='confirmed' and ((st='link' and code_sha256=codehash and confirmed_at between t-interval '7 days' and event_time) or (st='public_reply' and confirmed_at between event_time and t and confirmed_at>t-interval '5 minutes'))) then return null; end if;
  insert into social_automation.ig_dm_live_claims(account_id,person_id,media_id,comment_id,stage,code_sha256)

@@ -91,6 +91,37 @@ async function main(){
   // Private runner file only, never an artifact, URL or second Storage object.
   if(mode==="review-download")writeFileSync(process.env.RUNNER_TEMP+"/teacher-stored-review.mp4",Buffer.concat(chunks),{mode:0o600,flag:"wx"});
   console.log(JSON.stringify({state:"PRIVATE_RECOVERY_MP4_READBACK_VERIFIED",objectKey:KEY,sha256:expected,bytes:size,publicationAllowed:false,commercialApproval:false,humanReviewRequired:true,dbReceiptRecorded:false}));
+ }else if(mode==="handoff-preflight"){
+  // Verify the exact approved source through a short-lived signed GET URL.
+  // No URL leaves this trusted runner; no Metricool request, file or upload.
+  const a=JSON.parse(readFileSync(new URL("./v3-release-review.json",import.meta.url),"utf8"));
+  const p=a.publicationPreparation,s=a.artifact;
+  need(VARIANT==="v3"&&a.episodeId==="teacher-v3-01"&&
+   a.gates.ownerAudioVisualApproval==="approved_by_owner"&&
+   a.gates.commercialRights==="evidence_verified_for_declared_components"&&
+   a.publicationAllowed===false&&a.dmAllowed===false&&
+   p?.state==="READY_FOR_PRIVATE_SOURCE_HANDOFF_REVIEW"&&p.publicationAuthorized===false&&p.mediaTransferAuthorized===false&&
+   p.firstPilotCount===1&&p.brandId==="7377653"&&p.network==="instagram"&&p.format==="REEL"&&p.aiGenerated===true&&
+   s.bucket===BUCKET&&s.objectKey===KEY&&s.sha256==="b2c75f4c1aeae6250c3d0452705bd011d8e2191fa757761b489174566c1f0329"&&s.bytes===3079571&&
+   p.idempotencyKey==="instagram:"+s.sha256&&p.source?.sha256===s.sha256&&p.source?.bytes===s.bytes&&p.source?.bucket===BUCKET&&p.source?.objectKey===KEY&&p.source?.publicUrl===null,
+   "HANDOFF_APPROVAL_MISMATCH");
+  const {request}=await config();
+  const path="/object/sign/"+BUCKET+"/"+KEY;
+  // Only a 60-second object-scoped bearer URL, never logged or persisted.
+  const result=await request(path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({expiresIn:60})});
+  need(result.ok,"SIGNED_READ_REQUEST_FAILED");
+  const data=await result.json(),raw=data.signedURL;
+  need(typeof raw==="string"&&raw.startsWith(path+"?"),"SIGNED_READ_RESPONSE_INVALID");
+  const u=new URL(ROOT+raw);
+  need(u.origin===ORIGIN&&u.pathname==="/storage/v1"+path&&!u.username&&!u.password&&!u.hash&&u.searchParams.getAll("token").length===1&&!!u.searchParams.get("token")&&[...u.searchParams.keys()].every(k=>k==="token"),"SIGNED_READ_SCOPE_INVALID");
+  const r=await fetch(u,{method:"GET",headers:{"Cache-Control":"no-store"},redirect:"error",signal:AbortSignal.timeout(20000)});
+  need(r.ok&&r.body&&r.headers.get("content-type")?.split(";")[0]==="video/mp4","SIGNED_READ_NOT_MP4");
+  const declared=Number(r.headers.get("content-length")??0);
+  need(declared===0||declared===s.bytes,"SIGNED_READ_LENGTH_MISMATCH");
+  let n=0;const h=createHash("sha256"),reader=r.body.getReader();
+  for(;;){const {done,value}=await reader.read();if(done)break;n+=value.length;if(n>s.bytes){await reader.cancel();throw Error("SIGNED_READ_CAP_EXCEEDED")}h.update(value)}
+  need(n===s.bytes&&h.digest("hex")===s.sha256,"SIGNED_READ_HASH_MISMATCH");
+  console.log(JSON.stringify({state:"V3_SCOPED_SIGNED_SOURCE_VERIFIED",sha256:s.sha256,bytes:n,expiresInSeconds:60,metricoolRequests:0,uploads:0,publicationAllowed:false,dmAllowed:false}));
  }else if(mode==="self-test"){
   const assert=(await import("node:assert/strict")).default;
   const sampleLegacy="e30."+Buffer.from(JSON.stringify({role:"service_role",ref:"xdiitqyysmhicjcytckm"})).toString("base64url")+".mock";

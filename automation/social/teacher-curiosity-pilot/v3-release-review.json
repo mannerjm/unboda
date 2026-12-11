@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "episodeId": "teacher-v3-01",
+  "productId": "money-saving-discipline",
+  "commentKeyword": "돈",
+  "artifact": {
+    "bucket": "unboda-social-private-review",
+    "objectKey": "teacher-recovery/teacher-v3-01.mp4",
+    "sha256": "b2c75f4c1aeae6250c3d0452705bd011d8e2191fa757761b489174566c1f0329",
+    "bytes": 3079571,
+    "technicalReviewRun": 48758827496,
+    "readbackJob": 149909877859,
+    "technicalReview": "passed",
+    "visualSamplesReviewed": true
+  },
+  "gates": {
+    "ownerAudioVisualApproval": "pending_explicit_confirmation",
+    "commercialRights": "pending",
+    "verifiedPublishedInstagramMedia": "missing",
+    "metaGeneralCustomerAccess": "unverified",
+    "publicDispatch": "disabled"
+  },
+  "rights": {
+    "voice": {
+      "repository": "myshell-ai/MeloTTS-Korean",
+      "revision": "0207e5adfc90129a51b6b03d89be6d84360ed323",
+      "license": "MIT",
+      "evidence": "https://huggingface.co/myshell-ai/MeloTTS-Korean/tree/0207e5adfc90129a51b6b03d89be6d84360ed323"
+    },
+    "motionCode": {
+      "repository": "Ampixa/talkinghead",
+      "revision": "887c7fc0581cd58ec68ab5f3951722befa861109",
+      "license": "Apache-2.0",
+      "noticeVerified": true
+    },
+    "motionWeights": {
+      "revision": "4b65dd2b5df7c69264302a086d09dd999f26a185",
+      "status": "upstream revision card not directly verified; do not approve"
+    },
+    "portrait": {
+      "sha256": "1b09df8e84f98e34c24f3fc41a9cec2854f21a5fa59be623a51c684bfd57a116",
+      "status": "owner provenance/permission not established"
+    }
+  },
+  "active": false,
+  "publicationAllowed": false,
+  "dmAllowed": false
+}

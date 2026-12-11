@@ -319,3 +319,67 @@ jobs:
           UNBODA_STAGING_SUPABASE_URL: https://xdiitqyysmhicjcytckm.supabase.co
           UNBODA_STAGING_SERVICE_ROLE_KEY: ${{ secrets.UNBODA_STAGING_SERVICE_ROLE_KEY }}
         run: node automation/social/teacher-curiosity-pilot/recovery-private-transfer.mjs handoff-preflight
+
+  create-v3-metricool-draft:
+    # Owner-authorized private draft only. Never re-render, schedule or send DMs.
+    if: >-
+      github.repository == 'mannerjm/unboda' &&
+      github.event.pull_request.number == 649 &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.head_ref == 'test/teacher-full-review-verifier-20261205' &&
+      github.base_ref == 'test/teacher-korean-motion-smoke-20261205' &&
+      github.event.label.name == 'create-v3-metricool-draft-once' &&
+      github.event.sender.login == github.repository_owner &&
+      github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    env:
+      TEACHER_REVIEW_VARIANT: v3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Test draft-only adapter without credentials
+        run: node --test automation/social/teacher-curiosity-pilot/metricool-draft-once.test.mjs
+      - name: Check existing runner credential availability before any provider or Blob write
+        env:
+          METRICOOL_API_TOKEN: ${{ secrets.METRICOOL_API_TOKEN }}
+          BLOB_READ_WRITE_TOKEN: ${{ secrets.BLOB_READ_WRITE_TOKEN }}
+          UNBODA_STAGING_SERVICE_ROLE_KEY: ${{ secrets.UNBODA_STAGING_SERVICE_ROLE_KEY }}
+        run: |
+          node --input-type=module - <<'JS'
+          const present={metricool:typeof process.env.METRICOOL_API_TOKEN==="string"&&process.env.METRICOOL_API_TOKEN.length>20,sharedWorkerBlob:/^vercel_blob_rw_sZIpaZHuVwOcsb69_[A-Za-z0-9_-]+$/.test(process.env.BLOB_READ_WRITE_TOKEN??""),staging:!!process.env.UNBODA_STAGING_SERVICE_ROLE_KEY};
+          console.log(JSON.stringify({state:"DRAFT_CREDENTIAL_PREFLIGHT",...present}));
+          if(!Object.values(present).every(Boolean))process.exitCode=1;
+          JS
+      - name: Refuse any prior draft handoff attempt
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          node --input-type=module - <<'JS'
+          const u=new URL("https://api.github.com/repos/"+process.env.GITHUB_REPOSITORY+"/actions/workflows/unboda-teacher-full-review.yml/runs");
+          u.searchParams.set("branch","test/teacher-full-review-verifier-20261205");
+          u.searchParams.set("event","pull_request");u.searchParams.set("per_page","100");
+          const r=await fetch(u,{headers:{Authorization:"Bearer "+process.env.GH_TOKEN,Accept:"application/vnd.github+json"},signal:AbortSignal.timeout(15000)});
+          if(!r.ok)throw Error("DRAFT_HISTORY_UNVERIFIED");
+          const j=await r.json();
+          if(j.total_count>100||!Array.isArray(j.workflow_runs)||!j.workflow_runs.some(x=>String(x.id)===process.env.RUN_ID)||j.workflow_runs.some(x=>String(x.id)!==process.env.RUN_ID&&x.display_title==="Teacher review recovery — create-v3-metricool-draft-once"))throw Error("PRIOR_DRAFT_ATTEMPT_OR_HISTORY_UNVERIFIED");
+          JS
+      - name: Load exact previously tested worker claim code without secrets
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/v3-existing-worker-claims"
+          curl --fail --silent --show-error --max-time 20 'https://raw.githubusercontent.com/mannerjm/unboda/8828db5844f46edf3620646cd754caf82d5126e8/automation/social/cloud-worker/lib/video-claim.cjs' -o "$RUNNER_TEMP/v3-existing-worker-claims/video-claim.cjs"
+          test "$(git hash-object "$RUNNER_TEMP/v3-existing-worker-claims/video-claim.cjs")" = 'eb1a3ebb0fbe60006a11d235b311cce10735a6c5'
+          cd "$RUNNER_TEMP/v3-existing-worker-claims"
+          npm install --ignore-scripts --no-audit --no-fund --save-exact @vercel/blob@2.7.0
+      - name: Create at most one private draft using existing original and shared claim
+        env:
+          UNBODA_PRIVATE_STAGING_APPROVAL: PRIVATE_STAGING_TEACHER_REVIEW_ONE_MP4_ONLY
+          UNBODA_PRIVATE_MAX_BYTES: '45000000'
+          UNBODA_STAGING_SUPABASE_URL: https://xdiitqyysmhicjcytckm.supabase.co
+          UNBODA_STAGING_SERVICE_ROLE_KEY: ${{ secrets.UNBODA_STAGING_SERVICE_ROLE_KEY }}
+          METRICOOL_API_TOKEN: ${{ secrets.METRICOOL_API_TOKEN }}
+          BLOB_READ_WRITE_TOKEN: ${{ secrets.BLOB_READ_WRITE_TOKEN }}
+        run: node automation/social/teacher-curiosity-pilot/recovery-private-transfer.mjs metricool-draft-once

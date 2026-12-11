@@ -48,13 +48,14 @@ if sys.argv[1]=='voice':
             intervals.append((offset,offset+len(samples),line))
             chunks.append(samples);offset+=len(samples)
         full=np.concatenate(chunks)
-        assert 20<=len(full)/sr<=35,'V2_NARRATION_OUTSIDE_20_35S'
+        lo,hi=(18,30) if plan['id']=='teacher-v3-01' else (20,35)
+        assert lo<=len(full)/sr<=hi,'EDITORIAL_NARRATION_OUTSIDE_REVIEW_RANGE'
         sf.write(OUT/'full-narration.wav',full,sr,subtype='PCM_16')
         def stamp(n):
             ms=round(n*1000/sr)
             return f'{ms//3600000:02}:{ms//60000%60:02}:{ms//1000%60:02},{ms%1000:03}'
         (OUT/'captions.srt').write_text('\n\n'.join(f'{i}\n{stamp(a)} --> {stamp(b)}\n{line}' for i,(a,b,line) in enumerate(intervals,1))+'\n',encoding='utf-8')
-        print(json.dumps({'stage':'V2_NARRATION_READY','episodeId':plan['id'],'seconds':round(len(full)/sr,3),'phrases':len(intervals),'sha256':sha(OUT/'full-narration.wav'),'voiceModelSha256':sha(pathlib.Path(checkpoint)),'humanReview':False}),flush=True)
+        print(json.dumps({'stage':'V3_NARRATION_READY' if plan['id']=='teacher-v3-01' else 'V2_NARRATION_READY','episodeId':plan['id'],'seconds':round(len(full)/sr,3),'phrases':len(intervals),'sha256':sha(OUT/'full-narration.wav'),'voiceModelSha256':sha(pathlib.Path(checkpoint)),'humanReview':False}),flush=True)
         sys.exit(0)
     voice.tts_to_file(E['hook'],voice.hps.data.spk2id['KR'],str(OUT/'raw.wav'),speed=1.0,quiet=True)
     audio,sr=sf.read(OUT/'raw.wav')

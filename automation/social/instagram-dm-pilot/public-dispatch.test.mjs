@@ -71,3 +71,24 @@ test("real Graph reply adapter rejects every unapproved destination or body befo
  assert.equal(await postPublicReplyJson(u,token,{message:"https://example.invalid"}),null);
  assert.equal(await postPublicReplyJson(u,token,{...body,recipient:personId}),null);
 });
+
+test("server RPC adapter forwards only the four operations and fails closed on denied access",async()=>{
+ const {makePublicDispatchDb}=await import("./public-dispatch-db.mjs");
+ const calls=[];
+ const db=makePublicDispatchDb(async(name,args)=>{
+  assert.equal(name,"ig_dm_live_op");calls.push(args);
+  if(args.p_op==="context")return {data:{gates:{globalEnabled:false}},error:null};
+  if(args.p_op==="claim")return {data:null,error:null};
+  return {data:true,error:null};
+ });
+ const e={accountId,personId,mediaId,commentId};
+ assert.equal((await db.context(e)).gates.globalEnabled,false);
+ assert.equal(await db.claim({stage:"first",plan:e,event:e,codeSha256:"a".repeat(64)}),null);
+ assert.equal(await db.finish({claimId:"fixture",stage:"first",confirmed:false}),true);
+ assert.equal(await db.suppress({accountId,personId,eventId:"fixture"}),true);
+ assert.deepEqual(calls.map(x=>x.p_op),["context","claim","finish","suppress"]);
+ assert.equal(calls[1].p_data.codeSha256,"a".repeat(64));
+ const denied=makePublicDispatchDb(async()=>({data:null,error:{message:"permission denied"}}));
+ await assert.rejects(denied.context(e),/PUBLIC_DB_UNVERIFIED/);
+ await assert.rejects(denied.claim({stage:"first",plan:e,event:e}),/PUBLIC_DB_UNVERIFIED/);
+});

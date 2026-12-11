@@ -4,6 +4,7 @@ on:
     paths:
       - 'automation/social/teacher-curiosity-pilot/**'
       - 'automation/social/instagram-dm-pilot/campaign-mapping*.mjs'
+      - 'automation/social/instagram-dm-pilot/public-claim-review*.mjs'
       - '.github/workflows/unboda-teacher-curiosity-pilot.yml'
 permissions:
   contents: read
@@ -18,5 +19,5 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test automation/social/teacher-curiosity-pilot/generate.test.mjs automation/social/instagram-dm-pilot/campaign-mapping.test.mjs
+      - run: node --test automation/social/teacher-curiosity-pilot/generate.test.mjs automation/social/instagram-dm-pilot/campaign-mapping.test.mjs automation/social/instagram-dm-pilot/public-claim-review.test.mjs
       - run: node automation/social/teacher-curiosity-pilot/generate.mjs --day=0

@@ -82,5 +82,35 @@
   },
   "active": false,
   "publicationAllowed": false,
-  "dmAllowed": false
+  "dmAllowed": false,
+  "publicationPreparation": {
+    "state": "READY_FOR_PRIVATE_SOURCE_HANDOFF_REVIEW",
+    "idempotencyKey": "instagram:b2c75f4c1aeae6250c3d0452705bd011d8e2191fa757761b489174566c1f0329",
+    "provider": "Metricool",
+    "brandId": "7377653",
+    "account": "unboda.kr",
+    "network": "instagram",
+    "format": "REEL",
+    "caption": "돈 잘 벌어도 왜 안 모일까?\n\n돈이 생기면 더 벌 기회부터 찾는 사람이 있어요.\n\n반대로 월급날 저축부터 떼어 놓는 사람도 있죠. 쓰는 순서가 다른 거예요.\n\n나는 어느 쪽일까요? 내 돈 관리 방식이 궁금하면 댓글에 '돈' 남겨 주세요.\n\nAI 생성 영상",
+    "aiGenerated": true,
+    "firstPilotCount": 1,
+    "source": {
+      "bucket": "unboda-social-private-review",
+      "objectKey": "teacher-recovery/teacher-v3-01.mp4",
+      "sha256": "b2c75f4c1aeae6250c3d0452705bd011d8e2191fa757761b489174566c1f0329",
+      "bytes": 3079571,
+      "publicUrl": null
+    },
+    "schedulerRequestCreated": false,
+    "mediaTransferAuthorized": false,
+    "publicationAuthorized": false,
+    "dmAllowed": false,
+    "blockers": [
+      "Existing technical evidence requires a real GitHub media artifact ID; V3 used direct private storage with verified run/job instead.",
+      "Existing archive receipt enforces qa/<sha>.mp4; the exact V3 original is at teacher-recovery/teacher-v3-01.mp4.",
+      "Existing technical and archive ledger fields intentionally prohibit release approval; do not loosen or fabricate them.",
+      "Exact approved private-source transport to Metricool and explicit single-publication authorization are required.",
+      "General-customer Meta DM permission is unverified and independent of Reel publication."
+    ]
+  }
 }

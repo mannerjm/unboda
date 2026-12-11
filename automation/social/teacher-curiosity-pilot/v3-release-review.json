@@ -111,6 +111,31 @@
       "Existing technical and archive ledger fields intentionally prohibit release approval; do not loosen or fabricate them.",
       "Exact approved private-source transport to Metricool and explicit single-publication authorization are required.",
       "General-customer Meta DM permission is unverified and independent of Reel publication."
-    ]
+    ],
+    "signedSourcePreflight": {
+      "status": "verified",
+      "runId": 48775392346,
+      "jobId": 149949838071,
+      "bytes": 3079571,
+      "sha256": "b2c75f4c1aeae6250c3d0452705bd011d8e2191fa757761b489174566c1f0329",
+      "expiresInSeconds": 60,
+      "providerTransferPerformed": false
+    },
+    "duplicatePreflight": {
+      "status": "no_matching_scheduled_post_in_returned_window",
+      "from": "2026-12-11",
+      "to": "2026-12-18",
+      "timezone": "Asia/Seoul",
+      "instagramScheduledCount": 2,
+      "matchingCount": 0,
+      "coverage": "scheduled posts returned by Metricool; not full historical/draft coverage",
+      "workerClaimCommit": "8828db5844f46edf3620646cd754caf82d5126e8",
+      "workerClaimTestRuns": [
+        48775261472,
+        48775261460,
+        48775261530
+      ],
+      "liveClaimReserved": false
+    }
   }
 }

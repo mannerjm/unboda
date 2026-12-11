@@ -49,7 +49,26 @@ const VIDEO_TOPICS=Object.freeze({
  compatibility:{label:"관계 성향",tag:"#궁합",campaign:"compatibility"},
  money:{label:"재물 성향",tag:"#재물운",campaign:"money"}
 });
+// Review-only copy preview for the new everyday teacher format. Do not
+// pass it to the legacy public-release loader or live scheduler.
+// No DM promise while general-customer access is unverified.
+function previewTeacherEverydayCaption(video){
+ const title=video?.title,lines=video?.narration,keyword=video?.commentKeyword;
+ const invalid=/운보다|사주|명리|팔자|운세|재물운|궁합|재성|관성|식상|비견|겁재|대운|오행|무료|구매|결제|프로필|홈페이지|사이트|링크|https?:|www\.|DM|디엠|보내\s*드|무조건|반드시|생년월일/i;
+ if(video?.editorialFormat!=="teacher_everyday"||video?.reviewOnly!==true||
+    video?.publicationAllowed!==false||video?.dmAllowed!==false||
+    typeof title!=="string"||!title.trim()||title.length>70||
+    !Array.isArray(lines)||lines.length!==4||lines.some(s=>typeof s!=="string"||!s.trim()||s.length>250)||
+    lines[0]!==title||video.category!=="money"||keyword!=="돈"||
+    !lines[3].endsWith("댓글에 '돈' 남겨 주세요.")||
+    lines.slice(0,3).some(s=>s.includes("댓글"))||
+    invalid.test([title,...lines].join(" ")))throw Error("TEACHER_COPY_REVIEW_BLOCKED");
+ const caption=lines.join("\n\n")+"\n\nAI 생성 영상";
+ if(caption.length>850)throw Error("TEACHER_COPY_REVIEW_TOO_LONG");
+ return Object.freeze({network:"instagram",text:caption,reviewOnly:true,publicationAllowed:false,dmAllowed:false});
+}
 function channelCaption(network,video){
+ if(video?.editorialFormat==="teacher_everyday")throw Error("TEACHER_PRIVATE_SOURCE_NOT_RELEASED");
  const topic=VIDEO_TOPICS[video.sajuCategory];
  if(!NETWORKS.includes(network)||!topic||typeof video.caption!=="string")
   throw Error("UNVERIFIED_NETWORK_OR_SAJU_TOPIC");
@@ -309,4 +328,4 @@ function makeVideoHandler({env=process.env,fetcher=fetch,reserveSlot,reserveSour
   return res.end(JSON.stringify(run.body));
  };
 }
-module.exports={runVideoPublishCron,makeVideoHandler,postOne,postBody,channelCaption,videoTitle,enabledNetworks};
+module.exports={runVideoPublishCron,makeVideoHandler,postOne,postBody,channelCaption,videoTitle,enabledNetworks,previewTeacherEverydayCaption};

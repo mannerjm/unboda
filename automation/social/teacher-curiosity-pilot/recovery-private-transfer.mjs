@@ -7,7 +7,7 @@ const ORIGIN="https://xdiitqyysmhicjcytckm.supabase.co";
 const ROOT=ORIGIN+"/storage/v1";
 const BUCKET="unboda-social-private-review";
 const VARIANT=process.env.TEACHER_REVIEW_VARIANT??"v1";
-if(!["v1","v2"].includes(VARIANT))throw Error("UNAPPROVED_REVIEW_VARIANT");
+if(!["v1","v2","v3"].includes(VARIANT))throw Error("UNAPPROVED_REVIEW_VARIANT");
 const KEY="teacher-recovery/teacher-"+VARIANT+"-01.mp4";
 const OLD="d8c3fe22fd7aad3fb42abce3e83cc7123eb7864bdae3ed2fe8c149dc91bdace7";
 const MAX=45000000;

@@ -21,7 +21,7 @@
   },
   "gates": {
     "ownerAudioVisualApproval": "approved_by_owner",
-    "commercialRights": "pending",
+    "commercialRights": "evidence_verified_for_declared_components",
     "verifiedPublishedInstagramMedia": "missing",
     "metaGeneralCustomerAccess": "unverified",
     "publicDispatch": "disabled"
@@ -41,7 +41,7 @@
     },
     "motionWeights": {
       "revision": "4b65dd2b5df7c69264302a086d09dd999f26a185",
-      "status": "developer release notice and revision-prefix mirror corroborate permissive weights license; exact upstream revision card inaccessible; independent final review pending",
+      "status": "official exact-revision API and model card both confirm Apache-2.0",
       "repository": "ampixa/talkinghead",
       "declaredLicense": "Apache-2.0",
       "evidence": [
@@ -54,6 +54,14 @@
         "livePortrait": "MIT including loaded weights",
         "mediaPipe": "Apache-2.0",
         "convnextV2": "MIT code only; upstream NOTICE states noncommercial ImageNet weights not distributed"
+      },
+      "officialVerification": {
+        "runId": 48774371785,
+        "jobId": 149946324651,
+        "cardSha256": "784f63225eac0797e522e08aa7c91f2a2a61f629c1f9a55d8b0acd5e3f72701b",
+        "repository": "ampixa/talkinghead",
+        "revision": "4b65dd2b5df7c69264302a086d09dd999f26a185",
+        "license": "Apache-2.0"
       }
     },
     "portrait": {
@@ -69,7 +77,8 @@
         "source": "owner directly AI-generated",
         "scope": "exact V3 candidate SHA256"
       }
-    }
+    },
+    "reviewBasis": "Recorded owner attestation for portrait; pinned voice and motion licenses, upstream NOTICE and exact official motion-weight metadata. Not an independent legal opinion or guarantee of all downstream rights."
   },
   "active": false,
   "publicationAllowed": false,

@@ -56,6 +56,16 @@ export function buildBatch(day,{usedIds=[],usedHooks=[]}={}){
   return {schemaVersion:2,id:e.id,supersedes:e.supersedes,category:e.category,teacher:t.name,portrait:t.portrait,mediaKind:'ai-talking-avatar',disclosure:'AI 생성 영상',cover:e.hook,narration:lines,captionPhrases,visualBrief:{style:'everyday-story-not-advertisement',opening:'immediate concrete everyday situation; no fortune-telling jargon, greeting, logo intro or promotion',captions:'short phrases, high contrast, audio-aligned; not approximate time splits',composition:'natural seated consultation framing where asset permits; no false claim of full-body motion',disclosurePlacement:'small readable persistent AI disclosure; brand attribution in account/profile, no spoken sales pitch',closing:'topic keyword only; no website, purchase, link or DM promise'},productId:p.id,landingPath:p.landingPath,commentKeywordFuture:e.keyword,legacyTopicKeyword:t.keyword,ctaMode:'topic-comment-only',campaignStatus:'INACTIVE_NO_DM',targetSeconds:30,frame:{width:1080,height:1920},captionTiming:'ALIGN_PHRASES_TO_ACTUAL_AUDIO_REQUIRED',renderStatus:'NOT_RENDERED',rightsStatus:'UNVERIFIED',automatedPublicationAllowed:false,paidGenerationAllowed:false,dmAllowed:false};
  });
 }
+// Exactly one private V3 comparison pilot; do not mutate the historical V2 library.
+export function buildV3Review({usedIds=[],usedHooks=[]}={}){
+ const source=JSON.parse(fs.readFileSync(new URL('./editorial-v3.json',import.meta.url),'utf8'));
+ const prev=buildBatch(0)[0],e=source.episodes[0];
+ if(source.episodes.length!==1||source.reviewOnly!==true||source.automatedPublicationAllowed!==false||source.paidGenerationAllowed!==false||e.id!=='teacher-v3-01'||e.supersedes!==prev.id||e.category!==prev.category||e.productId!==prev.productId)throw Error('V3_SCOPE');
+ if(usedIds.includes(e.id)||usedHooks.map(normalized).includes(normalized(e.hook)))throw Error('V3_REPEAT_REJECTED');
+ const {lines,captionPhrases}=validateEditorial(e,library.teachers[e.category]);
+ if(!Array.isArray(e.emphasis)||!e.emphasis.length||e.emphasis.some(s=>typeof s!=='string'||!s.length||!lines.join(' ').includes(s)||jargon.test(normalized(s))||forbidden.test(s)))throw Error('V3_EMPHASIS');
+ return {...prev,schemaVersion:3,id:e.id,supersedes:e.supersedes,cover:e.hook,narration:lines,captionPhrases,emphasis:e.emphasis,targetSeconds:23,visualBrief:{...prev.visualBrief,style:'everyday-comparison-not-advertisement',opening:'large immediate hook; yellow emphasis on selected exact words',captions:'large white and selective yellow outlined text, short exact measured phrases',composition:'subtle crop changes between comparison beats; never fabricate body movement'}};
+}
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  const arg=process.argv[2];
  if(!/^--day=[0-6]$/.test(arg??''))throw Error('PASS --day=0 THROUGH --day=6 (REVIEW ONLY)');

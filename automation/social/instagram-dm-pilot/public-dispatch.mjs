@@ -2,6 +2,7 @@
 // Only call from the HMAC-verified webhook, with trusted internal repository,
 // permissions evidence and atomic claim/finish adapter. Never from raw input.
 import {randomBytes,createHash,createHmac} from "node:crypto";
+import {request as httpsRequest} from "node:https";
 import {isId} from "./core.mjs";
 import {messageEvents,inboundMessage} from "./enrollment.mjs";
 import {normalizeCampaignKeyword} from "./campaign-mapping.mjs";
@@ -36,7 +37,21 @@ export function projectSignedEvents(payload,accountId,now){
 }
 const claimMatches=(r,plan,stage)=>r?.reserved===true&&r.stage===stage&&typeof r.claimId==="string"&&/^[A-Za-z0-9_-]{8,120}$/.test(r.claimId)&&r.accountId===plan.accountId&&r.personId===plan.personId&&r.commentId===plan.commentId&&r.mediaId===plan.mediaId;
 const confirmedMessage=(r,person)=>r?.recipient_id===person&&typeof r.message_id==="string"&&r.message_id.length>0&&r.message_id.length<=512;
-export async function dispatchPublicPilot(payload,env,db,{now=Date.now(),probe=inspectToken,read=getGraphJson,postMessage=postGraphJson,postReply,audit=()=>{}}={}){
+// Actual Graph adapter, not called by any deployed webhook. Restricts the
+// route and text to the one acknowledgment; no automatic retry.
+export function postPublicReplyJson(url,bearer,body){
+ if(!(url instanceof URL)||url.origin!=="https://graph.facebook.com"||url.username||url.password||url.hash||!/^\/v27\.0\/[0-9]{5,30}\/replies$/.test(url.pathname)||url.searchParams.getAll("appsecret_proof").length!==1||!/^[a-f0-9]{64}$/.test(url.searchParams.get("appsecret_proof")??"")||[...url.searchParams.keys()].some(k=>k!=="appsecret_proof")||typeof bearer!=="string"||bearer.length<20||body?.message!=="댓글 감사합니다! DM을 확인해 주세요 😊"||Object.keys(body).length!==1)return Promise.resolve(null);
+ return new Promise(resolve=>{
+  const bytes=JSON.stringify(body);
+  const req=httpsRequest(url,{method:"POST",headers:{Authorization:"Bearer "+bearer,"Content-Type":"application/json","Content-Length":Buffer.byteLength(bytes),Accept:"application/json"}},res=>{
+   if(res.statusCode<200||res.statusCode>=300){res.resume();resolve(null);return;}
+   let n=0;const chunks=[];res.on("data",chunk=>{n+=chunk.length;if(n>65536){res.destroy();resolve(null)}else chunks.push(chunk)});res.on("error",()=>resolve(null));res.on("end",()=>{try{resolve(JSON.parse(Buffer.concat(chunks).toString("utf8")))}catch{resolve(null)}});
+  });const deadline=setTimeout(()=>{req.destroy();resolve(null)},7000);req.on("close",()=>clearTimeout(deadline));req.on("error",()=>resolve(null));req.end(bytes);
+ });
+}
+export async function dispatchPublicPilot(payload,env,db,{now,clock=()=>Date.now(),probe=inspectToken,read=getGraphJson,postMessage=postGraphJson,postReply=postPublicReplyJson,audit=()=>{}}={}){
+ const eventClock=now===undefined?clock:()=>now;
+ now=eventClock();
  // No current webhook imports this module. Actual DB must implement the entire
  // atomic contract, including fresh approval checks, suppression and counters.
  if(env?.META_IG_DM_MODE!=="receive_only"||env.META_IG_PUBLIC_DISPATCH_MODE!=="approved"||env.META_IG_ACCOUNT_ID!==ACCOUNT||typeof env.META_IG_APP_SECRET!=="string"||typeof env.META_IG_ACCESS_TOKEN!=="string"||!["context","claim","finish","suppress"].every(k=>typeof db?.[k]==="function"))return;
@@ -55,7 +70,7 @@ export async function dispatchPublicPilot(payload,env,db,{now=Date.now(),probe=i
     if(actual?.id!==e.commentId||actual?.from?.id!==e.personId||actual?.media?.id!==e.mediaId||actual.parent_id||normalizeCampaignKeyword(actual.text)!==normalizeCampaignKeyword(e.text)||!Number.isFinite(t)||t>now||now-t>300000){audit({result:"comment_unverified"});continue;}
     e.officialEventVerified=true;
    }
-   const plan=reviewPublicClaim({...ctx,accountId:ACCOUNT,event:e,now});
+   const plan=reviewPublicClaim({...ctx,accountId:ACCOUNT,event:e,now:eventClock()});
    const stage=plan.decision==="FIRST_CLAIM_REVIEW"?"first":plan.decision==="LINK_CLAIM_REVIEW"?"link":null;
    if(!stage)continue;
    // Consent code generated once and hash durably persisted by the atomic claim.
@@ -71,7 +86,7 @@ export async function dispatchPublicPilot(payload,env,db,{now=Date.now(),probe=i
    if(stage!=="first"||!success||finish!==true||typeof postReply!=="function")continue;
    // Re-read current persisted confirmation and suppression before public reply.
    ctx=await db.context(e);
-   const reply=reviewConfirmedPublicReply({...ctx,accountId:ACCOUNT,event:e,now});
+   const reply=reviewConfirmedPublicReply({...ctx,accountId:ACCOUNT,event:e,now:eventClock()});
    if(reply.decision!=="PUBLIC_REPLY_CLAIM_REVIEW")continue;
    const reserved=await db.claim({stage:"public_reply",plan:reply,event:e});
    if(!claimMatches(reserved,reply,"public_reply"))continue;

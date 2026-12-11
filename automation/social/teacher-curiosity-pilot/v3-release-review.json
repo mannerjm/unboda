@@ -35,11 +35,28 @@
     },
     "motionWeights": {
       "revision": "4b65dd2b5df7c69264302a086d09dd999f26a185",
-      "status": "upstream revision card not directly verified; do not approve"
+      "status": "developer release notice and revision-prefix mirror corroborate permissive weights license; exact upstream revision card inaccessible; independent final review pending",
+      "repository": "ampixa/talkinghead",
+      "declaredLicense": "Apache-2.0",
+      "evidence": [
+        "https://ampixa.com/releases.html",
+        "https://huffingface.co/ampixa/talkinghead",
+        "https://huggingface.co/ampixa/talkinghead/tree/4b65dd2b5df7c69264302a086d09dd999f26a185",
+        "https://github.com/Ampixa/talkinghead/blob/887c7fc0581cd58ec68ab5f3951722befa861109/NOTICE"
+      ],
+      "thirdPartyNotice": {
+        "livePortrait": "MIT including loaded weights",
+        "mediaPipe": "Apache-2.0",
+        "convnextV2": "MIT code only; upstream NOTICE states noncommercial ImageNet weights not distributed"
+      }
     },
     "portrait": {
       "sha256": "1b09df8e84f98e34c24f3fc41a9cec2854f21a5fa59be623a51c684bfd57a116",
-      "status": "owner provenance/permission not established"
+      "status": "repository history identifies fictional character and website portrait asset, not creation provenance or commercial animation permission for the exact review candidate; owner evidence required",
+      "actualSourcePath": "automation/social/teacher-curiosity-pilot/review-assets/geumun-video-candidate.png",
+      "historicalWebsiteAsset": "public/teachers/geumun-full-v4.webp",
+      "historicalWebsiteAssetCommit": "06ac8e083f261af4a9d9d3377c12a1bce41109ec",
+      "historicalFictionalCharacterEvidence": "https://github.com/mannerjm/unboda/pull/606"
     }
   },
   "active": false,

@@ -147,6 +147,28 @@
       "autoPublish": false,
       "publicationAuthorized": false,
       "dmAllowed": false
+    },
+    "draftExecution": {
+      "state": "BLOCKED_BEFORE_PROVIDER_WRITE",
+      "runId": 48776512635,
+      "jobId": 149953661785,
+      "fixtureTests": {
+        "passed": 5,
+        "failed": 0
+      },
+      "credentialPreflight": {
+        "metricool": false,
+        "sharedWorkerBlob": false,
+        "staging": true
+      },
+      "providerDraftId": null,
+      "sourceClaimReserved": false,
+      "slotClaimReserved": false,
+      "normalizationPerformed": false,
+      "providerWritePerformed": false,
+      "actualInstagramPublication": false,
+      "dmAllowed": false,
+      "doNotBlindlyRetry": true
     }
   }
 }

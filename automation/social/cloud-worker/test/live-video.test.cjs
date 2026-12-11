@@ -439,3 +439,20 @@ test("everyday teacher preview preserves copy, blocks ads, jargon and any live s
  assert.throws(()=>channelCaption("instagram",v),/TEACHER_PRIVATE_SOURCE_NOT_RELEASED/);
  assert.throws(()=>postBody("instagram","fixture-media",{...v,slot}),/TEACHER_PRIVATE_SOURCE_NOT_RELEASED/);
 });
+
+test("V3 reuses global source hash claim, no duplicate across slots or legacy source tags",async()=>{
+ const records=new Map();let writes=0;
+ const put=async(path,body,opts)=>{assert.equal(opts.allowOverwrite,false);if(records.has(path))throw Error("exists");records.set(path,JSON.parse(body));writes++;return {pathname:path,url:"https://fixture.example/"+path}};
+ const token="FIXTURE_ONLY_BLOB_TOKEN_0123456789";
+ const reserveSource=makeSourceClaim({put,token}),reserveSlot=makeVideoClaim({put,token});
+ const v3={brandId:"7377653",sourceTag:"teacher-v3-01",sourceSha256:"b2c75f4c1aeae6250c3d0452705bd011d8e2191fa757761b489174566c1f0329",slotUtc:"2026-12-12T03:00:00.000Z"};
+ assert.equal((await reserveSource({...v3,sourceSha256:"a".repeat(64)})).state,"INVALID_DURABLE_SOURCE_CLAIM");
+ assert.equal((await reserveSlot({...v3,network:"facebook"})).state,"INVALID_DURABLE_CLAIM");
+ const first=await reserveSource(v3);assert.equal(first.state,"FIRST_ORIGINAL_CLAIM_GRANTED");
+ assert.equal(first.pathname,"unboda-social/source-claims/"+v3.sourceSha256+".json");
+ assert.equal((await reserveSource({...v3,slotUtc:"2026-12-13T03:00:00.000Z"})).state,"ORIGINAL_USED_OR_CLAIM_UNCERTAIN_NO_RETRY");
+ assert.equal((await reserveSource({...v3,sourceTag:"unboda-saju-shorts-20261212"})).state,"ORIGINAL_USED_OR_CLAIM_UNCERTAIN_NO_RETRY");
+ assert.equal((await reserveSlot({...v3,network:"instagram"})).state,"FIRST_ATOMIC_CLAIM_GRANTED");
+ assert.equal((await reserveSlot({...v3,network:"instagram"})).state,"PREVIOUS_OR_UNCERTAIN_ATOMIC_CLAIM_NO_RETRY");
+ assert.equal(writes,2);
+});

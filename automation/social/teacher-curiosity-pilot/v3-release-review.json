@@ -224,6 +224,21 @@
       "startDate": null,
       "launchAuthorized": false,
       "requiresCommentAndDmReadiness": true
+    },
+    "commentDispatchPreparation": {
+      "state": "ORCHESTRATION_IMPLEMENTED_NOT_WIRED",
+      "commit": "33b55568a31fd1aa3631eb158db10106a76aebef",
+      "ciRun": 48779753937,
+      "ciJob": 149964798208,
+      "newTestsPassed": 6,
+      "totalTestsPassed": 22,
+      "liveProviderCalls": 0,
+      "publicWebhookConnected": false,
+      "atomicProductionClaimAdapterConnected": false,
+      "metaAdvancedAccessVerified": false,
+      "firstPrivateReplyRequiresExplicitConsentForLink": true,
+      "publicAcknowledgmentRequiresConfirmedPrivateReply": true,
+      "launchAuthorized": false
     }
   }
 }

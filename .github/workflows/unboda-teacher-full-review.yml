@@ -293,3 +293,29 @@ jobs:
           const {createHash}=await import("node:crypto");
           console.log(JSON.stringify({result:"OFFICIAL_PINNED_WEIGHT_LICENSE_METADATA_CONFIRMED",repo,revision,license,cardSha256:createHash("sha256").update(card).digest("hex"),publicationAllowed:false}));
           JS
+
+  verify-v3-signed-handoff:
+    if: >-
+      github.repository == 'mannerjm/unboda' &&
+      github.event.pull_request.number == 649 &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.head_ref == 'test/teacher-full-review-verifier-20261205' &&
+      github.base_ref == 'test/teacher-korean-motion-smoke-20261205' &&
+      github.event.label.name == 'verify-v3-signed-handoff-once' &&
+      github.event.sender.login == github.repository_owner &&
+      github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    env:
+      TEACHER_REVIEW_VARIANT: v3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify existing approved V3 via scoped signed read only
+        env:
+          UNBODA_PRIVATE_STAGING_APPROVAL: PRIVATE_STAGING_TEACHER_REVIEW_ONE_MP4_ONLY
+          UNBODA_PRIVATE_MAX_BYTES: '45000000'
+          UNBODA_STAGING_SUPABASE_URL: https://xdiitqyysmhicjcytckm.supabase.co
+          UNBODA_STAGING_SERVICE_ROLE_KEY: ${{ secrets.UNBODA_STAGING_SERVICE_ROLE_KEY }}
+        run: node automation/social/teacher-curiosity-pilot/recovery-private-transfer.mjs handoff-preflight

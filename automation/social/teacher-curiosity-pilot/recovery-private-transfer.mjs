@@ -91,7 +91,8 @@ async function main(){
   // Private runner file only, never an artifact, URL or second Storage object.
   if(mode==="review-download")writeFileSync(process.env.RUNNER_TEMP+"/teacher-stored-review.mp4",Buffer.concat(chunks),{mode:0o600,flag:"wx"});
   console.log(JSON.stringify({state:"PRIVATE_RECOVERY_MP4_READBACK_VERIFIED",objectKey:KEY,sha256:expected,bytes:size,publicationAllowed:false,commercialApproval:false,humanReviewRequired:true,dbReceiptRecorded:false}));
- }else if(mode==="handoff-preflight"){
+ }else if(mode==="handoff-preflight"||mode==="metricool-draft-once"){
+  const draftMode=mode==="metricool-draft-once";
   // Verify the exact approved source through a short-lived signed GET URL.
   // No URL leaves this trusted runner; no Metricool request, file or upload.
   const a=JSON.parse(readFileSync(new URL("./v3-release-review.json",import.meta.url),"utf8"));
@@ -100,11 +101,12 @@ async function main(){
    a.gates.ownerAudioVisualApproval==="approved_by_owner"&&
    a.gates.commercialRights==="evidence_verified_for_declared_components"&&
    a.publicationAllowed===false&&a.dmAllowed===false&&
-   p?.state==="READY_FOR_PRIVATE_SOURCE_HANDOFF_REVIEW"&&p.publicationAuthorized===false&&p.mediaTransferAuthorized===false&&
+   p?.state==="READY_FOR_PRIVATE_SOURCE_HANDOFF_REVIEW"&&p.publicationAuthorized===false&&p.mediaTransferAuthorized===draftMode&&
    p.firstPilotCount===1&&p.brandId==="7377653"&&p.network==="instagram"&&p.format==="REEL"&&p.aiGenerated===true&&
    s.bucket===BUCKET&&s.objectKey===KEY&&s.sha256==="b2c75f4c1aeae6250c3d0452705bd011d8e2191fa757761b489174566c1f0329"&&s.bytes===3079571&&
    p.idempotencyKey==="instagram:"+s.sha256&&p.source?.sha256===s.sha256&&p.source?.bytes===s.bytes&&p.source?.bucket===BUCKET&&p.source?.objectKey===KEY&&p.source?.publicUrl===null,
    "HANDOFF_APPROVAL_MISMATCH");
+  const verifySource=async()=>{
   const {request}=await config();
   const path="/object/sign/"+BUCKET+"/"+KEY;
   // Only a 60-second object-scoped bearer URL, never logged or persisted.
@@ -121,7 +123,26 @@ async function main(){
   let n=0;const h=createHash("sha256"),reader=r.body.getReader();
   for(;;){const {done,value}=await reader.read();if(done)break;n+=value.length;if(n>s.bytes){await reader.cancel();throw Error("SIGNED_READ_CAP_EXCEEDED")}h.update(value)}
   need(n===s.bytes&&h.digest("hex")===s.sha256,"SIGNED_READ_HASH_MISMATCH");
-  console.log(JSON.stringify({state:"V3_SCOPED_SIGNED_SOURCE_VERIFIED",sha256:s.sha256,bytes:n,expiresInSeconds:60,metricoolRequests:0,uploads:0,publicationAllowed:false,dmAllowed:false}));
+  return u;
+  };
+  if(!draftMode){
+    await verifySource();
+    console.log(JSON.stringify({state:"V3_SCOPED_SIGNED_SOURCE_VERIFIED",sha256:s.sha256,bytes:s.bytes,expiresInSeconds:60,metricoolRequests:0,uploads:0,publicationAllowed:false,dmAllowed:false}));
+  }else{
+    // Existing provider credential and existing worker's exact store ONLY.
+    // No production deployment or secret export.
+    const token=process.env.METRICOOL_API_TOKEN,blob=process.env.BLOB_READ_WRITE_TOKEN;
+    need(typeof token==="string"&&token.length>20,"METRICOOL_RUNNER_TOKEN_MISSING");
+    need(typeof blob==="string"&&/^vercel_blob_rw_sZIpaZHuVwOcsb69_[A-Za-z0-9_-]+$/.test(blob),"EXISTING_WORKER_BLOB_TOKEN_MISSING_OR_WRONG_STORE");
+    const {createRequire}=await import("node:module");
+    const dir=process.env.RUNNER_TEMP+"/v3-existing-worker-claims";
+    const req=createRequire(dir+"/video-claim.cjs");
+    const {put}=req("@vercel/blob");
+    const {makeSourceClaim,makeVideoClaim}=req("./video-claim.cjs");
+    const {createOneDraft}=await import("./metricool-draft-once.mjs");
+    const receipt=await createOneDraft({approval:a,token,claimSource:makeSourceClaim({put,token:blob}),claimSlot:makeVideoClaim({put,token:blob}),verifySource,audit:x=>console.log(JSON.stringify(x))});
+    console.log(JSON.stringify(receipt));
+  }
  }else if(mode==="self-test"){
   const assert=(await import("node:assert/strict")).default;
   const sampleLegacy="e30."+Buffer.from(JSON.stringify({role:"service_role",ref:"xdiitqyysmhicjcytckm"})).toString("base64url")+".mock";

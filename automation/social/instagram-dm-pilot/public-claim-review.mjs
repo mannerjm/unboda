@@ -58,3 +58,28 @@ export function reviewPublicClaim({gates,approval,receipt,campaign,accountId,eve
  if(ledger.some(r=>r.commentId===pending.commentId&&r.stage==="link"))return deny("LINK_ALREADY_CLAIMED");
  return review("LINK_CLAIM_REVIEW",{accountId,personId:event.personId,commentId:pending.commentId,mediaId:mapped.mediaId,productId:mapped.productId,link});
 }
+
+// Optional public acknowledgment only AFTER an independently confirmed private
+// reply. Never disclose a person's product interest, code or link in public.
+// This constructs a review candidate, not a transport or authorization.
+// A future atomic claim must recheck suppression and reserve a unique
+// (account, comment, public_reply) before Graph POST; uncertain never retries.
+export function reviewConfirmedPublicReply({gates,approval,receipt,campaign,accountId,event,firstDelivery,publicReplyHistory,publicReplyHistoryComplete,recipientOptedOut,now}={}){
+ if(!Number.isFinite(now)||!isId(accountId)||!eligibleGates(gates)||gates.publicCommentReplyAccessVerified!==true)return deny("PUBLIC_REPLY_GATES_UNVERIFIED");
+ if(recipientOptedOut!==false)return deny("RECIPIENT_SUPPRESSED_OR_UNKNOWN");
+ const mapped=buildInactiveCampaign({approval,receipt,accountId,now});
+ if(!mapped||campaign?.active!==true||Object.keys(mapped).some(k=>k!=="active"&&campaign[k]!==mapped[k]))return deny("CAMPAIGN_NOT_VERIFIED");
+ if(event?.kind!=="comment"||event.accountId!==accountId||!isId(event.personId)||event.personId===accountId||event.mediaId!==mapped.mediaId||!isId(event.commentId)||event.signatureVerified!==true||event.officialEventVerified!==true||event.isTopLevel!==true||normalizeCampaignKeyword(event.text)!==mapped.keyword||!recent(stamp(event.eventAt),now,REVIEW_LIMITS.firstEventMaxAgeMs))return deny("COMMENT_NOT_EXACT_CAMPAIGN");
+ if(firstDelivery?.state!=="confirmed"||firstDelivery.providerResponseVerified!==true||firstDelivery.accountId!==accountId||firstDelivery.personId!==event.personId||firstDelivery.commentId!==event.commentId||firstDelivery.mediaId!==mapped.mediaId||firstDelivery.artifactSha256!==mapped.artifactSha256||typeof firstDelivery.messageId!=="string"||!firstDelivery.messageId.trim()||firstDelivery.messageId.length>512||!recent(stamp(firstDelivery.confirmedAt),now,REVIEW_LIMITS.firstEventMaxAgeMs)||stamp(firstDelivery.confirmedAt)<stamp(event.eventAt))return deny("PRIVATE_REPLY_NOT_CONFIRMED");
+ if(publicReplyHistoryComplete!==true||!Array.isArray(publicReplyHistory)||publicReplyHistory.length>10000)return deny("PUBLIC_REPLY_HISTORY_UNVERIFIED");
+ const seen=new Set();let h=0,d=0;
+ for(const r of publicReplyHistory){
+  const t=stamp(r?.claimedAt);
+  if(r?.accountId!==accountId||!isId(r.commentId)||!isId(r.personId)||!["claimed","confirmed","uncertain"].includes(r.outcome)||!Number.isFinite(t)||t>now||seen.has(r.commentId))return deny("PUBLIC_REPLY_HISTORY_UNVERIFIED");
+  seen.add(r.commentId);
+  if(r.commentId===event.commentId)return deny("PUBLIC_REPLY_ALREADY_CLAIMED");
+  if(now-t<day){d++;if(r.personId===event.personId)return deny("PUBLIC_REPLY_RECIPIENT_LIMIT");if(now-t<hour)h++;}
+ }
+ if(h>=REVIEW_LIMITS.accountPerHour||d>=REVIEW_LIMITS.accountPerDay)return deny("PUBLIC_REPLY_RATE_LIMIT");
+ return review("PUBLIC_REPLY_CLAIM_REVIEW",{accountId,personId:event.personId,commentId:event.commentId,mediaId:mapped.mediaId,text:"댓글 감사합니다! DM을 확인해 주세요 😊"});
+}

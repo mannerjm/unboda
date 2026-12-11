@@ -11,10 +11,16 @@
     "technicalReviewRun": 48758827496,
     "readbackJob": 149909877859,
     "technicalReview": "passed",
-    "visualSamplesReviewed": true
+    "visualSamplesReviewed": true,
+    "ownerAudiovisualReview": {
+      "date": "2026-12-11",
+      "approved": true,
+      "scope": "exact V3 MP4",
+      "basis": "owner directly reviewed voice and movement"
+    }
   },
   "gates": {
-    "ownerAudioVisualApproval": "pending_explicit_confirmation",
+    "ownerAudioVisualApproval": "approved_by_owner",
     "commercialRights": "pending",
     "verifiedPublishedInstagramMedia": "missing",
     "metaGeneralCustomerAccess": "unverified",
@@ -52,11 +58,17 @@
     },
     "portrait": {
       "sha256": "1b09df8e84f98e34c24f3fc41a9cec2854f21a5fa59be623a51c684bfd57a116",
-      "status": "repository history identifies fictional character and website portrait asset, not creation provenance or commercial animation permission for the exact review candidate; owner evidence required",
+      "status": "owner attests directly AI-generated and commercial use permitted for exact V3 candidate",
       "actualSourcePath": "automation/social/teacher-curiosity-pilot/review-assets/geumun-video-candidate.png",
       "historicalWebsiteAsset": "public/teachers/geumun-full-v4.webp",
       "historicalWebsiteAssetCommit": "06ac8e083f261af4a9d9d3377c12a1bce41109ec",
-      "historicalFictionalCharacterEvidence": "https://github.com/mannerjm/unboda/pull/606"
+      "historicalFictionalCharacterEvidence": "https://github.com/mannerjm/unboda/pull/606",
+      "ownerAttestation": {
+        "date": "2026-12-11",
+        "commercialUsePermitted": true,
+        "source": "owner directly AI-generated",
+        "scope": "exact V3 candidate SHA256"
+      }
     }
   },
   "active": false,

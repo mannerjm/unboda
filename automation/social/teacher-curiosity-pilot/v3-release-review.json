@@ -239,6 +239,33 @@
       "firstPrivateReplyRequiresExplicitConsentForLink": true,
       "publicAcknowledgmentRequiresConfirmedPrivateReply": true,
       "launchAuthorized": false
+    },
+    "dbDispatchPreparation": {
+      "state": "LOCKED_STAGING_SQL_AND_SERVER_ADAPTER_READY",
+      "migration": "v3_ig_dm_live_dispatch_locked_staging",
+      "project": "xdiitqyysmhicjcytckm",
+      "sqlCommit": "caf48fc2d4bf81c9758c327481103e9bd6cf520b",
+      "rollbackTestCommit": "502b79661ce83ce9321b58e53dc26e9ad41ed1b9",
+      "sqlTest": "V3_DB_DISPATCH_ATOMIC_FIXTURES_PASSED",
+      "adapterCommit": "70af7a6c02ac4d4d3d768cb5548931cc63878405",
+      "adapterTestCommit": "fc59cc15d4bb55117720f457f9803b3b2d2bf52d",
+      "activeCampaigns": 0,
+      "claims": 0,
+      "suppression": 0,
+      "rlsTables": 3,
+      "anonExecute": false,
+      "authenticatedExecute": false,
+      "serviceRoleExecute": false,
+      "actualWebhookConnected": false,
+      "productionDeployment": false,
+      "liveGraphCalls": 0,
+      "launchAuthorized": false,
+      "remaining": [
+        "Meta general customer Advanced Access and separate live verification",
+        "Verified published media identity from exact existing draft",
+        "Privacy review, retention and least-privilege runtime grants",
+        "Dedicated trusted runtime RPC integration and concurrent-load verification"
+      ]
     }
   }
 }

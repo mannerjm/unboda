@@ -84,7 +84,7 @@
   "publicationAllowed": false,
   "dmAllowed": false,
   "publicationPreparation": {
-    "state": "READY_FOR_PRIVATE_SOURCE_HANDOFF_REVIEW",
+    "state": "METRICOOL_DRAFT_VERIFIED_DO_NOT_CREATE_AGAIN",
     "idempotencyKey": "instagram:b2c75f4c1aeae6250c3d0452705bd011d8e2191fa757761b489174566c1f0329",
     "provider": "Metricool",
     "brandId": "7377653",
@@ -101,16 +101,15 @@
       "bytes": 3079571,
       "publicUrl": null
     },
-    "schedulerRequestCreated": false,
+    "schedulerRequestCreated": true,
     "mediaTransferAuthorized": true,
     "publicationAuthorized": false,
     "dmAllowed": false,
     "blockers": [
-      "Existing technical evidence requires a real GitHub media artifact ID; V3 used direct private storage with verified run/job instead.",
-      "Existing archive receipt enforces qa/<sha>.mp4; the exact V3 original is at teacher-recovery/teacher-v3-01.mp4.",
-      "Existing technical and archive ledger fields intentionally prohibit release approval; do not loosen or fabricate them.",
-      "Exact approved private-source transport to Metricool and explicit single-publication authorization are required.",
-      "General-customer Meta DM permission is unverified and independent of Reel publication."
+      "Actual publication requires separate explicit owner approval and reconciliation of existing draft; never create a second draft.",
+      "General-customer Meta DM permission remains unverified.",
+      "Existing legacy evidence ledger is incompatible with direct private storage; no fake receipt.",
+      "Global live worker Blob claim was not acquired by direct connector; existing exact draft identity must be reused, not recreated by worker."
     ],
     "signedSourcePreflight": {
       "status": "verified",
@@ -171,7 +170,7 @@
       "doNotBlindlyRetry": true
     },
     "directConnectorAttempt": {
-      "state": "RESERVED_ONCE_DO_NOT_REPEAT",
+      "state": "DRAFT_VERIFIED_NO_RETRY",
       "date": "2026-12-11",
       "sourceSha256": "b2c75f4c1aeae6250c3d0452705bd011d8e2191fa757761b489174566c1f0329",
       "brandId": "7377653",
@@ -179,10 +178,28 @@
       "autoPublish": false,
       "source": "temporary capability-scoped staging relay; no durable media copy",
       "previousRunnerWriteConfirmedAbsent": true,
-      "providerDraftId": null,
+      "providerDraftId": "463814486",
       "liveWorkerClaimReserved": false,
       "publicationAllowed": false,
-      "dmAllowed": false
+      "dmAllowed": false,
+      "providerUuid": "5982762385008249915",
+      "plannerUrl": "https://app.metricool.com/planner/calendar?blogId=7377653&openWithPostUuid=5982762385008249915",
+      "providerMediaRef": "https://static.metricool.com/planner/202612/7377653-file-490846594600703948.mp4",
+      "providerMediaByteReadback": "not independently verified; connector readback confirmed reference",
+      "instagramAutoPublish": false,
+      "aiGenerated": true,
+      "network": "instagram",
+      "providerStatus": "PENDING",
+      "placeholderDate": "2026-12-18T12:00:00+09:00",
+      "actualPublishedInstagramMediaId": null,
+      "verifiedMatchingDraftCount": 1,
+      "temporaryRelay": {
+        "project": "xdiitqyysmhicjcytckm",
+        "function": "v3-metricool-handoff",
+        "version": 2,
+        "state": "retired_deny_all_410_and_jwt_required",
+        "noStorageAccess": true
+      }
     }
   }
 }

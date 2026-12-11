@@ -1,6 +1,7 @@
 """One full-length, high-resolution teacher review. No public media or publishing."""
 import hashlib
 import json
+import math
 import os
 import pathlib
 import re
@@ -28,6 +29,7 @@ PLAN = review_plan(ROOT)
 if PLAN is not None:
     E = dict(zip(("hook","answer","example","cta"), PLAN["narration"]), id=PLAN["id"])
 EXPECTED = [p for group in PLAN["captionPhrases"] for p in group] if PLAN else [E[k] for k in ("hook","answer","example","cta")]
+V3 = bool(PLAN and PLAN["id"] == "teacher-v3-01")
 W, H = 1080, 1920
 CAP = 45_000_000
 NAMES = ("geumun-full-review.mp4", "geumun-thumbnail.png", "full-narration.wav", "captions.srt", "full-review-manifest.json")
@@ -76,6 +78,25 @@ def wrap(text, f, limit):
     return lines
 
 def subtitle_patch(text, *, title=False):
+    if V3:
+        require(text in EXPECTED,"V3_UNAPPROVED_CAPTION")
+        # Keep the right-hand social UI and lower controls clear.
+        f=font(94 if title else 82)
+        lines=wrap(text,f,820)
+        require(1<=len(lines)<=2,"V3_CAPTION_LAYOUT")
+        lh=115 if title else 104
+        height=32+lh*len(lines)
+        img=Image.new("RGBA",(900,height),(0,0,0,0))
+        d=ImageDraw.Draw(img)
+        pattern="("+"|".join(re.escape(s) for s in sorted(PLAN["emphasis"],key=len,reverse=True))+")"
+        for i,line in enumerate(lines):
+            pieces=[s for s in re.split(pattern,line) if s]
+            widths=[f.getlength(s) for s in pieces]
+            x=(900-sum(widths))/2
+            for piece,width in zip(pieces,widths):
+                d.text((round(x),16+i*lh),piece,font=f,fill=(255,220,72,255) if piece in PLAN["emphasis"] else (255,255,255,255),stroke_width=7,stroke_fill=(15,15,15,255),anchor="lt")
+                x+=width
+        return (36,1430-height,np.asarray(img).copy())
     if PLAN:
         require(text in EXPECTED,"V2_UNAPPROVED_CAPTION")
         f=font(68 if title else 64)
@@ -188,6 +209,10 @@ def preflight(out):
         v,a,d=probe(tmp/"test.mp4")
         require((v["width"],v["height"])==(W,H) and v["codec_name"]=="h264" and a["codec_name"]=="aac" and .3<=d<=.7,"HD_EDIT_TEST_INVALID")
         for phrase in EXPECTED: subtitle_patch(phrase)
+        if V3:
+            sample_cues=[(i,i+1,p) for i,p in enumerate(EXPECTED)]
+            reframed=editorial_crop(sample,6,sample_cues)
+            require(reframed.shape==sample.shape,"V3_CROP_SIZE")
         subtitle_patch(EXPECTED[0],title=True)
     log("FULL_EDIT_PREFLIGHT",resolution=[W,H],synthetic=True,publishAllowed=False)
 
@@ -214,12 +239,26 @@ def render(out):
     log("FULL_MOTION_RENDERED",seconds=d,width=v["width"],height=v["height"],sha256=sha(raw),wallSeconds=round(time.monotonic()-start,1),humanReview=False)
     del avatar
 
+def editorial_crop(frame,t,cues):
+    # Gentle reframing at real narration beats, not a claim of new body gestures.
+    if not V3:return frame
+    groups=PLAN["captionPhrases"]
+    second=cues[len(groups[0])+len(groups[1])][0]
+    closing=cues[len(groups[0])+len(groups[1])+len(groups[2])][0]
+    def ramp(at):
+        u=min(1.,max(0.,(t-at)/.65))
+        return (1-math.cos(math.pi*u))/2
+    zoom=1.0+.075*ramp(second)-.075*ramp(closing)
+    cw,ch=round(W/zoom),round(H/zoom)
+    x,y=(W-cw)//2,(H-ch)//2
+    return cv2.resize(frame[y:y+ch,x:x+cw],(W,H),interpolation=cv2.INTER_CUBIC) if (cw,ch)!=(W,H) else frame
+
 def edit(out):
     raw=out/"full-raw-motion.mp4"
     v,a,d=probe(raw)
     cues=captions(out/"captions.srt")
     require(abs(cues[-1][1]-wav_seconds(out/"full-narration.wav"))<.03,"CAPTIONS_AUDIO_LENGTH_MISMATCH")
-    overlays=[(a,b,subtitle_patch(t)) for a,b,t in cues]
+    overlays=[(a,b,subtitle_patch(t,title=V3 and i==0)) for i,(a,b,t) in enumerate(cues)]
     brand=brand_patch()
     cap=cv2.VideoCapture(str(raw),cv2.CAP_FFMPEG)
     require(cap.isOpened(),"FULL_MOTION_OPEN_FAILED")
@@ -235,9 +274,10 @@ def edit(out):
             require(count<2400,"FRAME_LIMIT")
             hashes.add(hashlib.sha256(cv2.resize(frame,(128,228),interpolation=cv2.INTER_AREA).tobytes()).hexdigest())
             frame=cv2.resize(frame,(W,H),interpolation=cv2.INTER_CUBIC)
+            t=count/fps
+            frame=editorial_crop(frame,t,cues)
             if first is None:first=frame.copy()
             apply(frame,brand)
-            t=count/fps
             for begin,end,patch in overlays:
                 if begin<=t<end:
                     apply(frame,patch)
@@ -260,6 +300,7 @@ def edit(out):
     fv,fa,fd=probe(final)
     require((fv["width"],fv["height"])==(W,H) and fv["codec_name"]=="h264" and fa["codec_name"]=="aac" and abs(fd-d)<.6,"FINAL_VIDEO_VALIDATION")
     manifest={"episodeId":E["id"],"sourceSha256":SOURCE_SHA,"nativeSourceResolution":[1024,1536],"croppedSourceResolution":[864,1536],"outputResolution":[W,H],"resampledOutput":True,"durationSeconds":fd,"frames":count,"distinctUncaptionedFrameHashes":len(hashes),"fps":fps,"fullVideoRendered":True,"humanLipSyncReview":False,"commercialApproval":False,"publishAllowed":False,"captions":"measured individual phrase boundaries; not phoneme aligned" if PLAN else "measured sentence boundaries; not phoneme aligned","sourceType":"generated resemblance candidate, not original restored","fileSha256":{n:sha(out/n) for n in NAMES[:-1]}}
+    if V3:manifest["editorialStyle"]={"headlineFontPx":94,"captionFontPx":82,"highlight":"selective-yellow","maxCropZoom":1.075,"sourceMotion":"same validated avatar engine; digital crop only","disclosure":"AI 생성 영상"}
     (out/NAMES[-1]).write_text(json.dumps(manifest,ensure_ascii=False,indent=2),encoding="utf-8")
     log("FULL_EDIT_READY",episodeId=E["id"],seconds=fd,frames=count,uniqueFrames=len(hashes),width=W,height=H,videoSha256=sha(final),commercialApproval=False,humanReview=False,publishAllowed=False)
 

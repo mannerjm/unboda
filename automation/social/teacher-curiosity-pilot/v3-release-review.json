@@ -332,6 +332,39 @@
       ],
       "publicDispatch": false,
       "launchAuthorized": false
+    },
+    "deletionOperatorPreparation": {
+      "state": "UNWIRED_OPERATOR_AND_PROOF_ADAPTERS_LOCAL_MOCK_TESTED",
+      "date": "2026-12-12",
+      "coreCommit": "6a466160a73bd17804f51ede8626cb959efc05a8",
+      "testCommit": "efa8c9b4faa6df3d55c0fbaecb21db5de78fa843",
+      "serverAdapterCommit": "ed946be79b45b0c0e24d693c26914896a78ededd",
+      "localNodeTest": {
+        "passed": 8,
+        "failed": 0,
+        "sourceBlobMatches": true,
+        "testBlobMatches": true,
+        "dependencies": "exact relevant existing core/enrollment helper excerpts; repository mocked; no full build/CI"
+      },
+      "existingSystemsReused": [
+        "requireOperator",
+        "isFinancialMfaVerified",
+        "support_requests",
+        "existing signed webhook callback contract",
+        "core/enrollment event helpers"
+      ],
+      "dbRequestVerification": "blocked by safety check before execution; not retried; request SQL not installed or committed",
+      "runtimeWired": false,
+      "adminPageWired": false,
+      "publicDispatch": false,
+      "launchAuthorized": false,
+      "remaining": [
+        "Implement and verify atomic request proof repository and audit transaction without creating real auth users",
+        "Nonmember email intake: schema permits nullable user_id, existing website support create path requires login; verify safe operator intake path",
+        "Dedicated least-privilege runtime and verified signed callback wiring",
+        "Full build and actual administrator E2E only after gates",
+        "Confirm retention policy and scheduler, privacy notices, reconciliation and Meta permission"
+      ]
     }
   }
 }

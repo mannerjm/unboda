@@ -1,0 +1,45 @@
+name: UNBODA existing teacher review verifier (synthetic only)
+on:
+  pull_request:
+    paths:
+      - 'automation/social/teacher-curiosity-pilot/verify-full-review.mjs'
+      - 'automation/social/teacher-curiosity-pilot/verify-full-review-regression.py'
+      - 'automation/social/teacher-curiosity-pilot/archive-teacher-review.mjs'
+      - '.github/workflows/unboda-teacher-review-verifier.yml'
+permissions:
+  contents: read
+concurrency:
+  group: teacher-review-verifier-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Ensure FFmpeg and FFprobe are available (no AI models)
+        run: |
+          set -euo pipefail
+          # The actual runner lacked FFmpeg. Use Ubuntu's signed package,
+          # not the older static binary that lacks a PNG encoder.
+          if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
+            timeout 120s sudo apt-get -o Acquire::Retries=2 update -qq
+            timeout 180s sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
+          node --version
+          python3 --version
+          ffmpeg -hide_banner -version
+          ffprobe -hide_banner -version
+          ffmpeg -hide_banner -encoders > "$RUNNER_TEMP/teacher-review-encoders.txt"
+          grep -q 'libx264' "$RUNNER_TEMP/teacher-review-encoders.txt"
+          grep -q ' png ' "$RUNNER_TEMP/teacher-review-encoders.txt"
+          grep -q ' aac ' "$RUNNER_TEMP/teacher-review-encoders.txt"
+      - name: Verify new private handoff contract (mock only, no credentials)
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --depth=1 origin 275e4dcf72a45d48130f960ce81f8a3db42cb43d
+          node automation/social/teacher-curiosity-pilot/archive-teacher-review.mjs --self-test
+      - name: Verify existing synthetic review regression
+        run: python3 automation/social/teacher-curiosity-pilot/verify-full-review-regression.py

@@ -1,20 +1,35 @@
-name: UNBODA one-shot high-resolution full teacher review (encrypted only)
+name: UNBODA private teacher editorial sample and stored review
+# Recovery only: never repeat CPU generation on every PR edit or CI retry.
+run-name: Teacher review recovery — ${{ github.event.label.name }}
 on:
   pull_request:
-    paths:
-      - 'automation/social/teacher-curiosity-pilot/full-review.py'
-      - 'automation/social/teacher-curiosity-pilot/review-assets/geumun-video-candidate.png'
-      - '.github/workflows/unboda-teacher-full-review.yml'
+    types: [labeled]
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: teacher-full-review
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
-  smoke:
+  render-v3:
+    # v1 and v2 completed (48525108900, 48536730580); old labels cannot render again.
+    if: >-
+      github.repository == 'mannerjm/unboda' &&
+      github.event.pull_request.number == 649 &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.head_ref == 'test/teacher-full-review-verifier-20261205' &&
+      github.base_ref == 'test/teacher-korean-motion-smoke-20261205' &&
+      github.event.label.name == 'render-teacher-v3-once' &&
+      github.event.sender.login == github.repository_owner &&
+      github.run_attempt == 1
     runs-on: ubuntu-24.04
     timeout-minutes: 95
+    outputs:
+      video_sha: ${{ steps.media_identity.outputs.sha }}
+      video_bytes: ${{ steps.media_identity.outputs.bytes }}
+      qa: ${{ steps.decoded_review.outcome }}
     env:
+      TEACHER_REVIEW_VARIANT: v3
       OMP_NUM_THREADS: '2'
       MKL_NUM_THREADS: '2'
       HF_HUB_DISABLE_XET: '1'
@@ -25,40 +40,61 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Refuse repeated recovery before CPU work
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RECOVERY_BRANCH: ${{ github.head_ref }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          node --input-type=module - <<'JS'
+          const u=new URL("https://api.github.com/repos/"+process.env.GITHUB_REPOSITORY+"/actions/workflows/unboda-teacher-full-review.yml/runs");
+          u.searchParams.set("branch",process.env.RECOVERY_BRANCH);
+          u.searchParams.set("event","pull_request");
+          u.searchParams.set("per_page","100");
+          const r=await fetch(u,{headers:{Authorization:"Bearer "+process.env.GH_TOKEN,Accept:"application/vnd.github+json"},signal:AbortSignal.timeout(15000)});
+          if(!r.ok)throw Error("RECOVERY_HISTORY_UNVERIFIED");
+          const result=await r.json();
+          if(!Array.isArray(result.workflow_runs)||result.total_count>100||!result.workflow_runs.some(x=>String(x.id)===process.env.RUN_ID))throw Error("RECOVERY_HISTORY_INCOMPLETE");
+          const prior=result.workflow_runs.filter(x=>String(x.id)!==process.env.RUN_ID&&x.display_title==="Teacher review recovery — render-teacher-v3-once");
+          if(prior.length)throw Error("V3_ALREADY_REQUESTED_NO_AUTOMATIC_REPEAT");
+          JS
+          echo "ONE_SHOT_HISTORY_CHECK_OK"
+      - name: Validate exact everyday editorial plan before CPU work
+        run: |
+          set -euo pipefail
+          node --input-type=module - <<'JS'
+          import {buildV3Review} from './automation/social/teacher-curiosity-pilot/generate.mjs';
+          import {writeFileSync} from 'node:fs';
+          const plan=buildV3Review();
+          if(plan.id!=="teacher-v3-01"||plan.commentKeywordFuture!=="돈"||plan.dmAllowed!==false)throw Error("WRONG_V3_PLAN");
+          writeFileSync(process.env.RUNNER_TEMP+"/teacher-v3-plan.json",JSON.stringify(plan),{mode:0o600,flag:"wx"});
+          console.log("V3_APPROVED_PLAN_READY");
+          JS
+          echo "TEACHER_REVIEW_PLAN=$RUNNER_TEMP/teacher-v3-plan.json" >> "$GITHUB_ENV"
+      - name: Confirm existing staging bucket and mint one restricted upload authorization
+        env:
+          UNBODA_PRIVATE_STAGING_APPROVAL: PRIVATE_STAGING_TEACHER_REVIEW_ONE_MP4_ONLY
+          UNBODA_PRIVATE_MAX_BYTES: '45000000'
+          UNBODA_STAGING_SUPABASE_URL: https://xdiitqyysmhicjcytckm.supabase.co
+          UNBODA_STAGING_SERVICE_ROLE_KEY: ${{ secrets.UNBODA_STAGING_SERVICE_ROLE_KEY }}
+        run: |
+          set -euo pipefail
+          node automation/social/teacher-curiosity-pilot/recovery-private-transfer.mjs self-test
+          node automation/social/teacher-curiosity-pilot/recovery-private-transfer.mjs prepare
       - uses: actions/setup-python@v5
         with:
           python-version: '3.10'
-      - name: Install verified FFmpeg and FFprobe
+      - name: Install verified Ubuntu FFmpeg and FFprobe with PNG support
         run: |
           set -euo pipefail
-          # Shaka GPL FFmpeg+FFprobe generic x64 binaries, without Ubuntu24 VAAPI link requirements.
-          # Exact release/tag and SHA256s checked before any media processing.
-          bin="$RUNNER_TEMP/unboda-shaka-ffmpeg"
-          mkdir -p "$bin"
-          for item in \
-            ffmpeg:9eac5b2b5076db5ff853a6fa0dcd6b8de7d0cac8481eadda6c47cd935825f1ee \
-            ffprobe:065d3c56926052a76e884c4e4b51b7d95248da9391ab7effdcca6b94ceab98cf; do
-            exe="$(printf '%s' "$item" | cut -d: -f1)"
-            digest="$(printf '%s' "$item" | cut -d: -f2)"
-            if test -s "$bin/$exe" && printf '%s  %s\n' "$digest" "$bin/$exe" | sha256sum -c -; then
-              echo "SHARED_PINNED_FFMPEG_BINARY_CACHE_HIT:$exe"
-            else
-              curl --fail --silent --show-error --location --retry 2 --retry-delay 3 \
-                --connect-timeout 15 --max-time 240 \
-                "https://github.com/shaka-project/static-ffmpeg-binaries/releases/download/n8.1.2-2/$exe-linux-x64" \
-                --output "$bin/$exe"
-              printf '%s  %s\n' "$digest" "$bin/$exe" | sha256sum -c - || {
-                echo "UNTRUSTED_FFMPEG_BINARY_CHECKSUM" >&2
-                exit 1
-              }
-            fi
-            chmod 0755 "$bin/$exe"
-          done
-          "$bin/ffmpeg" -hide_banner -encoders > "$bin/encoders.txt"
-          grep -q 'libx264' "$bin/encoders.txt" || { echo "FFMPEG_H264_ENCODER_MISSING"; exit 1; }
-          "$bin/ffprobe" -hide_banner -version >/dev/null
-          echo "$bin" >> "$GITHUB_PATH"
-          echo "PINNED_FFMPEG_FFPROBE_SHA256_VERIFIED"
+          timeout 120s sudo apt-get -o Acquire::Retries=2 update -qq
+          timeout 180s sudo apt-get install -y --no-install-recommends ffmpeg
+          ffmpeg -hide_banner -encoders > "$RUNNER_TEMP/v3-encoders.txt"
+          grep -q 'libx264' "$RUNNER_TEMP/v3-encoders.txt"
+          grep -q ' png ' "$RUNNER_TEMP/v3-encoders.txt"
+          grep -q ' aac ' "$RUNNER_TEMP/v3-encoders.txt"
+          ffprobe -hide_banner -version >/dev/null
       - name: Inspect public teacher asset and tools
         run: |
           set -euo pipefail
@@ -120,24 +156,230 @@ jobs:
           set -euo pipefail
           source "$RUNNER_TEMP/face/bin/activate"
           timeout 4200s python automation/social/teacher-curiosity-pilot/full-review.py render "$RUNNER_TEMP/teacher-full-review"
-      - name: Edit the moving video with measured Korean captions, branding and thumbnail
+      - name: Edit with larger V3 captions, selective emphasis, subtle crop and AI disclosure
         run: |
           set -euo pipefail
           source "$RUNNER_TEMP/face/bin/activate"
           timeout 600s python automation/social/teacher-curiosity-pilot/full-review.py edit "$RUNNER_TEMP/teacher-full-review"
-      - name: Encrypt full review media without plaintext upload
+      - name: Verify actual decoded review media before private handoff
+        id: decoded_review
+        continue-on-error: true
         run: |
           set -euo pipefail
-          source "$RUNNER_TEMP/face/bin/activate"
-          python automation/social/teacher-curiosity-pilot/full-review.py export "$RUNNER_TEMP/teacher-full-review" "$RUNNER_TEMP/teacher-full-encrypted"
-      - name: Transfer ciphertext only (one-day retention, no plaintext)
-        uses: actions/upload-artifact@v4
-        with:
-          name: unboda-geumun-full-encrypted-review
-          path: ${{ runner.temp }}/teacher-full-encrypted/geumun-full-review.cms
-          if-no-files-found: error
-          retention-days: 1
-          compression-level: 0
-      - name: Remove all experimental media after encrypted-only transfer
+          umask 077
+          mkdir "$RUNNER_TEMP/teacher-verified-members"
+          for n in geumun-full-review.mp4 geumun-thumbnail.png full-narration.wav captions.srt full-review-manifest.json; do
+            cp "$RUNNER_TEMP/teacher-full-review/$n" "$RUNNER_TEMP/teacher-verified-members/$n"
+          done
+          node automation/social/teacher-curiosity-pilot/verify-full-review.mjs "$RUNNER_TEMP/teacher-verified-members"
+      - name: Record only non-secret MP4 identity and exact size
+        id: media_identity
+        run: |
+          set -euo pipefail
+          file="$RUNNER_TEMP/teacher-full-review/geumun-full-review.mp4"
+          bytes="$(stat -c %s "$file")"
+          test "$bytes" -ge 1024 && test "$bytes" -le 45000000
+          digest="$(sha256sum "$file" | cut -d' ' -f1)"
+          echo "sha=$digest" >> "$GITHUB_OUTPUT"
+          echo "bytes=$bytes" >> "$GITHUB_OUTPUT"
+      - name: Upload only the single private MP4 with scoped non-upsert authorization
+        env:
+          EXPECTED_VIDEO_SHA: ${{ steps.media_identity.outputs.sha }}
+        run: |
+          set -euo pipefail
+          node automation/social/teacher-curiosity-pilot/recovery-private-transfer.mjs upload "$RUNNER_TEMP/teacher-full-review/geumun-full-review.mp4"
+      - name: Remove all experimental media and scoped authorization
         if: always()
-        run: rm -rf "$RUNNER_TEMP/teacher-full-review" "$RUNNER_TEMP/voice" "$RUNNER_TEMP/face" "$RUNNER_TEMP/teacher-full-encrypted"
+        run: rm -rf "$RUNNER_TEMP/teacher-v3-plan.json" "$RUNNER_TEMP/teacher-private-upload.url" "$RUNNER_TEMP/teacher-verified-members" "$RUNNER_TEMP/teacher-full-review" "$RUNNER_TEMP/voice" "$RUNNER_TEMP/face" "$RUNNER_TEMP/teacher-full-encrypted"
+  verify-private-storage:
+    needs: render-v3
+    if: always() && needs.render-v3.outputs.video_sha != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      TEACHER_REVIEW_VARIANT: v3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Read back complete MP4 independently (no models, no upload)
+        env:
+          UNBODA_PRIVATE_STAGING_APPROVAL: PRIVATE_STAGING_TEACHER_REVIEW_ONE_MP4_ONLY
+          UNBODA_PRIVATE_MAX_BYTES: '45000000'
+          UNBODA_STAGING_SUPABASE_URL: https://xdiitqyysmhicjcytckm.supabase.co
+          UNBODA_STAGING_SERVICE_ROLE_KEY: ${{ secrets.UNBODA_STAGING_SERVICE_ROLE_KEY }}
+          EXPECTED_VIDEO_SHA: ${{ needs.render-v3.outputs.video_sha }}
+          EXPECTED_VIDEO_BYTES: ${{ needs.render-v3.outputs.video_bytes }}
+        run: node automation/social/teacher-curiosity-pilot/recovery-private-transfer.mjs readback
+      - name: Distinguish technical QA from private storage success
+        if: needs.render-v3.outputs.qa != 'success'
+        run: |
+          echo "PRIVATE_REVIEW_RETAINED_BUT_TECHNICAL_QA_UNVERIFIED — DO NOT PUBLISH" >&2
+          exit 1
+  review-existing-mp4:
+    if: >-
+      github.repository == 'mannerjm/unboda' &&
+      github.event.pull_request.number == 649 &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.head_ref == 'test/teacher-full-review-verifier-20261205' &&
+      github.base_ref == 'test/teacher-korean-motion-smoke-20261205' &&
+      github.event.label.name == 'review-stored-teacher-mp4' &&
+      github.event.sender.login == github.repository_owner &&
+      github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Prepare existing-video tools only (no AI models)
+        run: |
+          set -euo pipefail
+          if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
+            timeout 120s sudo apt-get -o Acquire::Retries=2 update -qq
+            timeout 180s sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
+          ffmpeg -hide_banner -encoders > "$RUNNER_TEMP/stored-review-encoders.txt"
+          grep -q ' png ' "$RUNNER_TEMP/stored-review-encoders.txt"
+      - name: Read existing exact private MP4, no uploads
+        env:
+          UNBODA_PRIVATE_STAGING_APPROVAL: PRIVATE_STAGING_TEACHER_REVIEW_ONE_MP4_ONLY
+          UNBODA_PRIVATE_MAX_BYTES: '45000000'
+          UNBODA_STAGING_SUPABASE_URL: https://xdiitqyysmhicjcytckm.supabase.co
+          UNBODA_STAGING_SERVICE_ROLE_KEY: ${{ secrets.UNBODA_STAGING_SERVICE_ROLE_KEY }}
+          EXPECTED_VIDEO_SHA: b275759ec888c860918afd1d52e230e3b93c2b2204b812224c0500840eb92ca0
+          EXPECTED_VIDEO_BYTES: '2779353'
+        run: node automation/social/teacher-curiosity-pilot/recovery-private-transfer.mjs review-download
+      - name: Decode exact stored MP4 and validate replacement review frame
+        run: node automation/social/teacher-curiosity-pilot/verify-full-review.mjs --stored-mp4 "$RUNNER_TEMP/teacher-stored-review.mp4"
+      - name: Clean private local files (never publish or transfer)
+        if: always()
+        run: rm -f "$RUNNER_TEMP/teacher-stored-review.mp4"
+
+  verify-v3-weight-license:
+    # Metadata only: no model downloads, no credentials, no media or storage writes.
+    if: >-
+      github.repository == 'mannerjm/unboda' &&
+      github.event.pull_request.number == 649 &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.head_ref == 'test/teacher-full-review-verifier-20261205' &&
+      github.base_ref == 'test/teacher-korean-motion-smoke-20261205' &&
+      github.event.label.name == 'verify-v3-weight-license-once' &&
+      github.event.sender.login == github.repository_owner &&
+      github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - name: Read exact official model metadata and pinned license header
+        run: |
+          set -euo pipefail
+          node --input-type=module - <<'JS'
+          const revision="4b65dd2b5df7c69264302a086d09dd999f26a185";
+          const repo="ampixa/talkinghead";
+          async function read(path,max){
+            const u=new URL(path,"https://huggingface.co");
+            const r=await fetch(u,{redirect:"error",signal:AbortSignal.timeout(15000)});
+            if(!r.ok||!r.body)throw Error("UPSTREAM_METADATA_UNAVAILABLE_"+r.status);
+            const reader=r.body.getReader();let n=0;const parts=[];
+            while(true){const {done,value}=await reader.read();if(done)break;n+=value.length;if(n>max){await reader.cancel();throw Error("METADATA_TOO_LARGE");}parts.push(Buffer.from(value))}
+            return Buffer.concat(parts).toString("utf8");
+          }
+          const metadata=JSON.parse(await read("/api/models/"+repo+"/revision/"+revision,524288));
+          const license=metadata.cardData?.license;
+          if(metadata.sha!==revision||metadata.id!==repo||metadata.private!==false||license!=="apache-2.0")throw Error("EXACT_REVISION_LICENSE_NOT_CONFIRMED");
+          const card=await read("/"+repo+"/raw/"+revision+"/README.md",262144);
+          const header=/^---\r?\n([\s\S]*?)\r?\n---/.exec(card)?.[1]??"";
+          if(!/^license:\s*apache-2\.0\s*$/m.test(header))throw Error("PINNED_MODEL_CARD_LICENSE_NOT_CONFIRMED");
+          const {createHash}=await import("node:crypto");
+          console.log(JSON.stringify({result:"OFFICIAL_PINNED_WEIGHT_LICENSE_METADATA_CONFIRMED",repo,revision,license,cardSha256:createHash("sha256").update(card).digest("hex"),publicationAllowed:false}));
+          JS
+
+  verify-v3-signed-handoff:
+    if: >-
+      github.repository == 'mannerjm/unboda' &&
+      github.event.pull_request.number == 649 &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.head_ref == 'test/teacher-full-review-verifier-20261205' &&
+      github.base_ref == 'test/teacher-korean-motion-smoke-20261205' &&
+      github.event.label.name == 'verify-v3-signed-handoff-once' &&
+      github.event.sender.login == github.repository_owner &&
+      github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    env:
+      TEACHER_REVIEW_VARIANT: v3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify existing approved V3 via scoped signed read only
+        env:
+          UNBODA_PRIVATE_STAGING_APPROVAL: PRIVATE_STAGING_TEACHER_REVIEW_ONE_MP4_ONLY
+          UNBODA_PRIVATE_MAX_BYTES: '45000000'
+          UNBODA_STAGING_SUPABASE_URL: https://xdiitqyysmhicjcytckm.supabase.co
+          UNBODA_STAGING_SERVICE_ROLE_KEY: ${{ secrets.UNBODA_STAGING_SERVICE_ROLE_KEY }}
+        run: node automation/social/teacher-curiosity-pilot/recovery-private-transfer.mjs handoff-preflight
+
+  create-v3-metricool-draft:
+    # Owner-authorized private draft only. Never re-render, schedule or send DMs.
+    if: >-
+      github.repository == 'mannerjm/unboda' &&
+      github.event.pull_request.number == 649 &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.head_ref == 'test/teacher-full-review-verifier-20261205' &&
+      github.base_ref == 'test/teacher-korean-motion-smoke-20261205' &&
+      github.event.label.name == 'create-v3-metricool-draft-once' &&
+      github.event.sender.login == github.repository_owner &&
+      github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    env:
+      TEACHER_REVIEW_VARIANT: v3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Test draft-only adapter without credentials
+        run: node --test automation/social/teacher-curiosity-pilot/metricool-draft-once.test.mjs
+      - name: Check existing runner credential availability before any provider or Blob write
+        env:
+          METRICOOL_API_TOKEN: ${{ secrets.METRICOOL_API_TOKEN }}
+          BLOB_READ_WRITE_TOKEN: ${{ secrets.BLOB_READ_WRITE_TOKEN }}
+          UNBODA_STAGING_SERVICE_ROLE_KEY: ${{ secrets.UNBODA_STAGING_SERVICE_ROLE_KEY }}
+        run: |
+          node --input-type=module - <<'JS'
+          const present={metricool:typeof process.env.METRICOOL_API_TOKEN==="string"&&process.env.METRICOOL_API_TOKEN.length>20,sharedWorkerBlob:/^vercel_blob_rw_sZIpaZHuVwOcsb69_[A-Za-z0-9_-]+$/.test(process.env.BLOB_READ_WRITE_TOKEN??""),staging:!!process.env.UNBODA_STAGING_SERVICE_ROLE_KEY};
+          console.log(JSON.stringify({state:"DRAFT_CREDENTIAL_PREFLIGHT",...present}));
+          if(!Object.values(present).every(Boolean))process.exitCode=1;
+          JS
+      - name: Refuse any prior draft handoff attempt
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          node --input-type=module - <<'JS'
+          const u=new URL("https://api.github.com/repos/"+process.env.GITHUB_REPOSITORY+"/actions/workflows/unboda-teacher-full-review.yml/runs");
+          u.searchParams.set("branch","test/teacher-full-review-verifier-20261205");
+          u.searchParams.set("event","pull_request");u.searchParams.set("per_page","100");
+          const r=await fetch(u,{headers:{Authorization:"Bearer "+process.env.GH_TOKEN,Accept:"application/vnd.github+json"},signal:AbortSignal.timeout(15000)});
+          if(!r.ok)throw Error("DRAFT_HISTORY_UNVERIFIED");
+          const j=await r.json();
+          if(j.total_count>100||!Array.isArray(j.workflow_runs)||!j.workflow_runs.some(x=>String(x.id)===process.env.RUN_ID)||j.workflow_runs.some(x=>String(x.id)!==process.env.RUN_ID&&x.display_title==="Teacher review recovery — create-v3-metricool-draft-once"))throw Error("PRIOR_DRAFT_ATTEMPT_OR_HISTORY_UNVERIFIED");
+          JS
+      - name: Load exact previously tested worker claim code without secrets
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/v3-existing-worker-claims"
+          curl --fail --silent --show-error --max-time 20 'https://raw.githubusercontent.com/mannerjm/unboda/8828db5844f46edf3620646cd754caf82d5126e8/automation/social/cloud-worker/lib/video-claim.cjs' -o "$RUNNER_TEMP/v3-existing-worker-claims/video-claim.cjs"
+          test "$(git hash-object "$RUNNER_TEMP/v3-existing-worker-claims/video-claim.cjs")" = 'eb1a3ebb0fbe60006a11d235b311cce10735a6c5'
+          cd "$RUNNER_TEMP/v3-existing-worker-claims"
+          npm install --ignore-scripts --no-audit --no-fund --save-exact @vercel/blob@2.7.0
+      - name: Create at most one private draft using existing original and shared claim
+        env:
+          UNBODA_PRIVATE_STAGING_APPROVAL: PRIVATE_STAGING_TEACHER_REVIEW_ONE_MP4_ONLY
+          UNBODA_PRIVATE_MAX_BYTES: '45000000'
+          UNBODA_STAGING_SUPABASE_URL: https://xdiitqyysmhicjcytckm.supabase.co
+          UNBODA_STAGING_SERVICE_ROLE_KEY: ${{ secrets.UNBODA_STAGING_SERVICE_ROLE_KEY }}
+          METRICOOL_API_TOKEN: ${{ secrets.METRICOOL_API_TOKEN }}
+          BLOB_READ_WRITE_TOKEN: ${{ secrets.BLOB_READ_WRITE_TOKEN }}
+        run: node automation/social/teacher-curiosity-pilot/recovery-private-transfer.mjs metricool-draft-once

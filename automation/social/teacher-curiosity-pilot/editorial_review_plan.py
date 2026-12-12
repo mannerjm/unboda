@@ -1,0 +1,30 @@
+"""Private v2 input contract. Historical v1 remains the default when no plan is supplied."""
+import json
+import os
+from pathlib import Path
+
+def review_plan(root):
+    value = os.environ.get("TEACHER_REVIEW_PLAN")
+    if not value:
+        return None
+    plan = json.loads(Path(value).read_text(encoding="utf-8"))
+    version = {"teacher-v2-01": "v2", "teacher-v3-01": "v3"}.get(plan.get("id"))
+    if version is None:
+        raise RuntimeError("UNKNOWN_EDITORIAL_PLAN")
+    source = json.loads((root / ("editorial-" + version + ".json")).read_text(encoding="utf-8"))
+    episode = next(e for e in source["episodes"] if e["id"] == plan["id"])
+    lines = [episode[k] for k in ("hook", "answer", "example", "cta")]
+    if (plan.get("id") != episode["id"] or plan.get("narration") != lines
+        or plan.get("captionPhrases") != episode["captionPhrases"]
+        or plan.get("commentKeywordFuture") != "돈"
+        or plan.get("disclosure") != "AI 생성 영상"
+        or any(plan.get(k) is not False for k in ("automatedPublicationAllowed", "paidGenerationAllowed", "dmAllowed"))
+        or plan.get("renderStatus") != "NOT_RENDERED"
+        or plan.get("rightsStatus") != "UNVERIFIED"):
+        raise RuntimeError("V2_EDITORIAL_PLAN_MISMATCH")
+    for line, group in zip(lines, plan["captionPhrases"]):
+        if not group or " ".join(group) != line or any(not s or len(s) > 18 for s in group):
+            raise RuntimeError("V2_CAPTION_PLAN_INVALID")
+    if version == "v3" and plan.get("emphasis") != episode["emphasis"]:
+        raise RuntimeError("V3_EMPHASIS_MISMATCH")
+    return plan

@@ -365,6 +365,42 @@
         "Full build and actual administrator E2E only after gates",
         "Confirm retention policy and scheduler, privacy notices, reconciliation and Meta permission"
       ]
+    },
+    "deletionRequestRepositoryPreparation": {
+      "state": "LOCKED_SQL_NEGATIVE_ROLLBACK_VERIFIED_ADAPTER_MOCK_TESTED_NOT_INSTALLED",
+      "date": "2026-12-12",
+      "sqlCommit": "c1500884f4c9c9e6019d5f308f6f7a4ee71c7e63",
+      "sqlTestCommit": "fcb0fa1b461adffdfcb6deb7068a21541950455d",
+      "sqlTest": "V3_DELETION_LOCKED_NEGATIVE_ROLLBACK_PASSED",
+      "adapterCommit": "f00cb38757dc63ab60e4914c93a23d57ecd39318",
+      "adapterTestCommit": "bcd5aeb92fb60dd4e9d4b7fd959b03e80b30720b",
+      "serverCompositionCommit": "011061eb43f5c594391dccabec7e102948c41ac4",
+      "localNodeTest": {
+        "passed": 3,
+        "failed": 0,
+        "exactGitBlobMatches": true
+      },
+      "noAuthUsersCreated": true,
+      "noSupportTicketsCreated": true,
+      "noNotificationsSent": true,
+      "postRollback": {
+        "campaigns": 0,
+        "claims": 0,
+        "suppression": 0,
+        "deletionRepositoryInstalled": false,
+        "retentionInstalled": false,
+        "serviceRoleExecute": false
+      },
+      "design": "Reuse support_requests, operator_roles and operator_audit_events; one-use 128-bit challenge, signed inbound proof capture, explicit execute, atomic audit, subject erasure reuse and expiry helper. Invoker only, no API grants.",
+      "remaining": [
+        "Positive authorized issue/capture/execute/atomic audit test with approved isolated test environment; previous blocked auth fixture not retried",
+        "Nonmember email intake via existing support system; no live ticket insert (notification trigger present)",
+        "Dedicated least-privilege runtime, admin UI and signed webhook wiring; no full build yet",
+        "Integrate expiry helper into existing retention entry point and approved schedule",
+        "Privacy policy, suppression key custody, concurrency, Meta access and launch approvals"
+      ],
+      "publicDispatch": false,
+      "launchAuthorized": false
     }
   }
 }

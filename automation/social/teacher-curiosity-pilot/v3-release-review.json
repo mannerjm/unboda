@@ -266,6 +266,40 @@
         "Privacy review, retention and least-privilege runtime grants",
         "Dedicated trusted runtime RPC integration and concurrent-load verification"
       ]
+    },
+    "privacyRetentionPreparation": {
+      "state": "PROPOSED_RETENTION_SQL_ROLLBACK_VERIFIED_NOT_INSTALLED",
+      "date": "2026-12-12",
+      "project": "xdiitqyysmhicjcytckm",
+      "sqlCommit": "41e1934f3cf066b21906814ee86387f5f4a044db",
+      "fixtureCommit": "dde0708b291bc7695a5dfd4088bcefaf62a51eea",
+      "tests": [
+        "V3_RETENTION_ROLLBACK_FIXTURES_PASSED",
+        "V3_RETENTION_EXACT_REPLAY_PASSED",
+        "V3_RETENTION_FRESH_CAMPAIGN_REGRESSION_PASSED"
+      ],
+      "proposedCampaignWindowDays": 7,
+      "proposedClaimRetentionDaysAfterLaterOfClaimOrConfirmation": 7,
+      "requiresOwnerPrivacyReview": true,
+      "pgCronVersion": "1.6.4",
+      "installedCleanup": false,
+      "schedulerCreated": false,
+      "postRollback": {
+        "campaigns": 0,
+        "claims": 0,
+        "suppression": 0,
+        "serviceRoleExecute": false
+      },
+      "suppressionPolicy": "unresolved; do not delete opt-outs without an approved non-recontact design",
+      "remaining": [
+        "Approve campaign window and actual retention policy; assess operational impact of disabling comments and follow-up links after day seven",
+        "Implement verified subject deletion and suppression minimization without recontact",
+        "Install reviewed retention migration and schedule, verify concurrency and in-flight dispatch handling",
+        "Align website privacy and deletion notices to actual implemented behavior",
+        "Verify actual Meta Advanced Access and least privilege webhook binding"
+      ],
+      "publicDispatch": false,
+      "launchAuthorized": false
     }
   }
 }

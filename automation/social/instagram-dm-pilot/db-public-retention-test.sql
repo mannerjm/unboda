@@ -26,6 +26,8 @@ begin
  if (select count(*) from social_automation.ig_dm_live_claims)<>1 or not exists(select 1 from social_automation.ig_dm_live_claims where provider_message_id='synthetic-recent') then raise exception 'RECENT_CONFIRMATION_ERASED'; end if;
  if (select count(*) from social_automation.ig_dm_live_suppression)<>1 then raise exception 'SUPPRESSION_ERASED'; end if;
  if social_automation.ig_dm_live_op('claim',q) is not null then raise exception 'REPLAY_AFTER_CLEANUP'; end if;
+ if social_automation.ig_dm_live_op('claim',jsonb_set(jsonb_set(jsonb_set(jsonb_set(q,'{event,personId}','"99000000000000005"'),'{event,commentId}','"99000000000000006"'),'{plan,personId}','"99000000000000005"'),'{plan,commentId}','"99000000000000006"')) is not null then raise exception 'EXACT_ERASED_UNCERTAIN_REPLAY'; end if;
+
  begin
   update social_automation.ig_dm_live_campaigns set active=true;
  exception when raise_exception then

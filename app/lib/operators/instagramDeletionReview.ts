@@ -2,6 +2,7 @@ import "server-only";
 import { requireOperator } from "@/app/lib/operators/server";
 import { isFinancialMfaVerified } from "@/app/lib/operators/financialMfa";
 import { createAdminClient } from "@/app/lib/supabase/admin";
+import { makeDeletionRequestRepository } from "../../../automation/social/instagram-dm-pilot/deletion-request-db.mjs";
 import { makeDeletionReviewHandler } from "../../../automation/social/instagram-dm-pilot/deletion-request-review.mjs";
 
 type CaseActor = { ticketId: string; operatorId: string; authUserId: string };
@@ -43,4 +44,11 @@ export function makeInstagramDeletionOperatorReview(repository: Repository) {
       "X-Robots-Tag": "noindex, nofollow",
     } });
   };
+}
+
+/** Composition only; no deployed route, credentials, or new database grants. */
+export function makeInstagramDeletionReviewFromTrustedRpc(
+  rpc: (name: string, args: Record<string, unknown>) => Promise<{data: unknown; error?: unknown}>,
+) {
+  return makeInstagramDeletionOperatorReview(makeDeletionRequestRepository(rpc));
 }

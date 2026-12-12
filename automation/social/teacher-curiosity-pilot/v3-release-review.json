@@ -300,6 +300,38 @@
       ],
       "publicDispatch": false,
       "launchAuthorized": false
+    },
+    "subjectErasurePreparation": {
+      "state": "LOCKED_CANDIDATE_ROLLBACK_VERIFIED_NOT_INSTALLED",
+      "date": "2026-12-12",
+      "sqlCommit": "7ef96f947e6abb206711ba41ad853cae0c4f6263",
+      "fixtureCommits": [
+        "9d5b725c8cb46f80c5c91e0835a7f77c13d90ad3",
+        "8b866fb08352f0b3b7b901feea963e4e8a990e61"
+      ],
+      "tests": [
+        "V3_SUBJECT_ERASURE_ROLLBACK_PASSED",
+        "V3_STALE_INFLIGHT_RETAINED_PASSED"
+      ],
+      "design": "Verified operator-only erasure; keyed pseudonymous opt-out token; per-account conservative hourly aggregate erased budget; preserve unresolved claims pending reconciliation; no generic API grants",
+      "keyStorage": "Proposed restricted RLS-enabled DB table, not Vault; key generated in SQL, no persistent key from rollback. Requires reviewed key custody and recovery before production.",
+      "postRollback": {
+        "campaigns": 0,
+        "claims": 0,
+        "suppression": 0,
+        "erasureInstalled": false,
+        "retentionInstalled": false,
+        "serviceRoleExecute": false
+      },
+      "remaining": [
+        "Approve suppression retention/legal basis, key custody and rotation/recovery policy",
+        "Implement verified support identity and operator authorization, request completion and outstanding claim reconciliation",
+        "Close dispatch race between reservation and outbound API; concurrency verification",
+        "Review seven-day policy, install both migrations and connect existing cron only after review",
+        "Align actual privacy and deletion notices"
+      ],
+      "publicDispatch": false,
+      "launchAuthorized": false
     }
   }
 }

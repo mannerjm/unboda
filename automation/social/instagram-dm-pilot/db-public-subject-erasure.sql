@@ -182,6 +182,7 @@ begin
  delete from social_automation.ig_dm_live_claims q using social_automation.ig_dm_live_campaigns c
   where q.account_id=c.account_id and q.media_id=c.media_id and not c.active
   and c.published_at<=t-interval '7 days'
+  and q.outcome<>'claimed'
   and greatest(q.claimed_at,q.confirmed_at)<=t-interval '7 days';
  get diagnostics erased=row_count;
  -- Suppression intentionally untouched until a lawful retention/deletion design

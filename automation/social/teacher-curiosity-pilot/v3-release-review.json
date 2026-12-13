@@ -482,6 +482,37 @@
       ],
       "publicDispatch": false,
       "launchAuthorized": false
+    },
+    "sendAdmissionPreparation": {
+      "state": "SQL_ORDERING_ROLLBACK_VERIFIED_DISPATCH_ADAPTER_CHANGED_JS_REGRESSION_NOT_RUN",
+      "date": "2026-12-13",
+      "sqlCommit": "cb01e4d6988e015679919e77149cdb7d1c086f43",
+      "sqlTestCommit": "519e21c7dbb447b529b1c78883f94d1e89b322af",
+      "sqlTest": "V3_SEND_BEGIN_ORDERING_ROLLBACK_PASSED",
+      "adapterCommit": "434017cc8bc0061ae5a919c66d3fea60d85378d1",
+      "dispatcherCommit": "2313e3bdbf7e0f09a25aede4b6c0ee119c6a3c6b",
+      "jsRegressionCommit": "a9065ba09d1ab2b147da20a45cfdbfb6420f2200",
+      "jsRegressionRun": "not verified; no pull_request runs at inspected commit",
+      "design": "Single-use DB begin admission for each stage; check campaign, approval freshness, suppression, exact reserved identity and expiry. Cancel pre-send reservations upon suppression or expiration. Do not erase unresolved started sends. Count cancellations conservatively using uncertain outcome with separate marker. Same signed webhook batch handles stop first and fails closed if suppression persistence fails.",
+      "testsScope": "Sequential transaction ordering fixtures, not overlapping independent DB sessions or actual Meta HTTP. Positive operator lifecycle still blocked. Two initial SQL/fixture errors corrected before passing.",
+      "residualRace": "A stop after committed begin but before or during external provider HTTP cannot be atomically withdrawn. Never retry; keep unresolved started claims for reconciliation. Actual concurrent sessions and runtime/provider behavior still require verification.",
+      "postRollback": {
+        "campaigns": 0,
+        "claims": 0,
+        "suppression": 0,
+        "sendGateInstalled": false,
+        "sendColumnInstalled": false,
+        "retentionInstalled": false,
+        "serviceRoleExecute": false
+      },
+      "remaining": [
+        "Run changed JS regression and full build; confirm gate integration for first DM, link and public reply",
+        "Verify genuinely overlapping independent DB sessions with isolated fixtures; verify operator reconciliation and positive admin lifecycle",
+        "Official mailbox, privacy policy and dedicated runtime/signed webhook binding remain blocked or incomplete",
+        "No actual public send, production deployment, cron, or launch approval"
+      ],
+      "publicDispatch": false,
+      "launchAuthorized": false
     }
   }
 }

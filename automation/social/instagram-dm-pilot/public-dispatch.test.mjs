@@ -23,12 +23,13 @@ const setup=(options={})=>{
    claims.add(stage);if(stage==="first")hash=codeSha256;
    return {reserved:true,stage,claimId:"fixture-claim-"+stage,accountId:plan.accountId,personId:plan.personId,commentId:plan.commentId,mediaId:plan.mediaId};
   },
+  begin:async({stage})=>{calls.push("begin:"+stage);if(options.throwBegin===stage)throw Error("fixture denial");return options.denyBegin!==stage;},
   finish:async({stage,confirmed,providerMessageId})=>{
    calls.push("finish:"+stage+":"+confirmed);
    if(stage==="first"&&confirmed){firstDelivery={state:"confirmed",providerResponseVerified:true,accountId,personId,commentId,mediaId,artifactSha256:approval.artifactSha256,messageId:providerMessageId,confirmedAt:at(500)};}
    return options.finish!==false;
   },
-  suppress:async()=>{calls.push("suppress");return true;}
+  suppress:async()=>{calls.push("suppress");return options.suppress!==false;}
  };
  const posts=[];
  const deps={now,probe:async()=>{calls.push("probe");return {status:"account_verified",tokenValid:true,appMatched:true,accountMatched:true,tokenType:"SYSTEM_USER",host:"graph.facebook.com",scopeChecks:{unified:{basic:true,comments:true,messages:true}}}},read:async()=>{calls.push("read");return {...comment,timestamp:at(1000),...options.actual}},
@@ -44,7 +45,7 @@ test("signed comment projection rejects foreign account, replies and duplicate d
 });
 test("one confirmed DM precedes reserved public reply; consent hash matches transmitted code",async()=>{
  const s=setup();await dispatchPublicPilot(payload,env,s.db,s.deps);
- assert.deepEqual(s.calls,["probe","read","claim:first","message","finish:first:true","claim:public_reply","reply","finish:public_reply:true"]);
+ assert.deepEqual(s.calls,["probe","read","claim:first","begin:first","message","finish:first:true","claim:public_reply","begin:public_reply","reply","finish:public_reply:true"]);
  const code=/확인 ([A-F0-9]{8})/.exec(s.posts[0].message.text)[1];
  assert.equal(s.getHash(),createHash("sha256").update(code).digest("hex"));assert(!s.posts[0].message.text.includes("https:"));
  await dispatchPublicPilot(payload,env,s.db,s.deps);assert.equal(s.posts.length,1);
@@ -72,10 +73,11 @@ test("real Graph reply adapter rejects every unapproved destination or body befo
  assert.equal(await postPublicReplyJson(u,token,{...body,recipient:personId}),null);
 });
 
-test("server RPC adapter forwards only the four operations and fails closed on denied access",async()=>{
+test("server RPC adapter forwards only the established operations and final send admission and fails closed on denied access",async()=>{
  const {makePublicDispatchDb}=await import("./public-dispatch-db.mjs");
  const calls=[];
  const db=makePublicDispatchDb(async(name,args)=>{
+  if(name==="ig_dm_live_begin_send"){calls.push({p_op:"begin",p_data:args});return {data:true,error:null};}
   assert.equal(name,"ig_dm_live_op");calls.push(args);
   if(args.p_op==="context")return {data:{gates:{globalEnabled:false}},error:null};
   if(args.p_op==="claim")return {data:null,error:null};
@@ -84,11 +86,25 @@ test("server RPC adapter forwards only the four operations and fails closed on d
  const e={accountId,personId,mediaId,commentId};
  assert.equal((await db.context(e)).gates.globalEnabled,false);
  assert.equal(await db.claim({stage:"first",plan:e,event:e,codeSha256:"a".repeat(64)}),null);
+ assert.equal(await db.begin({claimId:"fixture",stage:"first",...e}),true);
  assert.equal(await db.finish({claimId:"fixture",stage:"first",confirmed:false}),true);
  assert.equal(await db.suppress({accountId,personId,eventId:"fixture"}),true);
- assert.deepEqual(calls.map(x=>x.p_op),["context","claim","finish","suppress"]);
+ assert.deepEqual(calls.map(x=>x.p_op),["context","claim","begin","finish","suppress"]);
  assert.equal(calls[1].p_data.codeSha256,"a".repeat(64));
+ assert.deepEqual(calls[2].p_data,{p_claim:"fixture",p_stage:"first",p_account:accountId,p_person:personId,p_media:mediaId,p_comment:commentId});
  const denied=makePublicDispatchDb(async()=>({data:null,error:{message:"permission denied"}}));
  await assert.rejects(denied.context(e),/PUBLIC_DB_UNVERIFIED/);
  await assert.rejects(denied.claim({stage:"first",plan:e,event:e}),/PUBLIC_DB_UNVERIFIED/);
+});
+
+test("final send admission denied or unavailable blocks outbound; no finish without begin",async()=>{
+ for(const opts of [{denyBegin:"first"},{throwBegin:"first"}]){const s=setup(opts);await dispatchPublicPilot(payload,env,s.db,s.deps);assert.equal(s.posts.length,0);assert(!s.calls.some(x=>x.startsWith("finish:")));assert(!s.calls.includes("reply"));}
+ const s=setup({denyBegin:"public_reply"});await dispatchPublicPilot(payload,env,s.db,s.deps);assert.equal(s.posts.length,1);assert(!s.calls.includes("reply"));assert(!s.calls.includes("finish:public_reply:true"));
+ const missing=setup();delete missing.db.begin;await dispatchPublicPilot(payload,env,missing.db,missing.deps);assert.equal(missing.calls.length,0);
+});
+test("opt-out precedes comment sends even when comments are first in signed payload",async()=>{
+ const combined={object:"instagram",entry:[payload.entry[0],message("STOP").entry[0]]};
+ for(const options of [{},{suppress:false}]){const s=setup(options);await dispatchPublicPilot(combined,env,s.db,s.deps);assert.deepEqual(s.calls,["suppress"]);assert.equal(s.posts.length,0);}
+ const many={object:"instagram",entry:[{...payload.entry[0],changes:Array.from({length:8},(_,i)=>({field:"comments",value:{...comment,id:"990000000000000"+(20+i)}}))},message("STOP").entry[0]]};
+ assert.equal(projectSignedEvents(many,accountId,now)[0].text,"STOP");assert.equal(projectSignedEvents(many,accountId,now).length,8);
 });

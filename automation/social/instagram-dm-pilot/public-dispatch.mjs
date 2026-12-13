@@ -1,6 +1,6 @@
 // Unwired public dispatcher. No production import or default DB/transport.
 // Only call from the HMAC-verified webhook, with trusted internal repository,
-// permissions evidence and atomic claim/finish adapter. Never from raw input.
+// permissions evidence and atomic claim/begin/finish adapter. Never from raw input.
 import {randomBytes,createHash,createHmac} from "node:crypto";
 import {request as httpsRequest} from "node:https";
 import {isId} from "./core.mjs";
@@ -17,8 +17,8 @@ const stop=new Set(["중지","수신거부","그만","STOP"]);
 const graph=(id,env,suffix="")=>{const u=new URL("https://graph.facebook.com/v27.0/"+id+suffix);u.searchParams.set("appsecret_proof",createHmac("sha256",env.META_IG_APP_SECRET).update(env.META_IG_ACCESS_TOKEN).digest("hex"));return u;};
 export function projectSignedEvents(payload,accountId,now){
  if(payload?.object!=="instagram"||!Array.isArray(payload.entry)||!isId(accountId)||!Number.isFinite(now))return [];
- const out=[],seen=new Set();
- const add=(key,e)=>{const t=Date.parse(e.eventAt);if(out.length<8&&!seen.has(key)&&Number.isFinite(t)&&t<=now&&now-t<=300000){seen.add(key);out.push(e);}};
+ const out=[],stops=[],seen=new Set();
+ const add=(key,e)=>{const t=Date.parse(e.eventAt);const target=e.kind==="message"&&stop.has(e.text.toUpperCase())?stops:out;if(target.length<8&&!seen.has(key)&&Number.isFinite(t)&&t<=now&&now-t<=300000){seen.add(key);target.push(e);}};
  for(const entry of payload.entry){
   if(entry?.id!==accountId)continue;
   for(const change of Array.isArray(entry.changes)?entry.changes:[]){
@@ -33,7 +33,7 @@ export function projectSignedEvents(payload,accountId,now){
    add("message:"+v.message.mid,{kind:"message",accountId,personId:v.sender.id,messageId:v.message.mid,text:t,eventAt:timestamp(v.timestamp),signatureVerified:true,officialEventVerified:true});
   }
  }
- return out;
+ return [...stops,...out].slice(0,8);
 }
 const claimMatches=(r,plan,stage)=>r?.reserved===true&&r.stage===stage&&typeof r.claimId==="string"&&/^[A-Za-z0-9_-]{8,120}$/.test(r.claimId)&&r.accountId===plan.accountId&&r.personId===plan.personId&&r.commentId===plan.commentId&&r.mediaId===plan.mediaId;
 const confirmedMessage=(r,person)=>r?.recipient_id===person&&typeof r.message_id==="string"&&r.message_id.length>0&&r.message_id.length<=512;
@@ -54,10 +54,18 @@ export async function dispatchPublicPilot(payload,env,db,{now,clock=()=>Date.now
  now=eventClock();
  // No current webhook imports this module. Actual DB must implement the entire
  // atomic contract, including fresh approval checks, suppression and counters.
- if(env?.META_IG_DM_MODE!=="receive_only"||env.META_IG_PUBLIC_DISPATCH_MODE!=="approved"||env.META_IG_ACCOUNT_ID!==ACCOUNT||typeof env.META_IG_APP_SECRET!=="string"||typeof env.META_IG_ACCESS_TOKEN!=="string"||!["context","claim","finish","suppress"].every(k=>typeof db?.[k]==="function"))return;
- for(const e of projectSignedEvents(payload,ACCOUNT,now)){
+ if(env?.META_IG_DM_MODE!=="receive_only"||env.META_IG_PUBLIC_DISPATCH_MODE!=="approved"||env.META_IG_ACCOUNT_ID!==ACCOUNT||typeof env.META_IG_APP_SECRET!=="string"||typeof env.META_IG_ACCESS_TOKEN!=="string"||!["context","claim","begin","finish","suppress"].every(k=>typeof db?.[k]==="function"))return;
+ const events=projectSignedEvents(payload,ACCOUNT,now);
+ // Process stop requests before any outbound operation in this signed batch.
+ const stopped=new Set();
+ for(const e of events){
+  if(e.kind!=="message"||!stop.has(e.text.toUpperCase()))continue;
+  stopped.add(e.personId);
+  try{if(await db.suppress({accountId:ACCOUNT,personId:e.personId,eventId:e.messageId})!==true){audit({result:"suppression_unverified_batch_blocked"});return;}audit({result:"suppression_recorded_or_existing"});}catch{audit({result:"suppression_unverified_batch_blocked"});return;}
+ }
+ for(const e of events){
+  if(stopped.has(e.personId))continue;
   try{
-   if(e.kind==="message"&&stop.has(e.text.toUpperCase())){await db.suppress({accountId:ACCOUNT,personId:e.personId,eventId:e.messageId});audit({result:"suppression_recorded_or_existing"});continue;}
    // context is fetched from trusted storage, not webhook content.
    let ctx=await db.context(e);
    if(!ctx||ctx.gates?.globalEnabled!==true||ctx.gates?.metaAccessVerified!==true||ctx.gates?.privacyReviewed!==true||ctx.gates?.ownerApproved!==true||ctx.gates?.rightsApproved!==true||ctx.gates?.voiceApproved!==true){audit({result:"release_gates_unverified"});continue;}
@@ -79,6 +87,7 @@ export async function dispatchPublicPilot(payload,env,db,{now,clock=()=>Date.now
    const claim=await db.claim({stage,plan,event:e,codeSha256:code?sha(code):null});
    if(!claimMatches(claim,plan,stage)){audit({stage,result:"claim_denied"});continue;}
    const body={recipient:stage==="first"?{comment_id:plan.commentId}:{id:plan.personId},message:{text:stage==="first"?"댓글 감사합니다! 관련 유료 분석 상품 안내를 원하시면 '확인 "+code+"'라고 답장해 주세요. 원하지 않으시면 답장하지 않으셔도 됩니다.":"요청하신 상품의 상세 안내입니다. 가격과 내용을 확인하신 후 이용 여부를 선택해 주세요.\n"+plan.link}};
+   if(await db.begin(claim)!==true){audit({stage,result:"send_admission_denied"});continue;}
    let response=null;try{response=await postMessage(graph(ACCOUNT,env,"/messages"),env.META_IG_ACCESS_TOKEN,body)}catch{}
    const success=confirmedMessage(response,plan.personId);
    const finish=await db.finish({claimId:claim.claimId,stage,confirmed:success,providerMessageId:success?response.message_id:null});
@@ -90,6 +99,7 @@ export async function dispatchPublicPilot(payload,env,db,{now,clock=()=>Date.now
    if(reply.decision!=="PUBLIC_REPLY_CLAIM_REVIEW")continue;
    const reserved=await db.claim({stage:"public_reply",plan:reply,event:e});
    if(!claimMatches(reserved,reply,"public_reply"))continue;
+   if(await db.begin(reserved)!==true){audit({stage:"public_reply",result:"send_admission_denied"});continue;}
    let result=null;try{result=await postReply(graph(reply.commentId,env,"/replies"),env.META_IG_ACCESS_TOKEN,{message:reply.text})}catch{}
    const ok=isId(result?.id);
    const done=await db.finish({claimId:reserved.claimId,stage:"public_reply",confirmed:ok,providerMessageId:ok?result.id:null});

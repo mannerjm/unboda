@@ -401,6 +401,48 @@
       ],
       "publicDispatch": false,
       "launchAuthorized": false
+    },
+    "adminSupportAndGuestIntakePreparation": {
+      "state": "LOCKED_SUPPORT_UI_INTEGRATED_GUEST_INTAKE_CANDIDATE_VERIFIED",
+      "date": "2026-12-13",
+      "uiCommit": "b291e17ff65b13371198d1c12b6c95201e6d00e0",
+      "consoleCommit": "15eab38ecea8140641e1798aaed75ab30db63e81",
+      "guestSqlCommit": "f6b3683c5d1b39962700b8becaccfcc895ee0a8e",
+      "guestSqlTestCommit": "0bbfd22d3966f441392640126e8a74585b50c0a9",
+      "guestSqlTest": "V3_GUEST_INTAKE_LOCKED_ROLLBACK_PASSED",
+      "guestAdapterCommit": "23c5387f4ee4a8c22c17a3ddfaa740096ea37192",
+      "guestTestCommit": "6a76a03f237a43914d38d18a016c0e4ae5434e25",
+      "localNodeTest": {
+        "passed": 4,
+        "failed": 0,
+        "sourceBlob": "3a7f16f7294bd5c1f1767f14d05a1fd455534866",
+        "testBlob": "359fe85c7cdcc3505f3a8ff3c4764eee3fbd81b4",
+        "exactGitBlobMatches": true,
+        "mockRepository": true,
+        "mockMailbox": true
+      },
+      "adminControlsEnabled": false,
+      "actualRouteInstalled": false,
+      "mailboxAdapterConnected": false,
+      "adminBrowserE2E": false,
+      "fullBuildVerified": false,
+      "postRollback": {
+        "guestReceiptTableInstalled": false,
+        "guestIntakeInstalled": false,
+        "deletionRequestTableInstalled": false,
+        "claims": 0,
+        "campaigns": 0
+      },
+      "design": "Reuse existing support queue and operator audit, privacy cases with no order only. Private receipt keyed by source digest deduplicates trusted mailbox reference. No raw email body, auth user creation, ticket insert or notification dispatch in tests. Existing member notification path sends login link; guest needs a separately reviewed response/closure path. UI remains hard-disabled, no route until trusted runtime is verified.",
+      "remaining": [
+        "Implement actual verified official support mailbox lookup and guest response/closure without member-only login links; confirm explicit Instagram deletion request scope before issue",
+        "Provide dedicated least-privilege DB runtime and signed callback; do not grant generic service-role access",
+        "Positive isolated authorized intake/issue/capture/execute and audit transaction test, including duplicate receipt and pending reconciliation; no live auth fixtures or notifications",
+        "Full build and browser UI verification, enable only after owner review",
+        "Integrate expiry into existing retention schedule after policy approval; privacy notice, concurrency, Meta Advanced Access and publication remain gated"
+      ],
+      "publicDispatch": false,
+      "launchAuthorized": false
     }
   }
 }

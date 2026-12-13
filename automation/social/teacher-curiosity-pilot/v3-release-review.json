@@ -443,6 +443,45 @@
       ],
       "publicDispatch": false,
       "launchAuthorized": false
+    },
+    "retentionIntegrationPreparation": {
+      "state": "INTEGRATED_RETENTION_AND_SCOPE_LOCKED_ROLLBACK_VERIFIED_NOT_INSTALLED",
+      "date": "2026-12-13",
+      "sqlCommit": "12c166876325f8814e78d79f25eccd72bbd6b1af",
+      "testCommit": "7703ca8a908bb947120f5f3c5ec2bdda341b1b61",
+      "test": "V3_INTEGRATED_RETENTION_LOCKED_ROLLBACK_PASSED",
+      "design": "Reuse single retention entry point; invoke deletion expiry helper and prune resolved guest receipts only after source admissibility window and absence of a request row. Require existing verified guest intake receipt and null user_id for operator authorization and signed DM capture; generic member privacy tickets excluded. No new schedule.",
+      "proposedReceiptWindowDays": 7,
+      "requiresOwnerPolicyReview": true,
+      "mailboxReadiness": {
+        "officialSupportMailbox": "support@unboda.kr",
+        "connectedGmailMatchesOfficial": false,
+        "resendVerifiedDomain": "mail.unboda.kr",
+        "resendReceivingEnabled": false,
+        "actualSupportInboundProvider": "unverified",
+        "noEmailContentRead": true,
+        "noEmailSent": true,
+        "noDnsOrMailSettingsChanged": true
+      },
+      "postRollback": {
+        "campaigns": 0,
+        "claims": 0,
+        "suppression": 0,
+        "retentionInstalled": false,
+        "guestReceiptTableInstalled": false,
+        "deletionRequestTableInstalled": false,
+        "publicRetentionJobs": 0,
+        "serviceRoleExecute": false
+      },
+      "remaining": [
+        "Connect and verify official mailbox or approved inbound forwarding; no mail routing change without approval",
+        "Implement reviewed guest manual reply/closure and protect generic member privacy cases; admin controls remain disabled",
+        "Positive isolated authorized lifecycle and concurrency verification, full build, signed webhook and least-privilege runtime",
+        "Approve retention/key policies, install reviewed SQL and schedule once, verify real cron runs",
+        "Meta Advanced Access and publication evidence, launch approval"
+      ],
+      "publicDispatch": false,
+      "launchAuthorized": false
     }
   }
 }

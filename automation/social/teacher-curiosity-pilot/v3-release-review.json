@@ -555,6 +555,49 @@
       "noProductionChanges": true,
       "noNewDraft": true,
       "launchAuthorized": false
+    },
+    "metaReviewSubmissionPreparation": {
+      "date": "2026-12-13",
+      "source": "Operator-provided authenticated Meta screenshots in conversation; not independent dashboard access.",
+      "appId": "1517285390370088",
+      "portfolioId": "1240743908947964",
+      "submissionId": "1527857019312925",
+      "domain": "unboda.kr",
+      "domainVerified": true,
+      "businessVerificationSubmitted": true,
+      "businessVerificationFinalApprovalConfirmed": false,
+      "reviewChecklist": {
+        "authentication": "green in submission UI; separate final business status not confirmed",
+        "appSettings": "green; website platform added",
+        "allowedUse": "descriptions and policy agreement saved for three permissions; recordings missing",
+        "dataHandling": "green; processor countries and scope still require final verification",
+        "reviewerInstructions": "green; reproducible reviewer access still missing"
+      },
+      "requestedPermissions": [
+        "instagram_basic",
+        "instagram_manage_comments",
+        "instagram_manage_messages"
+      ],
+      "appReviewSubmitted": false,
+      "advancedAccessConfirmed": false,
+      "productionReadOnly": {
+        "project": "eiyvdmorqclirvidihlm",
+        "testerSwitchEnabled": false,
+        "activeEnrollments": 0,
+        "deliveryRows": 0,
+        "existingWebhook": "enrolled tester only"
+      },
+      "recordingSearch": {
+        "projectFiles": "prior textual evidence found; no recording identified in returned results",
+        "drive": "no matching named MP4/MOV found"
+      },
+      "recordingPlan": "Reuse existing original tester conversation and recording if available; no repeat sends merely to reconstruct old success. Existing conversation evidence alone is not a reproducible review path. For missing evidence arrange authorized isolated reviewer session with actual permission use, account and media context, keyword comment, private reply, confirmation, product link and page. Public acknowledgment must be demonstrated only if actually implemented in review environment. Label historical evidence and mocks accurately. Do not expose keys or operator credentials.",
+      "blocked": "No authenticated browser/recording tool in this session; existing test access closed; no verified complete screencast or reviewer access. Need owner-controlled authenticated test browser or existing original recording, then safe review-only reproducible path.",
+      "officialRecordingGuide": "https://developers.facebook.com/docs/app-review/submission-guide/screen-recordings/",
+      "noProductionChanges": true,
+      "noRepeatDm": true,
+      "noNewVideoDraft": true,
+      "launchAuthorized": false
     }
   }
 }

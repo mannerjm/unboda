@@ -554,7 +554,9 @@
       "noNewPrivacyFeatures": true,
       "noProductionChanges": true,
       "noNewDraft": true,
-      "launchAuthorized": false
+      "launchAuthorized": false,
+      "ownerClarification": "Do not publish videos independently of functioning comment-to-DM and matching product link; no new paid subscriptions; reuse existing artifact and draft.",
+      "currentDraftId": "465862999"
     },
     "metaReviewSubmissionPreparation": {
       "date": "2026-12-13",
@@ -602,7 +604,7 @@
     "standaloneReelPublication": {
       "date": "2026-12-13",
       "authorization": "Operator requested actual operation without new paid services after agreeing to separate video upload from DM readiness. Scope: the existing owner-audiovisual-approved V3 artifact, one Instagram Reel only, no automatic DM.",
-      "state": "SCHEDULED_VERIFIED_NOT_YET_PUBLISHED",
+      "state": "REVERTED_TO_DRAFT_OWNER_REJECTED_STANDALONE_PUBLICATION",
       "provider": "Metricool",
       "brandId": "7377653",
       "previousDraftId": "463820526",
@@ -630,7 +632,22 @@
       "noNewSubscription": true,
       "doNotRecreateOrRetry": true,
       "notes": "Supersedes the historical draft-only provider state for this exact UUID. The root integrated DM launch gate remains closed. No four-per-day worker authorization or media receipt is implied. Verify real publication before any follow-up. Direct provider update did not reserve legacy worker claims; keep legacy video producer/publisher paused to avoid duplicate scheduling.",
-      "plannerUrl": "https://app.metricool.com/planner/calendar?blogId=7377653&openWithPostUuid=5982762385008249915"
+      "plannerUrl": "https://app.metricool.com/planner/calendar?blogId=7377653&openWithPostUuid=5982762385008249915",
+      "reversal": {
+        "date": "2026-12-13",
+        "reason": "Owner clarified video-only publication is not acceptable; customer journey must include working comment-triggered DM and matching product link before release.",
+        "previousScheduledPostId": "465862264",
+        "currentDraftId": "465862999",
+        "uuid": "5982762385008249915",
+        "placeholderKst": "2026-12-18T00:00:00+09:00",
+        "draft": true,
+        "autoPublish": false,
+        "instagramAutoPublish": false,
+        "matchingMediaCount": 1,
+        "priorScheduledIdPresent": false,
+        "dec14MidnightSlotCount": 0,
+        "verifiedByProviderReadback": true
+      }
     }
   }
 }

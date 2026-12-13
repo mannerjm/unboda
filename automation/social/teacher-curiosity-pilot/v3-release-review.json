@@ -492,7 +492,18 @@
       "adapterCommit": "434017cc8bc0061ae5a919c66d3fea60d85378d1",
       "dispatcherCommit": "2313e3bdbf7e0f09a25aede4b6c0ee119c6a3c6b",
       "jsRegressionCommit": "a9065ba09d1ab2b147da20a45cfdbfb6420f2200",
-      "jsRegressionRun": "not verified; no pull_request runs at inspected commit",
+      "jsRegressionRun": {
+        "state": "PASSED",
+        "headSha": "e76454fa51f2e498abab3eae92dd71207b05f212",
+        "runId": 49045795369,
+        "jobId": 150862779759,
+        "tests": 25,
+        "passed": 25,
+        "failed": 0,
+        "skipped": 0,
+        "includesChangedDispatcherAndOptOutPrecedence": true,
+        "fullBuildVerified": false
+      },
       "design": "Single-use DB begin admission for each stage; check campaign, approval freshness, suppression, exact reserved identity and expiry. Cancel pre-send reservations upon suppression or expiration. Do not erase unresolved started sends. Count cancellations conservatively using uncertain outcome with separate marker. Same signed webhook batch handles stop first and fails closed if suppression persistence fails.",
       "testsScope": "Sequential transaction ordering fixtures, not overlapping independent DB sessions or actual Meta HTTP. Positive operator lifecycle still blocked. Two initial SQL/fixture errors corrected before passing.",
       "residualRace": "A stop after committed begin but before or during external provider HTTP cannot be atomically withdrawn. Never retry; keep unresolved started claims for reconciliation. Actual concurrent sessions and runtime/provider behavior still require verification.",
@@ -512,6 +523,37 @@
         "No actual public send, production deployment, cron, or launch approval"
       ],
       "publicDispatch": false,
+      "launchAuthorized": false
+    },
+    "customerAcquisitionPriority": {
+      "date": "2026-12-13",
+      "scope": "Only required first public Reel -> keyword comment -> private reply -> explicit consent -> catalog link -> website visit. Preserve existing privacy code but pause extra admin/mailbox automation; minimum privacy response and retention obligations still required before live.",
+      "verifiedExistingDraft": {
+        "id": 463820526,
+        "uuid": "5982762385008249915",
+        "matchCount": 1,
+        "draft": true,
+        "autoPublish": false,
+        "status": "PENDING",
+        "placeholderKst": "2026-12-18T00:00:00+09:00",
+        "notLaunchAuthorization": true
+      },
+      "ci": {
+        "runId": 49045795369,
+        "jobId": 150862779759,
+        "passed": 25,
+        "failed": 0
+      },
+      "requiredNext": [
+        "Verify existing Meta app review status, Advanced Access and relevant comments/messages webhook subscriptions in authenticated dashboard; do not recreate app or submission",
+        "After actual approval, connect trusted least-privilege runtime and signed public webhook using existing code, ensure test/public paths do not overlap; minimum privacy handling and safe retention, validate changed build and concurrency",
+        "Reconcile existing Metricool draft, explicit publication approval, actual media ID and first end-to-end ordinary customer test; verify landing and UTM in browser",
+        "Then connect four-per-day pipeline and verify"
+      ],
+      "blocked": "No authenticated Meta dashboard access available in current tools; approval unknown. Public webhook currently enrolled tester only. Product URL could not be accessed by web retrieval; not evidence of broken site.",
+      "noNewPrivacyFeatures": true,
+      "noProductionChanges": true,
+      "noNewDraft": true,
       "launchAuthorized": false
     }
   }

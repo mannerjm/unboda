@@ -696,6 +696,72 @@
         "testSwitch": false,
         "productPageOpenedByOwner": true,
         "scope": "Existing authorized tester; not general customer permission"
+      },
+      "portraitSourceReadiness": {
+        "date": "2026-12-14",
+        "state": "BLOCKED_MISSING_VERIFIED_HD_SOURCE",
+        "existingApprovedV3Unchanged": true,
+        "websiteAssets": [
+          {
+            "episodeId": "teacher-v3-02",
+            "teacher": "연화",
+            "path": "public/teachers/yeonhwa-full-v4.webp",
+            "gitBlob": "a06a95c92770e0e8cc9197f20ce5d5f048c39d9d",
+            "bytes": 5020,
+            "dimensions": [
+              128,
+              257
+            ]
+          },
+          {
+            "episodeId": "teacher-v3-03",
+            "teacher": "도현",
+            "path": "public/teachers/dohyeon-full-v4.webp",
+            "gitBlob": "7b767764b7b4f927ab7a4d5d5e71293a449b7328",
+            "bytes": 4398,
+            "dimensions": [
+              128,
+              264
+            ]
+          },
+          {
+            "episodeId": "teacher-v3-04",
+            "teacher": "온결",
+            "path": "public/teachers/ongyeol-full-v4.webp",
+            "gitBlob": "d252e7c3acfb788c8970c9d71b47c6bd9f2016a7",
+            "bytes": 4622,
+            "dimensions": [
+              128,
+              261
+            ]
+          }
+        ],
+        "sourceHistoryCommit": "06ac8e083f261af4a9d9d3377c12a1bce41109ec",
+        "reviewAssetsDirectory": "Only geumun-video-candidate.png present",
+        "privateStorageObservation": "Existing teacher-recovery V1/V2/V3-01 objects only in scoped result; no named three-teacher candidates or outputs",
+        "connectedDriveDropboxSearch": "No matching named sources returned; does not prove absence of unnamed originals",
+        "existingEngine": {
+          "source": "full-review.py",
+          "inputContract": "editorial_review_plan.py accepts only teacher-v2-01 and teacher-v3-01",
+          "sourceCheck": "exact Geumun 1024x1536 PNG SHA and crop pinned",
+          "verifier": "verify-full-review.mjs pins exact Geumun source SHA and first-episode script",
+          "transfer": "recovery-private-transfer.mjs locks variant keys to -01",
+          "voice": "existing Korean model with KR speaker; suitability for other teachers requires separate audition"
+        },
+        "priorPlanCI": {
+          "runId": 49271942167,
+          "testsPassed": 26,
+          "testsFailed": 0,
+          "securityAuditRunId": 49271942101,
+          "securityAudit": "success",
+          "syntheticVerifierRunId": 49271942155,
+          "syntheticVerifier": "success",
+          "oldMotionSmoke": "skipped"
+        },
+        "next": "Obtain original or explicitly approved high-resolution replacement portraits and evidence of commercial animation permission for each exact asset; then extend existing input, voice, renderer, verifier and scoped storage path for distinct episode IDs, keeping old one-shot guards. No low-resolution upscale, no new render or upload, no auto-trigger.",
+        "renderStarted": false,
+        "publicationAllowed": false,
+        "dmAllowed": false
       }
     }
   }

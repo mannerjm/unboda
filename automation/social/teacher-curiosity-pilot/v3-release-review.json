@@ -761,7 +761,29 @@
         "next": "Obtain original or explicitly approved high-resolution replacement portraits and evidence of commercial animation permission for each exact asset; then extend existing input, voice, renderer, verifier and scoped storage path for distinct episode IDs, keeping old one-shot guards. No low-resolution upscale, no new render or upload, no auto-trigger.",
         "renderStarted": false,
         "publicationAllowed": false,
-        "dmAllowed": false
+        "dmAllowed": false,
+        "approvedSources": {},
+        "inputContractPreparation": {
+          "state": "LOCKED_ADDITIONAL_V3_INPUT_RENDER_AND_VERIFIER_CANDIDATE",
+          "date": "2026-12-14",
+          "approvedSourceCount": 0,
+          "requiredSourceDimensions": [
+            1024,
+            1536
+          ],
+          "allowedEpisodeIds": [
+            "teacher-v3-02",
+            "teacher-v3-03",
+            "teacher-v3-04"
+          ],
+          "voice": "Existing pinned Korean KR speaker for private audition only; not approved per teacher",
+          "sourceApprovalRequired": true,
+          "privateTransferWired": false,
+          "workflowTriggerChanged": false,
+          "renderStarted": false,
+          "publicationAllowed": false,
+          "dmAllowed": false
+        }
       }
     }
   }

@@ -1,6 +1,7 @@
 """Private v2 input contract. Historical v1 remains the default when no plan is supplied."""
 import json
 import os
+import subprocess
 from pathlib import Path
 
 def review_plan(root):
@@ -8,6 +9,15 @@ def review_plan(root):
     if not value:
         return None
     plan = json.loads(Path(value).read_text(encoding="utf-8"))
+    if plan.get("id") in ("teacher-v3-02", "teacher-v3-03", "teacher-v3-04"):
+        # Same canonical Node plan and exact source bytes as the independent verifier.
+        # No untrusted input path or approval bypass.
+        raw = subprocess.check_output(["node", str(root / "generate.mjs"),
+                                       "--review-episode=" + plan["id"]], timeout=15)
+        expected = json.loads(raw)
+        if plan != expected:
+            raise RuntimeError("V3_ADDITIONAL_PLAN_MISMATCH")
+        return plan
     version = {"teacher-v2-01": "v2", "teacher-v3-01": "v3"}.get(plan.get("id"))
     if version is None:
         raise RuntimeError("UNKNOWN_EDITORIAL_PLAN")

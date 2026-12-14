@@ -29,7 +29,13 @@ PLAN = review_plan(ROOT)
 if PLAN is not None:
     E = dict(zip(("hook","answer","example","cta"), PLAN["narration"]), id=PLAN["id"])
 EXPECTED = [p for group in PLAN["captionPhrases"] for p in group] if PLAN else [E[k] for k in ("hook","answer","example","cta")]
-V3 = bool(PLAN and PLAN["id"] == "teacher-v3-01")
+ADDITIONAL = bool(PLAN and PLAN["id"] in ("teacher-v3-02","teacher-v3-03","teacher-v3-04"))
+V3 = bool(PLAN and PLAN["id"] in ("teacher-v3-01","teacher-v3-02","teacher-v3-03","teacher-v3-04"))
+SOURCE_TYPE = "generated resemblance candidate; not original restored"
+if ADDITIONAL:
+    SOURCE = ROOT / PLAN["reviewPortrait"]["path"]
+    SOURCE_SHA = PLAN["reviewPortrait"]["sha256"]
+    SOURCE_TYPE = PLAN["reviewPortrait"]["sourceKind"] + "; owner-approved exact private review input"
 W, H = 1080, 1920
 CAP = 45_000_000
 NAMES = ("geumun-full-review.mp4", "geumun-thumbnail.png", "full-narration.wav", "captions.srt", "full-review-manifest.json")
@@ -163,7 +169,7 @@ def portrait(out):
     with Image.open(SOURCE) as im:
         require(im.size==(1024,1536),"HD_SOURCE_SIZE_MISMATCH")
         im.convert("RGB").crop((80,0,944,1536)).save(out/"portrait-9x16.png")
-    log("HD_PORTRAIT_READY",sourceSize=[1024,1536],cropSize=[864,1536],sourceSha256=SOURCE_SHA,sourceType="generated resemblance candidate; not original restored")
+    log("HD_PORTRAIT_READY",sourceSize=[1024,1536],cropSize=[864,1536],sourceSha256=SOURCE_SHA,sourceType=SOURCE_TYPE)
 
 def register(out):
     import torch
@@ -299,12 +305,13 @@ def edit(out):
         im.verify()
     fv,fa,fd=probe(final)
     require((fv["width"],fv["height"])==(W,H) and fv["codec_name"]=="h264" and fa["codec_name"]=="aac" and abs(fd-d)<.6,"FINAL_VIDEO_VALIDATION")
-    manifest={"episodeId":E["id"],"sourceSha256":SOURCE_SHA,"nativeSourceResolution":[1024,1536],"croppedSourceResolution":[864,1536],"outputResolution":[W,H],"resampledOutput":True,"durationSeconds":fd,"frames":count,"distinctUncaptionedFrameHashes":len(hashes),"fps":fps,"fullVideoRendered":True,"humanLipSyncReview":False,"commercialApproval":False,"publishAllowed":False,"captions":"measured individual phrase boundaries; not phoneme aligned" if PLAN else "measured sentence boundaries; not phoneme aligned","sourceType":"generated resemblance candidate, not original restored","fileSha256":{n:sha(out/n) for n in NAMES[:-1]}}
+    manifest={"episodeId":E["id"],"sourceSha256":SOURCE_SHA,"nativeSourceResolution":[1024,1536],"croppedSourceResolution":[864,1536],"outputResolution":[W,H],"resampledOutput":True,"durationSeconds":fd,"frames":count,"distinctUncaptionedFrameHashes":len(hashes),"fps":fps,"fullVideoRendered":True,"humanLipSyncReview":False,"commercialApproval":False,"publishAllowed":False,"captions":"measured individual phrase boundaries; not phoneme aligned" if PLAN else "measured sentence boundaries; not phoneme aligned","sourceType":SOURCE_TYPE if ADDITIONAL else "generated resemblance candidate, not original restored","fileSha256":{n:sha(out/n) for n in NAMES[:-1]}}
     if V3:manifest["editorialStyle"]={"headlineFontPx":94,"captionFontPx":82,"highlight":"selective-yellow","maxCropZoom":1.075,"sourceMotion":"same validated avatar engine; digital crop only","disclosure":"AI 생성 영상"}
     (out/NAMES[-1]).write_text(json.dumps(manifest,ensure_ascii=False,indent=2),encoding="utf-8")
     log("FULL_EDIT_READY",episodeId=E["id"],seconds=fd,frames=count,uniqueFrames=len(hashes),width=W,height=H,videoSha256=sha(final),commercialApproval=False,humanReview=False,publishAllowed=False)
 
 def export(out,dest):
+    require(not ADDITIONAL,"ADDITIONAL_EXPORT_NOT_WIRED")
     fingerprint=cmd("openssl","x509","-in",str(CERT),"-noout","-fingerprint","-sha256").decode().strip().split("=",1)[1]
     require(fingerprint==FINGERPRINT,"CERT_MISMATCH")
     cmd("openssl","x509","-in",str(CERT),"-checkend","3600","-noout")

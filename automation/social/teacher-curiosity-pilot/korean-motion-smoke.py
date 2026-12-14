@@ -13,6 +13,8 @@ def sha(p):
 def run(*args):
     return subprocess.check_output(args,text=True,stderr=subprocess.STDOUT)
 if sys.argv[1]=='voice':
+    from editorial_review_plan import review_plan
+    plan=review_plan(ROOT)
     from huggingface_hub import hf_hub_download
     from melo.api import TTS
     import soundfile as sf
@@ -24,8 +26,6 @@ if sys.argv[1]=='voice':
     config=hf_hub_download('myshell-ai/MeloTTS-Korean','config.json',revision=rev)
     checkpoint=hf_hub_download('myshell-ai/MeloTTS-Korean','checkpoint.pth',revision=rev)
     voice=TTS(language='KR',device='cpu',config_path=config,ckpt_path=checkpoint)
-    from editorial_review_plan import review_plan
-    plan=review_plan(ROOT)
     if plan is not None:
         # Synthesize the exact natural phrases with the already proven voice,
         # then time each caption from actual sample counts. No estimated splits.
@@ -48,14 +48,14 @@ if sys.argv[1]=='voice':
             intervals.append((offset,offset+len(samples),line))
             chunks.append(samples);offset+=len(samples)
         full=np.concatenate(chunks)
-        lo,hi=(18,30) if plan['id']=='teacher-v3-01' else (20,35)
+        lo,hi=(18,30) if plan['id'] in ('teacher-v3-01','teacher-v3-02','teacher-v3-03','teacher-v3-04') else (20,35)
         assert lo<=len(full)/sr<=hi,'EDITORIAL_NARRATION_OUTSIDE_REVIEW_RANGE'
         sf.write(OUT/'full-narration.wav',full,sr,subtype='PCM_16')
         def stamp(n):
             ms=round(n*1000/sr)
             return f'{ms//3600000:02}:{ms//60000%60:02}:{ms//1000%60:02},{ms%1000:03}'
         (OUT/'captions.srt').write_text('\n\n'.join(f'{i}\n{stamp(a)} --> {stamp(b)}\n{line}' for i,(a,b,line) in enumerate(intervals,1))+'\n',encoding='utf-8')
-        print(json.dumps({'stage':'V3_NARRATION_READY' if plan['id']=='teacher-v3-01' else 'V2_NARRATION_READY','episodeId':plan['id'],'seconds':round(len(full)/sr,3),'phrases':len(intervals),'sha256':sha(OUT/'full-narration.wav'),'voiceModelSha256':sha(pathlib.Path(checkpoint)),'humanReview':False}),flush=True)
+        print(json.dumps({'stage':'V3_NARRATION_READY' if plan['id'] in ('teacher-v3-01','teacher-v3-02','teacher-v3-03','teacher-v3-04') else 'V2_NARRATION_READY','episodeId':plan['id'],'seconds':round(len(full)/sr,3),'phrases':len(intervals),'sha256':sha(OUT/'full-narration.wav'),'voiceModelSha256':sha(pathlib.Path(checkpoint)),'humanReview':False}),flush=True)
         sys.exit(0)
     voice.tts_to_file(E['hook'],voice.hps.data.spk2id['KR'],str(OUT/'raw.wav'),speed=1.0,quiet=True)
     audio,sr=sf.read(OUT/'raw.wav')

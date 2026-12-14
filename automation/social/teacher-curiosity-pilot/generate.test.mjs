@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {buildBatch,buildV3Review,buildV3LaunchDayReview,validateEditorial,splitCaption} from './generate.mjs';
+import {buildBatch,buildV3Review,buildV3LaunchDayReview,buildAdditionalV3Review,validateAdditionalPortrait,validateEditorial,splitCaption} from './generate.mjs';
 test('7 days, 28 curiosity-first unique scripts, four categories per day, eight teachers, existing catalog',()=>{
  const all=[];for(let day=0;day<7;day++){const batch=buildBatch(day,{usedIds:all.map(x=>x.id),usedHooks:all.map(x=>x.cover)});assert.equal(batch.length,4);all.push(...batch)}
  assert.equal(new Set(all.map(x=>x.id)).size,28);assert.equal(new Set(all.map(x=>x.cover)).size,28);assert.equal(new Set(all.map(x=>x.teacher)).size,8);
@@ -56,4 +56,13 @@ test('V3 launch day reuses exact midnight draft and only prepares three distinct
   assert.throws(()=>buildV3LaunchDayReview({usedIds:[x.id]}));assert.throws(()=>buildV3LaunchDayReview({usedHooks:[x.cover]}));
  }
  assert.equal(plan.publicationAllowed,false);assert.equal(plan.dmAllowed,false);
+});
+
+test('additional V3 source gate blocks missing or mismatched approval, low resolution and Geumun reuse',()=>{
+ const plan=buildV3LaunchDayReview().entries;
+ for(const e of plan.slice(1))assert.throws(()=>buildAdditionalV3Review(e.id),/V3_ADDITIONAL_PORTRAIT_NOT_APPROVED/);
+ assert.throws(()=>buildAdditionalV3Review('teacher-v3-01'),/V3_ADDITIONAL_EPISODE_ONLY/);
+ const e=plan[1],r={episodeId:e.id,teacher:e.teacher,path:'review-assets/yeonhwa-video-candidate.png',sha256:'a'.repeat(64),bytes:100000,dimensions:[1024,1536],sourceKind:'owner-approved-replacement',ownerPrivateMotionReviewApproved:true,commercialAnimationPermitted:true,approvalEvidence:'synthetic fixture only'};
+ assert.equal(validateAdditionalPortrait(e,r).sha256,r.sha256);
+ for(const bad of [{teacher:'금운'},{episodeId:'teacher-v3-03'},{path:'../public/teachers/yeonhwa-full-v4.webp'},{dimensions:[128,257]},{ownerPrivateMotionReviewApproved:false},{commercialAnimationPermitted:false},{approvalEvidence:''},{sha256:'1b09df8e84f98e34c24f3fc41a9cec2854f21a5fa59be623a51c684bfd57a116'}])assert.throws(()=>validateAdditionalPortrait(e,{...r,...bad}),/V3_ADDITIONAL_PORTRAIT_NOT_APPROVED/);
 });

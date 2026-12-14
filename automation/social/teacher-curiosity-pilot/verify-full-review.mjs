@@ -8,10 +8,12 @@ const library=JSON.parse(readFileSync(new URL("./library.json",import.meta.url),
 const episode=library.episodes.find(e=>e.id==="teacher-v1-01");
 const plan=process.env.TEACHER_REVIEW_PLAN?JSON.parse(readFileSync(process.env.TEACHER_REVIEW_PLAN,"utf8")):null;
 if(plan){
-  const {buildBatch,buildV3Review}=await import("./generate.mjs");
-  const expected=plan.id==="teacher-v3-01"?buildV3Review():buildBatch(0)[0];
-  if(JSON.stringify(plan)!==JSON.stringify(expected)||!["teacher-v2-01","teacher-v3-01"].includes(plan.id))throw Error("V2_EDITORIAL_PLAN_MISMATCH");
+  const {buildBatch,buildV3Review,buildAdditionalV3Review}=await import("./generate.mjs");
+  const expected=plan.id==="teacher-v3-01"?buildV3Review():plan.id==="teacher-v2-01"?buildBatch(0)[0]:buildAdditionalV3Review(plan.id);
+  if(JSON.stringify(plan)!==JSON.stringify(expected))throw Error("V2_EDITORIAL_PLAN_MISMATCH");
 }
+const v3Plan=Boolean(plan&&["teacher-v3-01","teacher-v3-02","teacher-v3-03","teacher-v3-04"].includes(plan.id));
+const expectedSourceSha=plan?.reviewPortrait?.sha256??"1b09df8e84f98e34c24f3fc41a9cec2854f21a5fa59be623a51c684bfd57a116";
 const expectedCaptions=plan?plan.captionPhrases.flat():["hook","answer","example","cta"].map(k=>episode[k]);
 function validate(m,p,thumb,wav,hashes,cues) {
   const fail = [];
@@ -21,10 +23,10 @@ function validate(m,p,thumb,wav,hashes,cues) {
   const close=(x,y,t)=>Number.isFinite(x)&&Number.isFinite(y)&&Math.abs(x-y)<=t;
   need(m.episodeId===(plan?.id??"teacher-v1-01")&&m.fullVideoRendered===true,"EPISODE_OR_RENDER");
   need(["humanLipSyncReview","commercialApproval","publishAllowed"].every(k=>m[k]===false),"REVIEW_FLAGS");
-  need(m.sourceSha256==="1b09df8e84f98e34c24f3fc41a9cec2854f21a5fa59be623a51c684bfd57a116","SOURCE_HASH");
+  need(m.sourceSha256===expectedSourceSha,"SOURCE_HASH");
   need(v.length===1&&a.length===1&&v[0]?.codec_name==="h264"&&a[0]?.codec_name==="aac","STREAMS");
   need(v[0]?.width===1080&&v[0]?.height===1920&&v[0]?.pix_fmt==="yuv420p","VIDEO_FORMAT");
-  need(duration>=(plan?.id==="teacher-v3-01"?18:20)&&duration<=(plan?.id==="teacher-v3-01"?30:plan?35:30)&&close(duration,m.durationSeconds,.1),"DURATION");
+  need(duration>=(v3Plan?18:20)&&duration<=(v3Plan?30:plan?35:30)&&close(duration,m.durationSeconds,.1),"DURATION");
   need(close(vd,ad,.6)&&close(duration,wav,.6),"AUDIO_VIDEO_DURATION");
   const [n,d]=String(v[0]?.avg_frame_rate??"0/1").split("/").map(Number), fps=n/d;
   need(fps>=20&&fps<=60&&close(fps,m.fps,.1),"FPS");

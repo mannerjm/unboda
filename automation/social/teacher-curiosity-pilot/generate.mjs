@@ -1,5 +1,6 @@
 // Private editorial producer; historical v1 library remains unchanged for exact MP4 verification.
 import fs from 'node:fs';
+import {createHash} from 'node:crypto';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 const root=fileURLToPath(new URL('../../../',import.meta.url));
@@ -103,8 +104,46 @@ export function buildV3LaunchDayReview({usedIds=[],usedHooks=[]}={}){
  return {schemaVersion:1,timezone:'Asia/Seoul',launchDate:null,reviewOnly:true,publicationAllowed:false,dmAllowed:false,entries};
 }
 
+
+const additionalPortraitFiles=Object.freeze({
+ 'teacher-v3-02':'review-assets/yeonhwa-video-candidate.png',
+ 'teacher-v3-03':'review-assets/dohyeon-video-candidate.png',
+ 'teacher-v3-04':'review-assets/ongyeol-video-candidate.png'
+});
+// Only a committed, owner-reviewed, exact-byte source record may unlock private input.
+// No user-supplied file paths, approval overrides, published state, or legacy portrait fallback.
+export function validateAdditionalPortrait(entry,record){
+ const expected=additionalPortraitFiles[entry?.id];
+ if(!expected||!record||record.episodeId!==entry.id||record.teacher!==entry.teacher||
+    record.path!==expected||!/^([a-f0-9]{64})$/.test(record.sha256??'')||
+    record.sha256==='1b09df8e84f98e34c24f3fc41a9cec2854f21a5fa59be623a51c684bfd57a116'||
+    !Number.isInteger(record.bytes)||record.bytes<20000||record.bytes>15000000||
+    JSON.stringify(record.dimensions)!=='[1024,1536]'||
+    !['original','owner-approved-replacement'].includes(record.sourceKind)||
+    record.ownerPrivateMotionReviewApproved!==true||record.commercialAnimationPermitted!==true||
+    typeof record.approvalEvidence!=='string'||!record.approvalEvidence.trim())throw Error('V3_ADDITIONAL_PORTRAIT_NOT_APPROVED');
+ return {path:expected,sha256:record.sha256,bytes:record.bytes,dimensions:[1024,1536],sourceKind:record.sourceKind};
+}
+export function buildAdditionalV3Review(id){
+ if(!Object.hasOwn(additionalPortraitFiles,id))throw Error('V3_ADDITIONAL_EPISODE_ONLY');
+ const entry=buildV3LaunchDayReview().entries.find(x=>x.id===id);
+ const record=JSON.parse(fs.readFileSync(new URL('./v3-release-review.json',import.meta.url),'utf8'));
+ const sources=record.publicationPreparation?.firstDayPlan?.portraitSourceReadiness?.approvedSources??{};
+ const source=validateAdditionalPortrait(entry,sources[id]);
+ if(Object.entries(sources).some(([other,r])=>other!==id&&r?.sha256===source.sha256))throw Error('V3_DUPLICATE_PORTRAIT');
+ const file=fileURLToPath(new URL('./'+source.path,import.meta.url));
+ const stat=fs.lstatSync(file);
+ if(!stat.isFile()||stat.isSymbolicLink()||stat.size!==source.bytes)throw Error('V3_PORTRAIT_FILE_IDENTITY');
+ const bytes=fs.readFileSync(file);
+ if(bytes.subarray(0,8).toString('hex')!=='89504e470d0a1a0a'||bytes.subarray(12,16).toString()!=='IHDR'||
+    bytes.readUInt32BE(16)!==1024||bytes.readUInt32BE(20)!==1536||
+    createHash('sha256').update(bytes).digest('hex')!==source.sha256)throw Error('V3_PORTRAIT_BYTES_MISMATCH');
+ return {...entry,reviewPortrait:source,voiceReviewRequired:true,renderStatus:'NOT_RENDERED',rightsStatus:'UNVERIFIED'};
+}
+
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  const arg=process.argv[2];
+ if(/^--review-episode=teacher-v3-0[234]$/.test(arg??'')){console.log(JSON.stringify(buildAdditionalV3Review(arg.split('=')[1]),null,2));process.exit(0)}
  if(!/^--day=[0-6]$/.test(arg??''))throw Error('PASS --day=0 THROUGH --day=6 (REVIEW ONLY)');
  console.log(JSON.stringify(buildBatch(Number(arg.slice(6))),null,2));
 }

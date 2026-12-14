@@ -758,7 +758,7 @@
           "syntheticVerifier": "success",
           "oldMotionSmoke": "skipped"
         },
-        "next": "Transfer existing PNGs once, verify exact hashes and owner approvals, then wire the controlled one-shot runner. Distinct private transport adapter is prepared; do not start render or upload before approvals and history checks.",
+        "next": "Upload the three existing candidate PNGs to the reviewed source path once, verify hashes, record owner source/animation and one-render approvals; only then use the existing workflow's matching label for a controlled private review. No new generation or old gold render.",
         "renderStarted": false,
         "publicationAllowed": false,
         "dmAllowed": false,
@@ -889,6 +889,30 @@
           "publicPosting": false,
           "dmAllowed": false,
           "remaining": "Register exact PNGs; record actual owner approval; implement controlled per-episode runner with historical attempt guard and distinct cleanup; actual face/voice QA."
+        },
+        "oneShotRunnerPreparation": {
+          "state": "LOCKED_EXISTING_WORKFLOW_PER_EPISODE_CANDIDATE",
+          "date": "2026-12-14",
+          "labels": [
+            "render-teacher-v3-02-once",
+            "render-teacher-v3-03-once",
+            "render-teacher-v3-04-once"
+          ],
+          "labelsApplied": 0,
+          "oldRenderLabelDisabled": true,
+          "ownerOnly": true,
+          "runAttemptOneOnly": true,
+          "priorLabelRunCheck": true,
+          "globalConcurrency": "teacher-full-review",
+          "sourceAndOneRenderApprovalRequired": true,
+          "existingObjectCheckBeforeCpu": true,
+          "technicalQaFailureStopsUpload": true,
+          "distinctReadback": true,
+          "renderStarted": false,
+          "uploads": 0,
+          "publicationAllowed": false,
+          "dmAllowed": false,
+          "remaining": "Actual PNG upload and owner exact-source approval, explicit one-render authorization, then controlled face and voice checks; no recurring runner approval."
         }
       }
     }

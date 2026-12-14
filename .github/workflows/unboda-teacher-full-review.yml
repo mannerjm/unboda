@@ -12,14 +12,14 @@ concurrency:
   cancel-in-progress: false
 jobs:
   render-v3:
-    # v1 and v2 completed (48525108900, 48536730580); old labels cannot render again.
+    # V1/V2/V3-01 are complete: old render labels are permanently excluded.
     if: >-
       github.repository == 'mannerjm/unboda' &&
       github.event.pull_request.number == 649 &&
       github.event.pull_request.head.repo.full_name == github.repository &&
       github.head_ref == 'test/teacher-full-review-verifier-20261205' &&
       github.base_ref == 'test/teacher-korean-motion-smoke-20261205' &&
-      github.event.label.name == 'render-teacher-v3-once' &&
+      contains(fromJSON('["render-teacher-v3-02-once","render-teacher-v3-03-once","render-teacher-v3-04-once"]'), github.event.label.name) &&
       github.event.sender.login == github.repository_owner &&
       github.run_attempt == 1
     runs-on: ubuntu-24.04
@@ -29,7 +29,7 @@ jobs:
       video_bytes: ${{ steps.media_identity.outputs.bytes }}
       qa: ${{ steps.decoded_review.outcome }}
     env:
-      TEACHER_REVIEW_VARIANT: v3
+      TEACHER_REVIEW_VARIANT: ${{ github.event.label.name == 'render-teacher-v3-02-once' && 'v3-02' || github.event.label.name == 'render-teacher-v3-03-once' && 'v3-03' || github.event.label.name == 'render-teacher-v3-04-once' && 'v3-04' || 'blocked' }}
       OMP_NUM_THREADS: '2'
       MKL_NUM_THREADS: '2'
       HF_HUB_DISABLE_XET: '1'
@@ -45,6 +45,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RECOVERY_BRANCH: ${{ github.head_ref }}
           RUN_ID: ${{ github.run_id }}
+          REVIEW_LABEL: ${{ github.event.label.name }}
         run: |
           set -euo pipefail
           node --input-type=module - <<'JS'
@@ -56,7 +57,8 @@ jobs:
           if(!r.ok)throw Error("RECOVERY_HISTORY_UNVERIFIED");
           const result=await r.json();
           if(!Array.isArray(result.workflow_runs)||result.total_count>100||!result.workflow_runs.some(x=>String(x.id)===process.env.RUN_ID))throw Error("RECOVERY_HISTORY_INCOMPLETE");
-          const prior=result.workflow_runs.filter(x=>String(x.id)!==process.env.RUN_ID&&x.display_title==="Teacher review recovery — render-teacher-v3-once");
+          if(!/^render-teacher-v3-0[234]-once$/.test(process.env.REVIEW_LABEL??""))throw Error("UNAPPROVED_REVIEW_LABEL");
+          const prior=result.workflow_runs.filter(x=>String(x.id)!==process.env.RUN_ID&&x.display_title==="Teacher review recovery — "+process.env.REVIEW_LABEL);
           if(prior.length)throw Error("V3_ALREADY_REQUESTED_NO_AUTOMATIC_REPEAT");
           JS
           echo "ONE_SHOT_HISTORY_CHECK_OK"
@@ -64,10 +66,12 @@ jobs:
         run: |
           set -euo pipefail
           node --input-type=module - <<'JS'
-          import {buildV3Review} from './automation/social/teacher-curiosity-pilot/generate.mjs';
+          import {buildAdditionalV3Review} from './automation/social/teacher-curiosity-pilot/generate.mjs';
           import {writeFileSync} from 'node:fs';
-          const plan=buildV3Review();
-          if(plan.id!=="teacher-v3-01"||plan.commentKeywordFuture!=="돈"||plan.dmAllowed!==false)throw Error("WRONG_V3_PLAN");
+          const id='teacher-'+process.env.TEACHER_REVIEW_VARIANT;
+          if(!/^teacher-v3-0[234]$/.test(id))throw Error('WRONG_V3_EPISODE');
+          const plan=buildAdditionalV3Review(id);
+          if(plan.id!==id||plan.dmAllowed!==false||plan.automatedPublicationAllowed!==false||plan.paidGenerationAllowed!==false)throw Error('WRONG_V3_PLAN');
           writeFileSync(process.env.RUNNER_TEMP+"/teacher-v3-plan.json",JSON.stringify(plan),{mode:0o600,flag:"wx"});
           console.log("V3_APPROVED_PLAN_READY");
           JS
@@ -98,8 +102,13 @@ jobs:
       - name: Inspect public teacher asset and tools
         run: |
           set -euo pipefail
-          test -s automation/social/teacher-curiosity-pilot/review-assets/geumun-video-candidate.png
-          printf '%s  %s\n' '1b09df8e84f98e34c24f3fc41a9cec2854f21a5fa59be623a51c684bfd57a116' 'automation/social/teacher-curiosity-pilot/review-assets/geumun-video-candidate.png' | sha256sum -c -
+          node --input-type=module - <<'JS'
+          import {buildAdditionalV3Review} from './automation/social/teacher-curiosity-pilot/generate.mjs';
+          import {readFileSync} from 'node:fs';
+          const plan=buildAdditionalV3Review('teacher-'+process.env.TEACHER_REVIEW_VARIANT);
+          if(JSON.stringify(plan)!==JSON.stringify(JSON.parse(readFileSync(process.env.TEACHER_REVIEW_PLAN,'utf8'))))throw Error('PLAN_CHANGED');
+          console.log('EXACT_ADDITIONAL_PORTRAIT_VERIFIED');
+          JS
           ffmpeg -version > "$RUNNER_TEMP/ffmpeg-version.txt"
           sed -n '1p' "$RUNNER_TEMP/ffmpeg-version.txt"
           ffprobe -version > "$RUNNER_TEMP/ffprobe-version.txt"
@@ -163,7 +172,7 @@ jobs:
           timeout 600s python automation/social/teacher-curiosity-pilot/full-review.py edit "$RUNNER_TEMP/teacher-full-review"
       - name: Verify actual decoded review media before private handoff
         id: decoded_review
-        continue-on-error: true
+        continue-on-error: false
         run: |
           set -euo pipefail
           umask 077
@@ -190,14 +199,14 @@ jobs:
           node automation/social/teacher-curiosity-pilot/recovery-private-transfer.mjs upload "$RUNNER_TEMP/teacher-full-review/geumun-full-review.mp4"
       - name: Remove all experimental media and scoped authorization
         if: always()
-        run: rm -rf "$RUNNER_TEMP/teacher-v3-plan.json" "$RUNNER_TEMP/teacher-private-upload.url" "$RUNNER_TEMP/teacher-verified-members" "$RUNNER_TEMP/teacher-full-review" "$RUNNER_TEMP/voice" "$RUNNER_TEMP/face" "$RUNNER_TEMP/teacher-full-encrypted"
+        run: rm -rf "$RUNNER_TEMP/teacher-v3-plan.json" "$RUNNER_TEMP/teacher-$TEACHER_REVIEW_VARIANT-private-upload.url" "$RUNNER_TEMP/teacher-verified-members" "$RUNNER_TEMP/teacher-full-review" "$RUNNER_TEMP/voice" "$RUNNER_TEMP/face" "$RUNNER_TEMP/teacher-full-encrypted"
   verify-private-storage:
     needs: render-v3
     if: always() && needs.render-v3.outputs.video_sha != ''
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     env:
-      TEACHER_REVIEW_VARIANT: v3
+      TEACHER_REVIEW_VARIANT: ${{ github.event.label.name == 'render-teacher-v3-02-once' && 'v3-02' || github.event.label.name == 'render-teacher-v3-03-once' && 'v3-03' || github.event.label.name == 'render-teacher-v3-04-once' && 'v3-04' || 'blocked' }}
     steps:
       - uses: actions/checkout@v4
         with:

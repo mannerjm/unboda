@@ -2,6 +2,7 @@
 // no upsert, no public video or broad key in the CPU-model steps.
 import {checkConfig} from "./archive-teacher-review.mjs";
 import {readFileSync,writeFileSync,lstatSync,unlinkSync} from "node:fs";
+import {fileURLToPath} from "node:url";
 import {createHash} from "node:crypto";
 const ORIGIN="https://xdiitqyysmhicjcytckm.supabase.co";
 const ROOT=ORIGIN+"/storage/v1";
@@ -32,12 +33,54 @@ function validateAdditionalTransfer(episode,portraitSha,authorization){
    typeof authorization.ownerApprovalEvidence==="string"&&authorization.ownerApprovalEvidence.trim().length>0,
    "ADDITIONAL_PRIVATE_RENDER_NOT_AUTHORIZED");
 }
-async function checkAdditionalTransfer(){
+async function checkAdditionalTransfer({requireLocalSource=false}={}){
  if(!ADDITIONAL)return;
- const {buildAdditionalV3Review}=await import("./generate.mjs");
- const plan=buildAdditionalV3Review(EPISODE);
+ const {buildAdditionalV3Review,buildV3LaunchDayReview,validateAdditionalPortrait}=await import("./generate.mjs");
  const record=JSON.parse(readFileSync(new URL("./v3-release-review.json",import.meta.url),"utf8"));
- validateAdditionalTransfer(EPISODE,plan.reviewPortrait.sha256,record.publicationPreparation?.firstDayPlan?.portraitSourceReadiness?.privateRenderAuthorizations?.[EPISODE]);
+ const readiness=record.publicationPreparation?.firstDayPlan?.portraitSourceReadiness;
+ const entry=buildV3LaunchDayReview().entries.find(x=>x.id===EPISODE);
+ const source=validateAdditionalPortrait(entry,readiness?.approvedSources?.[EPISODE]);
+ validateAdditionalTransfer(EPISODE,source.sha256,readiness?.privateRenderAuthorizations?.[EPISODE]);
+ if(requireLocalSource)need(buildAdditionalV3Review(EPISODE).reviewPortrait.sha256===source.sha256,"LOCAL_PORTRAIT_MISMATCH");
+ return source;
+}
+// Supabase bytea is returned as a hex string by PostgREST. Require the exact
+// four immutable source parts, bound to the episode and original PNG digest.
+function assembleStagedPortrait(rows,episode,source){
+ need(Array.isArray(rows)&&rows.length===4&&source.bytes<=3000000,"STAGED_PORTRAIT_CHUNK_COUNT");
+ const parts=rows.map((row,i)=>{
+  need(row?.episode_id===episode&&row.source_sha256===source.sha256&&row.chunk_index===i&&
+   typeof row.payload==="string"&&/^\\x[0-9a-f]+$/.test(row.payload)&&row.payload.length%2===0,"STAGED_PORTRAIT_CHUNK_INVALID");
+  const bytes=Buffer.from(row.payload.slice(2),"hex");
+  need(bytes.length===(i<3?786432:source.bytes-3*786432),"STAGED_PORTRAIT_CHUNK_SIZE");
+  return bytes;
+ });
+ const b=Buffer.concat(parts);
+ need(b.length===source.bytes&&HASH(b)===source.sha256&&b.subarray(0,8).toString("hex")==="89504e470d0a1a0a"&&
+  b.subarray(12,16).toString()==="IHDR"&&b.readUInt32BE(16)===1024&&b.readUInt32BE(20)===1536,"STAGED_PORTRAIT_HASH_OR_FORMAT");
+ return b;
+}
+async function fetchStagedPortrait(source){
+ const {cap}=checkConfig(process.env);
+ need(ADDITIONAL&&cap===MAX&&source.bytes<=3000000,"STAGED_PORTRAIT_CONFIGURATION");
+ const url=new URL(ORIGIN+"/rest/v1/unboda_teacher_private_portrait_chunks");
+ url.searchParams.set("episode_id","eq."+EPISODE);
+ url.searchParams.set("source_sha256","eq."+source.sha256);
+ url.searchParams.set("select","episode_id,source_sha256,chunk_index,payload");
+ url.searchParams.set("order","chunk_index.asc");url.searchParams.set("limit","5");
+ const response=await fetch(url,{headers:{...authHeaders(process.env.UNBODA_STAGING_SERVICE_ROLE_KEY),"Cache-Control":"no-store"},redirect:"error",signal:AbortSignal.timeout(45000)});
+ need(response.ok&&response.body,"STAGED_PORTRAIT_READ_HTTP_"+response.status);
+ const limit=2*source.bytes+16384;
+ const declared=Number(response.headers.get("content-length")??0);
+ need(declared===0||declared<=limit,"STAGED_PORTRAIT_RESPONSE_CAP");
+ const reader=response.body.getReader();let size=0;const chunks=[];
+ for(;;){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>limit){await reader.cancel();throw Error("STAGED_PORTRAIT_RESPONSE_CAP")}chunks.push(Buffer.from(value))}
+ const rows=JSON.parse(Buffer.concat(chunks).toString("utf8"));
+ const bytes=assembleStagedPortrait(rows,EPISODE,source);
+ const file=fileURLToPath(new URL("./"+source.path,import.meta.url));
+ // This path is fixed by the canonical plan. Never overwrite a checkout file.
+ writeFileSync(file,bytes,{mode:0o600,flag:"wx"});
+ console.log(JSON.stringify({state:"STAGED_PORTRAIT_EXACT_BYTES_VERIFIED",episodeId:EPISODE,sha256:source.sha256,bytes:bytes.length,publicationAllowed:false}));
 }
 function signed(value){
  const u=new URL(value);
@@ -79,9 +122,14 @@ async function noObject(request,prefix,name){
 }
 async function main(){
  const mode=process.argv[2];
+ if(mode==="fetch-staged-portrait"){
+  need(ADDITIONAL,"ADDITIONAL_TRANSFER_MODE_BLOCKED");
+  await fetchStagedPortrait(await checkAdditionalTransfer());
+  return;
+ }
  if(ADDITIONAL&&mode!=="self-test"){
   need(["prepare","upload","readback","review-download"].includes(mode),"ADDITIONAL_TRANSFER_MODE_BLOCKED");
-  await checkAdditionalTransfer();
+  await checkAdditionalTransfer({requireLocalSource:mode==="prepare"||mode==="upload"});
  }
  if(mode==="prepare"){
   const {request}=await config();
@@ -189,6 +237,15 @@ async function main(){
   const authorization={episodeId:"teacher-v3-02",sourceSha256:"a".repeat(64),objectKey:"teacher-recovery/teacher-v3-02.mp4",privateRenderCount:1,maxBytes:MAX,privateOnly:true,paidGenerationAllowed:false,publicationAllowed:false,dmAllowed:false,ownerApprovalEvidence:"synthetic fixture"};
   assert.doesNotThrow(()=>validateAdditionalTransfer(authorization.episodeId,authorization.sourceSha256,authorization));
   for(const bad of [null,{...authorization,episodeId:"teacher-v3-03"},{...authorization,sourceSha256:"b".repeat(64)},{...authorization,objectKey:reviewObjectKey("v3")},{...authorization,privateRenderCount:2},{...authorization,privateOnly:false},{...authorization,publicationAllowed:true},{...authorization,dmAllowed:true},{...authorization,paidGenerationAllowed:true},{...authorization,ownerApprovalEvidence:""}])assert.throws(()=>validateAdditionalTransfer(authorization.episodeId,authorization.sourceSha256,bad));
+  // Synthetic fixture: transport identity only, never an actual generated portrait.
+  const fake=Buffer.alloc(3*786432+32,0);
+  Buffer.from("89504e470d0a1a0a0000000d49484452","hex").copy(fake);
+  fake.writeUInt32BE(1024,16);fake.writeUInt32BE(1536,20);
+  const source={bytes:fake.length,sha256:HASH(fake)};
+  const rows=Array.from({length:4},(_,i)=>({episode_id:authorization.episodeId,source_sha256:source.sha256,chunk_index:i,payload:"\\x"+fake.subarray(i*786432,Math.min((i+1)*786432,fake.length)).toString("hex")}));
+  assert.ok(assembleStagedPortrait(rows,authorization.episodeId,source).equals(fake));
+  for(const bad of [rows.slice(0,3),[rows[1],rows[0],rows[2],rows[3]],rows.map((r,i)=>i? r:{...r,episode_id:"teacher-v3-03"}),rows.map((r,i)=>i? r:{...r,payload:r.payload.slice(0,-2)}),rows.map((r,i)=>i? r:{...r,payload:r.payload.slice(0,-2)+"01"})])assert.throws(()=>assembleStagedPortrait(bad,authorization.episodeId,source));
+  console.log("STAGED_PORTRAIT_ASSEMBLY_CONTRACT_PASS");
   console.log("DISTINCT_V3_PRIVATE_TRANSFER_CONTRACT_PASS");
   console.log("SCOPED_UPLOAD_URL_CONTRACT_PASS");
  }else throw Error("INVALID_MODE");

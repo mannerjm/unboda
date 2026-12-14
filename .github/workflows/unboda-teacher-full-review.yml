@@ -62,6 +62,13 @@ jobs:
           if(prior.length)throw Error("V3_ALREADY_REQUESTED_NO_AUTOMATIC_REPEAT");
           JS
           echo "ONE_SHOT_HISTORY_CHECK_OK"
+      - name: Fetch exact portrait from private staging without committing image bytes
+        env:
+          UNBODA_PRIVATE_STAGING_APPROVAL: PRIVATE_STAGING_TEACHER_REVIEW_ONE_MP4_ONLY
+          UNBODA_PRIVATE_MAX_BYTES: '45000000'
+          UNBODA_STAGING_SUPABASE_URL: https://xdiitqyysmhicjcytckm.supabase.co
+          UNBODA_STAGING_SERVICE_ROLE_KEY: ${{ secrets.UNBODA_STAGING_SERVICE_ROLE_KEY }}
+        run: node automation/social/teacher-curiosity-pilot/recovery-private-transfer.mjs fetch-staged-portrait
       - name: Validate exact everyday editorial plan before CPU work
         run: |
           set -euo pipefail
@@ -199,7 +206,13 @@ jobs:
           node automation/social/teacher-curiosity-pilot/recovery-private-transfer.mjs upload "$RUNNER_TEMP/teacher-full-review/geumun-full-review.mp4"
       - name: Remove all experimental media and scoped authorization
         if: always()
-        run: rm -rf "$RUNNER_TEMP/teacher-v3-plan.json" "$RUNNER_TEMP/teacher-$TEACHER_REVIEW_VARIANT-private-upload.url" "$RUNNER_TEMP/teacher-verified-members" "$RUNNER_TEMP/teacher-full-review" "$RUNNER_TEMP/voice" "$RUNNER_TEMP/face" "$RUNNER_TEMP/teacher-full-encrypted"
+        run: |
+          rm -rf "$RUNNER_TEMP/teacher-v3-plan.json" "$RUNNER_TEMP/teacher-$TEACHER_REVIEW_VARIANT-private-upload.url" "$RUNNER_TEMP/teacher-verified-members" "$RUNNER_TEMP/teacher-full-review" "$RUNNER_TEMP/voice" "$RUNNER_TEMP/face" "$RUNNER_TEMP/teacher-full-encrypted"
+          case "$TEACHER_REVIEW_VARIANT" in
+            v3-02) rm -f automation/social/teacher-curiosity-pilot/review-assets/yeonhwa-video-candidate.png ;;
+            v3-03) rm -f automation/social/teacher-curiosity-pilot/review-assets/dohyeon-video-candidate.png ;;
+            v3-04) rm -f automation/social/teacher-curiosity-pilot/review-assets/ongyeol-video-candidate.png ;;
+          esac
   verify-private-storage:
     needs: render-v3
     if: always() && needs.render-v3.outputs.video_sha != ''

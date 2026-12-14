@@ -110,7 +110,7 @@ const additionalPortraitFiles=Object.freeze({
  'teacher-v3-03':'review-assets/dohyeon-video-candidate.png',
  'teacher-v3-04':'review-assets/ongyeol-video-candidate.png'
 });
-// Only a committed, owner-reviewed, exact-byte source record may unlock private input.
+// Exact staged source bytes and standing private-test authorization unlock only private input.
 // No user-supplied file paths, approval overrides, published state, or legacy portrait fallback.
 export function validateAdditionalPortrait(entry,record){
  const expected=additionalPortraitFiles[entry?.id];
@@ -119,8 +119,9 @@ export function validateAdditionalPortrait(entry,record){
     record.sha256==='1b09df8e84f98e34c24f3fc41a9cec2854f21a5fa59be623a51c684bfd57a116'||
     !Number.isInteger(record.bytes)||record.bytes<20000||record.bytes>15000000||
     JSON.stringify(record.dimensions)!=='[1024,1536]'||
-    !['original','owner-approved-replacement'].includes(record.sourceKind)||
-    record.ownerPrivateMotionReviewApproved!==true||record.commercialAnimationPermitted!==true||
+    !['original','owner-approved-replacement','generated-resemblance-candidate'].includes(record.sourceKind)||
+    record.sourceStorage!=='staging-private-portrait-chunks'||record.privateMotionReviewAuthorized!==true||
+    record.publicSourceReleaseAllowed!==false||record.commercialAnimationPermitted!==false||
     typeof record.approvalEvidence!=='string'||!record.approvalEvidence.trim())throw Error('V3_ADDITIONAL_PORTRAIT_NOT_APPROVED');
  return {path:expected,sha256:record.sha256,bytes:record.bytes,dimensions:[1024,1536],sourceKind:record.sourceKind};
 }

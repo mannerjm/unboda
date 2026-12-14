@@ -35,7 +35,7 @@ SOURCE_TYPE = "generated resemblance candidate; not original restored"
 if ADDITIONAL:
     SOURCE = ROOT / PLAN["reviewPortrait"]["path"]
     SOURCE_SHA = PLAN["reviewPortrait"]["sha256"]
-    SOURCE_TYPE = PLAN["reviewPortrait"]["sourceKind"] + "; owner-approved exact private review input"
+    SOURCE_TYPE = PLAN["reviewPortrait"]["sourceKind"] + "; exact private test source; visual and commercial review pending"
 W, H = 1080, 1920
 CAP = 45_000_000
 NAMES = ("geumun-full-review.mp4", "geumun-thumbnail.png", "full-narration.wav", "captions.srt", "full-review-manifest.json")

@@ -1,0 +1,253 @@
+// One-shot recovery transport: an existing private bucket, one fixed object,
+// no upsert, no public video or broad key in the CPU-model steps.
+import {checkConfig} from "./archive-teacher-review.mjs";
+import {readFileSync,writeFileSync,lstatSync,unlinkSync} from "node:fs";
+import {fileURLToPath} from "node:url";
+import {createHash} from "node:crypto";
+const ORIGIN="https://xdiitqyysmhicjcytckm.supabase.co";
+const ROOT=ORIGIN+"/storage/v1";
+const BUCKET="unboda-social-private-review";
+const VARIANT=process.env.TEACHER_REVIEW_VARIANT??"v1";
+function reviewObjectKey(variant){
+ const episode=({"v1":"teacher-v1-01","v2":"teacher-v2-01","v3":"teacher-v3-01","v3-02":"teacher-v3-02","v3-03":"teacher-v3-03","v3-04":"teacher-v3-04"})[variant];
+ if(!Object.hasOwn({"v1":1,"v2":1,"v3":1,"v3-02":1,"v3-03":1,"v3-04":1},variant))throw Error("UNAPPROVED_REVIEW_VARIANT");
+ return "teacher-recovery/"+episode+".mp4";
+}
+const KEY=reviewObjectKey(VARIANT);
+const ADDITIONAL=["v3-02","v3-03","v3-04"].includes(VARIANT);
+const EPISODE=KEY.split("/")[1].replace(/\.mp4$/,"");
+const OLD="d8c3fe22fd7aad3fb42abce3e83cc7123eb7864bdae3ed2fe8c149dc91bdace7";
+const MAX=45000000;
+const HASH=b=>createHash("sha256").update(b).digest("hex");
+const signPath="/object/upload/sign/"+BUCKET+"/"+KEY;
+const tokenPath=process.env.RUNNER_TEMP+(ADDITIONAL?"/"+EPISODE+"-private-upload.url":"/teacher-private-upload.url");
+function need(ok,reason){if(!ok)throw Error(reason)}
+// No new storage operation is admitted until the exact source and a separately
+// recorded one-render authorization are present. A storage path is not approval.
+function validateAdditionalTransfer(episode,portraitSha,authorization){
+ need(authorization?.episodeId===episode&&authorization.sourceSha256===portraitSha&&
+   authorization.objectKey===reviewObjectKey(episode.replace("teacher-",""))&&
+   authorization.privateRenderCount===1&&authorization.maxBytes===MAX&&
+   authorization.privateOnly===true&&authorization.paidGenerationAllowed===false&&
+   authorization.publicationAllowed===false&&authorization.dmAllowed===false&&
+   typeof authorization.ownerApprovalEvidence==="string"&&authorization.ownerApprovalEvidence.trim().length>0,
+   "ADDITIONAL_PRIVATE_RENDER_NOT_AUTHORIZED");
+}
+async function checkAdditionalTransfer({requireLocalSource=false}={}){
+ if(!ADDITIONAL)return;
+ const {buildAdditionalV3Review,buildV3LaunchDayReview,validateAdditionalPortrait}=await import("./generate.mjs");
+ const record=JSON.parse(readFileSync(new URL("./v3-release-review.json",import.meta.url),"utf8"));
+ const readiness=record.publicationPreparation?.firstDayPlan?.portraitSourceReadiness;
+ const entry=buildV3LaunchDayReview().entries.find(x=>x.id===EPISODE);
+ const source=validateAdditionalPortrait(entry,readiness?.approvedSources?.[EPISODE]);
+ validateAdditionalTransfer(EPISODE,source.sha256,readiness?.privateRenderAuthorizations?.[EPISODE]);
+ if(requireLocalSource)need(buildAdditionalV3Review(EPISODE).reviewPortrait.sha256===source.sha256,"LOCAL_PORTRAIT_MISMATCH");
+ return source;
+}
+// Supabase bytea is returned as a hex string by PostgREST. Require the exact
+// four immutable source parts, bound to the episode and original PNG digest.
+function assembleStagedPortrait(rows,episode,source){
+ need(Array.isArray(rows)&&rows.length===4&&source.bytes<=3000000,"STAGED_PORTRAIT_CHUNK_COUNT");
+ const parts=rows.map((row,i)=>{
+  need(row?.episode_id===episode&&row.source_sha256===source.sha256&&row.chunk_index===i&&
+   typeof row.payload==="string"&&/^\\x[0-9a-f]+$/.test(row.payload)&&row.payload.length%2===0,"STAGED_PORTRAIT_CHUNK_INVALID");
+  const bytes=Buffer.from(row.payload.slice(2),"hex");
+  need(bytes.length===(i<3?786432:source.bytes-3*786432),"STAGED_PORTRAIT_CHUNK_SIZE");
+  return bytes;
+ });
+ const b=Buffer.concat(parts);
+ need(b.length===source.bytes&&HASH(b)===source.sha256&&b.subarray(0,8).toString("hex")==="89504e470d0a1a0a"&&
+  b.subarray(12,16).toString()==="IHDR"&&b.readUInt32BE(16)===1024&&b.readUInt32BE(20)===1536,"STAGED_PORTRAIT_HASH_OR_FORMAT");
+ return b;
+}
+async function fetchStagedPortrait(source){
+ const {cap}=checkConfig(process.env);
+ need(ADDITIONAL&&cap===MAX&&source.bytes<=3000000,"STAGED_PORTRAIT_CONFIGURATION");
+ const url=new URL(ORIGIN+"/rest/v1/unboda_teacher_private_portrait_chunks");
+ url.searchParams.set("episode_id","eq."+EPISODE);
+ url.searchParams.set("source_sha256","eq."+source.sha256);
+ url.searchParams.set("select","episode_id,source_sha256,chunk_index,payload");
+ url.searchParams.set("order","chunk_index.asc");url.searchParams.set("limit","5");
+ const response=await fetch(url,{headers:{...authHeaders(process.env.UNBODA_STAGING_SERVICE_ROLE_KEY),"Cache-Control":"no-store"},redirect:"error",signal:AbortSignal.timeout(45000)});
+ need(response.ok&&response.body,"STAGED_PORTRAIT_READ_HTTP_"+response.status);
+ const limit=2*source.bytes+16384;
+ const declared=Number(response.headers.get("content-length")??0);
+ need(declared===0||declared<=limit,"STAGED_PORTRAIT_RESPONSE_CAP");
+ const reader=response.body.getReader();let size=0;const chunks=[];
+ for(;;){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>limit){await reader.cancel();throw Error("STAGED_PORTRAIT_RESPONSE_CAP")}chunks.push(Buffer.from(value))}
+ const rows=JSON.parse(Buffer.concat(chunks).toString("utf8"));
+ const bytes=assembleStagedPortrait(rows,EPISODE,source);
+ const file=fileURLToPath(new URL("./"+source.path,import.meta.url));
+ // This path is fixed by the canonical plan. Never overwrite a checkout file.
+ writeFileSync(file,bytes,{mode:0o600,flag:"wx"});
+ console.log(JSON.stringify({state:"STAGED_PORTRAIT_EXACT_BYTES_VERIFIED",episodeId:EPISODE,sha256:source.sha256,bytes:bytes.length,publicationAllowed:false}));
+}
+function signed(value){
+ const u=new URL(value);
+ need(u.origin===ORIGIN&&u.pathname==="/storage/v1"+signPath&&
+   !u.username&&!u.password&&!u.hash&&u.searchParams.getAll("token").length===1&&
+   !!u.searchParams.get("token")&&[...u.searchParams.keys()].every(k=>k==="token"),"INVALID_SCOPED_UPLOAD_URL");
+ return u;
+}
+function authHeaders(key){
+ // New opaque Supabase secret keys belong in apikey, not Bearer.
+ // Legacy service_role JWTs retain the Bearer header; reject public keys.
+ if(/^sb_secret_[A-Za-z0-9_-]+$/.test(key))return {apikey:key};
+ if(/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(key)){
+  let claims;
+  try{claims=JSON.parse(Buffer.from(key.split(".")[1],"base64url").toString("utf8"))}catch{throw Error("INVALID_LEGACY_KEY_FORMAT")}
+  need(claims.role==="service_role"&&claims.ref==="xdiitqyysmhicjcytckm","LEGACY_KEY_ROLE_OR_PROJECT_MISMATCH");
+  return {apikey:key,Authorization:"Bearer "+key};
+ }
+ throw Error("STAGING_SECRET_KEY_TYPE_UNSUPPORTED");
+}
+async function config(){
+ const {cap}=checkConfig(process.env);
+ need(cap===MAX,"EXACT_APPROVED_CAP_REQUIRED");
+ const secret=process.env.UNBODA_STAGING_SERVICE_ROLE_KEY;
+ const request=async(path,init={})=>fetch(ROOT+path,{...init,
+  headers:{...authHeaders(secret),...init.headers},redirect:"error",signal:AbortSignal.timeout(45000)});
+ const b=await request("/bucket/"+BUCKET);
+ need(b.ok,"STAGING_BUCKET_AUTHENTICATION_HTTP_"+b.status);
+ const info=await b.json();
+ need(info.id===BUCKET&&info.public===false&&info.file_size_limit===MAX&&info.allowed_mime_types?.includes("video/mp4"),"PRIVATE_BUCKET_POLICY_CHANGED");
+ return {request};
+}
+async function noObject(request,prefix,name){
+ const r=await request("/object/list/"+BUCKET,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prefix,search:name,limit:100,offset:0})});
+ need(r.ok,"EXISTING_OBJECT_LOOKUP_FAILED");
+ const list=await r.json();
+ need(Array.isArray(list)&&list.length<100,"EXISTING_OBJECT_LOOKUP_INCOMPLETE");
+ need(!list.some(x=>x.name===name),"EXISTING_REVIEW_FOUND_DO_NOT_RENDER");
+}
+async function main(){
+ const mode=process.argv[2];
+ if(mode==="fetch-staged-portrait"){
+  need(ADDITIONAL,"ADDITIONAL_TRANSFER_MODE_BLOCKED");
+  await fetchStagedPortrait(await checkAdditionalTransfer());
+  return;
+ }
+ if(ADDITIONAL&&mode!=="self-test"){
+  need(["prepare","upload","readback","review-download"].includes(mode),"ADDITIONAL_TRANSFER_MODE_BLOCKED");
+  await checkAdditionalTransfer({requireLocalSource:mode==="prepare"||mode==="upload"});
+ }
+ if(mode==="prepare"){
+  const {request}=await config();
+  await noObject(request,"teacher-recovery",KEY.split("/")[1]);
+  if(VARIANT==="v1")await noObject(request,"qa",OLD+".mp4");
+  const r=await request(signPath,{method:"POST",headers:{"Content-Type":"application/json","x-upsert":"false"},body:"{}"});
+  need(r.ok,"SCOPED_UPLOAD_AUTHORIZATION_FAILED");
+  const data=await r.json();
+  const url=signed(typeof data.url==="string"?ROOT+data.url:"");
+  writeFileSync(tokenPath,url.toString(),{mode:0o600,flag:"wx"});
+  console.log("PRIVATE_STORAGE_PREFLIGHT_OK — single object authorization, no bytes uploaded");
+ }else if(mode==="upload"){
+  const file=process.argv[3],expected=process.env.EXPECTED_VIDEO_SHA;
+  const st=lstatSync(file);
+  need(st.isFile()&&!st.isSymbolicLink()&&st.size>=1024&&st.size<=MAX,"INVALID_VIDEO_SIZE");
+  const b=readFileSync(file);
+  need(/^[a-f0-9]{64}$/.test(expected??"")&&HASH(b)===expected&&b.subarray(4,8).toString()==="ftyp","VIDEO_HASH_OR_FORMAT_MISMATCH");
+  const url=signed(readFileSync(tokenPath,"utf8"));
+  unlinkSync(tokenPath);
+  const r=await fetch(url,{method:"PUT",headers:{"Content-Type":"video/mp4","Cache-Control":"max-age=0","x-upsert":"false"},body:b,redirect:"error",signal:AbortSignal.timeout(120000)});
+  need(r.ok,"PRIVATE_UPLOAD_UNCERTAIN_NO_AUTOMATIC_RETRY");
+  console.log(JSON.stringify({state:"PRIVATE_UPLOAD_ACKNOWLEDGED_READBACK_REQUIRED",sha256:expected,bytes:b.length,objectKey:KEY,publishAllowed:false}));
+ }else if(mode==="readback"||mode==="review-download"){
+  const expected=process.env.EXPECTED_VIDEO_SHA,n=Number(process.env.EXPECTED_VIDEO_BYTES);
+  need(/^[a-f0-9]{64}$/.test(expected??"")&&Number.isSafeInteger(n)&&n>=1024&&n<=MAX,"EXPECTED_MEDIA_PROOF_MISSING");
+  const {request}=await config();
+  const r=await request("/object/authenticated/"+BUCKET+"/"+KEY);
+  need(r.ok,"PRIVATE_OBJECT_READBACK_FAILED");
+  const declared=Number(r.headers.get("content-length")??0);
+  need(declared===0||declared===n,"READBACK_LENGTH_MISMATCH");
+  let size=0;const hash=createHash("sha256"),chunks=[];
+  const reader=r.body.getReader();
+  for(;;){const {done,value}=await reader.read();if(done)break;size+=value.length;need(size<=n,"READBACK_EXCEEDS_CAP");hash.update(value);if(mode==="review-download")chunks.push(Buffer.from(value))}
+  need(size===n&&hash.digest("hex")===expected,"READBACK_HASH_MISMATCH");
+  // Private runner file only, never an artifact, URL or second Storage object.
+  if(mode==="review-download")writeFileSync(process.env.RUNNER_TEMP+(ADDITIONAL?"/"+EPISODE+"-stored-review.mp4":"/teacher-stored-review.mp4"),Buffer.concat(chunks),{mode:0o600,flag:"wx"});
+  console.log(JSON.stringify({state:"PRIVATE_RECOVERY_MP4_READBACK_VERIFIED",objectKey:KEY,sha256:expected,bytes:size,publicationAllowed:false,commercialApproval:false,humanReviewRequired:true,dbReceiptRecorded:false}));
+ }else if(mode==="handoff-preflight"||mode==="metricool-draft-once"){
+  const draftMode=mode==="metricool-draft-once";
+  // Verify the exact approved source through a short-lived signed GET URL.
+  // No URL leaves this trusted runner; no Metricool request, file or upload.
+  const a=JSON.parse(readFileSync(new URL("./v3-release-review.json",import.meta.url),"utf8"));
+  const p=a.publicationPreparation,s=a.artifact;
+  need(VARIANT==="v3"&&a.episodeId==="teacher-v3-01"&&
+   a.gates.ownerAudioVisualApproval==="approved_by_owner"&&
+   a.gates.commercialRights==="evidence_verified_for_declared_components"&&
+   a.publicationAllowed===false&&a.dmAllowed===false&&
+   p?.state==="READY_FOR_PRIVATE_SOURCE_HANDOFF_REVIEW"&&p.publicationAuthorized===false&&p.mediaTransferAuthorized===draftMode&&
+   p.firstPilotCount===1&&p.brandId==="7377653"&&p.network==="instagram"&&p.format==="REEL"&&p.aiGenerated===true&&
+   s.bucket===BUCKET&&s.objectKey===KEY&&s.sha256==="b2c75f4c1aeae6250c3d0452705bd011d8e2191fa757761b489174566c1f0329"&&s.bytes===3079571&&
+   p.idempotencyKey==="instagram:"+s.sha256&&p.source?.sha256===s.sha256&&p.source?.bytes===s.bytes&&p.source?.bucket===BUCKET&&p.source?.objectKey===KEY&&p.source?.publicUrl===null,
+   "HANDOFF_APPROVAL_MISMATCH");
+  const verifySource=async()=>{
+  const {request}=await config();
+  const path="/object/sign/"+BUCKET+"/"+KEY;
+  // Only a 60-second object-scoped bearer URL, never logged or persisted.
+  const result=await request(path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({expiresIn:60})});
+  need(result.ok,"SIGNED_READ_REQUEST_FAILED");
+  const data=await result.json(),raw=data.signedURL;
+  need(typeof raw==="string"&&raw.startsWith(path+"?"),"SIGNED_READ_RESPONSE_INVALID");
+  const u=new URL(ROOT+raw);
+  need(u.origin===ORIGIN&&u.pathname==="/storage/v1"+path&&!u.username&&!u.password&&!u.hash&&u.searchParams.getAll("token").length===1&&!!u.searchParams.get("token")&&[...u.searchParams.keys()].every(k=>k==="token"),"SIGNED_READ_SCOPE_INVALID");
+  const r=await fetch(u,{method:"GET",headers:{"Cache-Control":"no-store"},redirect:"error",signal:AbortSignal.timeout(20000)});
+  need(r.ok&&r.body&&r.headers.get("content-type")?.split(";")[0]==="video/mp4","SIGNED_READ_NOT_MP4");
+  const declared=Number(r.headers.get("content-length")??0);
+  need(declared===0||declared===s.bytes,"SIGNED_READ_LENGTH_MISMATCH");
+  let n=0;const h=createHash("sha256"),reader=r.body.getReader();
+  for(;;){const {done,value}=await reader.read();if(done)break;n+=value.length;if(n>s.bytes){await reader.cancel();throw Error("SIGNED_READ_CAP_EXCEEDED")}h.update(value)}
+  need(n===s.bytes&&h.digest("hex")===s.sha256,"SIGNED_READ_HASH_MISMATCH");
+  return u;
+  };
+  if(!draftMode){
+    await verifySource();
+    console.log(JSON.stringify({state:"V3_SCOPED_SIGNED_SOURCE_VERIFIED",sha256:s.sha256,bytes:s.bytes,expiresInSeconds:60,metricoolRequests:0,uploads:0,publicationAllowed:false,dmAllowed:false}));
+  }else{
+    // Existing provider credential and existing worker's exact store ONLY.
+    // No production deployment or secret export.
+    const token=process.env.METRICOOL_API_TOKEN,blob=process.env.BLOB_READ_WRITE_TOKEN;
+    need(typeof token==="string"&&token.length>20,"METRICOOL_RUNNER_TOKEN_MISSING");
+    need(typeof blob==="string"&&/^vercel_blob_rw_sZIpaZHuVwOcsb69_[A-Za-z0-9_-]+$/.test(blob),"EXISTING_WORKER_BLOB_TOKEN_MISSING_OR_WRONG_STORE");
+    const {createRequire}=await import("node:module");
+    const dir=process.env.RUNNER_TEMP+"/v3-existing-worker-claims";
+    const req=createRequire(dir+"/video-claim.cjs");
+    const {put}=req("@vercel/blob");
+    const {makeSourceClaim,makeVideoClaim}=req("./video-claim.cjs");
+    const {createOneDraft}=await import("./metricool-draft-once.mjs");
+    const receipt=await createOneDraft({approval:a,token,claimSource:makeSourceClaim({put,token:blob}),claimSlot:makeVideoClaim({put,token:blob}),verifySource,audit:x=>console.log(JSON.stringify(x))});
+    console.log(JSON.stringify(receipt));
+  }
+ }else if(mode==="self-test"){
+  const assert=(await import("node:assert/strict")).default;
+  const sampleLegacy="e30."+Buffer.from(JSON.stringify({role:"service_role",ref:"xdiitqyysmhicjcytckm"})).toString("base64url")+".mock";
+  assert.deepEqual(authHeaders("sb_secret_mock"),{apikey:"sb_secret_mock"});
+  assert.equal(authHeaders(sampleLegacy).Authorization,"Bearer "+sampleLegacy);
+  assert.throws(()=>authHeaders("sb_publishable_mock"));
+  assert.throws(()=>authHeaders("e30."+Buffer.from(JSON.stringify({role:"service_role",ref:"wrong"})).toString("base64url")+".mock"));
+  const good=ROOT+signPath+"?token=mock";
+  assert.equal(signed(good).pathname,"/storage/v1"+signPath);
+  for(const bad of [good.replace(ORIGIN,"https://other.example"),good.replace(KEY,"qa/another.mp4"),good+"&upsert=true",good+"&token=second",good.replace("?token=mock",""),good+"#fragment"])assert.throws(()=>signed(bad));
+  const variants=["v1","v2","v3","v3-02","v3-03","v3-04"];
+  assert.equal(new Set(variants.map(reviewObjectKey)).size,6);
+  assert.equal(reviewObjectKey("v3"),"teacher-recovery/teacher-v3-01.mp4");
+  for(const v of ["v3-02","v3-03","v3-04"])assert.equal(reviewObjectKey(v),"teacher-recovery/teacher-"+v+".mp4");
+  for(const v of ["v3-01","../v3","v3-05","constructor","__proto__"])assert.throws(()=>reviewObjectKey(v));
+  const authorization={episodeId:"teacher-v3-02",sourceSha256:"a".repeat(64),objectKey:"teacher-recovery/teacher-v3-02.mp4",privateRenderCount:1,maxBytes:MAX,privateOnly:true,paidGenerationAllowed:false,publicationAllowed:false,dmAllowed:false,ownerApprovalEvidence:"synthetic fixture"};
+  assert.doesNotThrow(()=>validateAdditionalTransfer(authorization.episodeId,authorization.sourceSha256,authorization));
+  for(const bad of [null,{...authorization,episodeId:"teacher-v3-03"},{...authorization,sourceSha256:"b".repeat(64)},{...authorization,objectKey:reviewObjectKey("v3")},{...authorization,privateRenderCount:2},{...authorization,privateOnly:false},{...authorization,publicationAllowed:true},{...authorization,dmAllowed:true},{...authorization,paidGenerationAllowed:true},{...authorization,ownerApprovalEvidence:""}])assert.throws(()=>validateAdditionalTransfer(authorization.episodeId,authorization.sourceSha256,bad));
+  // Synthetic fixture: transport identity only, never an actual generated portrait.
+  const fake=Buffer.alloc(3*786432+32,0);
+  Buffer.from("89504e470d0a1a0a0000000d49484452","hex").copy(fake);
+  fake.writeUInt32BE(1024,16);fake.writeUInt32BE(1536,20);
+  const source={bytes:fake.length,sha256:HASH(fake)};
+  const rows=Array.from({length:4},(_,i)=>({episode_id:authorization.episodeId,source_sha256:source.sha256,chunk_index:i,payload:"\\x"+fake.subarray(i*786432,Math.min((i+1)*786432,fake.length)).toString("hex")}));
+  assert.ok(assembleStagedPortrait(rows,authorization.episodeId,source).equals(fake));
+  for(const bad of [rows.slice(0,3),[rows[1],rows[0],rows[2],rows[3]],rows.map((r,i)=>i? r:{...r,episode_id:"teacher-v3-03"}),rows.map((r,i)=>i? r:{...r,payload:r.payload.slice(0,-2)}),rows.map((r,i)=>i? r:{...r,payload:r.payload.slice(0,-2)+"01"})])assert.throws(()=>assembleStagedPortrait(bad,authorization.episodeId,source));
+  console.log("STAGED_PORTRAIT_ASSEMBLY_CONTRACT_PASS");
+  console.log("DISTINCT_V3_PRIVATE_TRANSFER_CONTRACT_PASS");
+  console.log("SCOPED_UPLOAD_URL_CONTRACT_PASS");
+ }else throw Error("INVALID_MODE");
+}
+main().catch(e=>{console.error("PRIVATE_RECOVERY_STOPPED:",/^[A-Z0-9_]+$/.test(e.message)?e.message:"REQUEST_OR_FILE_FAILED_NO_RETRY");process.exitCode=1});

@@ -1,0 +1,1050 @@
+{
+  "schemaVersion": 1,
+  "episodeId": "teacher-v3-01",
+  "productId": "money-saving-discipline",
+  "commentKeyword": "돈",
+  "artifact": {
+    "bucket": "unboda-social-private-review",
+    "objectKey": "teacher-recovery/teacher-v3-01.mp4",
+    "sha256": "b2c75f4c1aeae6250c3d0452705bd011d8e2191fa757761b489174566c1f0329",
+    "bytes": 3079571,
+    "technicalReviewRun": 48758827496,
+    "readbackJob": 149909877859,
+    "technicalReview": "passed",
+    "visualSamplesReviewed": true,
+    "ownerAudiovisualReview": {
+      "date": "2026-12-11",
+      "approved": true,
+      "scope": "exact V3 MP4",
+      "basis": "owner directly reviewed voice and movement"
+    }
+  },
+  "gates": {
+    "ownerAudioVisualApproval": "approved_by_owner",
+    "commercialRights": "evidence_verified_for_declared_components",
+    "verifiedPublishedInstagramMedia": "missing",
+    "metaGeneralCustomerAccess": "unverified",
+    "publicDispatch": "disabled"
+  },
+  "rights": {
+    "voice": {
+      "repository": "myshell-ai/MeloTTS-Korean",
+      "revision": "0207e5adfc90129a51b6b03d89be6d84360ed323",
+      "license": "MIT",
+      "evidence": "https://huggingface.co/myshell-ai/MeloTTS-Korean/tree/0207e5adfc90129a51b6b03d89be6d84360ed323"
+    },
+    "motionCode": {
+      "repository": "Ampixa/talkinghead",
+      "revision": "887c7fc0581cd58ec68ab5f3951722befa861109",
+      "license": "Apache-2.0",
+      "noticeVerified": true
+    },
+    "motionWeights": {
+      "revision": "4b65dd2b5df7c69264302a086d09dd999f26a185",
+      "status": "official exact-revision API and model card both confirm Apache-2.0",
+      "repository": "ampixa/talkinghead",
+      "declaredLicense": "Apache-2.0",
+      "evidence": [
+        "https://ampixa.com/releases.html",
+        "https://huffingface.co/ampixa/talkinghead",
+        "https://huggingface.co/ampixa/talkinghead/tree/4b65dd2b5df7c69264302a086d09dd999f26a185",
+        "https://github.com/Ampixa/talkinghead/blob/887c7fc0581cd58ec68ab5f3951722befa861109/NOTICE"
+      ],
+      "thirdPartyNotice": {
+        "livePortrait": "MIT including loaded weights",
+        "mediaPipe": "Apache-2.0",
+        "convnextV2": "MIT code only; upstream NOTICE states noncommercial ImageNet weights not distributed"
+      },
+      "officialVerification": {
+        "runId": 48774371785,
+        "jobId": 149946324651,
+        "cardSha256": "784f63225eac0797e522e08aa7c91f2a2a61f629c1f9a55d8b0acd5e3f72701b",
+        "repository": "ampixa/talkinghead",
+        "revision": "4b65dd2b5df7c69264302a086d09dd999f26a185",
+        "license": "Apache-2.0"
+      }
+    },
+    "portrait": {
+      "sha256": "1b09df8e84f98e34c24f3fc41a9cec2854f21a5fa59be623a51c684bfd57a116",
+      "status": "owner attests directly AI-generated and commercial use permitted for exact V3 candidate",
+      "actualSourcePath": "automation/social/teacher-curiosity-pilot/review-assets/geumun-video-candidate.png",
+      "historicalWebsiteAsset": "public/teachers/geumun-full-v4.webp",
+      "historicalWebsiteAssetCommit": "06ac8e083f261af4a9d9d3377c12a1bce41109ec",
+      "historicalFictionalCharacterEvidence": "https://github.com/mannerjm/unboda/pull/606",
+      "ownerAttestation": {
+        "date": "2026-12-11",
+        "commercialUsePermitted": true,
+        "source": "owner directly AI-generated",
+        "scope": "exact V3 candidate SHA256"
+      }
+    },
+    "reviewBasis": "Recorded owner attestation for portrait; pinned voice and motion licenses, upstream NOTICE and exact official motion-weight metadata. Not an independent legal opinion or guarantee of all downstream rights."
+  },
+  "active": false,
+  "publicationAllowed": false,
+  "dmAllowed": false,
+  "publicationPreparation": {
+    "state": "METRICOOL_DRAFT_VERIFIED_DO_NOT_CREATE_AGAIN",
+    "idempotencyKey": "instagram:b2c75f4c1aeae6250c3d0452705bd011d8e2191fa757761b489174566c1f0329",
+    "provider": "Metricool",
+    "brandId": "7377653",
+    "account": "unboda.kr",
+    "network": "instagram",
+    "format": "REEL",
+    "caption": "돈 잘 벌어도 왜 안 모일까?\n\n돈이 생기면 더 벌 기회부터 찾는 사람이 있어요.\n\n반대로 월급날 저축부터 떼어 놓는 사람도 있죠. 쓰는 순서가 다른 거예요.\n\n나는 어느 쪽일까요? 내 돈 관리 방식이 궁금하면 댓글에 '돈' 남겨 주세요.\n\nAI 생성 영상",
+    "aiGenerated": true,
+    "firstPilotCount": 1,
+    "source": {
+      "bucket": "unboda-social-private-review",
+      "objectKey": "teacher-recovery/teacher-v3-01.mp4",
+      "sha256": "b2c75f4c1aeae6250c3d0452705bd011d8e2191fa757761b489174566c1f0329",
+      "bytes": 3079571,
+      "publicUrl": null
+    },
+    "schedulerRequestCreated": true,
+    "mediaTransferAuthorized": true,
+    "publicationAuthorized": false,
+    "dmAllowed": false,
+    "blockers": [
+      "Actual publication requires separate explicit owner approval and reconciliation of existing draft; never create a second draft.",
+      "General-customer Meta DM permission remains unverified.",
+      "Existing legacy evidence ledger is incompatible with direct private storage; no fake receipt.",
+      "Global live worker Blob claim was not acquired by direct connector; existing exact draft identity must be reused, not recreated by worker."
+    ],
+    "signedSourcePreflight": {
+      "status": "verified",
+      "runId": 48775392346,
+      "jobId": 149949838071,
+      "bytes": 3079571,
+      "sha256": "b2c75f4c1aeae6250c3d0452705bd011d8e2191fa757761b489174566c1f0329",
+      "expiresInSeconds": 60,
+      "providerTransferPerformed": false
+    },
+    "duplicatePreflight": {
+      "status": "no_matching_scheduled_post_in_returned_window",
+      "from": "2026-12-11",
+      "to": "2026-12-18",
+      "timezone": "Asia/Seoul",
+      "instagramScheduledCount": 2,
+      "matchingCount": 0,
+      "coverage": "scheduled posts returned by Metricool; not full historical/draft coverage",
+      "workerClaimCommit": "8828db5844f46edf3620646cd754caf82d5126e8",
+      "workerClaimTestRuns": [
+        48775261472,
+        48775261460,
+        48775261530
+      ],
+      "liveClaimReserved": false
+    },
+    "draftOnlyAuthorization": {
+      "date": "2026-12-11",
+      "count": 1,
+      "network": "instagram",
+      "account": "unboda.kr",
+      "sourceSha256": "b2c75f4c1aeae6250c3d0452705bd011d8e2191fa757761b489174566c1f0329",
+      "draft": true,
+      "autoPublish": false,
+      "publicationAuthorized": false,
+      "dmAllowed": false
+    },
+    "draftExecution": {
+      "state": "BLOCKED_BEFORE_PROVIDER_WRITE",
+      "runId": 48776512635,
+      "jobId": 149953661785,
+      "fixtureTests": {
+        "passed": 5,
+        "failed": 0
+      },
+      "credentialPreflight": {
+        "metricool": false,
+        "sharedWorkerBlob": false,
+        "staging": true
+      },
+      "providerDraftId": null,
+      "sourceClaimReserved": false,
+      "slotClaimReserved": false,
+      "normalizationPerformed": false,
+      "providerWritePerformed": false,
+      "actualInstagramPublication": false,
+      "dmAllowed": false,
+      "doNotBlindlyRetry": true
+    },
+    "directConnectorAttempt": {
+      "state": "DRAFT_VERIFIED_NO_RETRY",
+      "date": "2026-12-11",
+      "sourceSha256": "b2c75f4c1aeae6250c3d0452705bd011d8e2191fa757761b489174566c1f0329",
+      "brandId": "7377653",
+      "draft": true,
+      "autoPublish": false,
+      "source": "temporary capability-scoped staging relay; no durable media copy",
+      "previousRunnerWriteConfirmedAbsent": true,
+      "providerDraftId": "463820526",
+      "liveWorkerClaimReserved": false,
+      "publicationAllowed": false,
+      "dmAllowed": false,
+      "providerUuid": "5982762385008249915",
+      "plannerUrl": "https://app.metricool.com/planner/calendar?blogId=7377653&openWithPostUuid=5982762385008249915",
+      "providerMediaRef": "https://static.metricool.com/planner/202612/7377653-file-490846594600703948.mp4",
+      "providerMediaByteReadback": "not independently verified; connector readback confirmed reference",
+      "instagramAutoPublish": false,
+      "aiGenerated": true,
+      "network": "instagram",
+      "providerStatus": "PENDING",
+      "placeholderDate": "2026-12-18T00:00:00+09:00",
+      "actualPublishedInstagramMediaId": null,
+      "verifiedMatchingDraftCount": 1,
+      "temporaryRelay": {
+        "project": "xdiitqyysmhicjcytckm",
+        "function": "v3-metricool-handoff",
+        "version": 2,
+        "state": "retired_deny_all_410_and_jwt_required",
+        "noStorageAccess": true
+      },
+      "previousProviderDraftId": "463814486",
+      "midnightUpdateVerified": {
+        "date": "2026-12-11",
+        "sameUuid": true,
+        "sameMediaReference": true,
+        "oldIdAbsent": true,
+        "matchingDraftCount": 1,
+        "draft": true,
+        "autoPublish": false,
+        "instagramAutoPublish": false
+      },
+      "latestReadback": {
+        "date": "2026-12-14",
+        "providerDraftId": "465862999",
+        "providerUuid": "5982762385008249915",
+        "matchingDraftCount": 1,
+        "draft": true,
+        "autoPublish": false,
+        "instagramAutoPublish": false,
+        "aiGenerated": true,
+        "providerStatus": "PENDING",
+        "placeholderDate": "2026-12-18T00:00:00+09:00",
+        "scope": "Metricool planner exact UUID readback; no provider write or media byte verification"
+      }
+    },
+    "launchSchedule": {
+      "timezone": "Asia/Seoul",
+      "dailySlots": [
+        "00:00",
+        "08:00",
+        "12:00",
+        "20:00"
+      ],
+      "firstSlot": "00:00",
+      "startDate": null,
+      "launchAuthorized": false,
+      "requiresCommentAndDmReadiness": true
+    },
+    "commentDispatchPreparation": {
+      "state": "ORCHESTRATION_IMPLEMENTED_NOT_WIRED",
+      "commit": "33b55568a31fd1aa3631eb158db10106a76aebef",
+      "ciRun": 48779753937,
+      "ciJob": 149964798208,
+      "newTestsPassed": 6,
+      "totalTestsPassed": 22,
+      "liveProviderCalls": 0,
+      "publicWebhookConnected": false,
+      "atomicProductionClaimAdapterConnected": false,
+      "metaAdvancedAccessVerified": false,
+      "firstPrivateReplyRequiresExplicitConsentForLink": true,
+      "publicAcknowledgmentRequiresConfirmedPrivateReply": true,
+      "launchAuthorized": false
+    },
+    "dbDispatchPreparation": {
+      "state": "LOCKED_STAGING_SQL_AND_SERVER_ADAPTER_READY",
+      "migration": "v3_ig_dm_live_dispatch_locked_staging",
+      "project": "xdiitqyysmhicjcytckm",
+      "sqlCommit": "caf48fc2d4bf81c9758c327481103e9bd6cf520b",
+      "rollbackTestCommit": "502b79661ce83ce9321b58e53dc26e9ad41ed1b9",
+      "sqlTest": "V3_DB_DISPATCH_ATOMIC_FIXTURES_PASSED",
+      "adapterCommit": "70af7a6c02ac4d4d3d768cb5548931cc63878405",
+      "adapterTestCommit": "fc59cc15d4bb55117720f457f9803b3b2d2bf52d",
+      "activeCampaigns": 0,
+      "claims": 0,
+      "suppression": 0,
+      "rlsTables": 3,
+      "anonExecute": false,
+      "authenticatedExecute": false,
+      "serviceRoleExecute": false,
+      "actualWebhookConnected": false,
+      "productionDeployment": false,
+      "liveGraphCalls": 0,
+      "launchAuthorized": false,
+      "remaining": [
+        "Meta general customer Advanced Access and separate live verification",
+        "Verified published media identity from exact existing draft",
+        "Privacy review, retention and least-privilege runtime grants",
+        "Dedicated trusted runtime RPC integration and concurrent-load verification"
+      ]
+    },
+    "privacyRetentionPreparation": {
+      "state": "PROPOSED_RETENTION_SQL_ROLLBACK_VERIFIED_NOT_INSTALLED",
+      "date": "2026-12-12",
+      "project": "xdiitqyysmhicjcytckm",
+      "sqlCommit": "41e1934f3cf066b21906814ee86387f5f4a044db",
+      "fixtureCommit": "dde0708b291bc7695a5dfd4088bcefaf62a51eea",
+      "tests": [
+        "V3_RETENTION_ROLLBACK_FIXTURES_PASSED",
+        "V3_RETENTION_EXACT_REPLAY_PASSED",
+        "V3_RETENTION_FRESH_CAMPAIGN_REGRESSION_PASSED"
+      ],
+      "proposedCampaignWindowDays": 7,
+      "proposedClaimRetentionDaysAfterLaterOfClaimOrConfirmation": 7,
+      "requiresOwnerPrivacyReview": true,
+      "pgCronVersion": "1.6.4",
+      "installedCleanup": false,
+      "schedulerCreated": false,
+      "postRollback": {
+        "campaigns": 0,
+        "claims": 0,
+        "suppression": 0,
+        "serviceRoleExecute": false
+      },
+      "suppressionPolicy": "unresolved; do not delete opt-outs without an approved non-recontact design",
+      "remaining": [
+        "Approve campaign window and actual retention policy; assess operational impact of disabling comments and follow-up links after day seven",
+        "Implement verified subject deletion and suppression minimization without recontact",
+        "Install reviewed retention migration and schedule, verify concurrency and in-flight dispatch handling",
+        "Align website privacy and deletion notices to actual implemented behavior",
+        "Verify actual Meta Advanced Access and least privilege webhook binding"
+      ],
+      "publicDispatch": false,
+      "launchAuthorized": false
+    },
+    "subjectErasurePreparation": {
+      "state": "LOCKED_CANDIDATE_ROLLBACK_VERIFIED_NOT_INSTALLED",
+      "date": "2026-12-12",
+      "sqlCommit": "7ef96f947e6abb206711ba41ad853cae0c4f6263",
+      "fixtureCommits": [
+        "9d5b725c8cb46f80c5c91e0835a7f77c13d90ad3",
+        "8b866fb08352f0b3b7b901feea963e4e8a990e61"
+      ],
+      "tests": [
+        "V3_SUBJECT_ERASURE_ROLLBACK_PASSED",
+        "V3_STALE_INFLIGHT_RETAINED_PASSED"
+      ],
+      "design": "Verified operator-only erasure; keyed pseudonymous opt-out token; per-account conservative hourly aggregate erased budget; preserve unresolved claims pending reconciliation; no generic API grants",
+      "keyStorage": "Proposed restricted RLS-enabled DB table, not Vault; key generated in SQL, no persistent key from rollback. Requires reviewed key custody and recovery before production.",
+      "postRollback": {
+        "campaigns": 0,
+        "claims": 0,
+        "suppression": 0,
+        "erasureInstalled": false,
+        "retentionInstalled": false,
+        "serviceRoleExecute": false
+      },
+      "remaining": [
+        "Approve suppression retention/legal basis, key custody and rotation/recovery policy",
+        "Implement verified support identity and operator authorization, request completion and outstanding claim reconciliation",
+        "Close dispatch race between reservation and outbound API; concurrency verification",
+        "Review seven-day policy, install both migrations and connect existing cron only after review",
+        "Align actual privacy and deletion notices"
+      ],
+      "publicDispatch": false,
+      "launchAuthorized": false
+    },
+    "deletionOperatorPreparation": {
+      "state": "UNWIRED_OPERATOR_AND_PROOF_ADAPTERS_LOCAL_MOCK_TESTED",
+      "date": "2026-12-12",
+      "coreCommit": "6a466160a73bd17804f51ede8626cb959efc05a8",
+      "testCommit": "efa8c9b4faa6df3d55c0fbaecb21db5de78fa843",
+      "serverAdapterCommit": "ed946be79b45b0c0e24d693c26914896a78ededd",
+      "localNodeTest": {
+        "passed": 8,
+        "failed": 0,
+        "sourceBlobMatches": true,
+        "testBlobMatches": true,
+        "dependencies": "exact relevant existing core/enrollment helper excerpts; repository mocked; no full build/CI"
+      },
+      "existingSystemsReused": [
+        "requireOperator",
+        "isFinancialMfaVerified",
+        "support_requests",
+        "existing signed webhook callback contract",
+        "core/enrollment event helpers"
+      ],
+      "dbRequestVerification": "blocked by safety check before execution; not retried; request SQL not installed or committed",
+      "runtimeWired": false,
+      "adminPageWired": false,
+      "publicDispatch": false,
+      "launchAuthorized": false,
+      "remaining": [
+        "Implement and verify atomic request proof repository and audit transaction without creating real auth users",
+        "Nonmember email intake: schema permits nullable user_id, existing website support create path requires login; verify safe operator intake path",
+        "Dedicated least-privilege runtime and verified signed callback wiring",
+        "Full build and actual administrator E2E only after gates",
+        "Confirm retention policy and scheduler, privacy notices, reconciliation and Meta permission"
+      ]
+    },
+    "deletionRequestRepositoryPreparation": {
+      "state": "LOCKED_SQL_NEGATIVE_ROLLBACK_VERIFIED_ADAPTER_MOCK_TESTED_NOT_INSTALLED",
+      "date": "2026-12-12",
+      "sqlCommit": "c1500884f4c9c9e6019d5f308f6f7a4ee71c7e63",
+      "sqlTestCommit": "fcb0fa1b461adffdfcb6deb7068a21541950455d",
+      "sqlTest": "V3_DELETION_LOCKED_NEGATIVE_ROLLBACK_PASSED",
+      "adapterCommit": "f00cb38757dc63ab60e4914c93a23d57ecd39318",
+      "adapterTestCommit": "bcd5aeb92fb60dd4e9d4b7fd959b03e80b30720b",
+      "serverCompositionCommit": "011061eb43f5c594391dccabec7e102948c41ac4",
+      "localNodeTest": {
+        "passed": 3,
+        "failed": 0,
+        "exactGitBlobMatches": true
+      },
+      "noAuthUsersCreated": true,
+      "noSupportTicketsCreated": true,
+      "noNotificationsSent": true,
+      "postRollback": {
+        "campaigns": 0,
+        "claims": 0,
+        "suppression": 0,
+        "deletionRepositoryInstalled": false,
+        "retentionInstalled": false,
+        "serviceRoleExecute": false
+      },
+      "design": "Reuse support_requests, operator_roles and operator_audit_events; one-use 128-bit challenge, signed inbound proof capture, explicit execute, atomic audit, subject erasure reuse and expiry helper. Invoker only, no API grants.",
+      "remaining": [
+        "Positive authorized issue/capture/execute/atomic audit test with approved isolated test environment; previous blocked auth fixture not retried",
+        "Nonmember email intake via existing support system; no live ticket insert (notification trigger present)",
+        "Dedicated least-privilege runtime, admin UI and signed webhook wiring; no full build yet",
+        "Integrate expiry helper into existing retention entry point and approved schedule",
+        "Privacy policy, suppression key custody, concurrency, Meta access and launch approvals"
+      ],
+      "publicDispatch": false,
+      "launchAuthorized": false
+    },
+    "adminSupportAndGuestIntakePreparation": {
+      "state": "LOCKED_SUPPORT_UI_INTEGRATED_GUEST_INTAKE_CANDIDATE_VERIFIED",
+      "date": "2026-12-13",
+      "uiCommit": "b291e17ff65b13371198d1c12b6c95201e6d00e0",
+      "consoleCommit": "15eab38ecea8140641e1798aaed75ab30db63e81",
+      "guestSqlCommit": "f6b3683c5d1b39962700b8becaccfcc895ee0a8e",
+      "guestSqlTestCommit": "0bbfd22d3966f441392640126e8a74585b50c0a9",
+      "guestSqlTest": "V3_GUEST_INTAKE_LOCKED_ROLLBACK_PASSED",
+      "guestAdapterCommit": "23c5387f4ee4a8c22c17a3ddfaa740096ea37192",
+      "guestTestCommit": "6a76a03f237a43914d38d18a016c0e4ae5434e25",
+      "localNodeTest": {
+        "passed": 4,
+        "failed": 0,
+        "sourceBlob": "3a7f16f7294bd5c1f1767f14d05a1fd455534866",
+        "testBlob": "359fe85c7cdcc3505f3a8ff3c4764eee3fbd81b4",
+        "exactGitBlobMatches": true,
+        "mockRepository": true,
+        "mockMailbox": true
+      },
+      "adminControlsEnabled": false,
+      "actualRouteInstalled": false,
+      "mailboxAdapterConnected": false,
+      "adminBrowserE2E": false,
+      "fullBuildVerified": false,
+      "postRollback": {
+        "guestReceiptTableInstalled": false,
+        "guestIntakeInstalled": false,
+        "deletionRequestTableInstalled": false,
+        "claims": 0,
+        "campaigns": 0
+      },
+      "design": "Reuse existing support queue and operator audit, privacy cases with no order only. Private receipt keyed by source digest deduplicates trusted mailbox reference. No raw email body, auth user creation, ticket insert or notification dispatch in tests. Existing member notification path sends login link; guest needs a separately reviewed response/closure path. UI remains hard-disabled, no route until trusted runtime is verified.",
+      "remaining": [
+        "Implement actual verified official support mailbox lookup and guest response/closure without member-only login links; confirm explicit Instagram deletion request scope before issue",
+        "Provide dedicated least-privilege DB runtime and signed callback; do not grant generic service-role access",
+        "Positive isolated authorized intake/issue/capture/execute and audit transaction test, including duplicate receipt and pending reconciliation; no live auth fixtures or notifications",
+        "Full build and browser UI verification, enable only after owner review",
+        "Integrate expiry into existing retention schedule after policy approval; privacy notice, concurrency, Meta Advanced Access and publication remain gated"
+      ],
+      "publicDispatch": false,
+      "launchAuthorized": false
+    },
+    "retentionIntegrationPreparation": {
+      "state": "INTEGRATED_RETENTION_AND_SCOPE_LOCKED_ROLLBACK_VERIFIED_NOT_INSTALLED",
+      "date": "2026-12-13",
+      "sqlCommit": "12c166876325f8814e78d79f25eccd72bbd6b1af",
+      "testCommit": "7703ca8a908bb947120f5f3c5ec2bdda341b1b61",
+      "test": "V3_INTEGRATED_RETENTION_LOCKED_ROLLBACK_PASSED",
+      "design": "Reuse single retention entry point; invoke deletion expiry helper and prune resolved guest receipts only after source admissibility window and absence of a request row. Require existing verified guest intake receipt and null user_id for operator authorization and signed DM capture; generic member privacy tickets excluded. No new schedule.",
+      "proposedReceiptWindowDays": 7,
+      "requiresOwnerPolicyReview": true,
+      "mailboxReadiness": {
+        "officialSupportMailbox": "support@unboda.kr",
+        "connectedGmailMatchesOfficial": false,
+        "resendVerifiedDomain": "mail.unboda.kr",
+        "resendReceivingEnabled": false,
+        "actualSupportInboundProvider": "unverified",
+        "noEmailContentRead": true,
+        "noEmailSent": true,
+        "noDnsOrMailSettingsChanged": true
+      },
+      "postRollback": {
+        "campaigns": 0,
+        "claims": 0,
+        "suppression": 0,
+        "retentionInstalled": false,
+        "guestReceiptTableInstalled": false,
+        "deletionRequestTableInstalled": false,
+        "publicRetentionJobs": 0,
+        "serviceRoleExecute": false
+      },
+      "remaining": [
+        "Connect and verify official mailbox or approved inbound forwarding; no mail routing change without approval",
+        "Implement reviewed guest manual reply/closure and protect generic member privacy cases; admin controls remain disabled",
+        "Positive isolated authorized lifecycle and concurrency verification, full build, signed webhook and least-privilege runtime",
+        "Approve retention/key policies, install reviewed SQL and schedule once, verify real cron runs",
+        "Meta Advanced Access and publication evidence, launch approval"
+      ],
+      "publicDispatch": false,
+      "launchAuthorized": false
+    },
+    "sendAdmissionPreparation": {
+      "state": "SQL_ORDERING_ROLLBACK_VERIFIED_DISPATCH_ADAPTER_CHANGED_JS_REGRESSION_NOT_RUN",
+      "date": "2026-12-13",
+      "sqlCommit": "cb01e4d6988e015679919e77149cdb7d1c086f43",
+      "sqlTestCommit": "519e21c7dbb447b529b1c78883f94d1e89b322af",
+      "sqlTest": "V3_SEND_BEGIN_ORDERING_ROLLBACK_PASSED",
+      "adapterCommit": "434017cc8bc0061ae5a919c66d3fea60d85378d1",
+      "dispatcherCommit": "2313e3bdbf7e0f09a25aede4b6c0ee119c6a3c6b",
+      "jsRegressionCommit": "a9065ba09d1ab2b147da20a45cfdbfb6420f2200",
+      "jsRegressionRun": {
+        "state": "PASSED",
+        "headSha": "e76454fa51f2e498abab3eae92dd71207b05f212",
+        "runId": 49045795369,
+        "jobId": 150862779759,
+        "tests": 25,
+        "passed": 25,
+        "failed": 0,
+        "skipped": 0,
+        "includesChangedDispatcherAndOptOutPrecedence": true,
+        "fullBuildVerified": false
+      },
+      "design": "Single-use DB begin admission for each stage; check campaign, approval freshness, suppression, exact reserved identity and expiry. Cancel pre-send reservations upon suppression or expiration. Do not erase unresolved started sends. Count cancellations conservatively using uncertain outcome with separate marker. Same signed webhook batch handles stop first and fails closed if suppression persistence fails.",
+      "testsScope": "Sequential transaction ordering fixtures, not overlapping independent DB sessions or actual Meta HTTP. Positive operator lifecycle still blocked. Two initial SQL/fixture errors corrected before passing.",
+      "residualRace": "A stop after committed begin but before or during external provider HTTP cannot be atomically withdrawn. Never retry; keep unresolved started claims for reconciliation. Actual concurrent sessions and runtime/provider behavior still require verification.",
+      "postRollback": {
+        "campaigns": 0,
+        "claims": 0,
+        "suppression": 0,
+        "sendGateInstalled": false,
+        "sendColumnInstalled": false,
+        "retentionInstalled": false,
+        "serviceRoleExecute": false
+      },
+      "remaining": [
+        "Run changed JS regression and full build; confirm gate integration for first DM, link and public reply",
+        "Verify genuinely overlapping independent DB sessions with isolated fixtures; verify operator reconciliation and positive admin lifecycle",
+        "Official mailbox, privacy policy and dedicated runtime/signed webhook binding remain blocked or incomplete",
+        "No actual public send, production deployment, cron, or launch approval"
+      ],
+      "publicDispatch": false,
+      "launchAuthorized": false
+    },
+    "customerAcquisitionPriority": {
+      "date": "2026-12-13",
+      "scope": "Only required first public Reel -> keyword comment -> private reply -> explicit consent -> catalog link -> website visit. Preserve existing privacy code but pause extra admin/mailbox automation; minimum privacy response and retention obligations still required before live.",
+      "verifiedExistingDraft": {
+        "id": 463820526,
+        "uuid": "5982762385008249915",
+        "matchCount": 1,
+        "draft": true,
+        "autoPublish": false,
+        "status": "PENDING",
+        "placeholderKst": "2026-12-18T00:00:00+09:00",
+        "notLaunchAuthorization": true
+      },
+      "ci": {
+        "runId": 49045795369,
+        "jobId": 150862779759,
+        "passed": 25,
+        "failed": 0
+      },
+      "requiredNext": [
+        "Verify existing Meta app review status, Advanced Access and relevant comments/messages webhook subscriptions in authenticated dashboard; do not recreate app or submission",
+        "After actual approval, connect trusted least-privilege runtime and signed public webhook using existing code, ensure test/public paths do not overlap; minimum privacy handling and safe retention, validate changed build and concurrency",
+        "Reconcile existing Metricool draft, explicit publication approval, actual media ID and first end-to-end ordinary customer test; verify landing and UTM in browser",
+        "Then connect four-per-day pipeline and verify"
+      ],
+      "blocked": "No authenticated Meta dashboard access available in current tools; approval unknown. Public webhook currently enrolled tester only. Product URL could not be accessed by web retrieval; not evidence of broken site.",
+      "noNewPrivacyFeatures": true,
+      "noProductionChanges": true,
+      "noNewDraft": true,
+      "launchAuthorized": false,
+      "ownerClarification": "Do not publish videos independently of functioning comment-to-DM and matching product link; no new paid subscriptions; reuse existing artifact and draft.",
+      "currentDraftId": "465862999"
+    },
+    "metaReviewSubmissionPreparation": {
+      "date": "2026-12-13",
+      "source": "Operator-provided authenticated Meta screenshots in conversation; not independent dashboard access.",
+      "appId": "1517285390370088",
+      "portfolioId": "1240743908947964",
+      "submissionId": "1527857019312925",
+      "domain": "unboda.kr",
+      "domainVerified": true,
+      "businessVerificationSubmitted": true,
+      "businessVerificationFinalApprovalConfirmed": false,
+      "reviewChecklist": {
+        "authentication": "green in submission UI; separate final business status not confirmed",
+        "appSettings": "green; website platform added",
+        "allowedUse": "descriptions and policy agreement saved for three permissions; recordings missing",
+        "dataHandling": "green; processor countries and scope still require final verification",
+        "reviewerInstructions": "green; reproducible reviewer access still missing"
+      },
+      "requestedPermissions": [
+        "instagram_basic",
+        "instagram_manage_comments",
+        "instagram_manage_messages"
+      ],
+      "appReviewSubmitted": false,
+      "advancedAccessConfirmed": false,
+      "productionReadOnly": {
+        "project": "eiyvdmorqclirvidihlm",
+        "testerSwitchEnabled": false,
+        "activeEnrollments": 0,
+        "deliveryRows": 0,
+        "existingWebhook": "enrolled tester only"
+      },
+      "recordingSearch": {
+        "projectFiles": "prior textual evidence found; no recording identified in returned results",
+        "drive": "no matching named MP4/MOV found"
+      },
+      "recordingPlan": "Reuse existing original tester conversation and recording if available; no repeat sends merely to reconstruct old success. Existing conversation evidence alone is not a reproducible review path. For missing evidence arrange authorized isolated reviewer session with actual permission use, account and media context, keyword comment, private reply, confirmation, product link and page. Public acknowledgment must be demonstrated only if actually implemented in review environment. Label historical evidence and mocks accurately. Do not expose keys or operator credentials.",
+      "blocked": "No authenticated browser/recording tool in this session; existing test access closed; no verified complete screencast or reviewer access. Need owner-controlled authenticated test browser or existing original recording, then safe review-only reproducible path.",
+      "officialRecordingGuide": "https://developers.facebook.com/docs/app-review/submission-guide/screen-recordings/",
+      "noProductionChanges": true,
+      "noRepeatDm": true,
+      "noNewVideoDraft": true,
+      "launchAuthorized": false
+    },
+    "standaloneReelPublication": {
+      "date": "2026-12-13",
+      "authorization": "Operator requested actual operation without new paid services after agreeing to separate video upload from DM readiness. Scope: the existing owner-audiovisual-approved V3 artifact, one Instagram Reel only, no automatic DM.",
+      "state": "REVERTED_TO_DRAFT_OWNER_REJECTED_STANDALONE_PUBLICATION",
+      "provider": "Metricool",
+      "brandId": "7377653",
+      "previousDraftId": "463820526",
+      "scheduledPostId": "465862264",
+      "providerUuid": "5982762385008249915",
+      "scheduledKst": "2026-12-14T00:00:00+09:00",
+      "draft": false,
+      "autoPublish": true,
+      "instagramAutoPublish": true,
+      "network": "instagram",
+      "providerStatus": "PENDING",
+      "sameMediaReference": true,
+      "providerMediaRef": "https://static.metricool.com/planner/202612/7377653-file-490846594600703948.mp4",
+      "matchingMediaCount": 1,
+      "matchingSlotCount": 1,
+      "previousDraftIdPresent": false,
+      "sourceByteReadbackAtProvider": false,
+      "caption": "돈 잘 벌어도 왜 안 모일까?\n\n돈이 생기면 더 벌 기회부터 찾는 사람이 있어요.\n\n반대로 월급날 저축부터 떼어 놓는 사람도 있죠. 쓰는 순서가 다른 거예요.\n\n나는 어느 쪽일까요? 내 돈 관리 방식이 궁금하면 댓글에 '돈' 남겨 주세요.\n\n지금은 자동 DM을 제공하지 않습니다. 자세한 사주 분석은 운보다 홈페이지(unboda.kr)에서 직접 확인해 보세요.\n\nAI 생성 영상",
+      "aiGenerated": true,
+      "actualPublishedMediaId": null,
+      "dmAllowed": false,
+      "publicCampaignActive": false,
+      "globalVideoWorkerActivated": false,
+      "noNewDraft": true,
+      "noNewSubscription": true,
+      "doNotRecreateOrRetry": true,
+      "notes": "Supersedes the historical draft-only provider state for this exact UUID. The root integrated DM launch gate remains closed. No four-per-day worker authorization or media receipt is implied. Verify real publication before any follow-up. Direct provider update did not reserve legacy worker claims; keep legacy video producer/publisher paused to avoid duplicate scheduling.",
+      "plannerUrl": "https://app.metricool.com/planner/calendar?blogId=7377653&openWithPostUuid=5982762385008249915",
+      "reversal": {
+        "date": "2026-12-13",
+        "reason": "Owner clarified video-only publication is not acceptable; customer journey must include working comment-triggered DM and matching product link before release.",
+        "previousScheduledPostId": "465862264",
+        "currentDraftId": "465862999",
+        "uuid": "5982762385008249915",
+        "placeholderKst": "2026-12-18T00:00:00+09:00",
+        "draft": true,
+        "autoPublish": false,
+        "instagramAutoPublish": false,
+        "matchingMediaCount": 1,
+        "priorScheduledIdPresent": false,
+        "dec14MidnightSlotCount": 0,
+        "verifiedByProviderReadback": true
+      }
+    },
+    "firstDayPlan": {
+      "state": "REVIEW_PLAN_ONLY",
+      "slotsKst": [
+        "00:00",
+        "08:00",
+        "12:00",
+        "20:00"
+      ],
+      "reuseDraftUuid": "5982762385008249915",
+      "additionalEpisodeIds": [
+        "teacher-v3-02",
+        "teacher-v3-03",
+        "teacher-v3-04"
+      ],
+      "source": "Existing first-day V2 editorial scripts 02–04; no regenerated text or media",
+      "launchDate": null,
+      "launchAuthorized": false,
+      "publicationAllowed": false,
+      "dmAllowed": false,
+      "metaReview": {
+        "state": "SUBMITTED_PENDING",
+        "date": "2026-12-14",
+        "submissionId": "1527857019312925",
+        "scope": "Owner screenshot; not permission approval"
+      },
+      "testFlow": {
+        "date": "2026-12-14",
+        "firstDmConfirmedKst": "19:14:29",
+        "linkConfirmedKst": "19:15:47",
+        "deliveryState": "link_sent",
+        "deliveries": 1,
+        "testSwitch": false,
+        "productPageOpenedByOwner": true,
+        "scope": "Existing authorized tester; not general customer permission"
+      },
+      "portraitSourceReadiness": {
+        "date": "2026-12-14",
+        "state": "STAGING_PRIVATE_SOURCE_VERIFIED",
+        "existingApprovedV3Unchanged": true,
+        "websiteAssets": [
+          {
+            "episodeId": "teacher-v3-02",
+            "teacher": "연화",
+            "path": "public/teachers/yeonhwa-full-v4.webp",
+            "gitBlob": "a06a95c92770e0e8cc9197f20ce5d5f048c39d9d",
+            "bytes": 5020,
+            "dimensions": [
+              128,
+              257
+            ]
+          },
+          {
+            "episodeId": "teacher-v3-03",
+            "teacher": "도현",
+            "path": "public/teachers/dohyeon-full-v4.webp",
+            "gitBlob": "7b767764b7b4f927ab7a4d5d5e71293a449b7328",
+            "bytes": 4398,
+            "dimensions": [
+              128,
+              264
+            ]
+          },
+          {
+            "episodeId": "teacher-v3-04",
+            "teacher": "온결",
+            "path": "public/teachers/ongyeol-full-v4.webp",
+            "gitBlob": "d252e7c3acfb788c8970c9d71b47c6bd9f2016a7",
+            "bytes": 4622,
+            "dimensions": [
+              128,
+              261
+            ]
+          }
+        ],
+        "sourceHistoryCommit": "06ac8e083f261af4a9d9d3377c12a1bce41109ec",
+        "reviewAssetsDirectory": "Only geumun-video-candidate.png present",
+        "privateStorageObservation": "Existing teacher-recovery V1/V2/V3-01 objects only in scoped result; no named three-teacher candidates or outputs",
+        "connectedDriveDropboxSearch": "No matching named sources returned; does not prove absence of unnamed originals",
+        "existingEngine": {
+          "source": "full-review.py",
+          "inputContract": "editorial_review_plan.py accepts only teacher-v2-01 and teacher-v3-01",
+          "sourceCheck": "exact Geumun 1024x1536 PNG SHA and crop pinned",
+          "verifier": "verify-full-review.mjs pins exact Geumun source SHA and first-episode script",
+          "transfer": "recovery-private-transfer.mjs locks variant keys to -01",
+          "voice": "existing Korean model with KR speaker; suitability for other teachers requires separate audition"
+        },
+        "priorPlanCI": {
+          "runId": 49271942167,
+          "testsPassed": 26,
+          "testsFailed": 0,
+          "securityAuditRunId": 49271942101,
+          "securityAudit": "success",
+          "syntheticVerifierRunId": 49271942155,
+          "syntheticVerifier": "success",
+          "oldMotionSmoke": "skipped"
+        },
+        "next": "Run existing owner-only private review workflow for teacher-v3-02 once after CI and provider history verification; proceed to remaining two only after source/face/voice/technical review. Keep public posting and DM locked, no re-render or duplicate label.",
+        "renderStarted": false,
+        "publicationAllowed": false,
+        "dmAllowed": false,
+        "approvedSources": {
+          "teacher-v3-02": {
+            "episodeId": "teacher-v3-02",
+            "teacher": "연화",
+            "path": "review-assets/yeonhwa-video-candidate.png",
+            "sha256": "77a466087ac437790fb9d6e852af87ab19defd68037aa5017bd256d6f7114bde",
+            "bytes": 2458911,
+            "dimensions": [
+              1024,
+              1536
+            ],
+            "sourceKind": "generated-resemblance-candidate",
+            "sourceStorage": "staging-private-portrait-chunks",
+            "privateMotionReviewAuthorized": true,
+            "publicSourceReleaseAllowed": false,
+            "commercialAnimationPermitted": false,
+            "approvalEvidence": "2026-12-14 standing owner direction to directly produce existing candidate videos; private test only. AI-generated resemblance candidate; exact visual approval and commercial rights not asserted."
+          },
+          "teacher-v3-03": {
+            "episodeId": "teacher-v3-03",
+            "teacher": "도현",
+            "path": "review-assets/dohyeon-video-candidate.png",
+            "sha256": "58905266a145ac5c11de78b9374e95d776ddd5fd3f44232de7044d2d0c3d5286",
+            "bytes": 2536967,
+            "dimensions": [
+              1024,
+              1536
+            ],
+            "sourceKind": "generated-resemblance-candidate",
+            "sourceStorage": "staging-private-portrait-chunks",
+            "privateMotionReviewAuthorized": true,
+            "publicSourceReleaseAllowed": false,
+            "commercialAnimationPermitted": false,
+            "approvalEvidence": "2026-12-14 standing owner direction to directly produce existing candidate videos; private test only. AI-generated resemblance candidate; exact visual approval and commercial rights not asserted."
+          },
+          "teacher-v3-04": {
+            "episodeId": "teacher-v3-04",
+            "teacher": "온결",
+            "path": "review-assets/ongyeol-video-candidate.png",
+            "sha256": "6d83c9a17915f29e0cef1ed12c551796a5c08f46cf1afc4a48453085ab413bb1",
+            "bytes": 2542543,
+            "dimensions": [
+              1024,
+              1536
+            ],
+            "sourceKind": "generated-resemblance-candidate",
+            "sourceStorage": "staging-private-portrait-chunks",
+            "privateMotionReviewAuthorized": true,
+            "publicSourceReleaseAllowed": false,
+            "commercialAnimationPermitted": false,
+            "approvalEvidence": "2026-12-14 standing owner direction to directly produce existing candidate videos; private test only. AI-generated resemblance candidate; exact visual approval and commercial rights not asserted."
+          }
+        },
+        "inputContractPreparation": {
+          "state": "LOCKED_ADDITIONAL_V3_INPUT_RENDER_AND_VERIFIER_CANDIDATE",
+          "date": "2026-12-14",
+          "approvedSourceCount": 0,
+          "requiredSourceDimensions": [
+            1024,
+            1536
+          ],
+          "allowedEpisodeIds": [
+            "teacher-v3-02",
+            "teacher-v3-03",
+            "teacher-v3-04"
+          ],
+          "voice": "Existing pinned Korean KR speaker for private audition only; not approved per teacher",
+          "sourceApprovalRequired": true,
+          "privateTransferWired": false,
+          "workflowTriggerChanged": false,
+          "renderStarted": false,
+          "publicationAllowed": false,
+          "dmAllowed": false
+        },
+        "generatedCandidates": {
+          "date": "2026-12-14",
+          "source": "Three separate AI-generated resemblance images, not recovered originals or triptych upscales",
+          "localIntegrityVerified": true,
+          "candidates": [
+            {
+              "episodeId": "teacher-v3-02",
+              "teacher": "연화",
+              "path": "review-assets/yeonhwa-video-candidate.png",
+              "generationId": "15627d5c-4793-4c05-bad3-fe76c46cd053",
+              "sha256": "77a466087ac437790fb9d6e852af87ab19defd68037aa5017bd256d6f7114bde",
+              "bytes": 2458911,
+              "dimensions": [
+                1024,
+                1536
+              ],
+              "preliminaryFaceDetections": 2,
+              "primaryFaceBox": [
+                255,
+                192,
+                374,
+                374
+              ],
+              "extraDetection": "lower garment region; actual model registration required"
+            },
+            {
+              "episodeId": "teacher-v3-03",
+              "teacher": "도현",
+              "path": "review-assets/dohyeon-video-candidate.png",
+              "generationId": "63e1aa75-6a27-407a-ad31-7073afdf7fb9",
+              "sha256": "58905266a145ac5c11de78b9374e95d776ddd5fd3f44232de7044d2d0c3d5286",
+              "bytes": 2536967,
+              "dimensions": [
+                1024,
+                1536
+              ],
+              "preliminaryFaceDetections": 1,
+              "primaryFaceBox": [
+                255,
+                191,
+                417,
+                417
+              ]
+            },
+            {
+              "episodeId": "teacher-v3-04",
+              "teacher": "온결",
+              "path": "review-assets/ongyeol-video-candidate.png",
+              "generationId": "9a034669-5b18-47ed-8ba9-4b364d780f5e",
+              "sha256": "6d83c9a17915f29e0cef1ed12c551796a5c08f46cf1afc4a48453085ab413bb1",
+              "bytes": 2542543,
+              "dimensions": [
+                1024,
+                1536
+              ],
+              "preliminaryFaceDetections": 1,
+              "primaryFaceBox": [
+                308,
+                174,
+                364,
+                364
+              ]
+            }
+          ],
+          "faceCheck": "Local OpenCV Haar preliminary detection on V3 center crop; no actual avatar registration",
+          "registeredInRepository": false,
+          "ownerPrivateMotionReviewApproved": false,
+          "commercialAnimationPermitted": false,
+          "renderStarted": false,
+          "publicPosting": false,
+          "dmAllowed": false,
+          "transferBlocker": "GitHub connector accepts inline base64 but cannot directly transfer local binary files; original PNGs are in conversation and prepared ZIP. Existing source gate stays closed.",
+          "existingCodeCI": {
+            "runId": 49273233107,
+            "testsPassed": 27,
+            "testsFailed": 0,
+            "securityAuditRunId": 49273233145,
+            "securityAudit": "success",
+            "syntheticVerifierRunId": 49273233066,
+            "syntheticVerifier": "success"
+          }
+        },
+        "privateRenderAuthorizations": {
+          "teacher-v3-02": {
+            "episodeId": "teacher-v3-02",
+            "sourceSha256": "77a466087ac437790fb9d6e852af87ab19defd68037aa5017bd256d6f7114bde",
+            "objectKey": "teacher-recovery/teacher-v3-02.mp4",
+            "privateRenderCount": 1,
+            "maxBytes": 45000000,
+            "privateOnly": true,
+            "paidGenerationAllowed": false,
+            "publicationAllowed": false,
+            "dmAllowed": false,
+            "ownerApprovalEvidence": "2026-12-14 owner explicitly directed direct video production without repeated approvals; exact existing three candidates only; source verification remains mandatory."
+          },
+          "teacher-v3-03": {
+            "episodeId": "teacher-v3-03",
+            "sourceSha256": "58905266a145ac5c11de78b9374e95d776ddd5fd3f44232de7044d2d0c3d5286",
+            "objectKey": "teacher-recovery/teacher-v3-03.mp4",
+            "privateRenderCount": 1,
+            "maxBytes": 45000000,
+            "privateOnly": true,
+            "paidGenerationAllowed": false,
+            "publicationAllowed": false,
+            "dmAllowed": false,
+            "ownerApprovalEvidence": "2026-12-14 owner explicitly directed direct video production without repeated approvals; exact existing three candidates only; source verification remains mandatory."
+          },
+          "teacher-v3-04": {
+            "episodeId": "teacher-v3-04",
+            "sourceSha256": "6d83c9a17915f29e0cef1ed12c551796a5c08f46cf1afc4a48453085ab413bb1",
+            "objectKey": "teacher-recovery/teacher-v3-04.mp4",
+            "privateRenderCount": 1,
+            "maxBytes": 45000000,
+            "privateOnly": true,
+            "paidGenerationAllowed": false,
+            "publicationAllowed": false,
+            "dmAllowed": false,
+            "ownerApprovalEvidence": "2026-12-14 owner explicitly directed direct video production without repeated approvals; exact existing three candidates only; source verification remains mandatory."
+          }
+        },
+        "privateTransferPreparation": {
+          "state": "LOCKED_DISTINCT_PRIVATE_TRANSFER_ADAPTER",
+          "date": "2026-12-14",
+          "bucket": "unboda-social-private-review",
+          "objectKeys": [
+            "teacher-recovery/teacher-v3-02.mp4",
+            "teacher-recovery/teacher-v3-03.mp4",
+            "teacher-recovery/teacher-v3-04.mp4"
+          ],
+          "maxBytesPerObject": 45000000,
+          "existingObjectCheck": true,
+          "noUpsert": true,
+          "scopeSignedUrl": true,
+          "completeReadbackRequired": true,
+          "sourceAndExplicitOneRenderApprovalRequired": true,
+          "approvedRenderCount": 0,
+          "actualUploadCount": 0,
+          "workflowTriggerChanged": false,
+          "productionDeployment": false,
+          "publicPosting": false,
+          "dmAllowed": false,
+          "remaining": "Register exact PNGs; record actual owner approval; implement controlled per-episode runner with historical attempt guard and distinct cleanup; actual face/voice QA."
+        },
+        "oneShotRunnerPreparation": {
+          "state": "LOCKED_EXISTING_WORKFLOW_PER_EPISODE_CANDIDATE",
+          "date": "2026-12-14",
+          "labels": [
+            "render-teacher-v3-02-once",
+            "render-teacher-v3-03-once",
+            "render-teacher-v3-04-once"
+          ],
+          "labelsApplied": 0,
+          "oldRenderLabelDisabled": true,
+          "ownerOnly": true,
+          "runAttemptOneOnly": true,
+          "priorLabelRunCheck": true,
+          "globalConcurrency": "teacher-full-review",
+          "sourceAndOneRenderApprovalRequired": true,
+          "existingObjectCheckBeforeCpu": true,
+          "technicalQaFailureStopsUpload": true,
+          "distinctReadback": true,
+          "renderStarted": false,
+          "uploads": 0,
+          "publicationAllowed": false,
+          "dmAllowed": false,
+          "remaining": "Actual PNG upload and owner exact-source approval, explicit one-render authorization, then controlled face and voice checks; no recurring runner approval."
+        },
+        "standingAutomationAuthorization": {
+          "date": "2026-12-14",
+          "ownerDirection": "Directly produce videos using connected tools; eventual indefinite automated upload without per-video owner approval.",
+          "scope": "Existing UNBODA AI teacher video project; four distinct videos daily, 00:00/08:00/12:00/20:00 Asia/Seoul; existing Metricool only; no additional paid services; no lifestyle posts; protect existing horoscope flows.",
+          "routinePerVideoOwnerApprovalRequired": false,
+          "privateCandidateRenderAuthorized": true,
+          "approvedPublicReleaseOfSourceImages": false,
+          "publicProductionEnabled": false,
+          "requiresBeforePublicLaunch": [
+            "Meta permissions confirmed",
+            "actual published-media-to-comment-to-DM-to-product end-to-end verification",
+            "exact asset provenance and permitted use",
+            "automatic technical and editorial QA",
+            "verified publishing receipts and durable idempotency",
+            "approved recurring execution capacity and quota protection"
+          ],
+          "automaticExceptionPolicy": "Hold failed or uncertain items; do not publish video alone or duplicate a prior delivery; report exceptions. No auto-unlock or promise of uninterrupted provider availability.",
+          "note": "Owner operating intent and private test execution authorization, not a claim of commercial rights, visual quality, Meta approval, or verified production activation."
+        },
+        "stagedSourceHandoff": {
+          "date": "2026-12-14",
+          "state": "ALL_THREE_EXACT_BYTES_IN_STAGING_DB",
+          "project": "xdiitqyysmhicjcytckm",
+          "table": "public.unboda_teacher_private_portrait_chunks",
+          "migration": "teacher_private_portrait_source_handoff",
+          "rowCount": 12,
+          "bytes": 7538421,
+          "sha256VerifiedCount": 3,
+          "pngSignatureVerifiedCount": 3,
+          "rls": true,
+          "anonRead": false,
+          "authenticatedRead": false,
+          "serviceRoleSelect": true,
+          "serviceRoleWrite": false,
+          "publicGitHubImageBytes": false,
+          "runnerReadImplemented": true,
+          "runnerReadVerified": false,
+          "privateSourcePage": "https://chatgpt.com/space/page_b460ffb4ba408191868df049a96b5d3f",
+          "productionDBChanged": false,
+          "publicationAllowed": false
+        }
+      }
+    }
+  }
+}

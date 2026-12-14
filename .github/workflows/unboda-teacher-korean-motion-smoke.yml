@@ -13,6 +13,8 @@ concurrency:
   cancel-in-progress: true
 jobs:
   smoke:
+    # Historical v1 smoke already passed; v2 has its own explicit one-shot full review.
+    if: ${{ false }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:

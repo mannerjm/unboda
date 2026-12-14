@@ -26,3 +26,16 @@ test("duplicate same mapping is idempotent, changed or active mapping is rejecte
  assert.equal(inactiveCampaignLink({...c,active:true}),null);
  assert.equal(normalizeCampaignKeyword("재물운\n다른글"),null);
 });
+
+test("V3 everyday one-character keyword is exact and money-scoped; no invented approval or receipt",()=>{
+ const draft=JSON.parse(readFileSync(new URL("../teacher-curiosity-pilot/v3-release-review.json",import.meta.url),"utf8"));
+ assert.equal(draft.active,false);assert.equal(draft.dmAllowed,false);assert.equal(draft.publicationAllowed,false);
+ assert.equal(draft.gates.ownerAudioVisualApproval,"approved_by_owner");assert.equal(draft.artifact.ownerAudiovisualReview.approved,true);assert.equal(draft.rights.portrait.ownerAttestation.commercialUsePermitted,true);assert.equal(draft.gates.commercialRights,"evidence_verified_for_declared_components");assert.equal(draft.rights.motionWeights.officialVerification.revision,draft.rights.motionWeights.revision);assert.equal(draft.rights.motionWeights.officialVerification.license,"Apache-2.0");assert.equal(draft.gates.verifiedPublishedInstagramMedia,"missing");
+ assert.equal(normalizeCampaignKeyword("돈"),"돈");assert.equal(normalizeCampaignKeyword(" 돈 "),"돈");assert.equal(normalizeCampaignKeyword("금"),null);assert.equal(normalizeCampaignKeyword("돈!"),null);assert.equal(normalizeCampaignKeyword("돈 부탁"),null);
+ const a={...approval,keyword:"돈",productId:draft.productId,artifactSha256:draft.artifact.sha256};
+ const r={...receipt,artifactSha256:a.artifactSha256};
+ assert.equal(buildInactiveCampaign({...input,approval:a,receipt:null}),null);
+ assert.equal(buildInactiveCampaign({...input,approval:{...a,state:"draft"},receipt:r}),null);
+ const c=buildInactiveCampaign({...input,approval:a,receipt:r});assert(c);assert.equal(c.active,false);assert.equal(c.keyword,"돈");assert.equal(c.productId,draft.productId);
+ assert.equal(buildInactiveCampaign({...input,approval:{...a,productId:"relationship-current"},receipt:{...r,productId:"relationship-current"}}),null);
+});

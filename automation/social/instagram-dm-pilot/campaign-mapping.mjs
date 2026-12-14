@@ -12,12 +12,13 @@ const time=v=>typeof v==="string"&&/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,3})
 export function normalizeCampaignKeyword(v){
  if(typeof v!=="string"||v.length>60)return null;
  const k=v.normalize("NFKC").trim();
- return /^[가-힣A-Za-z0-9]{2,20}$/.test(k)?k:null;
+ // One-character keyword is permitted only for the explicit everyday money pilot.
+ return k==="돈"||/^[가-힣A-Za-z0-9]{2,20}$/.test(k)?k:null;
 }
 export function buildInactiveCampaign({approval,receipt,accountId,now,existing=null}={}){
  if(!id(accountId)||!Number.isFinite(now)||approval?.state!=="approved"||approval.qualityPassed!==true||!job(approval.jobId)||!digest(approval.artifactSha256))return null;
  const product=products.get(approval.productId),keyword=normalizeCampaignKeyword(approval.keyword);
- if(!product||!keyword||approval.keyword!==keyword)return null;
+ if(!product||!keyword||approval.keyword!==keyword||(keyword==="돈"&&product.category!=="money"))return null;
  const path=product.productType==="premium"?"/paid-analysis/"+product.id:product.productType==="compatibility"?"/special-analysis/compatibility/"+product.id.replace(/^compatibility-/,""):null;
  if(path===null||product.landingPath!==path||!/^\/(?:paid-analysis\/[a-z0-9-]+|special-analysis\/compatibility\/[a-z0-9-]+)$/.test(path))return null;
  if(receipt?.state!=="published"||receipt.platform!=="instagram"||receipt.source!=="verified-publisher"||receipt.accountId!==accountId||!id(receipt.mediaId)||receipt.jobId!==approval.jobId||receipt.artifactSha256!==approval.artifactSha256||receipt.productId!==product.id)return null;

@@ -758,7 +758,7 @@
           "syntheticVerifier": "success",
           "oldMotionSmoke": "skipped"
         },
-        "next": "Upload the three existing candidate PNGs to the reviewed source path once, verify hashes, record owner source/animation and one-render approvals; only then use the existing workflow's matching label for a controlled private review. No new generation or old gold render.",
+        "next": "Use existing exact three PNGs without re-generation. Owner private one-render authorization is now recorded, but the source gate remains closed until exact bytes are registered and provenance/use conditions verified. Do not apply render labels prematurely. Routine future auto-publication must rely on automated QA and verified permissions, not individual owner clicks.",
         "renderStarted": false,
         "publicationAllowed": false,
         "dmAllowed": false,
@@ -866,7 +866,44 @@
             "syntheticVerifier": "success"
           }
         },
-        "privateRenderAuthorizations": {},
+        "privateRenderAuthorizations": {
+          "teacher-v3-02": {
+            "episodeId": "teacher-v3-02",
+            "sourceSha256": "77a466087ac437790fb9d6e852af87ab19defd68037aa5017bd256d6f7114bde",
+            "objectKey": "teacher-recovery/teacher-v3-02.mp4",
+            "privateRenderCount": 1,
+            "maxBytes": 45000000,
+            "privateOnly": true,
+            "paidGenerationAllowed": false,
+            "publicationAllowed": false,
+            "dmAllowed": false,
+            "ownerApprovalEvidence": "2026-12-14 owner explicitly directed direct video production without repeated approvals; exact existing three candidates only; source verification remains mandatory."
+          },
+          "teacher-v3-03": {
+            "episodeId": "teacher-v3-03",
+            "sourceSha256": "58905266a145ac5c11de78b9374e95d776ddd5fd3f44232de7044d2d0c3d5286",
+            "objectKey": "teacher-recovery/teacher-v3-03.mp4",
+            "privateRenderCount": 1,
+            "maxBytes": 45000000,
+            "privateOnly": true,
+            "paidGenerationAllowed": false,
+            "publicationAllowed": false,
+            "dmAllowed": false,
+            "ownerApprovalEvidence": "2026-12-14 owner explicitly directed direct video production without repeated approvals; exact existing three candidates only; source verification remains mandatory."
+          },
+          "teacher-v3-04": {
+            "episodeId": "teacher-v3-04",
+            "sourceSha256": "6d83c9a17915f29e0cef1ed12c551796a5c08f46cf1afc4a48453085ab413bb1",
+            "objectKey": "teacher-recovery/teacher-v3-04.mp4",
+            "privateRenderCount": 1,
+            "maxBytes": 45000000,
+            "privateOnly": true,
+            "paidGenerationAllowed": false,
+            "publicationAllowed": false,
+            "dmAllowed": false,
+            "ownerApprovalEvidence": "2026-12-14 owner explicitly directed direct video production without repeated approvals; exact existing three candidates only; source verification remains mandatory."
+          }
+        },
         "privateTransferPreparation": {
           "state": "LOCKED_DISTINCT_PRIVATE_TRANSFER_ADAPTER",
           "date": "2026-12-14",
@@ -913,6 +950,25 @@
           "publicationAllowed": false,
           "dmAllowed": false,
           "remaining": "Actual PNG upload and owner exact-source approval, explicit one-render authorization, then controlled face and voice checks; no recurring runner approval."
+        },
+        "standingAutomationAuthorization": {
+          "date": "2026-12-14",
+          "ownerDirection": "Directly produce videos using connected tools; eventual indefinite automated upload without per-video owner approval.",
+          "scope": "Existing UNBODA AI teacher video project; four distinct videos daily, 00:00/08:00/12:00/20:00 Asia/Seoul; existing Metricool only; no additional paid services; no lifestyle posts; protect existing horoscope flows.",
+          "routinePerVideoOwnerApprovalRequired": false,
+          "privateCandidateRenderAuthorized": true,
+          "approvedPublicReleaseOfSourceImages": false,
+          "publicProductionEnabled": false,
+          "requiresBeforePublicLaunch": [
+            "Meta permissions confirmed",
+            "actual published-media-to-comment-to-DM-to-product end-to-end verification",
+            "exact asset provenance and permitted use",
+            "automatic technical and editorial QA",
+            "verified publishing receipts and durable idempotency",
+            "approved recurring execution capacity and quota protection"
+          ],
+          "automaticExceptionPolicy": "Hold failed or uncertain items; do not publish video alone or duplicate a prior delivery; report exceptions. No auto-unlock or promise of uninterrupted provider availability.",
+          "note": "Owner operating intent and private test execution authorization, not a claim of commercial rights, visual quality, Meta approval, or verified production activation."
         }
       }
     }

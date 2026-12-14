@@ -210,6 +210,19 @@
         "draft": true,
         "autoPublish": false,
         "instagramAutoPublish": false
+      },
+      "latestReadback": {
+        "date": "2026-12-14",
+        "providerDraftId": "465862999",
+        "providerUuid": "5982762385008249915",
+        "matchingDraftCount": 1,
+        "draft": true,
+        "autoPublish": false,
+        "instagramAutoPublish": false,
+        "aiGenerated": true,
+        "providerStatus": "PENDING",
+        "placeholderDate": "2026-12-18T00:00:00+09:00",
+        "scope": "Metricool planner exact UUID readback; no provider write or media byte verification"
       }
     },
     "launchSchedule": {
@@ -647,6 +660,42 @@
         "priorScheduledIdPresent": false,
         "dec14MidnightSlotCount": 0,
         "verifiedByProviderReadback": true
+      }
+    },
+    "firstDayPlan": {
+      "state": "REVIEW_PLAN_ONLY",
+      "slotsKst": [
+        "00:00",
+        "08:00",
+        "12:00",
+        "20:00"
+      ],
+      "reuseDraftUuid": "5982762385008249915",
+      "additionalEpisodeIds": [
+        "teacher-v3-02",
+        "teacher-v3-03",
+        "teacher-v3-04"
+      ],
+      "source": "Existing first-day V2 editorial scripts 02–04; no regenerated text or media",
+      "launchDate": null,
+      "launchAuthorized": false,
+      "publicationAllowed": false,
+      "dmAllowed": false,
+      "metaReview": {
+        "state": "SUBMITTED_PENDING",
+        "date": "2026-12-14",
+        "submissionId": "1527857019312925",
+        "scope": "Owner screenshot; not permission approval"
+      },
+      "testFlow": {
+        "date": "2026-12-14",
+        "firstDmConfirmedKst": "19:14:29",
+        "linkConfirmedKst": "19:15:47",
+        "deliveryState": "link_sent",
+        "deliveries": 1,
+        "testSwitch": false,
+        "productPageOpenedByOwner": true,
+        "scope": "Existing authorized tester; not general customer permission"
       }
     }
   }

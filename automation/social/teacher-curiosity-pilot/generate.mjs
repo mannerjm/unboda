@@ -66,6 +66,43 @@ export function buildV3Review({usedIds=[],usedHooks=[]}={}){
  if(!Array.isArray(e.emphasis)||!e.emphasis.length||e.emphasis.some(s=>typeof s!=='string'||!s.length||!lines.join(' ').includes(s)||jargon.test(normalized(s))||forbidden.test(s)))throw Error('V3_EMPHASIS');
  return {...prev,schemaVersion:3,id:e.id,supersedes:e.supersedes,cover:e.hook,narration:lines,captionPhrases,emphasis:e.emphasis,targetSeconds:23,visualBrief:{...prev.visualBrief,style:'everyday-comparison-not-advertisement',opening:'large immediate hook; yellow emphasis on selected exact words',captions:'large white and selective yellow outlined text, short exact measured phrases',composition:'subtle crop changes between comparison beats; never fabricate body movement'}};
 }
+
+// A review-only first-day plan: reuse the exact approved V3 draft; prepare three distinct
+// existing editorial scripts in the V3 style. Never schedule, render, publish or send here.
+export function buildV3LaunchDayReview({usedIds=[],usedHooks=[]}={}){
+ if(!Array.isArray(usedIds)||!Array.isArray(usedHooks))throw Error('INVALID_REVIEW_HISTORY');
+ const record=JSON.parse(fs.readFileSync(new URL('./v3-release-review.json',import.meta.url),'utf8'));
+ const approved=buildV3Review({usedIds,usedHooks}), prior=buildBatch(0);
+ const a=record.artifact,d=record.publicationPreparation?.directConnectorAttempt;
+ if(record.episodeId!==approved.id||record.productId!==approved.productId||record.commentKeyword!==approved.commentKeywordFuture||
+    a?.sha256!=='b2c75f4c1aeae6250c3d0452705bd011d8e2191fa757761b489174566c1f0329'||
+    a.technicalReview!=='passed'||a.ownerAudiovisualReview?.approved!==true||
+    d?.providerUuid!=='5982762385008249915'||d.sourceSha256!==a.sha256||d.draft!==true||d.autoPublish!==false||
+    d.instagramAutoPublish!==false||record.active!==false||record.publicationAllowed!==false||record.dmAllowed!==false)
+   throw Error('EXACT_APPROVED_DRAFT_REQUIRED');
+ const slots=['00:00','08:00','12:00','20:00'];
+ const highlights=[[],['연락 한 번','기다리는','먼저 묻고',"'연애'"],['일하는 방식','허락받아야',"'직장'"],['전화할 사람','먼저 챙기는','서로 챙기는',"'사람'"]];
+ const seenIds=new Set(usedIds),seenHooks=new Set(usedHooks.map(normalized));
+ const entries=prior.map((p,i)=>{
+   const v=i===0?approved:{...p,schemaVersion:3,id:'teacher-v3-0'+(i+1),supersedes:p.id,emphasis:highlights[i],targetSeconds:23,visualBrief:{...approved.visualBrief}};
+   const key=normalized(v.cover);
+   if(seenIds.has(v.id)||seenIds.has(v.supersedes)||seenIds.has(p.supersedes)||seenHooks.has(key))throw Error('V3_LAUNCH_REPEAT_REJECTED:'+v.id);
+   if(v.emphasis.some(s=>!v.narration.join(' ').includes(s)))throw Error('V3_LAUNCH_EMPHASIS_DRIFT:'+v.id);
+   seenIds.add(v.id);seenHooks.add(key);
+   return {...v,slotKst:slots[i],launchDate:null,launchAuthorized:false,
+     preparation:i===0?'REUSE_EXISTING_DRAFT':'PRIVATE_REVIEW_PLAN_ONLY',
+     renderStatus:i===0?'EXISTING_APPROVED_MP4_DO_NOT_RENDER':'NOT_RENDERED',
+     rightsStatus:i===0?'EXISTING_EXACT_COMPONENT_EVIDENCE':'UNVERIFIED',
+     existingDraftUuid:i===0?d.providerUuid:null,
+     artifactSha256:i===0?a.sha256:null,
+     requiresNewPortraitAndAudiovisualReview:i!==0,
+     campaignStatus:'INACTIVE_NO_DM',automatedPublicationAllowed:false,paidGenerationAllowed:false,dmAllowed:false};
+ });
+ if(new Set(entries.map(e=>e.category)).size!==4||new Set(entries.map(e=>e.teacher)).size!==4||
+    new Set(entries.map(e=>e.productId)).size!==4||new Set(entries.map(e=>e.commentKeywordFuture)).size!==4)throw Error('V3_LAUNCH_DISTINCTNESS');
+ return {schemaVersion:1,timezone:'Asia/Seoul',launchDate:null,reviewOnly:true,publicationAllowed:false,dmAllowed:false,entries};
+}
+
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  const arg=process.argv[2];
  if(!/^--day=[0-6]$/.test(arg??''))throw Error('PASS --day=0 THROUGH --day=6 (REVIEW ONLY)');

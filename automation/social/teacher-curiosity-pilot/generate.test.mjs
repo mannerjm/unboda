@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {buildBatch,buildV3Review,validateEditorial,splitCaption} from './generate.mjs';
+import {buildBatch,buildV3Review,buildV3LaunchDayReview,validateEditorial,splitCaption} from './generate.mjs';
 test('7 days, 28 curiosity-first unique scripts, four categories per day, eight teachers, existing catalog',()=>{
  const all=[];for(let day=0;day<7;day++){const batch=buildBatch(day,{usedIds:all.map(x=>x.id),usedHooks:all.map(x=>x.cover)});assert.equal(batch.length,4);all.push(...batch)}
  assert.equal(new Set(all.map(x=>x.id)).size,28);assert.equal(new Set(all.map(x=>x.cover)).size,28);assert.equal(new Set(all.map(x=>x.teacher)).size,8);
@@ -36,4 +36,24 @@ test('V3 is a distinct private, plain-language comparison sample with unchanged 
  assert.deepEqual(v.captionPhrases.map(g=>g.join(' ')),v.narration);assert.ok(v.captionPhrases.flat().every(s=>s.length<=18));assert.ok(v.emphasis.every(s=>v.narration.join(' ').includes(s)));assert.equal(v.disclosure,'AI 생성 영상');
  assert.equal(v.automatedPublicationAllowed,false);assert.equal(v.paidGenerationAllowed,false);assert.equal(v.dmAllowed,false);assert.equal(v.renderStatus,'NOT_RENDERED');assert.equal(v.rightsStatus,'UNVERIFIED');
  assert.throws(()=>buildV3Review({usedIds:[v.id]}));assert.throws(()=>buildV3Review({usedHooks:[v.cover]}));assert.equal(buildBatch(0)[0].id,'teacher-v2-01');
+});
+
+test('V3 launch day reuses exact midnight draft and only prepares three distinct unpublished scripts',()=>{
+ const plan=buildV3LaunchDayReview(),e=plan.entries;
+ assert.deepEqual(e.map(x=>x.slotKst),['00:00','08:00','12:00','20:00']);
+ assert.deepEqual(e.map(x=>x.id),['teacher-v3-01','teacher-v3-02','teacher-v3-03','teacher-v3-04']);
+ assert.deepEqual(e.map(x=>x.commentKeywordFuture),['돈','연애','직장','사람']);
+ assert.deepEqual(e.map(x=>x.productId),['money-saving-discipline','relationship-current','career-workplace-adaptation','social-network-expansion']);
+ assert.equal(e[0].existingDraftUuid,'5982762385008249915');
+ assert.equal(e[0].artifactSha256,'b2c75f4c1aeae6250c3d0452705bd011d8e2191fa757761b489174566c1f0329');
+ assert.equal(e[0].renderStatus,'EXISTING_APPROVED_MP4_DO_NOT_RENDER');
+ assert.deepEqual(e[0].narration,buildV3Review().narration);
+ assert.equal(new Set(e.map(x=>x.teacher)).size,4);
+ for(const [i,x] of e.entries()){
+  assert.equal(x.launchDate,null);assert.equal(x.launchAuthorized,false);assert.equal(x.dmAllowed,false);assert.equal(x.automatedPublicationAllowed,false);assert.equal(x.paidGenerationAllowed,false);
+  assert.deepEqual(x.captionPhrases.map(g=>g.join(' ')),x.narration);assert.ok(x.captionPhrases.flat().every(p=>p.length<=18));assert.ok(x.emphasis.every(s=>x.narration.join(' ').includes(s)));
+  if(i){assert.equal(x.existingDraftUuid,null);assert.equal(x.artifactSha256,null);assert.equal(x.renderStatus,'NOT_RENDERED');assert.equal(x.rightsStatus,'UNVERIFIED');assert.equal(x.requiresNewPortraitAndAudiovisualReview,true);assert.deepEqual(x.narration,buildBatch(0)[i].narration);}
+  assert.throws(()=>buildV3LaunchDayReview({usedIds:[x.id]}));assert.throws(()=>buildV3LaunchDayReview({usedHooks:[x.cover]}));
+ }
+ assert.equal(plan.publicationAllowed,false);assert.equal(plan.dmAllowed,false);
 });

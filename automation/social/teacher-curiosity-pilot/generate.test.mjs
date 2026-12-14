@@ -60,7 +60,7 @@ test('V3 launch day reuses exact midnight draft and only prepares three distinct
 
 test('additional V3 source gate blocks missing or mismatched approval, low resolution and Geumun reuse',()=>{
  const plan=buildV3LaunchDayReview().entries;
- for(const e of plan.slice(1))assert.throws(()=>buildAdditionalV3Review(e.id),/V3_ADDITIONAL_PORTRAIT_NOT_APPROVED/);
+ for(const e of plan.slice(1))assert.throws(()=>validateAdditionalPortrait(e,undefined),/V3_ADDITIONAL_PORTRAIT_NOT_APPROVED/);
  assert.throws(()=>buildAdditionalV3Review('teacher-v3-01'),/V3_ADDITIONAL_EPISODE_ONLY/);
  const e=plan[1],r={episodeId:e.id,teacher:e.teacher,path:'review-assets/yeonhwa-video-candidate.png',sha256:'a'.repeat(64),bytes:100000,dimensions:[1024,1536],sourceKind:'owner-approved-replacement',ownerPrivateMotionReviewApproved:true,commercialAnimationPermitted:true,approvalEvidence:'synthetic fixture only'};
  assert.equal(validateAdditionalPortrait(e,r).sha256,r.sha256);

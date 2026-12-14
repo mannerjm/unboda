@@ -21,4 +21,9 @@ jobs:
         with:
           node-version: '22'
       - run: node --test automation/social/teacher-curiosity-pilot/generate.test.mjs automation/social/instagram-dm-pilot/campaign-mapping.test.mjs automation/social/instagram-dm-pilot/public-claim-review.test.mjs automation/social/instagram-dm-pilot/public-dispatch.test.mjs
+      - name: Verify distinct private object paths and authorization without network
+        run: |
+          for variant in v3-02 v3-03 v3-04; do
+            TEACHER_REVIEW_VARIANT="$variant" node automation/social/teacher-curiosity-pilot/recovery-private-transfer.mjs self-test || exit 1
+          done
       - run: node automation/social/teacher-curiosity-pilot/generate.mjs --day=0

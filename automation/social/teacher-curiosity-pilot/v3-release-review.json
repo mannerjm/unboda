@@ -758,7 +758,7 @@
           "syntheticVerifier": "success",
           "oldMotionSmoke": "skipped"
         },
-        "next": "Transfer exact candidate PNGs once to intended review branch, verify GitHub byte hashes, record explicit owner approval and commercial-animation permission for each exact candidate, then wire distinct private output paths and perform one controlled model preflight. Do not generate replacements, rerun Geumun, or publish.",
+        "next": "Transfer existing PNGs once, verify exact hashes and owner approvals, then wire the controlled one-shot runner. Distinct private transport adapter is prepared; do not start render or upload before approvals and history checks.",
         "renderStarted": false,
         "publicationAllowed": false,
         "dmAllowed": false,
@@ -865,6 +865,30 @@
             "syntheticVerifierRunId": 49273233066,
             "syntheticVerifier": "success"
           }
+        },
+        "privateRenderAuthorizations": {},
+        "privateTransferPreparation": {
+          "state": "LOCKED_DISTINCT_PRIVATE_TRANSFER_ADAPTER",
+          "date": "2026-12-14",
+          "bucket": "unboda-social-private-review",
+          "objectKeys": [
+            "teacher-recovery/teacher-v3-02.mp4",
+            "teacher-recovery/teacher-v3-03.mp4",
+            "teacher-recovery/teacher-v3-04.mp4"
+          ],
+          "maxBytesPerObject": 45000000,
+          "existingObjectCheck": true,
+          "noUpsert": true,
+          "scopeSignedUrl": true,
+          "completeReadbackRequired": true,
+          "sourceAndExplicitOneRenderApprovalRequired": true,
+          "approvedRenderCount": 0,
+          "actualUploadCount": 0,
+          "workflowTriggerChanged": false,
+          "productionDeployment": false,
+          "publicPosting": false,
+          "dmAllowed": false,
+          "remaining": "Register exact PNGs; record actual owner approval; implement controlled per-episode runner with historical attempt guard and distinct cleanup; actual face/voice QA."
         }
       }
     }

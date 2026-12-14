@@ -7,14 +7,38 @@ const ORIGIN="https://xdiitqyysmhicjcytckm.supabase.co";
 const ROOT=ORIGIN+"/storage/v1";
 const BUCKET="unboda-social-private-review";
 const VARIANT=process.env.TEACHER_REVIEW_VARIANT??"v1";
-if(!["v1","v2","v3"].includes(VARIANT))throw Error("UNAPPROVED_REVIEW_VARIANT");
-const KEY="teacher-recovery/teacher-"+VARIANT+"-01.mp4";
+function reviewObjectKey(variant){
+ const episode=({"v1":"teacher-v1-01","v2":"teacher-v2-01","v3":"teacher-v3-01","v3-02":"teacher-v3-02","v3-03":"teacher-v3-03","v3-04":"teacher-v3-04"})[variant];
+ if(!Object.hasOwn({"v1":1,"v2":1,"v3":1,"v3-02":1,"v3-03":1,"v3-04":1},variant))throw Error("UNAPPROVED_REVIEW_VARIANT");
+ return "teacher-recovery/"+episode+".mp4";
+}
+const KEY=reviewObjectKey(VARIANT);
+const ADDITIONAL=["v3-02","v3-03","v3-04"].includes(VARIANT);
+const EPISODE=KEY.split("/")[1].replace(/\.mp4$/,"");
 const OLD="d8c3fe22fd7aad3fb42abce3e83cc7123eb7864bdae3ed2fe8c149dc91bdace7";
 const MAX=45000000;
 const HASH=b=>createHash("sha256").update(b).digest("hex");
 const signPath="/object/upload/sign/"+BUCKET+"/"+KEY;
-const tokenPath=process.env.RUNNER_TEMP+"/teacher-private-upload.url";
+const tokenPath=process.env.RUNNER_TEMP+(ADDITIONAL?"/"+EPISODE+"-private-upload.url":"/teacher-private-upload.url");
 function need(ok,reason){if(!ok)throw Error(reason)}
+// No new storage operation is admitted until the exact source and a separately
+// recorded one-render authorization are present. A storage path is not approval.
+function validateAdditionalTransfer(episode,portraitSha,authorization){
+ need(authorization?.episodeId===episode&&authorization.sourceSha256===portraitSha&&
+   authorization.objectKey===reviewObjectKey(episode.replace("teacher-",""))&&
+   authorization.privateRenderCount===1&&authorization.maxBytes===MAX&&
+   authorization.privateOnly===true&&authorization.paidGenerationAllowed===false&&
+   authorization.publicationAllowed===false&&authorization.dmAllowed===false&&
+   typeof authorization.ownerApprovalEvidence==="string"&&authorization.ownerApprovalEvidence.trim().length>0,
+   "ADDITIONAL_PRIVATE_RENDER_NOT_AUTHORIZED");
+}
+async function checkAdditionalTransfer(){
+ if(!ADDITIONAL)return;
+ const {buildAdditionalV3Review}=await import("./generate.mjs");
+ const plan=buildAdditionalV3Review(EPISODE);
+ const record=JSON.parse(readFileSync(new URL("./v3-release-review.json",import.meta.url),"utf8"));
+ validateAdditionalTransfer(EPISODE,plan.reviewPortrait.sha256,record.publicationPreparation?.firstDayPlan?.portraitSourceReadiness?.privateRenderAuthorizations?.[EPISODE]);
+}
 function signed(value){
  const u=new URL(value);
  need(u.origin===ORIGIN&&u.pathname==="/storage/v1"+signPath&&
@@ -55,9 +79,13 @@ async function noObject(request,prefix,name){
 }
 async function main(){
  const mode=process.argv[2];
+ if(ADDITIONAL&&mode!=="self-test"){
+  need(["prepare","upload","readback","review-download"].includes(mode),"ADDITIONAL_TRANSFER_MODE_BLOCKED");
+  await checkAdditionalTransfer();
+ }
  if(mode==="prepare"){
   const {request}=await config();
-  await noObject(request,"teacher-recovery","teacher-"+VARIANT+"-01.mp4");
+  await noObject(request,"teacher-recovery",KEY.split("/")[1]);
   if(VARIANT==="v1")await noObject(request,"qa",OLD+".mp4");
   const r=await request(signPath,{method:"POST",headers:{"Content-Type":"application/json","x-upsert":"false"},body:"{}"});
   need(r.ok,"SCOPED_UPLOAD_AUTHORIZATION_FAILED");
@@ -89,7 +117,7 @@ async function main(){
   for(;;){const {done,value}=await reader.read();if(done)break;size+=value.length;need(size<=n,"READBACK_EXCEEDS_CAP");hash.update(value);if(mode==="review-download")chunks.push(Buffer.from(value))}
   need(size===n&&hash.digest("hex")===expected,"READBACK_HASH_MISMATCH");
   // Private runner file only, never an artifact, URL or second Storage object.
-  if(mode==="review-download")writeFileSync(process.env.RUNNER_TEMP+"/teacher-stored-review.mp4",Buffer.concat(chunks),{mode:0o600,flag:"wx"});
+  if(mode==="review-download")writeFileSync(process.env.RUNNER_TEMP+(ADDITIONAL?"/"+EPISODE+"-stored-review.mp4":"/teacher-stored-review.mp4"),Buffer.concat(chunks),{mode:0o600,flag:"wx"});
   console.log(JSON.stringify({state:"PRIVATE_RECOVERY_MP4_READBACK_VERIFIED",objectKey:KEY,sha256:expected,bytes:size,publicationAllowed:false,commercialApproval:false,humanReviewRequired:true,dbReceiptRecorded:false}));
  }else if(mode==="handoff-preflight"||mode==="metricool-draft-once"){
   const draftMode=mode==="metricool-draft-once";
@@ -153,6 +181,15 @@ async function main(){
   const good=ROOT+signPath+"?token=mock";
   assert.equal(signed(good).pathname,"/storage/v1"+signPath);
   for(const bad of [good.replace(ORIGIN,"https://other.example"),good.replace(KEY,"qa/another.mp4"),good+"&upsert=true",good+"&token=second",good.replace("?token=mock",""),good+"#fragment"])assert.throws(()=>signed(bad));
+  const variants=["v1","v2","v3","v3-02","v3-03","v3-04"];
+  assert.equal(new Set(variants.map(reviewObjectKey)).size,6);
+  assert.equal(reviewObjectKey("v3"),"teacher-recovery/teacher-v3-01.mp4");
+  for(const v of ["v3-02","v3-03","v3-04"])assert.equal(reviewObjectKey(v),"teacher-recovery/teacher-"+v+".mp4");
+  for(const v of ["v3-01","../v3","v3-05","constructor","__proto__"])assert.throws(()=>reviewObjectKey(v));
+  const authorization={episodeId:"teacher-v3-02",sourceSha256:"a".repeat(64),objectKey:"teacher-recovery/teacher-v3-02.mp4",privateRenderCount:1,maxBytes:MAX,privateOnly:true,paidGenerationAllowed:false,publicationAllowed:false,dmAllowed:false,ownerApprovalEvidence:"synthetic fixture"};
+  assert.doesNotThrow(()=>validateAdditionalTransfer(authorization.episodeId,authorization.sourceSha256,authorization));
+  for(const bad of [null,{...authorization,episodeId:"teacher-v3-03"},{...authorization,sourceSha256:"b".repeat(64)},{...authorization,objectKey:reviewObjectKey("v3")},{...authorization,privateRenderCount:2},{...authorization,privateOnly:false},{...authorization,publicationAllowed:true},{...authorization,dmAllowed:true},{...authorization,paidGenerationAllowed:true},{...authorization,ownerApprovalEvidence:""}])assert.throws(()=>validateAdditionalTransfer(authorization.episodeId,authorization.sourceSha256,bad));
+  console.log("DISTINCT_V3_PRIVATE_TRANSFER_CONTRACT_PASS");
   console.log("SCOPED_UPLOAD_URL_CONTRACT_PASS");
  }else throw Error("INVALID_MODE");
 }

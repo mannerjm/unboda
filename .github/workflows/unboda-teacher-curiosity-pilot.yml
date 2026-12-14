@@ -21,6 +21,8 @@ jobs:
         with:
           node-version: '22'
       - run: node --test automation/social/teacher-curiosity-pilot/generate.test.mjs automation/social/instagram-dm-pilot/campaign-mapping.test.mjs automation/social/instagram-dm-pilot/public-claim-review.test.mjs automation/social/instagram-dm-pilot/public-dispatch.test.mjs
+      - name: Verify recurring private plans against existing slot contract (no network or render)
+        run: node --test automation/social/teacher-curiosity-pilot/recurring-private-plan.test.mjs
       - name: Verify distinct private object paths and authorization without network
         run: |
           for variant in v3-02 v3-03 v3-04; do

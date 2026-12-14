@@ -1,0 +1,93 @@
+// Read-only adapter for the existing staging job slots. No network, scheduling,
+// rendering, database write or publishing. A fresh external editorial source
+// may provide candidates later; no provider invocation or recycled template.
+import fs from 'node:fs';
+import {createHash} from 'node:crypto';
+import {buildBatch,buildV3LaunchDayReview,validateEditorial} from './generate.mjs';
+const read=name=>JSON.parse(fs.readFileSync(new URL(name,import.meta.url),'utf8'));
+const library=read('./library.json'), editorial=read('./editorial-v2.json'), catalog=read('../saleable-product-catalog.json');
+const release=read('./v3-release-review.json');
+const products=new Map(catalog.products.map(p=>[p.id,p]));
+const slots=Object.freeze([['00:00','money'],['08:00','relationship'],['12:00','career'],['20:00','social']]);
+const hash=s=>createHash('sha256').update(s).digest('hex');
+const norm=s=>s.normalize('NFKC').replace(/[^가-힣a-zA-Z0-9]/g,'').toLowerCase();
+const fail=reason=>{throw Error(reason)};
+const fingerprint=lines=>hash(norm(lines.slice(0,3).join('')));
+const shingle=s=>{const n=norm(s),a=new Set();for(let i=0;i+2<n.length;i++)a.add(n.slice(i,i+3));return a};
+function similarity(a,b){const x=shingle(a),y=shingle(b);if(!x.size||!y.size)return 0;let hit=0;for(const t of x)if(y.has(t))hit++;return hit/(x.size+y.size-hit)}
+function asText(row){
+ const l=row.narration??row.narrationDraft;
+ if(!Array.isArray(l)||l.length!==4||l.some(x=>typeof x!=='string'||!norm(x)))fail('HISTORY_TEXT_INCOMPLETE');
+ return {id:row.id??row.topicKey??null,hook:row.hook??row.cover??l[0],narration:l};
+}
+export function existingSlotIdentity(date,slot){
+ if(typeof date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(date)||!slots.some(([s])=>s===slot))fail('INVALID_KST_DATE_OR_SLOT');
+ const d=new Date(date+'T'+slot+':00+09:00');
+ const local=new Date(d.getTime()+9*3600000);
+ if(!Number.isFinite(d.getTime())||local.toISOString().slice(0,10)!==date)fail('INVALID_KST_DATE_OR_SLOT');
+ const iso=d.toISOString();
+ return {slotKst:slot,scheduledFor:iso,jobKey:hash('7377653|short-video|'+iso),expectedTopic:'staging-unassigned:short-video:'+iso.slice(0,19).replace(/\D/g,'')};
+}
+function matchSlot(date,slot,jobs){
+ const identity=existingSlotIdentity(date,slot);
+ const matching=jobs.filter(j=>Date.parse(j.scheduled_for)===Date.parse(identity.scheduledFor));
+ if(matching.length!==1)fail('EXISTING_SLOT_MISSING_OR_DUPLICATE:'+slot);
+ const j=matching[0];
+ if(j.job_key!==identity.jobKey||j.kind!=='short-video'||j.status!=='PENDING'||j.topic_key!==identity.expectedTopic||j.origin!=='isolated-staging-only'||j.can_publish!=='false'||j.rights_verified!==false||j.editorial_approved!==false||j.has_media!==false)fail('SLOT_NOT_UNASSIGNED_PRIVATE:'+slot);
+ return identity;
+}
+function makeRegistry(){
+ const a=release.rights.portrait;
+ const r=release.publicationPreparation.firstDayPlan.portraitSourceReadiness;
+ if(r.stagedSourceHandoff?.sha256VerifiedCount!==3||r.stagedSourceHandoff?.productionDBChanged!==false)fail('STAGING_SOURCE_PROOF_MISSING');
+ const items=buildV3LaunchDayReview().entries.map((p,i)=>{
+  const x=i===0?{sha256:a.sha256,sourceStorage:'existing-geumun-review-asset'}:r.approvedSources[p.id];
+  if(!x||!/^[a-f0-9]{64}$/.test(x.sha256)||i>0&&(x.sourceStorage!=='staging-private-portrait-chunks'||x.privateMotionReviewAuthorized!==true))fail('EXACT_PORTRAIT_SOURCE_UNAVAILABLE');
+  return [p.category,{teacher:p.teacher,sha256:x.sha256,sourceStorage:x.sourceStorage,sourceEpisodeId:p.id}];
+ });
+ return new Map(items);
+}
+function freshCandidate(e){
+ const t=library.teachers[e.category],p=products.get(e.productId);
+ if(!t||!p||p.category!==e.category||!p.landingPath.startsWith('/')||p.landingPath.startsWith('//'))fail('INVALID_TEACHER_OR_PRODUCT');
+ const {lines,captionPhrases}=validateEditorial(e,t);
+ // A deterministic emphasis only on the exact keyword; future V3 editorial
+ // emphasis and actual motion/voice QA are still required before render.
+ return {id:e.id,category:e.category,teacher:t.name,productId:p.id,landingPath:p.landingPath,cover:e.hook,narration:lines,captionPhrases,commentKeywordFuture:e.keyword,emphasis:["'"+e.keyword+"'"]};
+}
+function repeated(p,history){
+ const hook=norm(p.cover),body=p.narration.slice(1,3).join(' ');
+ return history.some(h=>h.id===p.id||h.id===p.supersedes||norm(h.hook)===hook||
+  fingerprint(h.narration)===fingerprint(p.narration)||
+  similarity(h.hook,p.cover)>=0.82||similarity(h.narration.slice(1,3).join(' '),body)>=0.82);
+}
+export function planPrivateDay({date,jobs,history,incoming=[]}={}){
+ if(!Array.isArray(jobs)||jobs.length!==4||history?.source!=='isolated-staging-review-ledger'||history.truncated!==false||!Array.isArray(history.items)||!Array.isArray(incoming)||incoming.length>100)fail('PRIVATE_PLANNING_INPUT_INCOMPLETE');
+ const registry=makeRegistry();
+ const previous=buildV3LaunchDayReview().entries;
+ const used=[...history.items.map(asText),...previous.map(asText),...buildBatch(0).map(asText),
+  ...library.episodes.slice(0,4).map(e=>asText({id:e.id,narration:[e.hook,e.answer,e.example,e.cta]}))];
+ const pool=[];
+ // Do not regenerate the existing 28 scripts. Reuse only untouched entries,
+ // while preserving the historical v1/v2/v3 identities.
+ for(let day=1;day<7;day++)for(const p of buildBatch(day))if(registry.has(p.category))pool.push(p);
+ for(const e of incoming){
+  if(!e||typeof e.id!=='string'||!/^teacher-future-[a-z0-9-]{8,64}$/.test(e.id)||!registry.has(e.category))fail('UNSUPPORTED_FRESH_CANDIDATE');
+  pool.push(freshCandidate(e));
+ }
+ if(new Set(pool.map(x=>x.id)).size!==pool.length)fail('DUPLICATE_CANDIDATE_ID');
+ const entries=[];
+ for(const [slot,category] of slots){
+  const identity=matchSlot(date,slot,jobs),source=registry.get(category);
+  const p=pool.find(x=>x.category===category&&!repeated(x,used));
+  if(!p)fail('FRESH_FOUR_TOPIC_BATCH_UNAVAILABLE:'+category);
+  used.push(asText(p));
+  entries.push({...identity,candidateId:p.id,category,teacher:p.teacher,productId:p.productId,
+   landingPath:p.landingPath,cover:p.cover,narration:p.narration,captionPhrases:p.captionPhrases,
+   commentKeyword:p.commentKeywordFuture,editorialFingerprint:fingerprint(p.narration),portrait:source,
+   sourceKind:p.id.startsWith('teacher-v2-')?'existing-unused-editorial':'incoming-unverified-editorial',
+   reviewState:'PRIVATE_PLAN_ONLY',requiresActualRenderQA:true,publicationAllowed:false,dmAllowed:false,paidGenerationAllowed:false});
+ }
+ return {schemaVersion:1,date,timezone:'Asia/Seoul',state:'PRIVATE_DRY_RUN_ONLY',entries,existingJobsOnly:true,
+  claimsWritten:0,renderStarted:false,publicHistoryVerified:false,publicationAllowed:false,dmAllowed:false,paidGenerationAllowed:false};
+}

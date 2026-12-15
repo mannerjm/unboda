@@ -25,7 +25,7 @@ jobs:
         run: node --test automation/social/teacher-curiosity-pilot/recurring-private-plan.test.mjs
       - name: Verify recurring renderer input without rendering
         run: |
-          node --test automation/social/teacher-curiosity-pilot/recurring-render-input.test.mjs
+          node --test automation/social/teacher-curiosity-pilot/recurring-render-input.test.mjs automation/social/teacher-curiosity-pilot/recurring-private-worker.test.mjs
           python3 -m py_compile automation/social/teacher-curiosity-pilot/editorial_review_plan.py automation/social/teacher-curiosity-pilot/full-review.py automation/social/teacher-curiosity-pilot/korean-motion-smoke.py
           node --check automation/social/teacher-curiosity-pilot/verify-full-review.mjs
       - name: Verify distinct private object paths and authorization without network

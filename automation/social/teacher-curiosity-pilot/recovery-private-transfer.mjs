@@ -3,6 +3,7 @@
 import {checkConfig} from "./archive-teacher-review.mjs";
 import {readFileSync,writeFileSync,lstatSync,unlinkSync} from "node:fs";
 import {fileURLToPath} from "node:url";
+import {resolve} from "node:path";
 import {createHash} from "node:crypto";
 const ORIGIN="https://xdiitqyysmhicjcytckm.supabase.co";
 const ROOT=ORIGIN+"/storage/v1";
@@ -60,11 +61,11 @@ function assembleStagedPortrait(rows,episode,source){
   b.subarray(12,16).toString()==="IHDR"&&b.readUInt32BE(16)===1024&&b.readUInt32BE(20)===1536,"STAGED_PORTRAIT_HASH_OR_FORMAT");
  return b;
 }
-async function fetchStagedPortrait(source){
+async function fetchStagedPortrait(source,episode=EPISODE){
  const {cap}=checkConfig(process.env);
- need(ADDITIONAL&&cap===MAX&&source.bytes<=3000000,"STAGED_PORTRAIT_CONFIGURATION");
+ need(/^teacher-v3-0[234]$/.test(episode)&&cap===MAX&&source.bytes<=3000000,"STAGED_PORTRAIT_CONFIGURATION");
  const url=new URL(ORIGIN+"/rest/v1/unboda_teacher_private_portrait_chunks");
- url.searchParams.set("episode_id","eq."+EPISODE);
+ url.searchParams.set("episode_id","eq."+episode);
  url.searchParams.set("source_sha256","eq."+source.sha256);
  url.searchParams.set("select","episode_id,source_sha256,chunk_index,payload");
  url.searchParams.set("order","chunk_index.asc");url.searchParams.set("limit","5");
@@ -76,15 +77,15 @@ async function fetchStagedPortrait(source){
  const reader=response.body.getReader();let size=0;const chunks=[];
  for(;;){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>limit){await reader.cancel();throw Error("STAGED_PORTRAIT_RESPONSE_CAP")}chunks.push(Buffer.from(value))}
  const rows=JSON.parse(Buffer.concat(chunks).toString("utf8"));
- const bytes=assembleStagedPortrait(rows,EPISODE,source);
+ const bytes=assembleStagedPortrait(rows,episode,source);
  const file=fileURLToPath(new URL("./"+source.path,import.meta.url));
  // This path is fixed by the canonical plan. Never overwrite a checkout file.
  writeFileSync(file,bytes,{mode:0o600,flag:"wx"});
- console.log(JSON.stringify({state:"STAGED_PORTRAIT_EXACT_BYTES_VERIFIED",episodeId:EPISODE,sha256:source.sha256,bytes:bytes.length,publicationAllowed:false}));
+ console.log(JSON.stringify({state:"STAGED_PORTRAIT_EXACT_BYTES_VERIFIED",episodeId:episode,sha256:source.sha256,bytes:bytes.length,publicationAllowed:false}));
 }
-function signed(value){
+function signed(value,expectedPath=signPath){
  const u=new URL(value);
- need(u.origin===ORIGIN&&u.pathname==="/storage/v1"+signPath&&
+ need(u.origin===ORIGIN&&u.pathname==="/storage/v1"+expectedPath&&
    !u.username&&!u.password&&!u.hash&&u.searchParams.getAll("token").length===1&&
    !!u.searchParams.get("token")&&[...u.searchParams.keys()].every(k=>k==="token"),"INVALID_SCOPED_UPLOAD_URL");
  return u;
@@ -120,6 +121,75 @@ async function noObject(request,prefix,name){
  need(Array.isArray(list)&&list.length<100,"EXISTING_OBJECT_LOOKUP_INCOMPLETE");
  need(!list.some(x=>x.name===name),"EXISTING_REVIEW_FOUND_DO_NOT_RENDER");
 }
+
+ // Reuse the tested credential, bucket, non-overwrite and staged source helpers.
+export async function fetchRecurringPortrait(entry){
+ const {verifyReservedEditorial}=await import("./recurring-private-plan.mjs");
+ const p=verifyReservedEditorial(entry).entry.portrait;
+ if(p.sourceEpisodeId==="teacher-v3-01")return;
+ const {buildV3LaunchDayReview,validateAdditionalPortrait}=await import("./generate.mjs");
+ const record=JSON.parse(readFileSync(new URL("./v3-release-review.json",import.meta.url),"utf8"));
+ const source=validateAdditionalPortrait(buildV3LaunchDayReview().entries.find(x=>x.id===p.sourceEpisodeId),
+ record.publicationPreparation.firstDayPlan.portraitSourceReadiness.approvedSources[p.sourceEpisodeId]);
+ need(source.sha256===p.sha256,"RECURRING_SOURCE_DRIFT");
+ // Reuse an exact local source if already present. Never overwrite or re-fetch it.
+ const file=fileURLToPath(new URL("./"+source.path,import.meta.url));
+ try{
+  const st=lstatSync(file);
+  need(st.isFile()&&!st.isSymbolicLink()&&st.size===source.bytes&&HASH(readFileSync(file))===source.sha256,"EXISTING_SOURCE_DRIFT");
+  return;
+ }catch(e){if(e.code!=="ENOENT")throw e;}
+ await fetchStagedPortrait(source,p.sourceEpisodeId);
+}
+export function recurringObjectPath(key){
+ need(typeof key==="string"&&/^teacher-recurring\/\d{4}-\d{2}-\d{2}\/[a-f0-9]{64}\.mp4$/.test(key),"RECURRING_OBJECT_SCOPE");
+ return "/object/upload/sign/"+BUCKET+"/"+key;
+}
+export async function recurringStoragePreflight(key){
+ const path=recurringObjectPath(key),{request}=await config();
+ const i=key.lastIndexOf("/");
+ await noObject(request,key.slice(0,i),key.slice(i+1));
+ return {path,request};
+}
+export async function mintRecurringUpload(key){
+ const {path,request}=await recurringStoragePreflight(key);
+ const r=await request(path,{method:"POST",headers:{"Content-Type":"application/json","x-upsert":"false"},body:JSON.stringify({upsert:false})});
+ need(r.ok,"SCOPED_UPLOAD_AUTHORIZATION_FAILED");
+ const data=await r.json();
+ return signed(typeof data.url==="string"?ROOT+data.url:"",path).toString();
+}
+export async function uploadRecurringOnce({key,url,file,expected}){
+ const path=recurringObjectPath(key),st=lstatSync(file);
+ need(st.isFile()&&!st.isSymbolicLink()&&st.size>=1024&&st.size<=MAX,"INVALID_VIDEO_SIZE");
+ const b=readFileSync(file);
+ need(/^[a-f0-9]{64}$/.test(expected??"")&&HASH(b)===expected&&b.subarray(4,8).toString()==="ftyp","VIDEO_HASH_OR_FORMAT_MISMATCH");
+ const r=await fetch(signed(url,path),{method:"PUT",headers:{"Content-Type":"video/mp4","Cache-Control":"max-age=0","x-upsert":"false"},body:b,redirect:"error",signal:AbortSignal.timeout(120000)});
+ need(r.ok,"PRIVATE_UPLOAD_UNCERTAIN_NO_AUTOMATIC_RETRY");
+ return {sha256:expected,bytes:b.length,objectKey:key};
+}
+export async function readRecurringBack(key,expected,n){
+ recurringObjectPath(key);
+ need(/^[a-f0-9]{64}$/.test(expected??"")&&Number.isSafeInteger(n)&&n>=1024&&n<=MAX,"EXPECTED_MEDIA_PROOF_MISSING");
+ const {request}=await config();
+ const r=await request("/object/authenticated/"+BUCKET+"/"+key);
+ need(r.ok&&r.body,"PRIVATE_OBJECT_READBACK_FAILED");
+ const declared=Number(r.headers.get("content-length")??0);
+ need(declared===0||declared===n,"READBACK_LENGTH_MISMATCH");
+ let size=0;const hash=createHash("sha256"),reader=r.body.getReader();
+ for(;;){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>n){await reader.cancel();throw Error("READBACK_EXCEEDS_CAP")}hash.update(value)}
+ const digest=hash.digest("hex");
+ need(size===n&&digest===expected,"READBACK_HASH_MISMATCH");
+ return {sha256:digest,bytes:size,objectKey:key};
+}
+export async function recurringWorkerRpc(args){
+ const {cap}=checkConfig(process.env);need(cap===MAX,"EXACT_APPROVED_CAP_REQUIRED");
+ const r=await fetch(ORIGIN+"/rest/v1/rpc/unboda_teacher_recurring_worker",{method:"POST",
+ headers:{...authHeaders(process.env.UNBODA_STAGING_SERVICE_ROLE_KEY),"Content-Type":"application/json","Cache-Control":"no-store"},body:JSON.stringify(args),redirect:"error",signal:AbortSignal.timeout(30000)});
+ need(r.ok&&r.body,"PRIVATE_WORKER_RPC_HTTP_"+r.status);
+ const bytes=await r.text();need(bytes.length<=65536,"PRIVATE_WORKER_RPC_CAP");
+ return JSON.parse(bytes);
+}
+
 async function main(){
  const mode=process.argv[2];
  if(mode==="fetch-staged-portrait"){
@@ -250,4 +320,4 @@ async function main(){
   console.log("SCOPED_UPLOAD_URL_CONTRACT_PASS");
  }else throw Error("INVALID_MODE");
 }
-main().catch(e=>{console.error("PRIVATE_RECOVERY_STOPPED:",/^[A-Z0-9_]+$/.test(e.message)?e.message:"REQUEST_OR_FILE_FAILED_NO_RETRY");process.exitCode=1});
+if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url))main().catch(e=>{console.error("PRIVATE_RECOVERY_STOPPED:",/^[A-Z0-9_]+$/.test(e.message)?e.message:"REQUEST_OR_FILE_FAILED_NO_RETRY");process.exitCode=1});

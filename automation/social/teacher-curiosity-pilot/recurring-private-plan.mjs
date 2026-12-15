@@ -82,6 +82,55 @@ export function validateFreshEditorialPool(raw,history=[]){
  return result;
 }
 export function readFreshEditorialPool(){return validateFreshEditorialPool(read('./recurring-fresh-candidates.json'))}
+// Immutable dated replenishment files. The initial four candidates remain in
+// their original file. No lifetime 100-entry limit: 100 bounds each planner
+// input, not the historical supply. Missing/invalid history fails closed.
+const entryText=e=>asText({id:e.id,hook:e.hook,narration:[e.hook,e.answer,e.example,e.cta]});
+export function validateEditorialBatches(seed,batches){
+ if(!Array.isArray(batches))fail('DATED_EDITORIAL_BATCH_LIST_REQUIRED');
+ const all=validateFreshEditorialPool(seed), dates=new Set();
+ for(const raw of batches){
+  const date=raw?.batchDateKst;
+  if(typeof date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(date)||dates.has(date))fail('DATED_EDITORIAL_BATCH_DATE');
+  existingSlotIdentity(date,'00:00');
+  if(!Array.isArray(raw.candidates)||raw.candidates.length<1||raw.candidates.length>4||
+    new Set(raw.candidates.map(e=>e.category)).size!==raw.candidates.length||
+    raw.candidates.some(e=>!e.id?.startsWith('teacher-future-'+date.replaceAll('-','')+'-')))fail('DATED_EDITORIAL_BATCH_SCOPE');
+  const accepted=validateFreshEditorialPool(raw,all.map(entryText));
+  dates.add(date);all.push(...accepted);
+ }
+ return all;
+}
+export function readEditorialBatches(){
+ const folder=new URL('./recurring-editorial-batches/',import.meta.url);
+ const names=fs.readdirSync(folder).filter(n=>n!=='README.md').sort();
+ return names.map(name=>{
+  if(!/^\d{4}-\d{2}-\d{2}\.json$/.test(name))fail('UNEXPECTED_EDITORIAL_BATCH_FILE');
+  const url=new URL(name,folder),stat=fs.lstatSync(url);
+  if(!stat.isFile()||stat.isSymbolicLink()||stat.size>65536)fail('UNSAFE_EDITORIAL_BATCH_FILE');
+  const raw=JSON.parse(fs.readFileSync(url,'utf8'));
+  if(raw.batchDateKst!==name.slice(0,-5))fail('EDITORIAL_BATCH_FILENAME_MISMATCH');
+  return raw;
+ });
+}
+export function inspectEditorialInventory({history,seed=read('./recurring-fresh-candidates.json'),batches=readEditorialBatches()}={}){
+ if(history?.source!=='isolated-staging-review-ledger'||history.truncated!==false||!Array.isArray(history.items))fail('INVENTORY_HISTORY_INCOMPLETE');
+ const registry=makeRegistry();
+ const fresh=validateEditorialBatches(seed,batches);
+ const used=[...history.items.map(asText),...buildV3LaunchDayReview().entries.map(asText),...buildBatch(0).map(asText),
+  ...library.episodes.slice(0,4).map(e=>asText({id:e.id,narration:[e.hook,e.answer,e.example,e.cta]}))];
+ const existing=[];
+ for(let day=1;day<7;day++)for(const p of buildBatch(day))if(registry.has(p.category)&&!repeated(p,used))existing.push(p);
+ const available=fresh.filter(e=>!repeated(freshCandidate(e),used));
+ const categories=slots.map(([,category])=>{
+  const oldCount=existing.filter(x=>x.category===category).length;
+  const freshCount=available.filter(x=>x.category===category).length;
+  return {category,oldCount,freshCount,available:oldCount+freshCount,replenish:oldCount+freshCount<3};
+ });
+ // Fair bounded selection for the existing planner; archive remains intact.
+ const incoming=slots.flatMap(([,category])=>available.filter(x=>x.category===category).slice(0,25));
+ return {state:'PRIVATE_EDITORIAL_INVENTORY_ONLY',categories,incoming,allFreshCount:fresh.length,publicationAllowed:false,dmAllowed:false,paidGenerationAllowed:false};
+}
 export function planPrivateDay({date,jobs,history,incoming=[]}={}){
  if(!Array.isArray(jobs)||jobs.length!==4||history?.source!=='isolated-staging-review-ledger'||history.truncated!==false||!Array.isArray(history.items)||!Array.isArray(incoming)||incoming.length>100)fail('PRIVATE_PLANNING_INPUT_INCOMPLETE');
  const registry=makeRegistry();

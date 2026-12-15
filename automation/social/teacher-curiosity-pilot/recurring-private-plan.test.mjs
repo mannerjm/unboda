@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import {buildBatch} from './generate.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {planPrivateDay,existingSlotIdentity,validateFreshEditorialPool,readFreshEditorialPool} from './recurring-private-plan.mjs';
+import {planPrivateDay,existingSlotIdentity,validateFreshEditorialPool,readFreshEditorialPool,validateEditorialBatches,readEditorialBatches,inspectEditorialInventory} from './recurring-private-plan.mjs';
 const date='2026-12-15',slots=['00:00','08:00','12:00','20:00'];
 const jobs=slots.map(slot=>{const k=existingSlotIdentity(date,slot);return {job_key:k.jobKey,scheduled_for:k.scheduledFor,kind:'short-video',topic_key:k.expectedTopic,status:'PENDING',origin:'isolated-staging-only',can_publish:'false',rights_verified:false,editorial_approved:false,has_media:false}});
 const history={source:'isolated-staging-review-ledger',truncated:false,items:[]};
@@ -50,4 +50,22 @@ test('new IDs cannot disguise used or queued script text, and unsafe source flag
  assert.throws(()=>validateFreshEditorialPool({...freshRaw,candidates:[e,{...e,id:'teacher-future-changed-id-002'}]}),/FRESH_EDITORIAL_REPEATS_HISTORY/);
  assert.throws(()=>validateFreshEditorialPool({...freshRaw,publicationAllowed:true}),/FRESH_EDITORIAL_POOL_CONTRACT/);
  assert.throws(()=>validateFreshEditorialPool(freshRaw,[{id:'other-id',hook:e.hook,narration:[e.hook,e.answer,e.example,e.cta]}]),/FRESH_EDITORIAL_REPEATS_HISTORY/);
+});
+
+test('dated inventory preserves seed and selects only unused candidates with bounded planner input',()=>{
+ const batch={...freshRaw,batchDateKst:'2026-12-16',candidates:[{id:'teacher-future-20261216-money-small-purchases',category:'money',productId:'money-spending-decision',keyword:'돈',hook:'무료 배송 때문에 더 사게 될까?',answer:'배송비를 아끼려다 필요하지 않은 물건까지 장바구니에 넣을 때가 있어요.',example:'배송비 삼천 원을 아끼려고 만 원짜리 물건을 더 담았다면 전체로는 돈을 더 쓴 셈이죠. 필요한 물건만 골라 보세요.',cta:"내가 소비할 때 무엇을 중요하게 생각하는지 궁금하면, 댓글에 '돈' 남겨 주세요."}]};
+ const all=validateEditorialBatches(freshRaw,[batch]);
+ assert.equal(all.length,5);assert.deepEqual(all.slice(0,4),freshRaw.candidates);
+ const e=freshRaw.candidates[0];
+ const h={...history,items:[{id:e.id,hook:e.hook,narration:[e.hook,e.answer,e.example,e.cta]}]};
+ const inventory=inspectEditorialInventory({history:h,batches:[batch]});
+ assert.equal(inventory.allFreshCount,5);
+ assert.equal(inventory.incoming.some(x=>x.id===e.id),false);
+ assert.ok(inventory.incoming.some(x=>x.id===batch.candidates[0].id));
+ assert.equal(inventory.publicationAllowed,false);
+ assert.throws(()=>validateEditorialBatches(freshRaw,[batch,batch]),/DATED_EDITORIAL_BATCH_DATE/);
+ const copy={...batch,candidates:[{...e,id:'teacher-future-20261216-money-copy'}]};
+ assert.throws(()=>validateEditorialBatches(freshRaw,[copy]),/FRESH_EDITORIAL_REPEATS_HISTORY/);
+ assert.throws(()=>inspectEditorialInventory({history:{...history,truncated:true},batches:[]}),/INVENTORY_HISTORY_INCOMPLETE/);
+ assert.equal(validateEditorialBatches(freshRaw,readEditorialBatches()).length>=4,true);
 });

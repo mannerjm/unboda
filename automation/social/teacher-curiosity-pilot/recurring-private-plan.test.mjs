@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import {buildBatch} from './generate.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {planPrivateDay,existingSlotIdentity,validateFreshEditorialPool,readFreshEditorialPool,validateEditorialBatches,readEditorialBatches,inspectEditorialInventory,preparePrivateRenderManifest} from './recurring-private-plan.mjs';
+import {planPrivateDay,existingSlotIdentity,validateFreshEditorialPool,readFreshEditorialPool,validateEditorialBatches,readEditorialBatches,inspectEditorialInventory,preparePrivateRenderManifest,buildStagingHistory} from './recurring-private-plan.mjs';
 const date='2026-12-15',slots=['00:00','08:00','12:00','20:00'];
 const jobs=slots.map(slot=>{const k=existingSlotIdentity(date,slot);return {job_key:k.jobKey,scheduled_for:k.scheduledFor,kind:'short-video',topic_key:k.expectedTopic,status:'PENDING',origin:'isolated-staging-only',can_publish:'false',rights_verified:false,editorial_approved:false,has_media:false}});
 const history={source:'isolated-staging-review-ledger',truncated:false,items:[]};
@@ -95,4 +95,30 @@ test('render handoff binds reserved day to unique private object keys without st
  assert.throws(()=>preparePrivateRenderManifest({...input,storageHistory:{...storageHistory,keys:[manifest.entries[0].objectKey]}}),/RECONCILIATION_REQUIRED/);
  const e=manifest.entries[0];
  assert.throws(()=>preparePrivateRenderManifest({...input,renderHistory:{...renderHistory,items:[{jobKey:'other',candidateId:e.candidateId,editorialFingerprint:e.editorialFingerprint,objectKey:'other'}]}}),/RECONCILIATION_REQUIRED/);
+});
+
+test('trusted snapshot retains flat legacy text exactly and accounts for both ledger sources',()=>{
+ const old=planPrivateDay({date,jobs,history}).entries[0];
+ const flat=old.narration.slice(1,3).join('\\n')+' 다른 마무리입니다.';
+ const snapshot={source:'isolated-staging-review-snapshot',truncated:false,editorial_count:1,job_count:1,
+ editorial_rows:[{topic_key:'legacy-id',hook:'다른 제목입니다?',narration_draft:flat,source:'reference_template_only'}],
+ job_rows:[{topic_key:'older-job',has_media:false,plan:null,storyboard:{topicKey:'older-job',hook:'저녁에 걷는 이유?',narrationDraft:['저녁에 걷는 이유?','산책은 좋아요.','오늘 걸었어요.','내일도 걸어요.']}}]};
+ const h=buildStagingHistory(snapshot);
+ assert.deepEqual(h.sourceCounts,{editorial:1,jobs:1,legacyFlat:1});
+ assert.equal(h.items[0].legacyText,flat);assert.equal(h.items[0].narration,undefined);assert.equal(h.items[1].id,'older-job');
+ assert.ok(!planPrivateDay({date,jobs,history:h}).entries.some(x=>x.candidateId===old.candidateId));
+ assert.throws(()=>buildStagingHistory({...snapshot,editorial_count:2}),/SNAPSHOT_INCOMPLETE/);
+ assert.throws(()=>buildStagingHistory({...snapshot,truncated:true}),/SNAPSHOT_INCOMPLETE/);
+ assert.throws(()=>buildStagingHistory({...snapshot,editorial_rows:[{...snapshot.editorial_rows[0],source:'unknown'}]}),/UNKNOWN_STAGING_EDITORIAL_SOURCE/);
+ assert.throws(()=>buildStagingHistory({...snapshot,job_rows:[{...snapshot.job_rows[0],storyboard:null}]}),/STORYBOARD_MISSING/);
+});
+test('structured recurring history preserves candidate identity and rejects mismatched copies',()=>{
+ const e=planPrivateDay({date,jobs,history}).entries[0],topic='teacher-v3-recurring:'+e.candidateId;
+ const snapshot={source:'isolated-staging-review-snapshot',truncated:false,editorial_count:1,job_count:1,
+ editorial_rows:[{topic_key:topic,hook:e.cover,narration_draft:JSON.stringify(e.narration),source:'teacher-v3-private-plan-only'}],
+ job_rows:[{topic_key:topic,has_media:false,plan:e,storyboard:{topicKey:topic,hook:e.cover,narrationDraft:e.narration}}]};
+ const h=buildStagingHistory(snapshot);assert.equal(h.items.length,2);assert.ok(h.items.every(x=>x.id===e.candidateId));
+ assert.ok(!planPrivateDay({date,jobs,history:h}).entries.some(x=>x.candidateId===e.candidateId));
+ const bad=structuredClone(snapshot);bad.job_rows[0].storyboard.narrationDraft=['다른 제목?','다른 내용','다른 예시','다른 끝'];
+ assert.throws(()=>buildStagingHistory(bad),/PLAN_DRIFT/);
 });

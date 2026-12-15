@@ -17,9 +17,49 @@ const fingerprint=lines=>hash(norm(lines.slice(0,3).join('')));
 const shingle=s=>{const n=norm(s),a=new Set();for(let i=0;i+2<n.length;i++)a.add(n.slice(i,i+3));return a};
 function similarity(a,b){const x=shingle(a),y=shingle(b);if(!x.size||!y.size)return 0;let hit=0;for(const t of x)if(y.has(t))hit++;return hit/(x.size+y.size-hit)}
 function asText(row){
+ if(!row||typeof row!=='object')fail('HISTORY_TEXT_INCOMPLETE');
  const l=row.narration??row.narrationDraft;
+ if(row.sourceFormat==='legacy-flat'){
+  if(l!==undefined||typeof row.legacyText!=='string'||!norm(row.legacyText)||typeof row.id!=='string'||!row.id||typeof row.hook!=='string'||!norm(row.hook))fail('HISTORY_LEGACY_TEXT_INCOMPLETE');
+  return {id:row.id,hook:row.hook,sourceFormat:'legacy-flat',legacyText:row.legacyText};
+ }
  if(!Array.isArray(l)||l.length!==4||l.some(x=>typeof x!=='string'||!norm(x)))fail('HISTORY_TEXT_INCOMPLETE');
- return {id:row.id??row.topicKey??null,hook:row.hook??row.cover??l[0],narration:l};
+ const hook=row.hook??row.cover??l[0];
+ if(typeof hook!=='string'||!norm(hook))fail('HISTORY_HOOK_INCOMPLETE');
+ return {id:row.id??row.topicKey??null,hook,narration:l};
+}
+// Preserve legacy narration verbatim; never invent sections or discard historical rows.
+export function buildStagingHistory(snapshot){
+ if(snapshot?.source!=='isolated-staging-review-snapshot'||snapshot.truncated!==false||
+  !Array.isArray(snapshot.editorial_rows)||!Array.isArray(snapshot.job_rows)||
+  !Number.isSafeInteger(snapshot.editorial_count)||!Number.isSafeInteger(snapshot.job_count)||
+  snapshot.editorial_count!==snapshot.editorial_rows.length||snapshot.job_count!==snapshot.job_rows.length)fail('STAGING_HISTORY_SNAPSHOT_INCOMPLETE');
+ const items=[];
+ const nonempty=x=>typeof x==='string'&&x.trim().length>0;
+ for(const row of snapshot.editorial_rows){
+  if(!row||!nonempty(row.topic_key)||!nonempty(row.hook)||!nonempty(row.narration_draft))fail('STAGING_EDITORIAL_ROW_INCOMPLETE');
+  if(row.source==='reference_template_only'||row.source==='offline_staging_draft_not_published'){
+   items.push(asText({id:row.topic_key,hook:row.hook,sourceFormat:'legacy-flat',legacyText:row.narration_draft}));
+  }else if(row.source==='teacher-v3-private-plan-only'){
+   if(!row.topic_key.startsWith('teacher-v3-recurring:'))fail('STAGING_RECURRING_TOPIC_MISMATCH');
+   let lines;try{lines=JSON.parse(row.narration_draft)}catch{fail('STAGING_RECURRING_JSON_INVALID')}
+   items.push(asText({id:row.topic_key.slice('teacher-v3-recurring:'.length),hook:row.hook,narration:lines}));
+  }else fail('UNKNOWN_STAGING_EDITORIAL_SOURCE');
+ }
+ for(const row of snapshot.job_rows){
+  if(!row||!nonempty(row.topic_key)||typeof row.has_media!=='boolean')fail('STAGING_JOB_ROW_INCOMPLETE');
+  const b=row.storyboard;
+  if(!b||b.topicKey!==row.topic_key)fail('STAGING_JOB_STORYBOARD_MISSING');
+  const story=asText({id:row.topic_key,hook:b.hook,narration:b.narrationDraft});
+  if(row.plan!==null){
+   const e=row.plan;
+   if(!e||!nonempty(e.candidateId)||row.topic_key!=='teacher-v3-recurring:'+e.candidateId||
+    e.cover!==story.hook||JSON.stringify(e.narration)!==JSON.stringify(story.narration))fail('STAGING_JOB_PLAN_DRIFT');
+   items.push(asText({id:e.candidateId,hook:e.cover,narration:e.narration}));
+  }else items.push(story);
+ }
+ return {source:'isolated-staging-review-ledger',truncated:false,items,
+  sourceCounts:{editorial:snapshot.editorial_count,jobs:snapshot.job_count,legacyFlat:items.filter(x=>x.sourceFormat==='legacy-flat').length}};
 }
 export function existingSlotIdentity(date,slot){
  if(typeof date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(date)||!slots.some(([s])=>s===slot))fail('INVALID_KST_DATE_OR_SLOT');
@@ -57,10 +97,16 @@ function freshCandidate(e){
  return {id:e.id,category:e.category,teacher:t.name,productId:p.id,landingPath:p.landingPath,cover:e.hook,narration:lines,captionPhrases,commentKeywordFuture:e.keyword,emphasis:["'"+e.keyword+"'"]};
 }
 function repeated(p,history){
- const hook=norm(p.cover),body=p.narration.slice(1,3).join(' ');
- return history.some(h=>h.id===p.id||h.id===p.supersedes||norm(h.hook)===hook||
-  fingerprint(h.narration)===fingerprint(p.narration)||
-  similarity(h.hook,p.cover)>=0.82||similarity(h.narration.slice(1,3).join(' '),body)>=0.82);
+ const hook=norm(p.cover),body=p.narration.slice(1,3).join(' '),full=p.narration.join(' ');
+ return history.some(h=>{
+  if(h.id===p.id||h.id===p.supersedes||norm(h.hook)===hook||similarity(h.hook,p.cover)>=0.82)return true;
+  if(h.sourceFormat==='legacy-flat'){
+   const legacy=h.legacyText.replace(/\\r\\n|\\n/g,'\n'),n=norm(legacy);
+   return n.includes(norm(body))||n.includes(norm(p.narration.slice(0,3).join(' ')))||
+    similarity(legacy,full)>=0.82||similarity(legacy,body)>=0.82||similarity(h.hook+' '+legacy,full)>=0.82;
+  }
+  return fingerprint(h.narration)===fingerprint(p.narration)||similarity(h.narration.slice(1,3).join(' '),body)>=0.82;
+ });
 }
 // Validate the independent new-script supply against ALL historical editorial
 // entries, not just the four consumed first-day scripts. No provider API call.

@@ -29,13 +29,28 @@ export function makeCompletionEvidence(plan,proof,media,download){
  videoCodec:'h264',audioCodec:'aac',width:1080,height:1920,bytes:media.bytes,duration:proof.duration,
  humanReviewRequired:true,commercialApproval:false,publishAllowed:false};
 }
+// A completed predecessor must have a coherent private completion receipt.
+export function validateCompletedPredecessor(v){
+ const m=v?.claim,e=m?.evidence;
+ need(m?.state==='VERIFIED_PRIVATE_COMPLETE'&&m.jobKey===v.entry.jobKey&&m.candidateId===v.entry.candidateId&&
+ m.objectKey===v.objectKey&&m.reservationDigest===v.digest&&m.publicationAllowed===false&&m.dmAllowed===false&&
+ e?.objectKey===v.objectKey&&e.candidateId===v.entry.candidateId&&e.sourceSha256===v.entry.portrait.sha256&&
+ e.technicalReview==='passed'&&hex(e.artifactSha256)&&e.downloadSha256===e.artifactSha256&&
+ Number.isSafeInteger(e.bytes)&&e.bytes>=1024&&e.bytes<=45000000&&e.publishAllowed===false&&e.commercialApproval===false&&
+ e.humanReviewRequired===true,'PRIVATE_PREDECESSOR_NOT_VERIFIED');
+ return {objectKey:v.objectKey,sha256:e.artifactSha256,bytes:e.bytes};
+}
 async function main(){
  const [mode,key,dirArg,run]=process.argv.slice(2);
  need(hex(key)&&dirArg&&/^[a-zA-Z0-9_-]{8,100}$/.test(run??''),'PRIVATE_WORKER_ARGUMENTS');
  const dir=resolve(dirArg),st=fs.lstatSync(dir);
  need(st.isDirectory()&&!st.isSymbolicLink(),'PRIVATE_WORKER_DIRECTORY');
  const reservation=join(dir,'reservation.json'),claimFile=join(dir,'claim.json'),planFile=join(dir,'plan.json'),urlFile=join(dir,'upload.url');
- if(mode==='preflight'){
+ if(mode==='assert-complete'){
+  const v=validateReadback(await rpc('read',key),key),e=validateCompletedPredecessor(v);
+  await readRecurringBack(e.objectKey,e.sha256,e.bytes);
+  console.log('PRIVATE_PREDECESSOR_VERIFIED');
+ }else if(mode==='preflight'){
   const v=validateReadback(await rpc('read',key),key);
   need(v.claim===null,'PRIOR_CLAIM_NO_AUTOMATIC_RETRY');
   await fetchRecurringPortrait(v.entry);verifyRecurringPortrait(v.entry);

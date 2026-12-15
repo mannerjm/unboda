@@ -1,6 +1,5 @@
 name: UNBODA recurring private render pilot
-# First reserved job only. No automatic rerun, no production or provider credentials.
-# Reuse the historical verified CPU setup and renderer; never trigger historical labels.
+# First job or remaining three only. Never relabel or rerun a completed/uncertain job.
 run-name: Recurring private render — ${{ github.event.label.name }}
 on:
   pull_request:
@@ -18,14 +17,15 @@ jobs:
       github.event.pull_request.head.repo.full_name == github.repository &&
       github.head_ref == 'test/teacher-recurring-planner-20261214' &&
       github.base_ref == 'test/teacher-full-review-verifier-20261205' &&
-      github.event.label.name == 'render-recurring-teacher-v3-20261216-00-once' &&
+      contains(fromJSON('["render-recurring-teacher-v3-20261216-00-once","render-recurring-teacher-v3-20261216-remaining-once"]'), github.event.label.name) &&
       github.event.sender.login == github.repository_owner &&
       github.run_attempt == 1
     runs-on: ubuntu-24.04
-    timeout-minutes: 100
+    timeout-minutes: 330
     env:
-      PRIVATE_JOB_KEY: '81ed8bf34fa1aef9d2c04e17f8eb7bbf4efc3946cac2f096676bf4f731a982c1'
+      PRIVATE_FIRST_KEY: '81ed8bf34fa1aef9d2c04e17f8eb7bbf4efc3946cac2f096676bf4f731a982c1'
       PRIVATE_RUN_ID: gh-${{ github.run_id }}
+      PRIVATE_BATCH: ${{ github.event.label.name == 'render-recurring-teacher-v3-20261216-remaining-once' && 'remaining' || 'first' }}
       OMP_NUM_THREADS: '2'
       MKL_NUM_THREADS: '2'
       HF_HUB_DISABLE_XET: '1'
@@ -39,7 +39,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Read actual reservation and exact original portrait before CPU setup (no claim)
+      - name: Verify predecessor and exact reserved originals before CPU setup
         env:
           UNBODA_PRIVATE_STAGING_APPROVAL: PRIVATE_STAGING_TEACHER_REVIEW_ONE_MP4_ONLY
           UNBODA_PRIVATE_MAX_BYTES: '45000000'
@@ -48,8 +48,20 @@ jobs:
         run: |
           set -euo pipefail
           umask 077
-          mkdir "$RUNNER_TEMP/recurring-private"
-          node automation/social/teacher-curiosity-pilot/recurring-private-worker.mjs preflight "$PRIVATE_JOB_KEY" "$RUNNER_TEMP/recurring-private" "$PRIVATE_RUN_ID"
+          root="$RUNNER_TEMP/recurring-private"
+          mkdir "$root"
+          if [ "$PRIVATE_BATCH" = remaining ]; then
+            node automation/social/teacher-curiosity-pilot/recurring-private-worker.mjs assert-complete "$PRIVATE_FIRST_KEY" "$root" "$PRIVATE_RUN_ID-gate"
+            mkdir "$root/08"
+            node automation/social/teacher-curiosity-pilot/recurring-private-worker.mjs preflight '4897c66735e14c5fb2a5c392a5878fc429c7f637063c5250f105c33d741724b8' "$root/08" "$PRIVATE_RUN_ID-08"
+            mkdir "$root/12"
+            node automation/social/teacher-curiosity-pilot/recurring-private-worker.mjs preflight '5da969dfccf8e341f8003f5ccdbf0269e47b0de6cb5cdf2983d2cb5a0c7da656' "$root/12" "$PRIVATE_RUN_ID-12"
+            mkdir "$root/20"
+            node automation/social/teacher-curiosity-pilot/recurring-private-worker.mjs preflight '4132b075d7dd46ae89b5fc46aee67b1e0306828a025d441b4af95446ab2fa7ba' "$root/20" "$PRIVATE_RUN_ID-20"
+          else
+            mkdir "$root/00"
+            node automation/social/teacher-curiosity-pilot/recurring-private-worker.mjs preflight "$PRIVATE_FIRST_KEY" "$root/00" "$PRIVATE_RUN_ID-00"
+          fi
       - uses: actions/setup-python@v5
         with:
           python-version: '3.10'
@@ -99,50 +111,38 @@ jobs:
           timeout 900s python -m pip install --no-cache-dir --disable-pip-version-check --retries 3 --timeout 60 -c automation/social/teacher-curiosity-pilot/voice-success-constraints.txt 'git+https://github.com/myshell-ai/MeloTTS.git@209145371cff8fc3bd60d7be902ea69cbdb7965a' 'huggingface_hub==0.36.2' 'Pillow==11.3.0'
           timeout 180s python -m unidic download
           python -c "import torch, numpy, soundfile; assert torch.version.cuda is None; print('VOICE_CPU_DEPENDENCIES_READY',torch.__version__,numpy.__version__,soundfile.__version__)"
-      - name: Claim the actual existing reservation exactly once after CPU setup
-        env:
-          UNBODA_PRIVATE_STAGING_APPROVAL: PRIVATE_STAGING_TEACHER_REVIEW_ONE_MP4_ONLY
-          UNBODA_PRIVATE_MAX_BYTES: '45000000'
-          UNBODA_STAGING_SUPABASE_URL: https://xdiitqyysmhicjcytckm.supabase.co
-          UNBODA_STAGING_SERVICE_ROLE_KEY: ${{ secrets.UNBODA_STAGING_SERVICE_ROLE_KEY }}
-        run: |
-          set -euo pipefail
-          node automation/social/teacher-curiosity-pilot/recurring-private-worker.mjs claim "$PRIVATE_JOB_KEY" "$RUNNER_TEMP/recurring-private" "$PRIVATE_RUN_ID"
-          echo "TEACHER_REVIEW_PLAN=$RUNNER_TEMP/recurring-private/plan.json" >> "$GITHUB_ENV"
-          echo "TEACHER_RECURRING_CLAIM=$RUNNER_TEMP/recurring-private/claim.json" >> "$GITHUB_ENV"
-      - name: Run the existing V3 face preflight, Korean voice and full video render (no credentials)
-        run: |
-          set -euo pipefail
-          source "$RUNNER_TEMP/face/bin/activate"
-          timeout 300s python automation/social/teacher-curiosity-pilot/full-review.py preflight "$RUNNER_TEMP/recurring-private/media"
-          source "$RUNNER_TEMP/voice/bin/activate"
-          timeout 300s python automation/social/teacher-curiosity-pilot/korean-motion-smoke.py voice "$RUNNER_TEMP/recurring-private/media"
-          source "$RUNNER_TEMP/face/bin/activate"
-          timeout 4200s python automation/social/teacher-curiosity-pilot/full-review.py render "$RUNNER_TEMP/recurring-private/media"
-          timeout 600s python automation/social/teacher-curiosity-pilot/full-review.py edit "$RUNNER_TEMP/recurring-private/media"
-      - name: Decode and independently validate existing V3 technical contract
-        run: |
-          set -euo pipefail
-          umask 077
-          dir="$RUNNER_TEMP/recurring-private"
-          mkdir "$dir/verified"
-          for n in geumun-full-review.mp4 geumun-thumbnail.png full-narration.wav captions.srt full-review-manifest.json; do
-            cp "$dir/media/$n" "$dir/verified/$n"
-          done
-          node automation/social/teacher-curiosity-pilot/verify-full-review.mjs "$dir/verified" > "$dir/technical-proof.json"
-      - name: Upload the single claimed private MP4 using only the scoped URL
-        run: |
-          set -euo pipefail
-          node automation/social/teacher-curiosity-pilot/recurring-private-worker.mjs upload "$PRIVATE_JOB_KEY" "$RUNNER_TEMP/recurring-private" "$PRIVATE_RUN_ID"
-      - name: Download exact stored bytes and record private completion
-        env:
-          UNBODA_PRIVATE_STAGING_APPROVAL: PRIVATE_STAGING_TEACHER_REVIEW_ONE_MP4_ONLY
-          UNBODA_PRIVATE_MAX_BYTES: '45000000'
-          UNBODA_STAGING_SUPABASE_URL: https://xdiitqyysmhicjcytckm.supabase.co
-          UNBODA_STAGING_SERVICE_ROLE_KEY: ${{ secrets.UNBODA_STAGING_SERVICE_ROLE_KEY }}
-        run: |
-          set -euo pipefail
-          node automation/social/teacher-curiosity-pilot/recurring-private-worker.mjs finish "$PRIVATE_JOB_KEY" "$RUNNER_TEMP/recurring-private" "$PRIVATE_RUN_ID"
-      - name: Clean ephemeral media and scoped URL without touching staging objects
+      - name: Render reserved 00:00 KST (one claim, no automatic retry)
+        if: success() && env.PRIVATE_BATCH == 'first'
+        uses: ./.github/actions/teacher-recurring-private-render
+        with:
+          job-key: '81ed8bf34fa1aef9d2c04e17f8eb7bbf4efc3946cac2f096676bf4f731a982c1'
+          run-id: ${{ env.PRIVATE_RUN_ID }}-00
+          directory: ${{ runner.temp }}/recurring-private/00
+          staging-key: ${{ secrets.UNBODA_STAGING_SERVICE_ROLE_KEY }}
+      - name: Render reserved 08:00 KST (one claim, no automatic retry)
+        if: success() && env.PRIVATE_BATCH == 'remaining'
+        uses: ./.github/actions/teacher-recurring-private-render
+        with:
+          job-key: '4897c66735e14c5fb2a5c392a5878fc429c7f637063c5250f105c33d741724b8'
+          run-id: ${{ env.PRIVATE_RUN_ID }}-08
+          directory: ${{ runner.temp }}/recurring-private/08
+          staging-key: ${{ secrets.UNBODA_STAGING_SERVICE_ROLE_KEY }}
+      - name: Render reserved 12:00 KST (one claim, no automatic retry)
+        if: success() && env.PRIVATE_BATCH == 'remaining'
+        uses: ./.github/actions/teacher-recurring-private-render
+        with:
+          job-key: '5da969dfccf8e341f8003f5ccdbf0269e47b0de6cb5cdf2983d2cb5a0c7da656'
+          run-id: ${{ env.PRIVATE_RUN_ID }}-12
+          directory: ${{ runner.temp }}/recurring-private/12
+          staging-key: ${{ secrets.UNBODA_STAGING_SERVICE_ROLE_KEY }}
+      - name: Render reserved 20:00 KST (one claim, no automatic retry)
+        if: success() && env.PRIVATE_BATCH == 'remaining'
+        uses: ./.github/actions/teacher-recurring-private-render
+        with:
+          job-key: '4132b075d7dd46ae89b5fc46aee67b1e0306828a025d441b4af95446ab2fa7ba'
+          run-id: ${{ env.PRIVATE_RUN_ID }}-20
+          directory: ${{ runner.temp }}/recurring-private/20
+          staging-key: ${{ secrets.UNBODA_STAGING_SERVICE_ROLE_KEY }}
+      - name: Clean ephemeral media and scoped URLs without touching staging objects
         if: always()
         run: rm -rf "$RUNNER_TEMP/recurring-private" "$RUNNER_TEMP/voice" "$RUNNER_TEMP/face"

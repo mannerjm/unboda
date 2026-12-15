@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {existingSlotIdentity,planPrivateDay} from './recurring-private-plan.mjs';
-import {validateReadback,makeCompletionEvidence} from './recurring-private-worker.mjs';
+import {validateReadback,makeCompletionEvidence,validateCompletedPredecessor} from './recurring-private-worker.mjs';
 import {recurringObjectPath} from './recovery-private-transfer.mjs';
 const date='2026-12-16', jobs=['00:00','08:00','12:00','20:00'].map(slot=>{const e=existingSlotIdentity(date,slot);return {job_key:e.jobKey,scheduled_for:e.scheduledFor,kind:'short-video',topic_key:e.expectedTopic,status:'PENDING',origin:'isolated-staging-only',can_publish:'false',rights_verified:false,editorial_approved:false,has_media:false}});
 const entry=planPrivateDay({date,jobs,history:{source:'isolated-staging-review-ledger',truncated:false,items:[]}}).entries[0];
@@ -20,4 +20,15 @@ test('completion requires independent identical download proof and private decod
  assert.throws(()=>makeCompletionEvidence(plan,proof,media,{...media,sha256:'c'.repeat(64)}));
  assert.throws(()=>makeCompletionEvidence(plan,{...proof,publishAllowed:true},media,media));
  assert.throws(()=>makeCompletionEvidence(plan,{...proof,duration:31},media,media));
+});
+
+test('remaining batch cannot begin before the existing predecessor is verified private complete',()=>{
+ const row={state:'PRIVATE_RESERVATION_READ',plan:entry,reservationDigest:'a'.repeat(64),claim:null,publicationAllowed:false};
+ const v=validateReadback(row,entry.jobKey);
+ assert.throws(()=>validateCompletedPredecessor(v),/PREDECESSOR_NOT_VERIFIED/);
+ const evidence={objectKey:v.objectKey,candidateId:entry.candidateId,sourceSha256:entry.portrait.sha256,technicalReview:'passed',artifactSha256:'b'.repeat(64),downloadSha256:'b'.repeat(64),bytes:3000000,publishAllowed:false,commercialApproval:false,humanReviewRequired:true};
+ const claim={state:'VERIFIED_PRIVATE_COMPLETE',jobKey:entry.jobKey,candidateId:entry.candidateId,objectKey:v.objectKey,reservationDigest:v.digest,publicationAllowed:false,dmAllowed:false,evidence};
+ assert.deepEqual(validateCompletedPredecessor({...v,claim}),{objectKey:v.objectKey,sha256:evidence.artifactSha256,bytes:evidence.bytes});
+ assert.throws(()=>validateCompletedPredecessor({...v,claim:{...claim,state:'CLAIMED_NO_AUTOMATIC_RETRY'}}));
+ assert.throws(()=>validateCompletedPredecessor({...v,claim:{...claim,evidence:{...evidence,downloadSha256:'c'.repeat(64)}}}));
 });

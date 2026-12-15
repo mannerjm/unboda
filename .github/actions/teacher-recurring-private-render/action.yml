@@ -1,0 +1,82 @@
+name: Render one reserved private teacher video
+description: Reuse the already installed CPU stack for a single verified reservation
+inputs:
+  job-key:
+    required: true
+    description: Existing reserved job key
+  run-id:
+    required: true
+    description: Unique actual run identity
+  directory:
+    required: true
+    description: Previously preflighted runner-private directory
+  staging-key:
+    required: true
+    description: Existing isolated staging service key; scoped to RPC steps only
+runs:
+  using: composite
+  steps:
+    - name: Claim existing reservation once
+      shell: bash
+      env:
+        PRIVATE_JOB_KEY: ${{ inputs.job-key }}
+        PRIVATE_RUN_ID: ${{ inputs.run-id }}
+        PRIVATE_DIR: ${{ inputs.directory }}
+        UNBODA_PRIVATE_STAGING_APPROVAL: PRIVATE_STAGING_TEACHER_REVIEW_ONE_MP4_ONLY
+        UNBODA_PRIVATE_MAX_BYTES: '45000000'
+        UNBODA_STAGING_SUPABASE_URL: https://xdiitqyysmhicjcytckm.supabase.co
+        UNBODA_STAGING_SERVICE_ROLE_KEY: ${{ inputs.staging-key }}
+      run: |
+        set -euo pipefail
+        node automation/social/teacher-curiosity-pilot/recurring-private-worker.mjs claim "$PRIVATE_JOB_KEY" "$PRIVATE_DIR" "$PRIVATE_RUN_ID"
+    - name: Existing V3 face preflight, voice, render and edit
+      shell: bash
+      env:
+        PRIVATE_DIR: ${{ inputs.directory }}
+      run: |
+        set -euo pipefail
+        export TEACHER_REVIEW_PLAN="$PRIVATE_DIR/plan.json"
+        export TEACHER_RECURRING_CLAIM="$PRIVATE_DIR/claim.json"
+        source "$RUNNER_TEMP/face/bin/activate"
+        timeout 300s python automation/social/teacher-curiosity-pilot/full-review.py preflight "$PRIVATE_DIR/media"
+        source "$RUNNER_TEMP/voice/bin/activate"
+        timeout 300s python automation/social/teacher-curiosity-pilot/korean-motion-smoke.py voice "$PRIVATE_DIR/media"
+        source "$RUNNER_TEMP/face/bin/activate"
+        timeout 4200s python automation/social/teacher-curiosity-pilot/full-review.py render "$PRIVATE_DIR/media"
+        timeout 600s python automation/social/teacher-curiosity-pilot/full-review.py edit "$PRIVATE_DIR/media"
+    - name: Decode and verify existing technical contract
+      shell: bash
+      env:
+        PRIVATE_DIR: ${{ inputs.directory }}
+      run: |
+        set -euo pipefail
+        umask 077
+        export TEACHER_REVIEW_PLAN="$PRIVATE_DIR/plan.json"
+        export TEACHER_RECURRING_CLAIM="$PRIVATE_DIR/claim.json"
+        mkdir "$PRIVATE_DIR/verified"
+        for n in geumun-full-review.mp4 geumun-thumbnail.png full-narration.wav captions.srt full-review-manifest.json; do
+          cp "$PRIVATE_DIR/media/$n" "$PRIVATE_DIR/verified/$n"
+        done
+        node automation/social/teacher-curiosity-pilot/verify-full-review.mjs "$PRIVATE_DIR/verified" > "$PRIVATE_DIR/technical-proof.json"
+    - name: Upload only claimed private MP4
+      shell: bash
+      env:
+        PRIVATE_JOB_KEY: ${{ inputs.job-key }}
+        PRIVATE_RUN_ID: ${{ inputs.run-id }}
+        PRIVATE_DIR: ${{ inputs.directory }}
+      run: |
+        set -euo pipefail
+        node automation/social/teacher-curiosity-pilot/recurring-private-worker.mjs upload "$PRIVATE_JOB_KEY" "$PRIVATE_DIR" "$PRIVATE_RUN_ID"
+    - name: Independently read back bytes and record completion
+      shell: bash
+      env:
+        PRIVATE_JOB_KEY: ${{ inputs.job-key }}
+        PRIVATE_RUN_ID: ${{ inputs.run-id }}
+        PRIVATE_DIR: ${{ inputs.directory }}
+        UNBODA_PRIVATE_STAGING_APPROVAL: PRIVATE_STAGING_TEACHER_REVIEW_ONE_MP4_ONLY
+        UNBODA_PRIVATE_MAX_BYTES: '45000000'
+        UNBODA_STAGING_SUPABASE_URL: https://xdiitqyysmhicjcytckm.supabase.co
+        UNBODA_STAGING_SERVICE_ROLE_KEY: ${{ inputs.staging-key }}
+      run: |
+        set -euo pipefail
+        node automation/social/teacher-curiosity-pilot/recurring-private-worker.mjs finish "$PRIVATE_JOB_KEY" "$PRIVATE_DIR" "$PRIVATE_RUN_ID"

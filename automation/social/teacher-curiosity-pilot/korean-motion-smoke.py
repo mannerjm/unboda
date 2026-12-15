@@ -48,14 +48,14 @@ if sys.argv[1]=='voice':
             intervals.append((offset,offset+len(samples),line))
             chunks.append(samples);offset+=len(samples)
         full=np.concatenate(chunks)
-        lo,hi=(18,30) if plan['id'] in ('teacher-v3-01','teacher-v3-02','teacher-v3-03','teacher-v3-04') else (20,35)
+        lo,hi=(18,30) if (plan.get('kind') == 'RECURRING_PRIVATE_V3' or plan['id'] in ('teacher-v3-01','teacher-v3-02','teacher-v3-03','teacher-v3-04')) else (20,35)
         assert lo<=len(full)/sr<=hi,'EDITORIAL_NARRATION_OUTSIDE_REVIEW_RANGE'
         sf.write(OUT/'full-narration.wav',full,sr,subtype='PCM_16')
         def stamp(n):
             ms=round(n*1000/sr)
             return f'{ms//3600000:02}:{ms//60000%60:02}:{ms//1000%60:02},{ms%1000:03}'
         (OUT/'captions.srt').write_text('\n\n'.join(f'{i}\n{stamp(a)} --> {stamp(b)}\n{line}' for i,(a,b,line) in enumerate(intervals,1))+'\n',encoding='utf-8')
-        print(json.dumps({'stage':'V3_NARRATION_READY' if plan['id'] in ('teacher-v3-01','teacher-v3-02','teacher-v3-03','teacher-v3-04') else 'V2_NARRATION_READY','episodeId':plan['id'],'seconds':round(len(full)/sr,3),'phrases':len(intervals),'sha256':sha(OUT/'full-narration.wav'),'voiceModelSha256':sha(pathlib.Path(checkpoint)),'humanReview':False}),flush=True)
+        print(json.dumps({'stage':'V3_NARRATION_READY' if (plan.get('kind') == 'RECURRING_PRIVATE_V3' or plan['id'] in ('teacher-v3-01','teacher-v3-02','teacher-v3-03','teacher-v3-04')) else 'V2_NARRATION_READY','episodeId':plan['id'],'seconds':round(len(full)/sr,3),'phrases':len(intervals),'sha256':sha(OUT/'full-narration.wav'),'voiceModelSha256':sha(pathlib.Path(checkpoint)),'humanReview':False}),flush=True)
         sys.exit(0)
     voice.tts_to_file(E['hook'],voice.hps.data.spk2id['KR'],str(OUT/'raw.wav'),speed=1.0,quiet=True)
     audio,sr=sf.read(OUT/'raw.wav')

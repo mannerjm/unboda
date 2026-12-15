@@ -178,6 +178,30 @@ export function inspectEditorialInventory({history,seed=read('./recurring-fresh-
  const incoming=slots.flatMap(([,category])=>available.filter(x=>x.category===category).slice(0,25));
  return {state:'PRIVATE_EDITORIAL_INVENTORY_ONLY',categories,incoming,allFreshCount:fresh.length,publicationAllowed:false,dmAllowed:false,paidGenerationAllowed:false};
 }
+// Shared canonical entry, not a second planning or reservation pass.
+function makePlanEntry(identity,p,source){
+ const category=p.category;
+ return {...identity,candidateId:p.id,category,teacher:p.teacher,productId:p.productId,
+   landingPath:p.landingPath,cover:p.cover,narration:p.narration,captionPhrases:p.captionPhrases,
+   commentKeyword:p.commentKeywordFuture,editorialFingerprint:fingerprint(p.narration),portrait:source,
+   sourceKind:p.id.startsWith('teacher-v2-')?'existing-unused-editorial':'incoming-unverified-editorial',
+   reviewState:'PRIVATE_PLAN_ONLY',requiresActualRenderQA:true,publicationAllowed:false,dmAllowed:false,paidGenerationAllowed:false};
+}
+export function verifyReservedEditorial(entry){
+ if(!entry||typeof entry.scheduledFor!=='string')fail('RECURRING_ENTRY_REQUIRED');
+ const date=new Date(Date.parse(entry.scheduledFor)+9*3600000).toISOString().slice(0,10);
+ const identity=existingSlotIdentity(date,entry.slotKst),category=slots.find(([s])=>s===entry.slotKst)?.[1];
+ const source=makeRegistry().get(category);
+ const pool=Array.from({length:6},(_,i)=>buildBatch(i+1)).flat();
+ if(entry.candidateId?.startsWith('teacher-future-')){
+   const fresh=validateEditorialBatches(read('./recurring-fresh-candidates.json'),readEditorialBatches());
+   const match=fresh.find(e=>e.id===entry.candidateId);
+   if(match)pool.push(freshCandidate(match));
+ }
+ const found=pool.filter(e=>e.id===entry.candidateId&&e.category===category);
+ if(found.length!==1||!source||!isDeepStrictEqual(entry,makePlanEntry(identity,found[0],source)))fail('RECURRING_CANONICAL_ENTRY_MISMATCH');
+ return {entry,objectKey:'teacher-recurring/'+date+'/'+entry.jobKey+'.mp4',renderId:'teacher-recurring-'+entry.jobKey};
+}
 export function planPrivateDay({date,jobs,history,incoming=[]}={}){
  if(!Array.isArray(jobs)||jobs.length!==4||history?.source!=='isolated-staging-review-ledger'||history.truncated!==false||!Array.isArray(history.items)||!Array.isArray(incoming)||incoming.length>100)fail('PRIVATE_PLANNING_INPUT_INCOMPLETE');
  const registry=makeRegistry();
@@ -199,11 +223,7 @@ export function planPrivateDay({date,jobs,history,incoming=[]}={}){
   const p=pool.find(x=>x.category===category&&!repeated(x,used));
   if(!p)fail('FRESH_FOUR_TOPIC_BATCH_UNAVAILABLE:'+category);
   used.push(asText(p));
-  entries.push({...identity,candidateId:p.id,category,teacher:p.teacher,productId:p.productId,
-   landingPath:p.landingPath,cover:p.cover,narration:p.narration,captionPhrases:p.captionPhrases,
-   commentKeyword:p.commentKeywordFuture,editorialFingerprint:fingerprint(p.narration),portrait:source,
-   sourceKind:p.id.startsWith('teacher-v2-')?'existing-unused-editorial':'incoming-unverified-editorial',
-   reviewState:'PRIVATE_PLAN_ONLY',requiresActualRenderQA:true,publicationAllowed:false,dmAllowed:false,paidGenerationAllowed:false});
+  entries.push(makePlanEntry(identity,p,source));
  }
  return {schemaVersion:1,date,timezone:'Asia/Seoul',state:'PRIVATE_DRY_RUN_ONLY',entries,existingJobsOnly:true,
   claimsWritten:0,renderStarted:false,publicHistoryVerified:false,publicationAllowed:false,dmAllowed:false,paidGenerationAllowed:false};

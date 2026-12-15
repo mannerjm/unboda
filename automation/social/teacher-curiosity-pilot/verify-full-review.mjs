@@ -7,12 +7,19 @@ import {execFileSync} from "node:child_process";
 const library=JSON.parse(readFileSync(new URL("./library.json",import.meta.url),"utf8"));
 const episode=library.episodes.find(e=>e.id==="teacher-v1-01");
 const plan=process.env.TEACHER_REVIEW_PLAN?JSON.parse(readFileSync(process.env.TEACHER_REVIEW_PLAN,"utf8")):null;
-if(plan){
+const recurringClaim=process.env.TEACHER_RECURRING_CLAIM;
+const recurring=plan?.kind==="RECURRING_PRIVATE_V3";
+if(recurring){
+  const {buildRecurringReviewPlan,readRecurringClaim}=await import("./recurring-render-input.mjs");
+  const {isDeepStrictEqual}=await import("node:util");
+  if(!recurringClaim||!isDeepStrictEqual(plan,buildRecurringReviewPlan(readRecurringClaim(recurringClaim))))throw Error("RECURRING_CANONICAL_PLAN_MISMATCH");
+}else if(recurringClaim)throw Error("RECURRING_PLAN_REQUIRED");
+else if(plan){
   const {buildBatch,buildV3Review,buildAdditionalV3Review}=await import("./generate.mjs");
   const expected=plan.id==="teacher-v3-01"?buildV3Review():plan.id==="teacher-v2-01"?buildBatch(0)[0]:buildAdditionalV3Review(plan.id);
   if(JSON.stringify(plan)!==JSON.stringify(expected))throw Error("V2_EDITORIAL_PLAN_MISMATCH");
 }
-const v3Plan=Boolean(plan&&["teacher-v3-01","teacher-v3-02","teacher-v3-03","teacher-v3-04"].includes(plan.id));
+const v3Plan=Boolean(plan&&(recurring||["teacher-v3-01","teacher-v3-02","teacher-v3-03","teacher-v3-04"].includes(plan.id)));
 const expectedSourceSha=plan?.reviewPortrait?.sha256??"1b09df8e84f98e34c24f3fc41a9cec2854f21a5fa59be623a51c684bfd57a116";
 const expectedCaptions=plan?plan.captionPhrases.flat():["hook","answer","example","cta"].map(k=>episode[k]);
 function validate(m,p,thumb,wav,hashes,cues) {

@@ -61,6 +61,27 @@ function repeated(p,history){
   fingerprint(h.narration)===fingerprint(p.narration)||
   similarity(h.hook,p.cover)>=0.82||similarity(h.narration.slice(1,3).join(' '),body)>=0.82);
 }
+// Validate the independent new-script supply against ALL historical editorial
+// entries, not just the four consumed first-day scripts. No provider API call.
+export function validateFreshEditorialPool(raw,history=[]){
+ if(raw?.schemaVersion!==1||raw.source!=='chatgpt-editorial-draft'||raw.reviewOnly!==true||
+  raw.publicationAllowed!==false||raw.dmAllowed!==false||raw.paidGenerationAllowed!==false||
+  !Array.isArray(raw.candidates)||raw.candidates.length<1||raw.candidates.length>100||
+  !Array.isArray(history))fail('FRESH_EDITORIAL_POOL_CONTRACT');
+ const registry=makeRegistry();
+ const used=[...history.map(asText),...buildV3LaunchDayReview().entries.map(asText),
+  ...library.episodes.map(e=>asText({id:e.id,narration:[e.hook,e.answer,e.example,e.cta]}))];
+ for(let day=0;day<7;day++)used.push(...buildBatch(day).map(asText));
+ const ids=new Set(),result=[];
+ for(const e of raw.candidates){
+  if(!e||typeof e.id!=='string'||!/^teacher-future-[a-z0-9-]{8,64}$/.test(e.id)||!registry.has(e.category)||ids.has(e.id))fail('FRESH_EDITORIAL_ID_OR_CATEGORY');
+  const p=freshCandidate(e);
+  if(repeated(p,used))fail('FRESH_EDITORIAL_REPEATS_HISTORY:'+e.id);
+  ids.add(e.id);used.push(asText(p));result.push(e);
+ }
+ return result;
+}
+export function readFreshEditorialPool(){return validateFreshEditorialPool(read('./recurring-fresh-candidates.json'))}
 export function planPrivateDay({date,jobs,history,incoming=[]}={}){
  if(!Array.isArray(jobs)||jobs.length!==4||history?.source!=='isolated-staging-review-ledger'||history.truncated!==false||!Array.isArray(history.items)||!Array.isArray(incoming)||incoming.length>100)fail('PRIVATE_PLANNING_INPUT_INCOMPLETE');
  const registry=makeRegistry();

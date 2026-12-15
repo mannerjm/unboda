@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import {buildBatch} from './generate.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {planPrivateDay,existingSlotIdentity,validateFreshEditorialPool,readFreshEditorialPool,validateEditorialBatches,readEditorialBatches,inspectEditorialInventory} from './recurring-private-plan.mjs';
+import {planPrivateDay,existingSlotIdentity,validateFreshEditorialPool,readFreshEditorialPool,validateEditorialBatches,readEditorialBatches,inspectEditorialInventory,preparePrivateRenderManifest} from './recurring-private-plan.mjs';
 const date='2026-12-15',slots=['00:00','08:00','12:00','20:00'];
 const jobs=slots.map(slot=>{const k=existingSlotIdentity(date,slot);return {job_key:k.jobKey,scheduled_for:k.scheduledFor,kind:'short-video',topic_key:k.expectedTopic,status:'PENDING',origin:'isolated-staging-only',can_publish:'false',rights_verified:false,editorial_approved:false,has_media:false}});
 const history={source:'isolated-staging-review-ledger',truncated:false,items:[]};
@@ -68,4 +68,31 @@ test('dated inventory preserves seed and selects only unused candidates with bou
  assert.throws(()=>validateEditorialBatches(freshRaw,[copy]),/FRESH_EDITORIAL_REPEATS_HISTORY/);
  assert.throws(()=>inspectEditorialInventory({history:{...history,truncated:true},batches:[]}),/INVENTORY_HISTORY_INCOMPLETE/);
  assert.equal(validateEditorialBatches(freshRaw,readEditorialBatches()).length>=4,true);
+});
+
+test('render handoff binds reserved day to unique private object keys without starting a render',()=>{
+ const planningInput={date,jobs,history};
+ const p=planPrivateDay(planningInput);
+ const reservedJobs=p.entries.map(e=>({job_key:e.jobKey,kind:'short-video',status:'REVIEW',scheduled_for:e.scheduledFor,
+  topic_key:'teacher-v3-recurring:'+e.candidateId,rights_verified:false,editorial_approved:false,media_hash:null,
+  content:{origin:'isolated-staging-only',canPublish:false,realMediaReady:false,userApprovalGranted:false,
+   teacherV3PlanDigest:'a'.repeat(64),teacherV3Plan:structuredClone(e)}}));
+ const renderHistory={source:'isolated-staging-render-ledger',truncated:false,items:[]};
+ const storageHistory={source:'unboda-social-private-review',truncated:false,keys:['teacher-recovery/teacher-v3-01.mp4']};
+ const input={planningInput,reservedJobs,renderHistory,storageHistory};
+ const manifest=preparePrivateRenderManifest(input);
+ assert.equal(manifest.entries.length,4);
+ assert.equal(new Set(manifest.entries.map(e=>e.objectKey)).size,4);
+ assert.deepEqual(preparePrivateRenderManifest(input),manifest);
+ assert.ok(manifest.entries.every(e=>e.objectKey==='teacher-recurring/'+date+'/'+e.jobKey+'.mp4'&&e.requiresAtomicClaim&&!e.renderAllowed&&!e.automatedPublicationAllowed&&!e.dmAllowed));
+ assert.equal(manifest.renderStarted,false);
+ assert.throws(()=>preparePrivateRenderManifest({...input,reservedJobs:reservedJobs.slice(1)}),/SNAPSHOT_INCOMPLETE/);
+ assert.throws(()=>preparePrivateRenderManifest({...input,renderHistory:{...renderHistory,truncated:true}}),/SNAPSHOT_INCOMPLETE/);
+ const bad=structuredClone(reservedJobs);bad[0].content.teacherV3Plan.narration[1]+=' changed';
+ assert.throws(()=>preparePrivateRenderManifest({...input,reservedJobs:bad}),/RESERVATION_DRIFT/);
+ const split=structuredClone(reservedJobs);split[0].content.teacherV3PlanDigest='b'.repeat(64);
+ assert.throws(()=>preparePrivateRenderManifest({...input,reservedJobs:split}),/DIGEST_MISSING_OR_SPLIT/);
+ assert.throws(()=>preparePrivateRenderManifest({...input,storageHistory:{...storageHistory,keys:[manifest.entries[0].objectKey]}}),/RECONCILIATION_REQUIRED/);
+ const e=manifest.entries[0];
+ assert.throws(()=>preparePrivateRenderManifest({...input,renderHistory:{...renderHistory,items:[{jobKey:'other',candidateId:e.candidateId,editorialFingerprint:e.editorialFingerprint,objectKey:'other'}]}}),/RECONCILIATION_REQUIRED/);
 });

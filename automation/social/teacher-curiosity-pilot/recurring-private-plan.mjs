@@ -2,6 +2,7 @@
 // rendering, database write or publishing. A fresh external editorial source
 // may provide candidates later; no provider invocation or recycled template.
 import fs from 'node:fs';
+import {isDeepStrictEqual} from 'node:util';
 import {createHash} from 'node:crypto';
 import {buildBatch,buildV3LaunchDayReview,validateEditorial} from './generate.mjs';
 const read=name=>JSON.parse(fs.readFileSync(new URL(name,import.meta.url),'utf8'));
@@ -160,4 +161,38 @@ export function planPrivateDay({date,jobs,history,incoming=[]}={}){
  }
  return {schemaVersion:1,date,timezone:'Asia/Seoul',state:'PRIVATE_DRY_RUN_ONLY',entries,existingJobsOnly:true,
   claimsWritten:0,renderStarted:false,publicHistoryVerified:false,publicationAllowed:false,dmAllowed:false,paidGenerationAllowed:false};
+}
+
+/** Bridge the existing planner and reservation readback to a deterministic private
+ * render manifest. It deliberately does not claim, render, upload or publish.
+ * All snapshots must originate from the trusted staging reader; never client input.
+ * The future executor must atomically claim each job and reconcile storage again.
+ */
+export function preparePrivateRenderManifest({planningInput,reservedJobs,renderHistory,storageHistory}={}){
+ const plan=planPrivateDay(planningInput);
+ if(!Array.isArray(reservedJobs)||reservedJobs.length!==4||
+    renderHistory?.source!=='isolated-staging-render-ledger'||renderHistory.truncated!==false||!Array.isArray(renderHistory.items)||
+    storageHistory?.source!=='unboda-social-private-review'||storageHistory.truncated!==false||!Array.isArray(storageHistory.keys))
+   fail('RENDER_HANDOFF_SNAPSHOT_INCOMPLETE');
+ if(renderHistory.items.some(x=>!x||typeof x.jobKey!=='string'||typeof x.candidateId!=='string'||typeof x.editorialFingerprint!=='string'||typeof x.objectKey!=='string')||
+    storageHistory.keys.some(x=>typeof x!=='string'))fail('RENDER_HISTORY_MALFORMED');
+ const digests=new Set(reservedJobs.map(j=>j.content?.teacherV3PlanDigest));
+ if(digests.size!==1||!/^[a-f0-9]{64}$/.test([...digests][0]??''))fail('RESERVATION_DIGEST_MISSING_OR_SPLIT');
+ const entries=plan.entries.map(e=>{
+   const matches=reservedJobs.filter(j=>j.job_key===e.jobKey);
+   if(matches.length!==1)fail('RENDER_RESERVATION_MISSING_OR_DUPLICATE');
+   const j=matches[0],c=j.content;
+   if(j.kind!=='short-video'||j.status!=='REVIEW'||Date.parse(j.scheduled_for)!==Date.parse(e.scheduledFor)||
+      j.topic_key!=='teacher-v3-recurring:'+e.candidateId||j.rights_verified!==false||j.editorial_approved!==false||j.media_hash!==null||
+      c?.origin!=='isolated-staging-only'||c.canPublish!==false||c.realMediaReady!==false||c.userApprovalGranted!==false||
+      !isDeepStrictEqual(c.teacherV3Plan,e))fail('RENDER_RESERVATION_DRIFT');
+   const objectKey='teacher-recurring/'+plan.date+'/'+e.jobKey+'.mp4';
+   if(storageHistory.keys.includes(objectKey)||renderHistory.items.some(h=>h.jobKey===e.jobKey||h.candidateId===e.candidateId||h.editorialFingerprint===e.editorialFingerprint||h.objectKey===objectKey))
+      fail('PRIOR_RENDER_OR_OBJECT_RECONCILIATION_REQUIRED');
+   return {...e,objectKey,maxBytes:45000000,disclosure:'AI 생성 영상',renderId:'teacher-recurring-'+e.jobKey,
+     reservationDigest:[...digests][0],renderAllowed:false,requiresAtomicClaim:true,requiresPrivateSourceVerification:true,
+     automatedPublicationAllowed:false,dmAllowed:false,paidGenerationAllowed:false};
+ });
+ return {schemaVersion:1,date:plan.date,timezone:plan.timezone,state:'PRIVATE_RENDER_MANIFEST_ONLY',entries,
+   reservationVerified:true,claimsWritten:0,renderStarted:false,publicationAllowed:false,dmAllowed:false,paidGenerationAllowed:false};
 }

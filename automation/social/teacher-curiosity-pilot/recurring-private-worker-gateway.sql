@@ -12,24 +12,7 @@ BEGIN
  -- Only tomorrow's four pre-existing slots, no job creation or render claim.
  IF p_action IN ('plan-snapshot','reserve-day') THEN
    IF jsonb_typeof(p_evidence) IS DISTINCT FROM 'object'
-      OR coalesce(p_evidence->>'date','') !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}
-   SELECT * INTO STRICT j FROM social_automation.jobs WHERE job_key=p_job_key AND kind='short-video'
-    AND status='REVIEW' AND content ? 'teacherV3Plan' AND content->>'origin'='isolated-staging-only'
-    AND content->>'canPublish'='false' AND content->>'realMediaReady'='false'
-    AND content->>'userApprovalGranted'='false' AND NOT rights_verified AND NOT editorial_approved AND media_hash IS NULL;
-   RETURN jsonb_build_object('state','PRIVATE_RESERVATION_READ','plan',j.content->'teacherV3Plan',
-    'reservationDigest',j.content->>'teacherV3PlanDigest','claim',j.content->'teacherV3Render','publicationAllowed',false);
- ELSIF p_action='claim' THEN
-   RETURN social_automation.claim_teacher_v3_private_render(p_job_key,p_reservation_digest,p_run_id);
- ELSIF p_action='complete' THEN
-   RETURN social_automation.complete_teacher_v3_private_render(p_job_key,p_reservation_digest,p_run_id,p_evidence);
- END IF;
- RAISE EXCEPTION 'PRIVATE_WORKER_ACTION_NOT_ALLOWED';
-END
-$fn$;
-REVOKE ALL ON FUNCTION public.unboda_teacher_recurring_worker(text,text,text,text,jsonb) FROM PUBLIC,anon,authenticated;
-GRANT EXECUTE ON FUNCTION public.unboda_teacher_recurring_worker(text,text,text,text,jsonb) TO service_role;
-
+      OR coalesce(p_evidence->>'date','') !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
       OR p_run_id IS NOT NULL THEN RAISE EXCEPTION 'PRIVATE_PLANNER_INPUT'; END IF;
    d:=(p_evidence->>'date')::date;
    IF d<>(now() AT TIME ZONE 'Asia/Seoul')::date+1 THEN RAISE EXCEPTION 'PRIVATE_PLANNER_TOMORROW_ONLY'; END IF;

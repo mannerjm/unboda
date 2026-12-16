@@ -1,5 +1,5 @@
 """One short experimental Korean talking-portrait smoke test. No publish/upload."""
-import hashlib, json, pathlib, subprocess, sys, time, wave
+import hashlib, json, os, pathlib, subprocess, sys, time, wave
 from PIL import Image
 ROOT=pathlib.Path(__file__).resolve().parent
 OUT=pathlib.Path(sys.argv[2]).resolve()
@@ -12,7 +12,34 @@ def sha(p):
     return hashlib.sha256(p.read_bytes()).hexdigest()
 def run(*args):
     return subprocess.check_output(args,text=True,stderr=subprocess.STDOUT)
-if sys.argv[1]=='voice':
+
+# One-shot short QA phrases, not editorial scripts or a new voice model.
+EXPANSION_LINES={
+    "teacher-v3-05":"새해의 흐름을 함께 살펴볼까요?",
+    "teacher-v3-06":"서로의 마음을 이해하는 시간이 필요해요.",
+    "teacher-v3-07":"오늘은 몸과 마음의 균형을 살펴볼게요.",
+    "teacher-v3-08":"사업의 흐름을 차분하게 살펴봅시다.",
+    "teacher-v3-09":"나에게 맞는 공부 방법을 찾아볼까요?",
+}
+def expansion_rows():
+    assert os.environ.get("PRIVATE_BATCH")=="expansion"
+    assert os.environ.get("PRIVATE_TRIGGER_LABEL")=="review-expansion-smoke-20261216-once"
+    assert os.environ.get("GITHUB_RUN_ATTEMPT")=="1"
+    assert OUT==pathlib.Path(os.environ["RUNNER_TEMP"]).resolve()/"recurring-private"/"expansion"
+    record=json.loads((ROOT/"portrait-candidate-receipt.json").read_text())
+    rows=record["candidates"]
+    assert record["reviewOnly"] is True and record["remoteBytesVerified"] is True
+    assert all(record[k] is False for k in ("identityVerified","rightsVerified","motionVerified","renderAllowed","publicationAllowed","dmAllowed"))
+    assert len(rows)==5 and {r["storageEpisodeId"] for r in rows}==set(EXPANSION_LINES)
+    for row in rows:
+        source=OUT/(row["storageEpisodeId"]+".png")
+        assert source.is_file() and not source.is_symlink() and source.stat().st_size==row["bytes"] and sha(source)==row["sha256"]
+        with Image.open(source) as im:
+            assert im.format=="PNG" and im.size==(1024,1536)
+            im.verify()
+    return rows
+
+if sys.argv[1] in ('voice','expansion-voice'):
     from editorial_review_plan import review_plan
     plan=review_plan(ROOT)
     from huggingface_hub import hf_hub_download
@@ -26,6 +53,19 @@ if sys.argv[1]=='voice':
     config=hf_hub_download('myshell-ai/MeloTTS-Korean','config.json',revision=rev)
     checkpoint=hf_hub_download('myshell-ai/MeloTTS-Korean','checkpoint.pth',revision=rev)
     voice=TTS(language='KR',device='cpu',config_path=config,ckpt_path=checkpoint)
+    if sys.argv[1]=='expansion-voice':
+        assert torch.version.cuda is None
+        for row in expansion_rows():
+            eid=row["storageEpisodeId"]; dest=OUT/eid
+            dest.mkdir(mode=0o700)
+            raw=dest/"raw.wav"
+            voice.tts_to_file(EXPANSION_LINES[eid],voice.hps.data.spk2id["KR"],str(raw),speed=1.05,quiet=True)
+            audio,sr=sf.read(raw)
+            assert 2<=len(audio)/sr<=8 and audio.ndim==1 and np.isfinite(audio).all() and np.max(np.abs(audio))>.01,"EXPANSION_VOICE_INVALID"
+            subprocess.run(["ffmpeg","-n","-v","error","-i",str(raw),"-ac","1","-ar","16000","-c:a","pcm_s16le",str(dest/"hook.wav")],check=True)
+            (dest/"voice-proof.json").write_text(json.dumps({"voiceSha256":sha(dest/"hook.wav"),"voiceModelSha256":sha(pathlib.Path(checkpoint)),"voiceSpeaker":"KR","voiceProfileVerified":False}))
+            print(json.dumps({"stage":"EXPANSION_VOICE_SAMPLE_READY","episodeId":eid,"seconds":round(len(audio)/sr,3),"voiceProfileVerified":False}),flush=True)
+        sys.exit(0)
     if plan is not None:
         # Synthesize the exact natural phrases with the already proven voice,
         # then time each caption from actual sample counts. No estimated splits.
@@ -88,6 +128,52 @@ if sys.argv[1]=='voice':
     (OUT/'captions.srt').write_text('\n\n'.join(f'{i}\n{ts(a)} --> {ts(b)}\n{wrap(line)}' for i,(a,b,line) in enumerate(intervals,1))+'\n',encoding='utf-8')
     (OUT/'review-manifest.json').write_text(json.dumps({'episodeId':E['id'],'portraitSha256':sha(PORTRAIT),'sourceResolution':[128,258],'fullNarrationSeconds':round(len(full)/sr,3),'captions':'sentence audio boundaries; not word-aligned','fullVideoRendered':False,'humanReview':False,'commercialApproval':False,'publishAllowed':False},ensure_ascii=False,indent=2),encoding='utf-8')
     print(json.dumps({'stage':'FULL_NARRATION_REVIEW','seconds':round(len(full)/sr,3),'sentences':len(intervals),'sha256':sha(OUT/'full-narration.wav'),'fullVideoRendered':False}),flush=True)
+elif sys.argv[1]=='expansion-motion':
+    import numpy as np
+    import torch
+    from ampixa_talkinghead import Avatar
+    from ampixa_talkinghead.detector import FaceLandmarks
+    torch.set_num_threads(2)
+    assert torch.version.cuda is None,"CPU_ONLY"
+    for row in expansion_rows():
+        eid=row["storageEpisodeId"]; dest=OUT/eid
+        source=OUT/(eid+".png"); crop=dest/"portrait-9x16.png"
+        with Image.open(source) as im:
+            im.convert("RGB").crop((80,0,944,1536)).save(crop)
+        with Image.open(crop) as im:
+            rgb=np.asarray(im.convert("RGB"))
+        detector=FaceLandmarks()
+        try:
+            landmarks=detector.crop_landmarks(rgb)
+            assert landmarks is not None and landmarks.shape==(203,2) and np.isfinite(landmarks).all(),"EXPANSION_FACE_LANDMARKS"
+        finally:
+            detector.close()
+        voice_proof=json.loads((dest/"voice-proof.json").read_text())
+        assert voice_proof["voiceSha256"]==sha(dest/"hook.wav")
+        avatar=Avatar(crop,renderer="realtime",network_backend="onnx")
+        assert avatar.network_backend=="onnx"
+        print(json.dumps({"stage":"EXPANSION_FACE_REGISTERED","episodeId":eid,"landmarks":203}),flush=True)
+        media=dest/"hook-motion.mp4"
+        assert not media.exists()
+        avatar.speak(dest/"hook.wav",media)
+        assert avatar.backend=="torch-cpu"
+        meta=json.loads(run("ffprobe","-v","error","-show_streams","-show_format","-of","json",str(media)))
+        v=next(s for s in meta["streams"] if s["codec_type"]=="video")
+        a=next(s for s in meta["streams"] if s["codec_type"]=="audio")
+        dur=float(meta["format"]["duration"])
+        with wave.open(str(dest/"hook.wav")) as wav: expected=wav.getnframes()/wav.getframerate()
+        assert 2<=dur<=9 and abs(dur-expected)<.5 and int(v["width"])>=128 and int(v["height"])>=128
+        raw=run("ffmpeg","-v","error","-i",str(media),"-an","-f","framemd5","-")
+        hashes={line.split(",")[-1].strip() for line in raw.splitlines() if line and not line.startswith("#")}
+        assert len(hashes)>10 and 1024<=media.stat().st_size<=15000000
+        proof={"state":"SHORT_PRIVATE_TECHNICAL_SMOKE_ONLY","episodeId":eid,"sourceSha256":row["sha256"],
+            **voice_proof,"landmarks":203,"networkBackend":"onnx","backend":avatar.backend,"seconds":dur,
+            "uniqueFrames":len(hashes),"videoCodec":v["codec_name"],"audioCodec":a["codec_name"],
+            "videoSha256":sha(media),"bytes":media.stat().st_size,"humanLipSyncReview":False,
+            "renderAllowed":False,"publicationAllowed":False,"dmAllowed":False}
+        with (dest/"proof.json").open("x") as f:json.dump(proof,f)
+        print(json.dumps(proof),flush=True)
+        del avatar
 elif sys.argv[1]=='face-check':
     import numpy as np
     from ampixa_talkinghead.detector import FaceLandmarks

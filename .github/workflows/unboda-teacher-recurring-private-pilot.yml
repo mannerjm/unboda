@@ -17,7 +17,7 @@ jobs:
       github.event.pull_request.head.repo.full_name == github.repository &&
       github.head_ref == 'test/teacher-recurring-planner-20261214' &&
       github.base_ref == 'test/teacher-full-review-verifier-20261205' &&
-      (contains(fromJSON('["render-recurring-teacher-v3-20261216-00-once","render-recurring-v3-20261216-rest-once"]'), github.event.label.name) || startsWith(github.event.label.name, 'render-recurring-day-')) &&
+      (contains(fromJSON('["render-recurring-teacher-v3-20261216-00-once","render-recurring-v3-20261216-rest-once","review-expansion-smoke-20261216-once"]'), github.event.label.name) || startsWith(github.event.label.name, 'render-recurring-day-')) &&
       github.event.sender.login == github.repository_owner &&
       github.run_attempt == 1
     runs-on: ubuntu-24.04
@@ -25,7 +25,7 @@ jobs:
     env:
       PRIVATE_FIRST_KEY: '81ed8bf34fa1aef9d2c04e17f8eb7bbf4efc3946cac2f096676bf4f731a982c1'
       PRIVATE_RUN_ID: gh-${{ github.run_id }}
-      PRIVATE_BATCH: ${{ github.event.label.name == 'render-recurring-v3-20261216-rest-once' && 'remaining' || (startsWith(github.event.label.name, 'render-recurring-day-') && 'day' || 'first') }}
+      PRIVATE_BATCH: ${{ github.event.label.name == 'review-expansion-smoke-20261216-once' && 'expansion' || (github.event.label.name == 'render-recurring-v3-20261216-rest-once' && 'remaining' || (startsWith(github.event.label.name, 'render-recurring-day-') && 'day' || 'first')) }}
       PRIVATE_TRIGGER_LABEL: ${{ github.event.label.name }}
       OMP_NUM_THREADS: '2'
       MKL_NUM_THREADS: '2'
@@ -70,7 +70,10 @@ jobs:
           umask 077
           root="$RUNNER_TEMP/recurring-private"
           mkdir "$root"
-          if [ "$PRIVATE_BATCH" = remaining ]; then
+          if [ "$PRIVATE_BATCH" = expansion ]; then
+            mkdir "$root/expansion"
+            node automation/social/teacher-curiosity-pilot/recovery-private-transfer.mjs prepare-expansion-smoke
+          elif [ "$PRIVATE_BATCH" = remaining ]; then
             node automation/social/teacher-curiosity-pilot/recurring-private-worker.mjs assert-complete "$PRIVATE_FIRST_KEY" "$root" "$PRIVATE_RUN_ID-gate"
             mkdir "$root/08"
             node automation/social/teacher-curiosity-pilot/recurring-private-worker.mjs preflight '4897c66735e14c5fb2a5c392a5878fc429c7f637063c5250f105c33d741724b8' "$root/08" "$PRIVATE_RUN_ID-08"
@@ -142,6 +145,30 @@ jobs:
           timeout 900s python -m pip install --no-cache-dir --disable-pip-version-check --retries 3 --timeout 60 -c automation/social/teacher-curiosity-pilot/voice-success-constraints.txt 'git+https://github.com/myshell-ai/MeloTTS.git@209145371cff8fc3bd60d7be902ea69cbdb7965a' 'huggingface_hub==0.36.2' 'Pillow==11.3.0'
           timeout 180s python -m unidic download
           python -c "import torch, numpy, soundfile; assert torch.version.cuda is None; print('VOICE_CPU_DEPENDENCIES_READY',torch.__version__,numpy.__version__,soundfile.__version__)"
+      - name: Existing Korean CPU voice — five short private QA phrases
+        if: success() && env.PRIVATE_BATCH == 'expansion'
+        run: |
+          set -euo pipefail
+          umask 077
+          source "$RUNNER_TEMP/voice/bin/activate"
+          timeout 600s python automation/social/teacher-curiosity-pilot/korean-motion-smoke.py expansion-voice "$RUNNER_TEMP/recurring-private/expansion"
+      - name: Five new portrait face and short motion tests (no full videos)
+        if: success() && env.PRIVATE_BATCH == 'expansion'
+        run: |
+          set -euo pipefail
+          umask 077
+          source "$RUNNER_TEMP/face/bin/activate"
+          timeout 4800s python automation/social/teacher-curiosity-pilot/korean-motion-smoke.py expansion-motion "$RUNNER_TEMP/recurring-private/expansion"
+      - name: Retain only completed short private QA clips, exact readback
+        if: always() && !cancelled() && env.PRIVATE_BATCH == 'expansion'
+        env:
+          UNBODA_PRIVATE_STAGING_APPROVAL: PRIVATE_STAGING_TEACHER_REVIEW_ONE_MP4_ONLY
+          UNBODA_PRIVATE_MAX_BYTES: '45000000'
+          UNBODA_STAGING_SUPABASE_URL: https://xdiitqyysmhicjcytckm.supabase.co
+          UNBODA_STAGING_SERVICE_ROLE_KEY: ${{ secrets.UNBODA_STAGING_SERVICE_ROLE_KEY }}
+        run: |
+          set -euo pipefail
+          node automation/social/teacher-curiosity-pilot/recovery-private-transfer.mjs store-expansion-smokes
       - name: Render reserved 00:00 KST (one claim, no automatic retry)
         if: success() && (env.PRIVATE_BATCH == 'first' || env.PRIVATE_BATCH == 'day')
         uses: ./.github/actions/teacher-recurring-private-render

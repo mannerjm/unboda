@@ -226,8 +226,79 @@ export async function readExpansionPortraits(){
   motionVerified:false,renderAllowed:false,publicationAllowed:false,dmAllowed:false,dbReceiptRecorded:false};
 }
 
+// Short, private QA only: existing source chunks, no daily job, no full render.
+// The fixed one-shot label is checked in the owner-only workflow as well.
+const EXPANSION_SMOKE_LABEL="review-expansion-smoke-20261216-once";
+const SMOKE_PREFIX="teacher-expansion-smoke/2026-12-16";
+function expansionSmokeKey(id){
+ need(/^teacher-v3-0[5-9]$/.test(id),"EXPANSION_SMOKE_ID");
+ return SMOKE_PREFIX+"/"+id+".mp4";
+}
+function expansionSmokeRoot(){
+ need(process.env.PRIVATE_BATCH==="expansion"&&process.env.PRIVATE_TRIGGER_LABEL===EXPANSION_SMOKE_LABEL&&
+  process.env.GITHUB_RUN_ATTEMPT==="1"&&process.env.RUNNER_TEMP,"EXPANSION_SMOKE_NOT_AUTHORIZED");
+ return resolve(process.env.RUNNER_TEMP,"recurring-private","expansion");
+}
+function expansionRows(){
+ return validateExpansionReceipt(JSON.parse(readFileSync(new URL("./portrait-candidate-receipt.json",import.meta.url),"utf8")));
+}
+async function prepareExpansionSmoke(){
+ const root=expansionSmokeRoot(),rows=expansionRows(),{request}=await config();
+ for(const row of rows)await noObject(request,SMOKE_PREFIX,row.storageEpisodeId+".mp4");
+ for(const row of rows){
+  const b=await readStagedPortraitBytes(row,row.storageEpisodeId);
+  writeFileSync(resolve(root,row.storageEpisodeId+".png"),b,{mode:0o600,flag:"wx"});
+ }
+ console.log("EXPANSION_FIVE_EXACT_PRIVATE_INPUTS_READY_NO_RENDER_CLAIMS");
+}
+function checkExpansionSmokeProof(proof,row,b){
+ need(proof?.episodeId===row.storageEpisodeId&&proof.sourceSha256===row.sha256&&
+  proof.state==="SHORT_PRIVATE_TECHNICAL_SMOKE_ONLY"&&proof.landmarks===203&&
+  proof.networkBackend==="onnx"&&proof.backend==="torch-cpu"&&
+  proof.voiceSpeaker==="KR"&&proof.voiceProfileVerified===false&&
+  /^[a-f0-9]{64}$/.test(proof.voiceSha256??"")&&
+  /^[a-f0-9]{64}$/.test(proof.voiceModelSha256??"")&&
+  Number.isFinite(proof.seconds)&&proof.seconds>=2&&proof.seconds<=9&&
+  proof.uniqueFrames>10&&proof.humanLipSyncReview===false&&proof.renderAllowed===false&&
+  proof.publicationAllowed===false&&proof.dmAllowed===false&&
+  Buffer.isBuffer(b)&&b.length>=1024&&b.length<=15000000&&b.length===proof.bytes&&
+  b.subarray(4,8).toString()==="ftyp"&&HASH(b)===proof.videoSha256,"EXPANSION_SMOKE_PROOF_INVALID");
+}
+async function storeExpansionSmokes(){
+ const root=expansionSmokeRoot(),{request}=await config(),proofs=[];
+ for(const row of expansionRows()){
+  const id=row.storageEpisodeId, key=expansionSmokeKey(id),dir=resolve(root,id);
+  let proof;
+  try{proof=JSON.parse(readFileSync(resolve(dir,"proof.json"),"utf8"));}catch(e){if(e.code==="ENOENT")continue;throw e;}
+  const file=resolve(dir,"hook-motion.mp4"),st=lstatSync(file);
+  need(st.isFile()&&!st.isSymbolicLink()&&st.size>=1024&&st.size<=15000000,"EXPANSION_SMOKE_FILE");
+  const b=readFileSync(file);checkExpansionSmokeProof(proof,row,b);
+  await noObject(request,SMOKE_PREFIX,id+".mp4");
+  const path="/object/upload/sign/"+BUCKET+"/"+key;
+  const sig=await request(path,{method:"POST",headers:{"Content-Type":"application/json","x-upsert":"false"},body:JSON.stringify({upsert:false})});
+  need(sig.ok,"EXPANSION_SMOKE_SIGN_FAILED");
+  const data=await sig.json();
+  const url=signed(typeof data.url==="string"?ROOT+data.url:"",path);
+  const upload=await fetch(url,{method:"PUT",headers:{"Content-Type":"video/mp4","Cache-Control":"max-age=0","x-upsert":"false"},body:b,redirect:"error",signal:AbortSignal.timeout(120000)});
+  need(upload.ok,"EXPANSION_SMOKE_UPLOAD_UNCERTAIN_NO_RETRY");
+  const got=await request("/object/authenticated/"+BUCKET+"/"+key);
+  need(got.ok&&got.body,"EXPANSION_SMOKE_READBACK_FAILED");
+  const declared=Number(got.headers.get("content-length")??0);
+  need(declared===0||declared===b.length,"EXPANSION_SMOKE_READBACK_SIZE");
+  const reader=got.body.getReader(),h=createHash("sha256");let n=0;
+  for(;;){const {done,value}=await reader.read();if(done)break;n+=value.length;if(n>b.length){await reader.cancel();throw Error("EXPANSION_SMOKE_READBACK_CAP")}h.update(value)}
+  need(n===b.length&&h.digest("hex")===proof.videoSha256,"EXPANSION_SMOKE_READBACK_HASH");
+  const result={...proof,objectKey:key,privateBytesVerified:true,publicationAllowed:false,dmAllowed:false};
+  proofs.push(result);console.log(JSON.stringify(result));
+ }
+ need(proofs.length===5,"EXPANSION_SMOKE_INCOMPLETE_NO_RETRY");
+ console.log("EXPANSION_FIVE_SHORT_SMOKES_STORED_PRIVATE_ONLY");
+}
+
 async function main(){
  const mode=process.argv[2];
+ if(mode==="prepare-expansion-smoke"){await prepareExpansionSmoke();return;}
+ if(mode==="store-expansion-smokes"){await storeExpansionSmokes();return;}
  if(mode==="verify-expansion-portraits"){console.log(JSON.stringify(await readExpansionPortraits()));return;}
  if(mode==="fetch-staged-portrait"){
   need(ADDITIONAL,"ADDITIONAL_TRANSFER_MODE_BLOCKED");
@@ -358,6 +429,9 @@ async function main(){
   for(const bad of [{...receipt,renderAllowed:true},{...receipt,remoteBytesVerified:false},
    {...receipt,candidates:receipt.candidates.map((x,i)=>i?x:{...x,storageEpisodeId:"teacher-v3-02"})},
    {...receipt,candidates:receipt.candidates.slice(0,4)}])assert.throws(()=>validateExpansionReceipt(bad));
+  assert.equal(expansionSmokeKey("teacher-v3-05"),"teacher-expansion-smoke/2026-12-16/teacher-v3-05.mp4");
+  for(const bad of ["teacher-v3-01","../teacher-v3-05","teacher-v3-10"])assert.throws(()=>expansionSmokeKey(bad));
+  assert.throws(()=>checkExpansionSmokeProof({},receipt.candidates[0],Buffer.alloc(1024)));
   console.log("EXPANSION_PRIVATE_PORTRAIT_RECEIPT_CONTRACT_PASS");
   console.log("STAGED_PORTRAIT_ASSEMBLY_CONTRACT_PASS");
   console.log("DISTINCT_V3_PRIVATE_TRANSFER_CONTRACT_PASS");

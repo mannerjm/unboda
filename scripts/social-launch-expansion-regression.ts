@@ -158,3 +158,23 @@ for (const p of igCatalog.products) {
   }
 }
 console.log("Instagram campaign catalog: 19/19 verified against saleable registry");
+
+
+// V3 expansion is deliberately separate from the 19-product legacy execution
+// contract above. It is derived from the exact saleable registry, not a new
+// manually duplicated product list. No media or provider calls.
+import { buildExpandedProductReview } from "../automation/social/teacher-curiosity-pilot/expanded-product-review";
+const expansion = buildExpandedProductReview();
+assert(expansion.reviewOnly && !expansion.renderAllowed && !expansion.publicationAllowed && !expansion.dmAllowed && !expansion.paidGenerationAllowed, "expanded review must stay locked");
+assert(expansion.entries.length === 65 && expansion.existingCount === 19 && expansion.additionalCount === 46, "expanded coverage must be 65, preserving 19 existing and adding 46 review candidates");
+const expectedTeacherCounts: Record<string, number> = { "금운":10,"연화":11,"도현":10,"온결":5,"청온":6,"문성":4,"태산":4,"화담":7,"태운":8 };
+for (const [teacher,count] of Object.entries(expectedTeacherCounts)) {
+  assert(expansion.entries.filter(p=>p.teacher===teacher).length===count, "wrong teacher coverage: "+teacher);
+}
+assert(expansion.entries.every(p=>p.needsPublicRouteE2E), "static catalog must not claim browser E2E");
+assert(expansion.entries.filter(p=>p.needsPrivateRenderApproval).length===29, "only five additional teachers need private input review");
+assert(expansion.entries.find(p=>p.productId==="new-year-fortune")?.commentKeyword==="신년", "new year keyword must be scoped");
+assert(expansion.entries.find(p=>p.productId==="compatibility-family-siblings")?.reviewLandingPath==="/special-analysis/compatibility/guide/siblings", "family subtype must link to exact public guide");
+assert(expansion.entries.find(p=>p.productId==="compatibility-family-other")?.reviewLandingPath==="/special-analysis/compatibility/guide/other-family", "other family subtype must link to exact public guide");
+assert(expansion.entries.filter(p=>p.legacyCatalogEntry).every(p=>JSON.stringify(p.legacyCatalogEntry)===JSON.stringify(igCatalog.products.find(x=>x.id===p.productId))), "legacy metadata must remain unchanged");
+console.log("V3 expanded review: 65/65 saleable products, 9/9 existing teachers, 19 preserved + 46 additional candidates; no live activation");

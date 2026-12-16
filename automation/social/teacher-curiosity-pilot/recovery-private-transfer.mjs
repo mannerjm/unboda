@@ -61,9 +61,9 @@ function assembleStagedPortrait(rows,episode,source){
   b.subarray(12,16).toString()==="IHDR"&&b.readUInt32BE(16)===1024&&b.readUInt32BE(20)===1536,"STAGED_PORTRAIT_HASH_OR_FORMAT");
  return b;
 }
-async function fetchStagedPortrait(source,episode=EPISODE){
+async function readStagedPortraitBytes(source,episode){
  const {cap}=checkConfig(process.env);
- need(/^teacher-v3-0[234]$/.test(episode)&&cap===MAX&&source.bytes<=3000000,"STAGED_PORTRAIT_CONFIGURATION");
+ need(/^teacher-v3-0[2-9]$/.test(episode)&&cap===MAX&&source.bytes>2359296&&source.bytes<=3000000,"STAGED_PORTRAIT_CONFIGURATION");
  const url=new URL(ORIGIN+"/rest/v1/unboda_teacher_private_portrait_chunks");
  url.searchParams.set("episode_id","eq."+episode);
  url.searchParams.set("source_sha256","eq."+source.sha256);
@@ -77,7 +77,12 @@ async function fetchStagedPortrait(source,episode=EPISODE){
  const reader=response.body.getReader();let size=0;const chunks=[];
  for(;;){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>limit){await reader.cancel();throw Error("STAGED_PORTRAIT_RESPONSE_CAP")}chunks.push(Buffer.from(value))}
  const rows=JSON.parse(Buffer.concat(chunks).toString("utf8"));
- const bytes=assembleStagedPortrait(rows,episode,source);
+ return assembleStagedPortrait(rows,episode,source);
+}
+async function fetchStagedPortrait(source,episode=EPISODE){
+ // Preserve the original render allowlist. Expansion candidates are readback only.
+ need(/^teacher-v3-0[234]$/.test(episode),"STAGED_PORTRAIT_RENDER_SCOPE");
+ const bytes=await readStagedPortraitBytes(source,episode);
  const file=fileURLToPath(new URL("./"+source.path,import.meta.url));
  // This path is fixed by the canonical plan. Never overwrite a checkout file.
  writeFileSync(file,bytes,{mode:0o600,flag:"wx"});
@@ -190,55 +195,32 @@ export async function recurringWorkerRpc(args){
  return JSON.parse(bytes);
 }
 
-// Transfer-only readback for the five additional portraits. Do not pass
-// these bytes to the renderer until the separate source/identity/rights gates
-// are approved. No upload, mutation, signed public URL or output artifact.
-const EXPANSION_PREFIX="teacher-expansion/2026-12-16/";
-const EXPANSION_TRANSFER_MAX=5000000;
-const EXPANSION_TRANSFER_ROWS=Object.freeze({
- "taeun-v3-review-candidate.png":{bytes:3716429,sha256:"b7990f06c889816cca58942dcef6d3b5b6b6e56c59217897f11112e18ce03916"},
- "hwadam-v3-review-candidate.png":{bytes:3359161,sha256:"6d4d9783c684f2c72f00df93e9302bd81a92aea1d2aafa2e7d6122ffddca48e7"},
- "cheongon-v3-review-candidate.png":{bytes:3474816,sha256:"2b285e8663f784e1a79e49b41091524df96af479eeaff1b9ccb35d8b87bb97fc"},
- "taesan-v3-review-candidate.png":{bytes:3551440,sha256:"2791e1945ae542250467e180f7908e3065a2ab3fa27ecd0a0db130e64c4e4117"},
- "munseong-v3-review-candidate.png":{bytes:3150040,sha256:"de822e0c2f589cda64a51bc940886e5c0e539e5869a3be7678bc6ee4ea93a813"}
-});
-export function verifyExpansionPortraitEnvelope(body, row, transfer){
- need(Buffer.isBuffer(body)&&body.length===transfer.bytes&&body.length<=EXPANSION_TRANSFER_MAX&&
-  HASH(body)===transfer.sha256,"EXPANSION_ENVELOPE_HASH_OR_SIZE");
- const e=JSON.parse(body.toString("utf8"));
- const fields=["schemaVersion","kind","category","teacher","filename","sha256","bytes","encoding","payload"];
- need(e&&Object.keys(e).length===fields.length&&fields.every(k=>Object.hasOwn(e,k))&&
-  e.schemaVersion===1&&e.kind==="UNBODA_PRIVATE_PORTRAIT_TRANSFER_ONLY"&&
-  e.category===row.category&&e.teacher===row.teacher&&e.filename===row.filename&&
-  e.sha256===row.sha256&&e.bytes===row.bytes&&e.encoding==="base64"&&
-  typeof e.payload==="string"&&e.payload.length===4*Math.ceil(row.bytes/3),"EXPANSION_ENVELOPE_IDENTITY");
- const b=Buffer.from(e.payload,"base64");
- need(b.length===row.bytes&&b.toString("base64")===e.payload&&HASH(b)===row.sha256&&
-  b.length>=24&&b.subarray(0,8).toString("hex")==="89504e470d0a1a0a"&&
-  b.subarray(12,16).toString()==="IHDR"&&b.readUInt32BE(16)===1024&&b.readUInt32BE(20)===1536,
-  "EXPANSION_PNG_HASH_OR_FORMAT");
- return {category:row.category,teacher:row.teacher,sha256:row.sha256,bytes:row.bytes,
-  transferSha256:transfer.sha256,renderAllowed:false,publicationAllowed:false,dmAllowed:false};
+// Expansion candidate readback reuses the existing immutable PNG chunk transport.
+ // It does not create files, modify storage, authorize rendering or publish.
+const EXPANSION_EPISODES=Object.freeze({"period":"teacher-v3-05","compatibility":"teacher-v3-06","health":"teacher-v3-07","business":"teacher-v3-08","growth":"teacher-v3-09"});
+export function validateExpansionReceipt(record){
+ need(record?.reviewOnly===true&&record.remoteBytesVerified===true&&
+  record.renderAllowed===false&&record.publicationAllowed===false&&record.dmAllowed===false&&
+  record.identityVerified===false&&record.rightsVerified===false&&record.motionVerified===false&&
+  record.remoteReadback?.storage==="staging-private-portrait-chunks"&&
+  record.remoteReadback?.chunksPerPortrait===4&&record.remoteReadback?.verifiedCount===5&&
+  record.remoteReadback?.rlsEnabled===true&&record.remoteReadback?.anonymousReadAllowed===false&&
+  record.remoteReadback?.authenticatedReadAllowed===false&&record.remoteReadback?.productionDBChanged===false&&
+  record.candidates?.length===5&&new Set(record.candidates.map(x=>x.category)).size===5&&
+  new Set(record.candidates.map(x=>x.sha256)).size===5&&new Set(record.candidates.map(x=>x.filename)).size===5&&
+  record.candidates.every(x=>Object.hasOwn(EXPANSION_EPISODES,x.category)&&x.storageEpisodeId===EXPANSION_EPISODES[x.category]&&
+  x.remoteBytesVerified===true&&typeof x.sha256==="string"&&/^[a-f0-9]{64}$/.test(x.sha256)&&
+  Number.isSafeInteger(x.bytes)&&x.bytes>2359296&&x.bytes<=3000000&&x.format==="PNG"&&
+  Array.isArray(x.dimensions)&&x.dimensions.join(",")==="1024,1536"),"EXPANSION_RECEIPT_CONTRACT");
+ return record.candidates;
 }
 export async function readExpansionPortraits(){
  const record=JSON.parse(readFileSync(new URL("./portrait-candidate-receipt.json",import.meta.url),"utf8"));
- need(record.reviewOnly===true&&record.renderAllowed===false&&record.publicationAllowed===false&&
-  record.dmAllowed===false&&record.remoteBytesVerified===false&&record.identityVerified===false&&
-  record.rightsVerified===false&&record.candidates?.length===5&&
-  new Set(record.candidates.map(p=>p.filename)).size===5&&new Set(record.candidates.map(p=>p.sha256)).size===5&&
-  record.candidates.every(p=>Object.hasOwn(EXPANSION_TRANSFER_ROWS,p.filename)),"EXPANSION_RECEIPT_CONTRACT");
- const {request}=await config(),proof=[];
- for(const row of record.candidates){
-  const transfer=EXPANSION_TRANSFER_ROWS[row.filename],key=EXPANSION_PREFIX+row.filename.replace(/\.png$/,".json");
-  const r=await request("/object/authenticated/"+BUCKET+"/"+key);
-  need(r.ok&&r.body,"EXPANSION_PRIVATE_READBACK_FAILED");
-  const declared=Number(r.headers.get("content-length")??0);
-  need(declared===0||declared===transfer.bytes,"EXPANSION_READBACK_LENGTH");
-  const reader=r.body.getReader(),parts=[];let n=0;
-  for(;;){const {done,value}=await reader.read();if(done)break;n+=value.length;
-   if(n>transfer.bytes){await reader.cancel();throw Error("EXPANSION_READBACK_CAP")}
-   parts.push(Buffer.from(value))}
-  proof.push({...verifyExpansionPortraitEnvelope(Buffer.concat(parts),row,transfer),objectKey:key});
+ const proof=[];
+ for(const row of validateExpansionReceipt(record)){
+  const b=await readStagedPortraitBytes(row,row.storageEpisodeId);
+  proof.push({category:row.category,teacher:row.teacher,episodeId:row.storageEpisodeId,sha256:HASH(b),bytes:b.length,
+   sourceStorage:"staging-private-portrait-chunks",renderAllowed:false,publicationAllowed:false,dmAllowed:false});
  }
  return {state:"EXPANSION_FIVE_PRIVATE_BYTES_VERIFIED_ONLY",proof,identityVerified:false,rightsVerified:false,
   motionVerified:false,renderAllowed:false,publicationAllowed:false,dmAllowed:false,dbReceiptRecorded:false};
@@ -370,18 +352,13 @@ async function main(){
   const rows=Array.from({length:4},(_,i)=>({episode_id:authorization.episodeId,source_sha256:source.sha256,chunk_index:i,payload:"\\x"+fake.subarray(i*786432,Math.min((i+1)*786432,fake.length)).toString("hex")}));
   assert.ok(assembleStagedPortrait(rows,authorization.episodeId,source).equals(fake));
   for(const bad of [rows.slice(0,3),[rows[1],rows[0],rows[2],rows[3]],rows.map((r,i)=>i? r:{...r,episode_id:"teacher-v3-03"}),rows.map((r,i)=>i? r:{...r,payload:r.payload.slice(0,-2)}),rows.map((r,i)=>i? r:{...r,payload:r.payload.slice(0,-2)+"01"})])assert.throws(()=>assembleStagedPortrait(bad,authorization.episodeId,source));
-  // Synthetic envelope exercises byte identity, not face validity or real upload.
-  const row={category:"period",teacher:"태운",filename:"taeun-v3-review-candidate.png",sha256:HASH(fake),bytes:fake.length};
-  const e={schemaVersion:1,kind:"UNBODA_PRIVATE_PORTRAIT_TRANSFER_ONLY",category:row.category,teacher:row.teacher,
-   filename:row.filename,sha256:row.sha256,bytes:row.bytes,encoding:"base64",payload:fake.toString("base64")};
-  const pack=x=>Buffer.from(JSON.stringify(x)),t=b=>({sha256:HASH(b),bytes:b.length});
-  const envelope=pack(e);
-  assert.equal(verifyExpansionPortraitEnvelope(envelope,row,t(envelope)).renderAllowed,false);
-  assert.throws(()=>verifyExpansionPortraitEnvelope(envelope,row,{...t(envelope),sha256:"0".repeat(64)}));
-  for(const bad of [{...e,teacher:"other"},{...e,category:"health"},{...e,filename:"other.png"},{...e,payload:e.payload.slice(0,-4)+"AAAA"},{...e,renderAllowed:true}]){
-   const body=pack(bad);assert.throws(()=>verifyExpansionPortraitEnvelope(body,row,t(body)));
-  }
-  console.log("EXPANSION_PRIVATE_PORTRAIT_ENVELOPE_CONTRACT_PASS");
+  // Test the additional receipt and original assembly without making network requests.
+  const receipt=JSON.parse(readFileSync(new URL("./portrait-candidate-receipt.json",import.meta.url),"utf8"));
+  assert.equal(validateExpansionReceipt(receipt).length,5);
+  for(const bad of [{...receipt,renderAllowed:true},{...receipt,remoteBytesVerified:false},
+   {...receipt,candidates:receipt.candidates.map((x,i)=>i?x:{...x,storageEpisodeId:"teacher-v3-02"})},
+   {...receipt,candidates:receipt.candidates.slice(0,4)}])assert.throws(()=>validateExpansionReceipt(bad));
+  console.log("EXPANSION_PRIVATE_PORTRAIT_RECEIPT_CONTRACT_PASS");
   console.log("STAGED_PORTRAIT_ASSEMBLY_CONTRACT_PASS");
   console.log("DISTINCT_V3_PRIVATE_TRANSFER_CONTRACT_PASS");
   console.log("SCOPED_UPLOAD_URL_CONTRACT_PASS");

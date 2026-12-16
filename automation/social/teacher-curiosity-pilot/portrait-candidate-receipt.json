@@ -4,7 +4,7 @@
   "source": "ai-generated-resemblance-candidates",
   "reviewOnly": true,
   "localBytesVerified": true,
-  "remoteBytesVerified": false,
+  "remoteBytesVerified": true,
   "identityVerified": false,
   "rightsVerified": false,
   "motionVerified": false,
@@ -24,7 +24,9 @@
         1024,
         1536
       ],
-      "format": "PNG"
+      "format": "PNG",
+      "storageEpisodeId": "teacher-v3-05",
+      "remoteBytesVerified": true
     },
     {
       "category": "compatibility",
@@ -38,7 +40,9 @@
         1024,
         1536
       ],
-      "format": "PNG"
+      "format": "PNG",
+      "storageEpisodeId": "teacher-v3-06",
+      "remoteBytesVerified": true
     },
     {
       "category": "health",
@@ -52,7 +56,9 @@
         1024,
         1536
       ],
-      "format": "PNG"
+      "format": "PNG",
+      "storageEpisodeId": "teacher-v3-07",
+      "remoteBytesVerified": true
     },
     {
       "category": "business",
@@ -66,7 +72,9 @@
         1024,
         1536
       ],
-      "format": "PNG"
+      "format": "PNG",
+      "storageEpisodeId": "teacher-v3-08",
+      "remoteBytesVerified": true
     },
     {
       "category": "growth",
@@ -80,7 +88,22 @@
         1024,
         1536
       ],
-      "format": "PNG"
+      "format": "PNG",
+      "storageEpisodeId": "teacher-v3-09",
+      "remoteBytesVerified": true
     }
-  ]
+  ],
+  "remoteReadback": {
+    "storage": "staging-private-portrait-chunks",
+    "table": "public.unboda_teacher_private_portrait_chunks",
+    "chunksPerPortrait": 4,
+    "verifiedCount": 5,
+    "existingPortraitsPreserved": 3,
+    "rlsEnabled": true,
+    "anonymousReadAllowed": false,
+    "authenticatedReadAllowed": false,
+    "productionDBChanged": false,
+    "method": "DB_REASSEMBLY_SHA256_PNG_DIMENSIONS",
+    "recordDateKst": "2026-12-16"
+  }
 }

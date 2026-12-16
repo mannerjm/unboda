@@ -210,14 +210,16 @@ assert(exhausted,"exhausted category fails closed without silent duplicate or su
 console.log("V3 rotation review: 7 days/28 unique proposals, 9 days/36 unique proposals, all 9 teachers, no scheduling or rendering");
 
 
-// Local candidate acquisition receipt is not a remote byte/rights/identity proof.
+// Exact remote byte receipt is not identity, rights or render authorization.
 const candidateReceipt = JSON.parse(readFileSync("automation/social/teacher-curiosity-pilot/portrait-candidate-receipt.json","utf8"));
-assert(candidateReceipt.schemaVersion===1 && candidateReceipt.source==="ai-generated-resemblance-candidates" && candidateReceipt.reviewOnly===true && candidateReceipt.localBytesVerified===true && candidateReceipt.remoteBytesVerified===false && candidateReceipt.identityVerified===false && candidateReceipt.rightsVerified===false && candidateReceipt.motionVerified===false && candidateReceipt.renderAllowed===false && candidateReceipt.publicationAllowed===false && candidateReceipt.dmAllowed===false,"candidate acquisition must not authorize rendering");
-const candidateRows = candidateReceipt.candidates as {category:string;teacher:string;websitePortrait:string;websiteGitBlobSha:string;filename:string;sha256:string;bytes:number;dimensions:number[];format:string}[];
+assert(candidateReceipt.schemaVersion===1 && candidateReceipt.source==="ai-generated-resemblance-candidates" && candidateReceipt.reviewOnly===true && candidateReceipt.localBytesVerified===true && candidateReceipt.remoteBytesVerified===true && candidateReceipt.remoteReadback?.storage==="staging-private-portrait-chunks" && candidateReceipt.remoteReadback?.verifiedCount===5 && candidateReceipt.remoteReadback?.chunksPerPortrait===4 && candidateReceipt.remoteReadback?.productionDBChanged===false && candidateReceipt.identityVerified===false && candidateReceipt.rightsVerified===false && candidateReceipt.motionVerified===false && candidateReceipt.renderAllowed===false && candidateReceipt.publicationAllowed===false && candidateReceipt.dmAllowed===false,"candidate acquisition must not authorize rendering");
+const candidateRows = candidateReceipt.candidates as {category:string;teacher:string;websitePortrait:string;websiteGitBlobSha:string;filename:string;sha256:string;bytes:number;dimensions:number[];format:string;storageEpisodeId:string;remoteBytesVerified:boolean}[];
 assert(candidateRows.length===5 && new Set(candidateRows.map(p=>p.category)).size===5 && new Set(candidateRows.map(p=>p.sha256)).size===5 && new Set(candidateRows.map(p=>p.filename)).size===5,"exactly five distinct additional candidates");
 for(const p of candidateRows) {
+  assert(p.remoteBytesVerified===true && /^teacher-v3-0[5-9]$/.test(p.storageEpisodeId),"candidate remote storage proof required");
   const expected=expansion.additionalPortraitReadiness.find(x=>x.category===p.category);
   assert(expected && expected.teacher===p.teacher && expected.websitePortrait===p.websitePortrait && !expected.renderAllowed && expected.sourceSha256===null,"candidate receipt may not replace existing input or lift the gate");
   assert(/^[a-f0-9]{40}$/.test(p.websiteGitBlobSha) && /^[a-f0-9]{64}$/.test(p.sha256) && /^[a-z]+-v3-review-candidate\.png$/.test(p.filename) && p.format==="PNG" && p.dimensions.join(",")==="1024,1536" && Number.isSafeInteger(p.bytes) && p.bytes>20000 && p.bytes<=15000000,"invalid candidate receipt");
 }
-console.log("V3 five local portrait receipts recorded; remote transfer, identity, rights and motion checks still required");
+assert(new Set(candidateRows.map(p=>p.storageEpisodeId)).size===5,"unique remote candidate IDs");
+console.log("V3 five remote portrait byte receipts recorded; identity, rights and motion checks still required");

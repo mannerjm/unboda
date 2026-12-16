@@ -5,6 +5,7 @@
  */
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { getLaunchProductIds } from "../../../app/lib/paidAnalysisTopicConfig";
 import { getPremiumProduct } from "../../../app/lib/premiumProductRegistry";
 import { getPremiumProductDisplayTitle } from "../../../app/lib/premiumPresentation";
@@ -29,6 +30,32 @@ const shortKeywords: Readonly<Record<string, string>> = {
 };
 const initialCategories = new Set(["money", "relationship", "career", "social"]);
 
+// Inspect the exact existing display asset bytes without decoding or resizing.
+// This is not an identity/face/rights check or authorization for V3 rendering.
+export function inspectWebsiteWebp(bytes: Buffer): [number, number] {
+  assert(bytes.length >= 30 && bytes.toString("ascii",0,4)==="RIFF" && bytes.toString("ascii",8,12)==="WEBP", "invalid website WebP header");
+  assert.equal(bytes.readUInt32LE(4)+8, bytes.length, "invalid RIFF size");
+  for (let pos=12; pos+8<=bytes.length;) {
+    const type=bytes.toString("ascii",pos,pos+4), size=bytes.readUInt32LE(pos+4), offset=pos+8;
+    assert(offset+size<=bytes.length, "truncated WebP chunk");
+    if(type==="VP8X") {
+      assert(size>=10, "invalid VP8X");
+      return [1+bytes.readUIntLE(offset+4,3),1+bytes.readUIntLE(offset+7,3)];
+    }
+    if(type==="VP8L") {
+      assert(size>=5 && bytes[offset]===0x2f, "invalid VP8L");
+      const bits=bytes.readUInt32LE(offset+1);
+      return [1+(bits&0x3fff),1+((bits>>>14)&0x3fff)];
+    }
+    if(type==="VP8 ") {
+      assert(size>=10 && bytes.subarray(offset+3,offset+6).equals(Buffer.from([0x9d,0x01,0x2a])), "invalid VP8 frame");
+      return [bytes.readUInt16LE(offset+6)&0x3fff,bytes.readUInt16LE(offset+8)&0x3fff];
+    }
+    pos=offset+size+(size%2);
+  }
+  throw Error("WEBP_DIMENSIONS_MISSING");
+}
+
 export function buildExpandedProductReview() {
   const legacy = read(new URL("../saleable-product-catalog.json", import.meta.url)) as { origin: string; products: LegacyEntry[] };
   assert.equal(legacy.origin, "https://unboda.kr");
@@ -48,6 +75,21 @@ export function buildExpandedProductReview() {
     const website = getTopicTeacher(category);
     if (website) assert.equal(website.name, t.name, "website teacher mismatch: " + category);
   }
+  const additionalPortraitReadiness = Object.entries(teachers)
+    .filter(([category]) => !initialCategories.has(category))
+    .map(([category,t]) => {
+      const bytes=readFileSync(new URL(t.portrait, root));
+      const [width,height]=inspectWebsiteWebp(bytes);
+      assert(width>0 && height>0, "invalid portrait dimensions");
+      return { category, teacher:t.name, websitePortrait:t.portrait,
+        websiteSha256:createHash("sha256").update(bytes).digest("hex"), websiteBytes:bytes.length,
+        websiteDimensions:[width,height],
+        targetDimensions:[1024,1536], targetFormat:"PNG",
+        websiteMeetsTargetDimensions:width===1024 && height===1536,
+        sourceStatus:"DISTINCT_HIGH_RES_SOURCE_UNVERIFIED", sourceSha256:null,
+        faceVerified:false, identityVerified:false, rightsVerified:false, renderAllowed:false,
+        publicationAllowed:false, dmAllowed:false } as const;
+    });
   const entries: ReviewEntry[] = [];
   const add = (p: Omit<ReviewEntry, "teacher" | "portrait" | "commentKeyword" | "legacyCatalogEntry" | "needsPublicRouteE2E" | "needsPrivateRenderApproval">) => {
     const teacher = teachers[p.category];
@@ -90,6 +132,6 @@ export function buildExpandedProductReview() {
   assert.equal(new Set(entries.map(p => p.reviewLandingPath)).size, entries.length, "duplicate review route");
   assert.equal(entries.filter(p => p.legacyCatalogEntry !== null).length, existing.size, "lost legacy SKU");
   return { schemaVersion: 1, reviewOnly: true, renderAllowed: false, publicationAllowed: false,
-    dmAllowed: false, paidGenerationAllowed: false, origin: legacy.origin, teachers,
+    dmAllowed: false, paidGenerationAllowed: false, origin: legacy.origin, teachers, additionalPortraitReadiness,
     existingCount: existing.size, additionalCount: entries.length - existing.size, entries } as const;
 }

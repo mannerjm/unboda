@@ -178,3 +178,13 @@ assert(expansion.entries.find(p=>p.productId==="compatibility-family-siblings")?
 assert(expansion.entries.find(p=>p.productId==="compatibility-family-other")?.reviewLandingPath==="/special-analysis/compatibility/guide/other-family", "other family subtype must link to exact public guide");
 assert(expansion.entries.filter(p=>p.legacyCatalogEntry).every(p=>JSON.stringify(p.legacyCatalogEntry)===JSON.stringify(igCatalog.products.find(x=>x.id===p.productId))), "legacy metadata must remain unchanged");
 console.log("V3 expanded review: 65/65 saleable products, 9/9 existing teachers, 19 preserved + 46 additional candidates; no live activation");
+
+const portraitExpected: Record<string, [number,number,number]> = { "청온":[128,261,5838], "문성":[128,267,4028], "태산":[128,266,5152], "화담":[240,480,9094], "태운":[192,384,4860] };
+assert(expansion.additionalPortraitReadiness.length===5, "five additional portrait reviews only");
+for(const p of expansion.additionalPortraitReadiness) {
+  const expected=portraitExpected[p.teacher];
+  assert(Boolean(expected) && p.websiteDimensions[0]===expected[0] && p.websiteDimensions[1]===expected[1] && p.websiteBytes===expected[2], "website asset drift requires renewed review: "+p.teacher);
+  assert(/^[a-f0-9]{64}$/.test(p.websiteSha256) && !p.websiteMeetsTargetDimensions && p.sourceSha256===null && !p.renderAllowed && !p.faceVerified && !p.identityVerified && !p.rightsVerified && !p.publicationAllowed && !p.dmAllowed, "unverified source must remain locked: "+p.teacher);
+}
+assert(new Set(expansion.additionalPortraitReadiness.map(p=>p.websiteSha256)).size===5, "distinct website assets required");
+console.log("V3 additional portraits: five existing low-resolution website assets inspected; high-resolution source/identity/rights/face gates remain locked");

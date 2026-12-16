@@ -21,7 +21,10 @@ export function readExpansionEditorialBatches(){
   return batch;
  });
 }
-export function inspectExpandedEditorialReview({snapshot,products,batches=readExpansionEditorialBatches()}={}){
+/**
+ * @param {{snapshot: {source:string,truncated:boolean,editorial_count:number,job_count:number,editorial_rows:unknown[],job_rows:unknown[]},products:readonly {productId:string,category:string,teacher:string,reviewLandingPath:string,commentKeyword:string}[],batches?:any[]}} options
+ */
+export function inspectExpandedEditorialReview({snapshot,products,batches=readExpansionEditorialBatches()}){
  need(Array.isArray(products)&&products.length===65&&new Set(products.map(p=>p.productId)).size===65,'EXACT_EXPANDED_PRODUCT_REGISTRY');
  const productMap=new Map(products.map(p=>[p.productId,p]));
  const history=buildStagingHistory(snapshot),prior=history.items;

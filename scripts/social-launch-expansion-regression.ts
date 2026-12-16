@@ -218,7 +218,7 @@ assert(candidateRows.length===5 && new Set(candidateRows.map(p=>p.category)).siz
 for(const p of candidateRows) {
   assert(p.remoteBytesVerified===true && /^teacher-v3-0[5-9]$/.test(p.storageEpisodeId),"candidate remote storage proof required");
   const expected=expansion.additionalPortraitReadiness.find(x=>x.category===p.category);
-  assert(expected && expected.teacher===p.teacher && expected.websitePortrait===p.websitePortrait && !expected.renderAllowed && expected.sourceSha256===null,"candidate receipt may not replace existing input or lift the gate");
+  assert(Boolean(expected && expected.teacher===p.teacher && expected.websitePortrait===p.websitePortrait && !expected.renderAllowed && expected.sourceSha256===null),"candidate receipt may not replace existing input or lift the gate");
   assert(/^[a-f0-9]{40}$/.test(p.websiteGitBlobSha) && /^[a-f0-9]{64}$/.test(p.sha256) && /^[a-z]+-v3-review-candidate\.png$/.test(p.filename) && p.format==="PNG" && p.dimensions.join(",")==="1024,1536" && Number.isSafeInteger(p.bytes) && p.bytes>20000 && p.bytes<=15000000,"invalid candidate receipt");
 }
 assert(new Set(candidateRows.map(p=>p.storageEpisodeId)).size===5,"unique remote candidate IDs");
@@ -239,7 +239,7 @@ for(const [category,count] of Object.entries(additionalCounts)) {
 const periodStock=expansionStock.categories.find(x=>x.category==="period");
 assert(periodStock?.candidates?.[0]?.productId==="new-year-fortune" && periodStock?.candidates?.[0]?.commentKeywordFuture==="신년","seasonal SKU and keyword");
 const legacyHealth=expansionStock.categories.find(x=>x.category==="health");
-assert(legacyHealth?.candidates?.every(p=>p.commentKeywordFuture==="생활" && !p.keywordMatchesPreview),"preserve existing CTA and flag campaign mismatch");
+assert(legacyHealth?.candidates?.every(p=>p.commentKeywordFuture==="생활" && !p.keywordMatchesPreview)===true,"preserve existing CTA and flag campaign mismatch");
 const b=readExpansionEditorialBatches()[0],firstDraft=b.candidates[0];
 const usedExpansionSnapshot={...emptyExpansionSnapshot,editorial_count:1,editorial_rows:[{topic_key:"teacher-v3-recurring:"+firstDraft.id,hook:firstDraft.hook,narration_draft:JSON.stringify([firstDraft.hook,firstDraft.answer,firstDraft.example,firstDraft.cta]),source:"teacher-v3-private-plan-only"}]};
 assert(inspectExpandedEditorialReview({snapshot:usedExpansionSnapshot,products:expansion.entries}).categories.find(x=>x.category==="period")?.available===0,"used expansion draft must not become available again");

@@ -108,6 +108,11 @@ function repeated(p,history){
   return fingerprint(h.narration)===fingerprint(p.narration)||similarity(h.narration.slice(1,3).join(' '),body)>=0.82;
  });
 }
+// Reuse the exact recurring duplicate gate for read-only expansion inventory.
+export function editorialMatchesHistory(p,history){
+ if(!Array.isArray(history))fail('EXPANSION_HISTORY_REQUIRED');
+ return repeated(p,history.map(asText));
+}
 // Validate the independent new-script supply against ALL historical editorial
 // entries, not just the four consumed first-day scripts. No provider API call.
 export function validateFreshEditorialPool(raw,history=[]){

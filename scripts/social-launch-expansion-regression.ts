@@ -223,3 +223,26 @@ for(const p of candidateRows) {
 }
 assert(new Set(candidateRows.map(p=>p.storageEpisodeId)).size===5,"unique remote candidate IDs");
 console.log("V3 five remote portrait byte receipts recorded; identity, rights and motion checks still required");
+
+
+// Expansion reuses exact existing V2 drafts and duplicate rules, not a second runtime.
+import { inspectExpandedEditorialReview, readExpansionEditorialBatches } from "../automation/social/teacher-curiosity-pilot/expanded-editorial-review.mjs";
+const emptyExpansionSnapshot = {source:"isolated-staging-review-snapshot",truncated:false,editorial_count:0,job_count:0,editorial_rows:[],job_rows:[]};
+const expansionStock=inspectExpandedEditorialReview({snapshot:emptyExpansionSnapshot,products:expansion.entries});
+assert(expansionStock.categories.length===9 && expansionStock.newDraftCount===3 && !expansionStock.renderAllowed && !expansionStock.reservationAllowed && !expansionStock.publicationAllowed && !expansionStock.dmAllowed,"expanded supply must be review-only");
+const additionalCounts: Record<string, number> = {compatibility:3,health:3,business:3,growth:3,period:1};
+for(const [category,count] of Object.entries(additionalCounts)) {
+ const c=expansionStock.categories.find(x=>x.category===category);
+ assert(c?.available===count,"incorrect additional stock: "+category);
+}
+const periodStock=expansionStock.categories.find(x=>x.category==="period");
+assert(periodStock?.candidates?.[0]?.productId==="new-year-fortune" && periodStock?.candidates?.[0]?.commentKeywordFuture==="신년","seasonal SKU and keyword");
+const legacyHealth=expansionStock.categories.find(x=>x.category==="health");
+assert(legacyHealth?.candidates?.every(p=>p.commentKeywordFuture==="생활" && !p.keywordMatchesPreview),"preserve existing CTA and flag campaign mismatch");
+const b=readExpansionEditorialBatches()[0],firstDraft=b.candidates[0];
+const usedExpansionSnapshot={...emptyExpansionSnapshot,editorial_count:1,editorial_rows:[{topic_key:"teacher-v3-recurring:"+firstDraft.id,hook:firstDraft.hook,narration_draft:JSON.stringify([firstDraft.hook,firstDraft.answer,firstDraft.example,firstDraft.cta]),source:"teacher-v3-private-plan-only"}]};
+assert(inspectExpandedEditorialReview({snapshot:usedExpansionSnapshot,products:expansion.entries}).categories.find(x=>x.category==="period")?.available===0,"used expansion draft must not become available again");
+for(const bad of [{...emptyExpansionSnapshot,truncated:true},{...emptyExpansionSnapshot,editorial_count:1}]) {
+ let blocked=false;try{inspectExpandedEditorialReview({snapshot:bad,products:expansion.entries})}catch{blocked=true}assert(blocked,"incomplete history must stop");
+}
+console.log("V3 nine-category editorial review stock: existing five-category originals reused, three new drafts, exact duplicate history gate; no activation");

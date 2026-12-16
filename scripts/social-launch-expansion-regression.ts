@@ -188,3 +188,23 @@ for(const p of expansion.additionalPortraitReadiness) {
 }
 assert(new Set(expansion.additionalPortraitReadiness.map(p=>p.websiteSha256)).size===5, "distinct website assets required");
 console.log("V3 additional portraits: five existing low-resolution website assets inspected; high-resolution source/identity/rights/face gates remain locked");
+
+
+import { buildExpandedRotationReview } from "../automation/social/teacher-curiosity-pilot/expanded-product-review";
+const weeklyRotation=buildExpandedRotationReview({days:7,prioritizeNewYear:true});
+const weeklyEntries=weeklyRotation.days.flatMap(day=>day.proposals);
+assert(weeklyRotation.reviewOnly && !weeklyRotation.historyVerified && !weeklyRotation.reservationAllowed && !weeklyRotation.renderAllowed && !weeklyRotation.publicationAllowed && !weeklyRotation.dmAllowed && !weeklyRotation.paidGenerationAllowed && weeklyRotation.launchDate===null,"rotation cannot authorize runtime");
+assert(weeklyRotation.days.length===7 && weeklyEntries.length===28 && new Set(weeklyEntries.map(p=>p.productId)).size===28,"weekly distinct product coverage");
+assert(weeklyRotation.days.every(d=>d.dateKst===null && d.proposals.length===4 && new Set(d.proposals.map(p=>p.teacher)).size===4 && d.proposals.map(p=>p.slotKst).join(",")==="00:00,08:00,12:00,20:00"),"four different teachers in existing time slots only");
+assert(new Set(weeklyEntries.map(p=>p.teacher)).size===9,"weekly coverage of all nine teachers");
+assert(weeklyEntries[0].productId==="new-year-fortune" && weeklyEntries[0].teacher==="태운","explicit seasonal priority");
+assert(weeklyEntries.every(p=>p.requiresEditorialHistoryCheck && p.requiresPublicRouteE2E && !p.renderAllowed && !p.publicationAllowed && !p.dmAllowed),"proposal must remain locked");
+const nineDayEntries=buildExpandedRotationReview({days:9}).days.flatMap(d=>d.proposals);
+assert(nineDayEntries.length===36 && new Set(nineDayEntries.map(p=>p.productId)).size===36,"nine-day distinct product coverage");
+for(const teacher of Object.keys(expectedTeacherCounts)) assert(nineDayEntries.filter(p=>p.teacher===teacher).length===4,"equal rotation: "+teacher);
+const excluded=buildExpandedRotationReview({days:7,prioritizeNewYear:true,excludeProductIds:["new-year-fortune","money-saving-discipline"]}).days.flatMap(d=>d.proposals);
+assert(!excluded.some(p=>p.productId==="new-year-fortune"||p.productId==="money-saving-discipline"),"exclusions must never be recycled");
+let exhausted=false;
+try { buildExpandedRotationReview({days:9,excludeProductIds:expansion.entries.filter(p=>p.category==="growth").map(p=>p.productId)}); } catch(e) { exhausted=String(e).includes("PRODUCT_REVIEW_POOL_EXHAUSTED:growth"); }
+assert(exhausted,"exhausted category fails closed without silent duplicate or substitution");
+console.log("V3 rotation review: 7 days/28 unique proposals, 9 days/36 unique proposals, all 9 teachers, no scheduling or rendering");

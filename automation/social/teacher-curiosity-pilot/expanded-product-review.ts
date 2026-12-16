@@ -135,3 +135,51 @@ export function buildExpandedProductReview() {
     dmAllowed: false, paidGenerationAllowed: false, origin: legacy.origin, teachers, additionalPortraitReadiness,
     existingCount: existing.size, additionalCount: entries.length - existing.size, entries } as const;
 }
+
+
+/**
+ * Undated editorial coverage preview, NOT a job/slot reservation.
+ * Existing four-teacher runtime and its exact reserved jobs remain untouched.
+ * One nine-day cycle contains 36 distinct product proposals, four per teacher.
+ * Actual historical product exclusions must be supplied by the caller before
+ * treating these proposals as eligible editorial input. Never silently recycle.
+ */
+export function buildExpandedRotationReview(options: {
+  days?: number;
+  prioritizeNewYear?: boolean;
+  excludeProductIds?: readonly string[];
+} = {}) {
+  const { days=7, prioritizeNewYear=false, excludeProductIds=[] }=options;
+  assert(Number.isSafeInteger(days)&&days>=1&&days<=9,"review window must be 1–9 days");
+  assert(Array.isArray(excludeProductIds) && new Set(excludeProductIds).size===excludeProductIds.length,"invalid product exclusions");
+  const inventory=buildExpandedProductReview();
+  const known=new Set(inventory.entries.map(p=>p.productId));
+  for(const id of excludeProductIds) assert(known.has(id),"unknown excluded product: "+id);
+  const order=prioritizeNewYear
+    ? ["period","compatibility","health","growth","business","money","relationship","career","social"]
+    : ["money","relationship","career","social","health","growth","business","compatibility","period"];
+  assert.equal(new Set(order).size,Object.keys(inventory.teachers).length);
+  assert(order.every(category=>inventory.teachers[category]));
+  const used=new Set(excludeProductIds);
+  const slots=["00:00","08:00","12:00","20:00"] as const;
+  const reviewDays=Array.from({length:days},(_,dayIndex)=>{
+    const proposals=slots.map((slotKst,slotIndex)=>{
+      const category=order[(dayIndex*slots.length+slotIndex)%order.length];
+      const available=inventory.entries.filter(p=>p.category===category&&!used.has(p.productId));
+      // Prefer seasonal product once, only when explicitly requested; never bypass exclusions.
+      const product=(prioritizeNewYear&&category==="period"
+        ? available.find(p=>p.productId==="new-year-fortune") : undefined) ?? available[0];
+      assert(product,"PRODUCT_REVIEW_POOL_EXHAUSTED:"+category);
+      used.add(product.productId);
+      return { slotKst, productId:product.productId, title:product.title, teacher:product.teacher,
+        category, commentKeyword:product.commentKeyword, reviewLandingPath:product.reviewLandingPath,
+        portraitSourceState:product.needsPrivateRenderApproval?"HIGH_RES_SOURCE_UNVERIFIED":"EXISTING_ENGINE_REQUIRES_NORMAL_CLAIM",
+        requiresEditorialHistoryCheck:true, requiresPublicRouteE2E:true,
+        renderAllowed:false, publicationAllowed:false, dmAllowed:false } as const;
+    });
+    return { dayIndex:dayIndex+1, dateKst:null, proposals };
+  });
+  return { state:"UNDATED_EXPANSION_COVERAGE_REVIEW", reviewOnly:true, launchDate:null,
+    historyVerified:false, reservationAllowed:false, renderAllowed:false, publicationAllowed:false,
+    dmAllowed:false, paidGenerationAllowed:false, days:reviewDays } as const;
+}

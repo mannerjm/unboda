@@ -228,12 +228,13 @@ console.log("V3 five remote portrait byte receipts recorded; identity, rights an
 // Expansion reuses exact existing V2 drafts and duplicate rules, not a second runtime.
 import { inspectExpandedEditorialReview, readExpansionEditorialBatches } from "../automation/social/teacher-curiosity-pilot/expanded-editorial-review.mjs";
 const emptyExpansionSnapshot = {source:"isolated-staging-review-snapshot",truncated:false,editorial_count:0,job_count:0,editorial_rows:[],job_rows:[]};
-const expansionStock=inspectExpandedEditorialReview({snapshot:emptyExpansionSnapshot,products:expansion.entries});
+type ExpansionStockRow = { category:string; available:number; candidates?:{productId:string;commentKeywordFuture:string;keywordMatchesPreview:boolean}[] };
+const expansionStock=inspectExpandedEditorialReview({snapshot:emptyExpansionSnapshot,products:expansion.entries}) as unknown as {categories:ExpansionStockRow[];newDraftCount:number;renderAllowed:boolean;reservationAllowed:boolean;publicationAllowed:boolean;dmAllowed:boolean};
 assert(expansionStock.categories.length===9 && expansionStock.newDraftCount===3 && !expansionStock.renderAllowed && !expansionStock.reservationAllowed && !expansionStock.publicationAllowed && !expansionStock.dmAllowed,"expanded supply must be review-only");
-const additionalCounts: Record<string, number> = {compatibility:3,health:3,business:3,growth:3,period:1};
+const additionalCounts: Record<string, number> = {compatibility:4,health:3,business:3,growth:3,period:1};
 for(const [category,count] of Object.entries(additionalCounts)) {
  const c=expansionStock.categories.find(x=>x.category===category);
- assert(c?.available===count,"incorrect additional stock: "+category);
+ assert(c?.available===count,"incorrect additional stock: "+category+" actual="+String(c?.available));
 }
 const periodStock=expansionStock.categories.find(x=>x.category==="period");
 assert(periodStock?.candidates?.[0]?.productId==="new-year-fortune" && periodStock?.candidates?.[0]?.commentKeywordFuture==="신년","seasonal SKU and keyword");

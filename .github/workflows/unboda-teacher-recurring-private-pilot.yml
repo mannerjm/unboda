@@ -1,5 +1,5 @@
 name: UNBODA recurring private render pilot
-# First job or remaining three only. Never relabel or rerun a completed/uncertain job.
+# First job, remaining three, or a future exact reserved day. Never relabel or rerun a completed/uncertain job.
 run-name: Recurring private render — ${{ github.event.label.name }}
 on:
   pull_request:
@@ -17,7 +17,7 @@ jobs:
       github.event.pull_request.head.repo.full_name == github.repository &&
       github.head_ref == 'test/teacher-recurring-planner-20261214' &&
       github.base_ref == 'test/teacher-full-review-verifier-20261205' &&
-      contains(fromJSON('["render-recurring-teacher-v3-20261216-00-once","render-recurring-teacher-v3-20261216-remaining-once"]'), github.event.label.name) &&
+      (contains(fromJSON('["render-recurring-teacher-v3-20261216-00-once","render-recurring-v3-20261216-rest-once"]'), github.event.label.name) || startsWith(github.event.label.name, 'render-recurring-day-')) &&
       github.event.sender.login == github.repository_owner &&
       github.run_attempt == 1
     runs-on: ubuntu-24.04
@@ -25,7 +25,8 @@ jobs:
     env:
       PRIVATE_FIRST_KEY: '81ed8bf34fa1aef9d2c04e17f8eb7bbf4efc3946cac2f096676bf4f731a982c1'
       PRIVATE_RUN_ID: gh-${{ github.run_id }}
-      PRIVATE_BATCH: ${{ github.event.label.name == 'render-recurring-teacher-v3-20261216-remaining-once' && 'remaining' || 'first' }}
+      PRIVATE_BATCH: ${{ github.event.label.name == 'render-recurring-v3-20261216-rest-once' && 'remaining' || (startsWith(github.event.label.name, 'render-recurring-day-') && 'day' || 'first') }}
+      PRIVATE_TRIGGER_LABEL: ${{ github.event.label.name }}
       OMP_NUM_THREADS: '2'
       MKL_NUM_THREADS: '2'
       HF_HUB_DISABLE_XET: '1'
@@ -39,6 +40,25 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Resolve exact reserved date and canonical keys before any CPU setup
+        id: day
+        if: env.PRIVATE_BATCH == 'day'
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import {existingSlotIdentity} from './automation/social/teacher-curiosity-pilot/recurring-private-plan.mjs';
+          const match = /^render-recurring-day-(\d{4})(\d{2})(\d{2})-once$/.exec(process.env.PRIVATE_TRIGGER_LABEL);
+          if (!match) throw Error('EXACT_DAILY_LABEL_REQUIRED');
+          const date = match.slice(1).join('-');
+          const today = new Date(Date.now()+9*3600000).toISOString().slice(0,10);
+          const tomorrow = new Date(Date.now()+33*3600000).toISOString().slice(0,10);
+          if (date < '2026-12-17' || ![today,tomorrow].includes(date)) throw Error('DAILY_DATE_OUTSIDE_WINDOW');
+          for (const slot of ['00:00','08:00','12:00','20:00']) {
+            const key = existingSlotIdentity(date,slot).jobKey;
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, `key${slot.slice(0,2)}=${key}\n`);
+          }
+          JS
       - name: Verify predecessor and exact reserved originals before CPU setup
         env:
           UNBODA_PRIVATE_STAGING_APPROVAL: PRIVATE_STAGING_TEACHER_REVIEW_ONE_MP4_ONLY
@@ -58,6 +78,17 @@ jobs:
             node automation/social/teacher-curiosity-pilot/recurring-private-worker.mjs preflight '5da969dfccf8e341f8003f5ccdbf0269e47b0de6cb5cdf2983d2cb5a0c7da656' "$root/12" "$PRIVATE_RUN_ID-12"
             mkdir "$root/20"
             node automation/social/teacher-curiosity-pilot/recurring-private-worker.mjs preflight '4132b075d7dd46ae89b5fc46aee67b1e0306828a025d441b4af95446ab2fa7ba' "$root/20" "$PRIVATE_RUN_ID-20"
+          elif [ "$PRIVATE_BATCH" = day ]; then
+            for slot in 00 08 12 20; do
+              case "$slot" in
+                00) key="${{ steps.day.outputs.key00 }}" ;;
+                08) key="${{ steps.day.outputs.key08 }}" ;;
+                12) key="${{ steps.day.outputs.key12 }}" ;;
+                20) key="${{ steps.day.outputs.key20 }}" ;;
+              esac
+              mkdir "$root/$slot"
+              node automation/social/teacher-curiosity-pilot/recurring-private-worker.mjs preflight "$key" "$root/$slot" "$PRIVATE_RUN_ID-$slot"
+            done
           else
             mkdir "$root/00"
             node automation/social/teacher-curiosity-pilot/recurring-private-worker.mjs preflight "$PRIVATE_FIRST_KEY" "$root/00" "$PRIVATE_RUN_ID-00"
@@ -112,34 +143,34 @@ jobs:
           timeout 180s python -m unidic download
           python -c "import torch, numpy, soundfile; assert torch.version.cuda is None; print('VOICE_CPU_DEPENDENCIES_READY',torch.__version__,numpy.__version__,soundfile.__version__)"
       - name: Render reserved 00:00 KST (one claim, no automatic retry)
-        if: success() && env.PRIVATE_BATCH == 'first'
+        if: success() && (env.PRIVATE_BATCH == 'first' || env.PRIVATE_BATCH == 'day')
         uses: ./.github/actions/teacher-recurring-private-render
         with:
-          job-key: '81ed8bf34fa1aef9d2c04e17f8eb7bbf4efc3946cac2f096676bf4f731a982c1'
+          job-key: ${{ env.PRIVATE_BATCH == 'day' && steps.day.outputs.key00 || '81ed8bf34fa1aef9d2c04e17f8eb7bbf4efc3946cac2f096676bf4f731a982c1' }}
           run-id: ${{ env.PRIVATE_RUN_ID }}-00
           directory: ${{ runner.temp }}/recurring-private/00
           staging-key: ${{ secrets.UNBODA_STAGING_SERVICE_ROLE_KEY }}
       - name: Render reserved 08:00 KST (one claim, no automatic retry)
-        if: success() && env.PRIVATE_BATCH == 'remaining'
+        if: success() && (env.PRIVATE_BATCH == 'remaining' || env.PRIVATE_BATCH == 'day')
         uses: ./.github/actions/teacher-recurring-private-render
         with:
-          job-key: '4897c66735e14c5fb2a5c392a5878fc429c7f637063c5250f105c33d741724b8'
+          job-key: ${{ env.PRIVATE_BATCH == 'day' && steps.day.outputs.key08 || '4897c66735e14c5fb2a5c392a5878fc429c7f637063c5250f105c33d741724b8' }}
           run-id: ${{ env.PRIVATE_RUN_ID }}-08
           directory: ${{ runner.temp }}/recurring-private/08
           staging-key: ${{ secrets.UNBODA_STAGING_SERVICE_ROLE_KEY }}
       - name: Render reserved 12:00 KST (one claim, no automatic retry)
-        if: success() && env.PRIVATE_BATCH == 'remaining'
+        if: success() && (env.PRIVATE_BATCH == 'remaining' || env.PRIVATE_BATCH == 'day')
         uses: ./.github/actions/teacher-recurring-private-render
         with:
-          job-key: '5da969dfccf8e341f8003f5ccdbf0269e47b0de6cb5cdf2983d2cb5a0c7da656'
+          job-key: ${{ env.PRIVATE_BATCH == 'day' && steps.day.outputs.key12 || '5da969dfccf8e341f8003f5ccdbf0269e47b0de6cb5cdf2983d2cb5a0c7da656' }}
           run-id: ${{ env.PRIVATE_RUN_ID }}-12
           directory: ${{ runner.temp }}/recurring-private/12
           staging-key: ${{ secrets.UNBODA_STAGING_SERVICE_ROLE_KEY }}
       - name: Render reserved 20:00 KST (one claim, no automatic retry)
-        if: success() && env.PRIVATE_BATCH == 'remaining'
+        if: success() && (env.PRIVATE_BATCH == 'remaining' || env.PRIVATE_BATCH == 'day')
         uses: ./.github/actions/teacher-recurring-private-render
         with:
-          job-key: '4132b075d7dd46ae89b5fc46aee67b1e0306828a025d441b4af95446ab2fa7ba'
+          job-key: ${{ env.PRIVATE_BATCH == 'day' && steps.day.outputs.key20 || '4132b075d7dd46ae89b5fc46aee67b1e0306828a025d441b4af95446ab2fa7ba' }}
           run-id: ${{ env.PRIVATE_RUN_ID }}-20
           directory: ${{ runner.temp }}/recurring-private/20
           staging-key: ${{ secrets.UNBODA_STAGING_SERVICE_ROLE_KEY }}

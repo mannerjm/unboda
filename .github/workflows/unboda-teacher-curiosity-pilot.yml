@@ -25,7 +25,7 @@ jobs:
       - run: node --test automation/social/teacher-curiosity-pilot/generate.test.mjs automation/social/instagram-dm-pilot/campaign-mapping.test.mjs automation/social/instagram-dm-pilot/public-claim-review.test.mjs automation/social/instagram-dm-pilot/public-dispatch.test.mjs
       - name: Verify recurring private plans against existing slot contract (no network or render)
         run: |
-          node --test automation/social/teacher-curiosity-pilot/recurring-private-plan.test.mjs
+          node --test automation/social/teacher-curiosity-pilot/recurring-private-plan.test.mjs automation/social/teacher-curiosity-pilot/recurring-private-recovery.test.mjs
           node automation/social/teacher-curiosity-pilot/recurring-private-plan-runner.mjs self-test
           node --check automation/social/teacher-curiosity-pilot/expanded-editorial-review.mjs
       - name: Verify recurring renderer input without rendering

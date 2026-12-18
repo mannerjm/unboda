@@ -5,7 +5,7 @@ import {join,resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
 import {isDeepStrictEqual} from 'node:util';
-import {verifyReservedEditorial} from './recurring-private-plan.mjs';
+import {verifyReservedEditorial,existingSlotIdentity,resolveReservedRenderDate,validateReservedDayGate} from './recurring-private-plan.mjs';
 import {verifyRecurringPortrait,buildRecurringReviewPlan,readRecurringClaim,validateRecurringClaim} from './recurring-render-input.mjs';
 import {fetchRecurringPortrait,recurringStoragePreflight,mintRecurringUpload,uploadRecurringOnce,readRecurringBack,recurringWorkerRpc} from './recovery-private-transfer.mjs';
 const need=(ok,code)=>{if(!ok)throw Error(code)};
@@ -46,7 +46,12 @@ async function main(){
  const dir=resolve(dirArg),st=fs.lstatSync(dir);
  need(st.isDirectory()&&!st.isSymbolicLink(),'PRIVATE_WORKER_DIRECTORY');
  const reservation=join(dir,'reservation.json'),claimFile=join(dir,'claim.json'),planFile=join(dir,'plan.json'),urlFile=join(dir,'upload.url');
- if(mode==='assert-complete'){
+ if(mode==='check-day'){
+  const date=resolveReservedRenderDate(process.env.PRIVATE_TRIGGER_LABEL);
+  need(key===existingSlotIdentity(date,'00:00').jobKey,'PRIVATE_RENDER_DATE_KEY_DRIFT');
+  const gate=validateReservedDayGate(await rpc('render-day-check',key,null,null,{date}),date);
+  console.log(JSON.stringify(gate));
+ }else if(mode==='assert-complete'){
   const v=validateReadback(await rpc('read',key),key),e=validateCompletedPredecessor(v);
   await readRecurringBack(e.objectKey,e.sha256,e.bytes);
   console.log('PRIVATE_PREDECESSOR_VERIFIED');

@@ -61,6 +61,26 @@ export function buildStagingHistory(snapshot){
  return {source:'isolated-staging-review-ledger',truncated:false,items,
   sourceCounts:{editorial:snapshot.editorial_count,jobs:snapshot.job_count,legacyFlat:items.filter(x=>x.sourceFormat==='legacy-flat').length}};
 }
+// A past date may only be inspected for its exact existing reserved batch.
+ // The staging gateway and per-job preflight must still prove a whole unclaimed day.
+export function resolveReservedRenderDate(label,now=Date.now()){
+ const m=/^render-recurring-day-(\d{4})(\d{2})(\d{2})-once$/.exec(label??'');
+ if(!m||!Number.isFinite(now))fail('EXACT_DAILY_LABEL_REQUIRED');
+ const date=m.slice(1).join('-'),tomorrow=new Date(now+33*3600000).toISOString().slice(0,10);
+ if(date<'2026-12-17'||date>tomorrow)fail('DAILY_DATE_OUTSIDE_WINDOW');
+ existingSlotIdentity(date,'00:00');
+ return date;
+}
+export function validateReservedDayGate(response,date){
+ if(response?.state!=='PRIVATE_RESERVED_DAY_READY'||response.date!==date||response.previousComplete!==4||
+  response.publicationAllowed!==false||response.dmAllowed!==false||
+  typeof response.previousReservedDate!=='string'||response.previousReservedDate<'2026-12-16'||response.previousReservedDate>=date||
+  !Number.isSafeInteger(response.calendarGapDays)||response.calendarGapDays<0)fail('PRIVATE_RESERVED_DAY_GATE_INVALID');
+ existingSlotIdentity(response.previousReservedDate,'00:00');
+ const gap=(Date.parse(date+'T00:00:00Z')-Date.parse(response.previousReservedDate+'T00:00:00Z'))/86400000-1;
+ if(response.calendarGapDays!==gap)fail('PRIVATE_RESERVED_DAY_GATE_GAP_DRIFT');
+ return response;
+}
 export function existingSlotIdentity(date,slot){
  if(typeof date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(date)||!slots.some(([s])=>s===slot))fail('INVALID_KST_DATE_OR_SLOT');
  const d=new Date(date+'T'+slot+':00+09:00');

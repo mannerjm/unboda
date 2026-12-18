@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "source": "chatgpt-editorial-draft",
+  "batchDateKst": "2026-12-20",
+  "reviewOnly": true,
+  "publicationAllowed": false,
+  "dmAllowed": false,
+  "paidGenerationAllowed": false,
+  "candidates": [
+    {
+      "id": "teacher-future-20261220-relationship-disagreement-pause",
+      "category": "relationship",
+      "productId": "relationship-current",
+      "keyword": "연애",
+      "hook": "다툰 뒤 바로 화해해야 할까?",
+      "answer": "서로 진정할 때까지 필요한 시간이 다를 수 있어요. 한 사람은 바로 이야기하고 싶고 다른 사람은 조금 쉬고 싶을 수 있죠.",
+      "example": "대화를 멈출 때 언제 다시 이야기할지 함께 정해 보세요. 끝낼 시간이 분명하면 기다리기가 덜 어렵겠죠.",
+      "cta": "나에게 편한 대화 방식이 궁금하면, 댓글에 '연애' 남겨 주세요."
+    },
+    {
+      "id": "teacher-future-20261220-career-handover-checkpoint",
+      "category": "career",
+      "productId": "career-workplace-adaptation",
+      "keyword": "직장",
+      "hook": "인수인계만 받으면 막막할까?",
+      "answer": "업무 설명을 한 번 듣는 것과 직접 해 보는 것은 달라요. 어디서 질문해야 할지 모르면 시작이 어려울 수 있죠.",
+      "example": "처음 처리할 작은 업무를 고르고 모르는 부분에 표시해 두세요. 담당자와 확인할 시간을 잡아 보세요.",
+      "cta": "나에게 맞는 일 적응 방식이 궁금하면, 댓글에 '직장' 남겨 주세요."
+    }
+  ]
+}

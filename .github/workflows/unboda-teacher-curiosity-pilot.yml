@@ -29,6 +29,7 @@ jobs:
           node automation/social/teacher-curiosity-pilot/recurring-private-plan-runner.mjs self-test
           node --check automation/social/teacher-curiosity-pilot/expanded-editorial-review.mjs
           node --test automation/social/teacher-curiosity-pilot/expanded-voice-review.test.mjs
+          node --test automation/social/teacher-curiosity-pilot/expanded-review-readback.test.mjs
       - name: Verify recurring renderer input without rendering
         run: |
           node --test automation/social/teacher-curiosity-pilot/recurring-render-input.test.mjs automation/social/teacher-curiosity-pilot/recurring-private-worker.test.mjs

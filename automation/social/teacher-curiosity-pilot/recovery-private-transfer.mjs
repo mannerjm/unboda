@@ -295,8 +295,40 @@ async function storeExpansionSmokes(){
  console.log("EXPANSION_FIVE_SHORT_SMOKES_STORED_PRIVATE_ONLY");
 }
 
+// Authenticated GET only; exact original MP4s and a 5 MB aggregate ceiling.
+// A dedicated one-shot review job encrypts them before any artifact transfer.
+export async function readExactExpansionOriginal(c,request){
+ need(c.objectKey===expansionSmokeKey(c.episodeId)&&Number.isSafeInteger(c.bytes)&&c.bytes>=1024&&c.bytes<=1000000&&/^[a-f0-9]{64}$/.test(c.videoSha256),"EXPANSION_REVIEW_SCOPE");
+ const got=await request("/object/authenticated/"+BUCKET+"/"+c.objectKey,{method:"GET",headers:{"Cache-Control":"no-store"}});
+ need(got.ok&&got.body,"EXPANSION_REVIEW_READ_FAILED");
+ const declared=Number(got.headers.get("content-length")??0);
+ need(declared===0||declared===c.bytes,"EXPANSION_REVIEW_READ_SIZE");
+ const reader=got.body.getReader(),parts=[];let n=0;
+ for(;;){const {done,value}=await reader.read();if(done)break;n+=value.length;if(n>c.bytes){await reader.cancel();throw Error("EXPANSION_REVIEW_READ_CAP")}parts.push(Buffer.from(value))}
+ const b=Buffer.concat(parts);
+ need(b.length===c.bytes&&HASH(b)===c.videoSha256&&b.subarray(4,8).toString()==="ftyp","EXPANSION_REVIEW_HASH_OR_FORMAT");
+ return b;
+}
+async function readExpansionOriginals(){
+ const {validateManifest}=await import("./expanded-voice-review.mjs");
+ const candidates=validateManifest();
+ need(process.env.EXPANSION_REVIEW_APPROVAL==="EXACT_FIVE_STORED_SMOKES_ENCRYPTED_OWNER_REVIEW_ONLY"&&process.env.RUNNER_TEMP&&candidates.reduce((n,c)=>n+c.bytes,0)<5000000,"EXPANSION_REVIEW_APPROVAL");
+ const root=resolve(process.env.RUNNER_TEMP,"expansion-existing-originals");
+ const st=lstatSync(root);
+ need(st.isDirectory()&&!st.isSymbolicLink(),"EXPANSION_REVIEW_DIRECTORY");
+ const {request}=await config();
+ const files=[];
+ for(const c of candidates){
+  const b=await readExactExpansionOriginal(c,request);
+  files.push({c,b});
+ }
+ // Only write once all five originals independently hash-match.
+ for(const {c,b} of files)writeFileSync(resolve(root,c.episodeId+".mp4"),b,{mode:0o600,flag:"wx"});
+ console.log("EXACT_FIVE_ORIGINALS_VERIFIED_PRIVATE_RUNNER_ONLY");
+}
 async function main(){
  const mode=process.argv[2];
+ if(mode==="read-expansion-originals"){await readExpansionOriginals();return;}
  if(mode==="prepare-expansion-smoke"){await prepareExpansionSmoke();return;}
  if(mode==="store-expansion-smokes"){await storeExpansionSmokes();return;}
  if(mode==="verify-expansion-portraits"){console.log(JSON.stringify(await readExpansionPortraits()));return;}

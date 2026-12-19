@@ -17,15 +17,18 @@ jobs:
       github.event.pull_request.head.repo.full_name == github.repository &&
       github.head_ref == 'test/teacher-recurring-planner-20261214' &&
       github.base_ref == 'test/teacher-full-review-verifier-20261205' &&
-      (contains(fromJSON('["render-recurring-teacher-v3-20261216-00-once","render-recurring-v3-20261216-rest-once","review-expansion-smoke-20261216-once"]'), github.event.label.name) || startsWith(github.event.label.name, 'render-recurring-day-')) &&
+      (contains(fromJSON('["render-recurring-teacher-v3-20261216-00-once","render-recurring-v3-20261216-rest-once","review-expansion-smoke-20261216-once","recover-recurring-preclaim-20261220-once"]'), github.event.label.name) || startsWith(github.event.label.name, 'render-recurring-day-')) &&
       github.event.sender.login == github.repository_owner &&
       github.run_attempt == 1
+    permissions:
+      contents: read
+      actions: read
     runs-on: ubuntu-24.04
     timeout-minutes: 330
     env:
       PRIVATE_FIRST_KEY: '81ed8bf34fa1aef9d2c04e17f8eb7bbf4efc3946cac2f096676bf4f731a982c1'
       PRIVATE_RUN_ID: gh-${{ github.run_id }}
-      PRIVATE_BATCH: ${{ github.event.label.name == 'review-expansion-smoke-20261216-once' && 'expansion' || (github.event.label.name == 'render-recurring-v3-20261216-rest-once' && 'remaining' || (startsWith(github.event.label.name, 'render-recurring-day-') && 'day' || 'first')) }}
+      PRIVATE_BATCH: ${{ github.event.label.name == 'review-expansion-smoke-20261216-once' && 'expansion' || (github.event.label.name == 'render-recurring-v3-20261216-rest-once' && 'remaining' || ((startsWith(github.event.label.name, 'render-recurring-day-') || github.event.label.name == 'recover-recurring-preclaim-20261220-once') && 'day' || 'first')) }}
       PRIVATE_TRIGGER_LABEL: ${{ github.event.label.name }}
       OMP_NUM_THREADS: '2'
       MKL_NUM_THREADS: '2'
@@ -40,6 +43,30 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Read exact prior failed run and successful install-only evidence (recovery only)
+        if: env.PRIVATE_TRIGGER_LABEL == 'recover-recurring-preclaim-20261220-once'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'JS'
+          import {assertRecoveryRunEvidence,assertFirstRecoveryRun} from './automation/social/teacher-curiosity-pilot/preclaim-recovery-20261220.mjs';
+          const base='https://api.github.com/repos/mannerjm/unboda/actions/';
+          const get=async path=>{
+            const res=await fetch(base+path,{headers:{Authorization:'Bearer '+process.env.GH_TOKEN,Accept:'application/vnd.github+json'},signal:AbortSignal.timeout(30000)});
+            if(!res.ok)throw Error('RECOVERY_HISTORY_READ_FAILED');
+            return res.json();
+          };
+          const [old,verify,failed,installed]=await Promise.all([get('runs/50416633774'),get('runs/50419023492'),get('runs/50416633774/jobs?per_page=100&filter=all'),get('runs/50419023492/jobs?per_page=100&filter=all')]);
+          if(old.id!==50416633774||old.run_attempt!==1||old.status!=='completed'||old.conclusion!=='failure'||old.head_sha!=='25ef95a85b062d789f91133b85a3e4b36d336f50'||
+             verify.id!==50419023492||verify.run_attempt!==1||verify.status!=='completed'||verify.conclusion!=='success'||
+             verify.head_sha!=='6493a66a40c1a3caf789443fd025442d1f5934d1'||failed.total_count!==failed.jobs.length||installed.total_count!==installed.jobs.length)
+            throw Error('RECOVERY_HISTORICAL_RUN_DRIFT');
+          assertRecoveryRunEvidence(failed,installed);
+          const history=await get('workflows/unboda-teacher-recurring-private-pilot.yml/runs?event=pull_request&created=%3E%3D2026-12-19&per_page=100');
+          assertFirstRecoveryRun(history,Number(process.env.GITHUB_RUN_ID));
+          console.log('RECOVERY_PRECLAIM_HISTORY_VERIFIED');
+          JS
       - name: Resolve exact reserved date and canonical keys before any CPU setup
         id: day
         if: env.PRIVATE_BATCH == 'day'

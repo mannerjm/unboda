@@ -8,6 +8,8 @@ import {isDeepStrictEqual} from 'node:util';
 import {verifyReservedEditorial,existingSlotIdentity,resolveReservedRenderDate,validateReservedDayGate} from './recurring-private-plan.mjs';
 import {verifyRecurringPortrait,buildRecurringReviewPlan,readRecurringClaim,validateRecurringClaim} from './recurring-render-input.mjs';
 import {fetchRecurringPortrait,recurringStoragePreflight,mintRecurringUpload,uploadRecurringOnce,readRecurringBack,recurringWorkerRpc} from './recovery-private-transfer.mjs';
+import {RECOVERY_LABEL,RECOVERY_RESERVATIONS,assertRecoveryReservation} from './preclaim-recovery-20261220.mjs';
+const recovery=process.env.PRIVATE_TRIGGER_LABEL===RECOVERY_LABEL;
 const need=(ok,code)=>{if(!ok)throw Error(code)};
 const hex=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
 const json=f=>{const s=fs.lstatSync(f);need(s.isFile()&&!s.isSymbolicLink()&&s.size>0&&s.size<=65536,'PRIVATE_JSON_FILE');return JSON.parse(fs.readFileSync(f,'utf8'))};
@@ -50,6 +52,15 @@ async function main(){
   const date=resolveReservedRenderDate(process.env.PRIVATE_TRIGGER_LABEL);
   need(key===existingSlotIdentity(date,'00:00').jobKey,'PRIVATE_RENDER_DATE_KEY_DRIFT');
   const gate=validateReservedDayGate(await rpc('render-day-check',key,null,null,{date}),date);
+  if(recovery){
+   // Check the entire exact batch before any claim/CPU setup. Never reset a claim.
+   for(const [slot,k] of RECOVERY_RESERVATIONS){
+    need(k===existingSlotIdentity(date,slot).jobKey,'RECOVERY_CANONICAL_KEY_DRIFT');
+    const v=assertRecoveryReservation(validateReadback(await rpc('read',k),k),k);
+    await recurringStoragePreflight(v.objectKey);
+   }
+   console.log('RECOVERY_EXACT_FOUR_PRECLAIM_SAFE');
+  }
   console.log(JSON.stringify(gate));
  }else if(mode==='assert-complete'){
   const v=validateReadback(await rpc('read',key),key),e=validateCompletedPredecessor(v);
@@ -58,12 +69,14 @@ async function main(){
  }else if(mode==='preflight'){
   const v=validateReadback(await rpc('read',key),key);
   need(v.claim===null,'PRIOR_CLAIM_NO_AUTOMATIC_RETRY');
+  if(recovery)assertRecoveryReservation(v,key);
   await fetchRecurringPortrait(v.entry);verifyRecurringPortrait(v.entry);
   await recurringStoragePreflight(v.objectKey);
   write(reservation,v);console.log('PRIVATE_WORKER_PREFLIGHT_OK');
  }else if(mode==='claim'){
   const saved=json(reservation),v=validateReadback(await rpc('read',key),key);
   need(v.claim===null&&isDeepStrictEqual(saved,v),'PRIVATE_RESERVATION_CHANGED');
+  if(recovery)assertRecoveryReservation(v,key);
   verifyRecurringPortrait(v.entry);await recurringStoragePreflight(v.objectKey);
   const response=await rpc('claim',key,v.digest,run);
   const c=validateRecurringClaim(response);

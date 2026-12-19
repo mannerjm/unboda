@@ -4,6 +4,7 @@
 import fs from 'node:fs';
 import {isDeepStrictEqual} from 'node:util';
 import {createHash} from 'node:crypto';
+import {RECOVERY_LABEL,RECOVERY_DATE} from './preclaim-recovery-20261220.mjs';
 import {buildBatch,buildV3LaunchDayReview,validateEditorial} from './generate.mjs';
 const read=name=>JSON.parse(fs.readFileSync(new URL(name,import.meta.url),'utf8'));
 const library=read('./library.json'), editorial=read('./editorial-v2.json'), catalog=read('../saleable-product-catalog.json');
@@ -64,7 +65,8 @@ export function buildStagingHistory(snapshot){
 // A past date may only be inspected for its exact existing reserved batch.
  // The staging gateway and per-job preflight must still prove a whole unclaimed day.
 export function resolveReservedRenderDate(label,now=Date.now()){
- const m=/^render-recurring-day-(\d{4})(\d{2})(\d{2})-once$/.exec(label??'');
+ const exactLabel=label===RECOVERY_LABEL?`render-recurring-day-${RECOVERY_DATE.replaceAll('-','')}-once`:label;
+ const m=/^render-recurring-day-(\d{4})(\d{2})(\d{2})-once$/.exec(exactLabel??'');
  if(!m||!Number.isFinite(now))fail('EXACT_DAILY_LABEL_REQUIRED');
  const date=m.slice(1).join('-'),tomorrow=new Date(now+33*3600000).toISOString().slice(0,10);
  if(date<'2026-12-17'||date>tomorrow)fail('DAILY_DATE_OUTSIDE_WINDOW');

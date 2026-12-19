@@ -118,15 +118,7 @@ jobs:
           print('CPU_NATIVE_GRAPHICS_LIBRARIES_READY')
           PY
       - name: Install pinned Apache-2.0 experimental avatar candidate
-        run: |
-          set -euo pipefail
-          python -m venv "$RUNNER_TEMP/face"
-          source "$RUNNER_TEMP/face/bin/activate"
-          # Separate environment: this revision has ONNX feature networks but torch CPU rasterization.
-          timeout 120s python -m pip install --no-cache-dir --index-url https://pypi.org/simple 'pip==25.3' 'filelock==3.20.0' 'typing-extensions==4.12.2' 'networkx==3.4.2' 'jinja2==3.1.6' 'fsspec==2025.10.0' 'sympy==1.13.1'
-          timeout 240s python -m pip install --no-cache-dir --no-deps 'torch==2.5.1+cpu' --index-url https://download.pytorch.org/whl/cpu
-          timeout 180s python -m pip install --no-cache-dir 'git+https://github.com/Ampixa/talkinghead.git@887c7fc0581cd58ec68ab5f3951722befa861109' 'Pillow==11.3.0'
-          python -c "import torch,onnxruntime; assert torch.version.cuda is None and 'CPUExecutionProvider' in onnxruntime.get_available_providers(); print('FACE_CPU_BACKENDS_READY',torch.__version__,onnxruntime.__version__)"
+        run: bash automation/social/teacher-curiosity-pilot/setup-recurring-face.sh
       - name: Install the previously used pinned CPU Korean voice stack
         run: |
           set -euo pipefail
@@ -200,3 +192,32 @@ jobs:
       - name: Clean ephemeral media and scoped URLs without touching staging objects
         if: always()
         run: rm -rf "$RUNNER_TEMP/recurring-private" "$RUNNER_TEMP/voice" "$RUNNER_TEMP/face"
+
+  verify-face-install-only:
+    # One owner-triggered dependency check. No database credentials, source portraits,
+    # claims, models, video generation, uploads, or publication.
+    if: >-
+      github.repository == 'mannerjm/unboda' &&
+      github.event.pull_request.number == 651 &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.head_ref == 'test/teacher-recurring-planner-20261214' &&
+      github.base_ref == 'test/teacher-full-review-verifier-20261205' &&
+      github.event.label.name == 'verify-recurring-face-install-20261219-once' &&
+      github.event.sender.login == github.repository_owner &&
+      github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+      - name: Install CPU graphics system libraries for import test
+        run: |
+          set -euo pipefail
+          timeout 120s sudo apt-get -o Acquire::Retries=2 update -qq
+          timeout 180s sudo apt-get install -y --no-install-recommends libegl1 libegl-mesa0 libgl1 libgles2 libopengl0 libgbm1 libglib2.0-0t64 libx11-6 libxext6 libxcb1 fontconfig fonts-noto-cjk
+      - name: Check exact shared installer; no model weights or media
+        run: bash automation/social/teacher-curiosity-pilot/setup-recurring-face.sh

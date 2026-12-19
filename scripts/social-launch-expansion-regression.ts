@@ -209,6 +209,81 @@ try { buildExpandedRotationReview({days:9,excludeProductIds:expansion.entries.fi
 assert(exhausted,"exhausted category fails closed without silent duplicate or substitution");
 console.log("V3 rotation review: 7 days/28 unique proposals, 9 days/36 unique proposals, all 9 teachers, no scheduling or rendering");
 
+// Rolling coverage extends the SAME review function, without a new catalog,
+// scheduler or renderer. Test a year's worth of projections across bounded
+// windows; synthetic projected counts must never be mistaken for real jobs.
+const zeroUsage=Object.fromEntries(expansion.entries.map(p=>[p.productId,0]));
+const initialRolling={usageByProduct:zeroUsage,totalAssignments:0,nextTeacherOffset:0,orderKey:"standard" as const};
+const first25=buildExpandedRotationReview({days:25,rollingUsage:initialRolling});
+assert(first25.days.length===25 && first25.rollingCoveragePreview?.state==="PROJECTED_REVIEW_ONLY" &&
+  first25.rollingCoveragePreview.totalAssignments===100 &&
+  new Set(first25.days.flatMap(d=>d.proposals.map(p=>p.productId))).size===65,
+  "every canonical product gets coverage by 25 days with an empty starting count");
+assert(Object.values(zeroUsage).every(n=>n===0),"rolling review cannot mutate input counts");
+let rolling=initialRolling as NonNullable<Parameters<typeof buildExpandedRotationReview>[0]>["rollingUsage"];
+const exposures:Record<string,number>={};
+const proposedCounts:Record<string,number>={...zeroUsage};
+let proposed=0;
+for(let left=365;left>0;){
+  const days=Math.min(31,left);
+  const review=buildExpandedRotationReview({days,rollingUsage:rolling!});
+  const next=review.rollingCoveragePreview;
+  assert(Boolean(next) && review.reviewOnly && !review.historyVerified && !review.reservationAllowed &&
+    !review.renderAllowed && !review.publicationAllowed && !review.dmAllowed && !review.paidGenerationAllowed,
+    "rolling preview must never authorize an operation");
+  for(const day of review.days){
+    assert(day.dateKst===null && day.proposals.length===4 && new Set(day.proposals.map(p=>p.teacher)).size===4,
+      "four distinct teachers in undated review only");
+    for(const p of day.proposals){
+      assert(p.requiresFreshEditorial===true && p.scriptOrMediaReuseAllowed===false &&
+        p.requiresEditorialHistoryCheck && !p.renderAllowed && !p.publicationAllowed && !p.dmAllowed,
+        "every proposal requires fresh history-checked editorial, never video reuse");
+      const eligible=expansion.entries.filter(x=>x.category===p.category);
+      const minimum=Math.min(...eligible.map(x=>proposedCounts[x.productId]));
+      assert(p.reviewUseCountBefore===minimum && proposedCounts[p.productId]===minimum,
+        "must select least-covered product for teacher: "+p.productId);
+      proposedCounts[p.productId]++;exposures[p.teacher]=(exposures[p.teacher]??0)+1;proposed++;
+    }
+  }
+  assert(next!.nextTeacherOffset===proposed%9 && next!.totalAssignments===proposed,
+    "continuation cursor/count mismatch");
+  rolling=next!;left-=days;
+}
+assert(proposed===1460 && Object.keys(exposures).length===9 &&
+  Math.max(...Object.values(exposures))-Math.min(...Object.values(exposures))<=1,
+  "365-day projection must preserve equal teacher exposure");
+assert(Object.values(proposedCounts).every(n=>n>0),"no canonical product may starve");
+for(const teacher of Object.keys(expectedTeacherCounts)){
+  const usage=expansion.entries.filter(p=>p.teacher===teacher).map(p=>proposedCounts[p.productId]);
+  assert(Math.max(...usage)-Math.min(...usage)<=1,"per-teacher product use must stay balanced: "+teacher);
+}
+// Earlier uses and hard exclusions cannot be erased, including seasonal ties.
+const seasonalUsage={...zeroUsage,"new-year-fortune":3};
+const seasonal=buildExpandedRotationReview({days:2,prioritizeNewYear:true,excludeProductIds:["money-saving-discipline"],
+  rollingUsage:{usageByProduct:seasonalUsage,totalAssignments:3,nextTeacherOffset:0,orderKey:"new-year-first"}});
+assert(seasonal.days[0].proposals[0].teacher==="태운" &&
+  seasonal.days[0].proposals[0].productId!=="new-year-fortune" &&
+  !seasonal.days.flatMap(d=>d.proposals).some(p=>p.productId==="money-saving-discipline"),
+  "seasonal preference and prior product counts cannot bypass exclusion/fairness");
+const incompleteUsage={...zeroUsage};delete incompleteUsage["new-year-fortune"];
+const rejectedRolling=[
+  {...initialRolling,usageByProduct:incompleteUsage},
+  {...initialRolling,totalAssignments:1},
+  {...initialRolling,usageByProduct:{...zeroUsage,"new-year-fortune":-1}},
+  {...initialRolling,nextTeacherOffset:9},
+  {...initialRolling,orderKey:"new-year-first" as const},
+];
+for(const invalid of rejectedRolling){
+  let rejected=false;try{buildExpandedRotationReview({days:1,rollingUsage:invalid});}catch{rejected=true;}
+  assert(rejected,"malformed, incomplete or wrong-order usage must fail closed");
+}
+let rollingExhausted=false;
+try{buildExpandedRotationReview({days:9,rollingUsage:initialRolling,excludeProductIds:expansion.entries.filter(p=>p.category==="growth").map(p=>p.productId)});}
+catch(e){rollingExhausted=String(e).includes("PRODUCT_REVIEW_POOL_EXHAUSTED:growth");}
+assert(rollingExhausted,"hard exclusions for a whole teacher remain fail-closed in rolling coverage");
+console.log("V3 rolling coverage review: 365 days/1460 projections, all 65 SKUs, 9 balanced teachers, no scheduling or script/media reuse");
+
+
 
 // Exact remote byte receipt is not identity, rights or render authorization.
 const candidateReceipt = JSON.parse(readFileSync("automation/social/teacher-curiosity-pilot/portrait-candidate-receipt.json","utf8"));

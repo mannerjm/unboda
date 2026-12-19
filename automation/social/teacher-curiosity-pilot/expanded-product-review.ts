@@ -140,17 +140,29 @@ export function buildExpandedProductReview() {
 /**
  * Undated editorial coverage preview, NOT a job/slot reservation.
  * Existing four-teacher runtime and its exact reserved jobs remain untouched.
- * One nine-day cycle contains 36 distinct product proposals, four per teacher.
- * Actual historical product exclusions must be supplied by the caller before
- * treating these proposals as eligible editorial input. Never silently recycle.
+ * The legacy nine-day review contains 36 distinct product proposals. The
+ * optional rolling review uses the same teacher order, explicit usage counts
+ * and a continuation cursor, but never grants eligibility or reuses media.
+ * Actual history and editorial approval remain mandatory for any future runtime.
  */
 export function buildExpandedRotationReview(options: {
   days?: number;
   prioritizeNewYear?: boolean;
   excludeProductIds?: readonly string[];
+  // Optional long-running coverage REVIEW, never a reservation. The caller
+  // must supply an exact count vector from all previous assignments (including
+  // zero-use SKUs), and a deliberate teacher-order cursor. Reusing a product
+  // after its peers have caught up does not permit reuse of a script or video.
+  rollingUsage?: {
+    readonly usageByProduct: Readonly<Record<string, number>>;
+    readonly totalAssignments: number;
+    readonly nextTeacherOffset: number;
+    readonly orderKey: "standard" | "new-year-first";
+  };
 } = {}) {
-  const { days=7, prioritizeNewYear=false, excludeProductIds=[] }=options;
-  assert(Number.isSafeInteger(days)&&days>=1&&days<=9,"review window must be 1–9 days");
+  const { days=7, prioritizeNewYear=false, excludeProductIds=[], rollingUsage }=options;
+  assert(Number.isSafeInteger(days)&&days>=1&&days<=(rollingUsage?31:9),
+    "review window must be 1–9 days, or 1–31 for rolling coverage");
   assert(Array.isArray(excludeProductIds) && new Set(excludeProductIds).size===excludeProductIds.length,"invalid product exclusions");
   const inventory=buildExpandedProductReview();
   const known=new Set(inventory.entries.map(p=>p.productId));
@@ -161,25 +173,69 @@ export function buildExpandedRotationReview(options: {
   assert.equal(new Set(order).size,Object.keys(inventory.teachers).length);
   assert(order.every(category=>inventory.teachers[category]));
   const used=new Set(excludeProductIds);
+  const orderKey=prioritizeNewYear?"new-year-first":"standard";
+  let counts: Map<string,number> | null=null;
+  let offset=0;
+  if(rollingUsage!==undefined) {
+    assert(rollingUsage && typeof rollingUsage==="object" &&
+      rollingUsage.orderKey===orderKey && Number.isSafeInteger(rollingUsage.nextTeacherOffset) &&
+      rollingUsage.nextTeacherOffset>=0 && rollingUsage.nextTeacherOffset<order.length,
+      "ROLLING_REVIEW_CURSOR_REQUIRED");
+    assert(rollingUsage.usageByProduct && typeof rollingUsage.usageByProduct==="object" &&
+      !Array.isArray(rollingUsage.usageByProduct) &&
+      Object.keys(rollingUsage.usageByProduct).length===known.size &&
+      Object.keys(rollingUsage.usageByProduct).every(id=>known.has(id)) &&
+      Number.isSafeInteger(rollingUsage.totalAssignments) && rollingUsage.totalAssignments>=0 &&
+      rollingUsage.totalAssignments<=Number.MAX_SAFE_INTEGER-4*days,
+      "ROLLING_REVIEW_COMPLETE_USAGE_REQUIRED");
+    counts=new Map();
+    let sum=0;
+    for(const id of known) {
+      const count=rollingUsage.usageByProduct[id];
+      assert(Number.isSafeInteger(count)&&count>=0,"ROLLING_REVIEW_INVALID_PRODUCT_COUNT:"+id);
+      sum+=count;
+      assert(Number.isSafeInteger(sum),"ROLLING_REVIEW_USAGE_OVERFLOW");
+      counts.set(id,count);
+    }
+    assert(sum===rollingUsage.totalAssignments,"ROLLING_REVIEW_COUNT_MISMATCH");
+    offset=rollingUsage.nextTeacherOffset;
+  }
   const slots=["00:00","08:00","12:00","20:00"] as const;
   const reviewDays=Array.from({length:days},(_,dayIndex)=>{
     const proposals=slots.map((slotKst,slotIndex)=>{
-      const category=order[(dayIndex*slots.length+slotIndex)%order.length];
+      const category=order[(offset+dayIndex*slots.length+slotIndex)%order.length];
       const available=inventory.entries.filter(p=>p.category===category&&!used.has(p.productId));
-      // Prefer seasonal product once, only when explicitly requested; never bypass exclusions.
+      assert(available.length>0,"PRODUCT_REVIEW_POOL_EXHAUSTED:"+category);
+      // In rolling mode the permanent exclusions stay enforced, and only
+      // products with the lowest count within this teacher's eligible pool
+      // can be proposed. In legacy mode, a product still appears at most once.
+      const minimum=counts?Math.min(...available.map(p=>counts!.get(p.productId)!)):null;
+      const eligible=counts?available.filter(p=>counts!.get(p.productId)===minimum):available;
+      // Explicit seasonal priority only breaks a tie; never override coverage.
       const product=(prioritizeNewYear&&category==="period"
-        ? available.find(p=>p.productId==="new-year-fortune") : undefined) ?? available[0];
+        ? eligible.find(p=>p.productId==="new-year-fortune") : undefined) ?? eligible[0];
       assert(product,"PRODUCT_REVIEW_POOL_EXHAUSTED:"+category);
-      used.add(product.productId);
+      const useCountBefore=counts?.get(product.productId);
+      if(counts) counts.set(product.productId,useCountBefore!+1);
+      else used.add(product.productId);
       return { slotKst, productId:product.productId, title:product.title, teacher:product.teacher,
         category, commentKeyword:product.commentKeyword, reviewLandingPath:product.reviewLandingPath,
         portraitSourceState:product.needsPrivateRenderApproval?"HIGH_RES_SOURCE_UNVERIFIED":"EXISTING_ENGINE_REQUIRES_NORMAL_CLAIM",
         requiresEditorialHistoryCheck:true, requiresPublicRouteE2E:true,
+        ...(counts?{reviewUseCountBefore:useCountBefore,requiresFreshEditorial:true,scriptOrMediaReuseAllowed:false}:{}),
         renderAllowed:false, publicationAllowed:false, dmAllowed:false } as const;
     });
     return { dayIndex:dayIndex+1, dateKst:null, proposals };
   });
   return { state:"UNDATED_EXPANSION_COVERAGE_REVIEW", reviewOnly:true, launchDate:null,
     historyVerified:false, reservationAllowed:false, renderAllowed:false, publicationAllowed:false,
-    dmAllowed:false, paidGenerationAllowed:false, days:reviewDays } as const;
+    dmAllowed:false, paidGenerationAllowed:false, days:reviewDays,
+    // Projected counts and cursor are only for extending a simulation. Runtime
+    // must instead re-read actual durable assignments and approval evidence.
+    ...(counts&&rollingUsage?{rollingCoveragePreview:{
+      state:"PROJECTED_REVIEW_ONLY" as const,
+      totalAssignments:rollingUsage.totalAssignments+days*slots.length,
+      usageByProduct:Object.fromEntries(counts),
+      nextTeacherOffset:(offset+days*slots.length)%order.length,orderKey,
+    }}:{}) } as const;
 }

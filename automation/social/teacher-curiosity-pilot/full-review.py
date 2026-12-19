@@ -29,8 +29,9 @@ PLAN = review_plan(ROOT)
 if PLAN is not None:
     E = dict(zip(("hook","answer","example","cta"), PLAN["narration"]), id=PLAN["id"])
 EXPECTED = [p for group in PLAN["captionPhrases"] for p in group] if PLAN else [E[k] for k in ("hook","answer","example","cta")]
-ADDITIONAL = bool(PLAN and PLAN["id"] in ("teacher-v3-02","teacher-v3-03","teacher-v3-04"))
-V3 = bool(PLAN and PLAN["id"] in ("teacher-v3-01","teacher-v3-02","teacher-v3-03","teacher-v3-04"))
+RECURRING = bool(PLAN and PLAN.get("kind") == "RECURRING_PRIVATE_V3")
+ADDITIONAL = bool(PLAN and (RECURRING or PLAN["id"] in ("teacher-v3-02","teacher-v3-03","teacher-v3-04")))
+V3 = bool(PLAN and (RECURRING or PLAN["id"] in ("teacher-v3-01","teacher-v3-02","teacher-v3-03","teacher-v3-04")))
 SOURCE_TYPE = "generated resemblance candidate; not original restored"
 if ADDITIONAL:
     SOURCE = ROOT / PLAN["reviewPortrait"]["path"]

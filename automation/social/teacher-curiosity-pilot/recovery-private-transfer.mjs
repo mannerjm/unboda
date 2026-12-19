@@ -3,6 +3,7 @@
 import {checkConfig} from "./archive-teacher-review.mjs";
 import {readFileSync,writeFileSync,lstatSync,unlinkSync} from "node:fs";
 import {fileURLToPath} from "node:url";
+import {resolve} from "node:path";
 import {createHash} from "node:crypto";
 const ORIGIN="https://xdiitqyysmhicjcytckm.supabase.co";
 const ROOT=ORIGIN+"/storage/v1";
@@ -60,11 +61,11 @@ function assembleStagedPortrait(rows,episode,source){
   b.subarray(12,16).toString()==="IHDR"&&b.readUInt32BE(16)===1024&&b.readUInt32BE(20)===1536,"STAGED_PORTRAIT_HASH_OR_FORMAT");
  return b;
 }
-async function fetchStagedPortrait(source){
+async function readStagedPortraitBytes(source,episode){
  const {cap}=checkConfig(process.env);
- need(ADDITIONAL&&cap===MAX&&source.bytes<=3000000,"STAGED_PORTRAIT_CONFIGURATION");
+ need(/^teacher-v3-0[2-9]$/.test(episode)&&cap===MAX&&source.bytes>2359296&&source.bytes<=3000000,"STAGED_PORTRAIT_CONFIGURATION");
  const url=new URL(ORIGIN+"/rest/v1/unboda_teacher_private_portrait_chunks");
- url.searchParams.set("episode_id","eq."+EPISODE);
+ url.searchParams.set("episode_id","eq."+episode);
  url.searchParams.set("source_sha256","eq."+source.sha256);
  url.searchParams.set("select","episode_id,source_sha256,chunk_index,payload");
  url.searchParams.set("order","chunk_index.asc");url.searchParams.set("limit","5");
@@ -76,15 +77,20 @@ async function fetchStagedPortrait(source){
  const reader=response.body.getReader();let size=0;const chunks=[];
  for(;;){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>limit){await reader.cancel();throw Error("STAGED_PORTRAIT_RESPONSE_CAP")}chunks.push(Buffer.from(value))}
  const rows=JSON.parse(Buffer.concat(chunks).toString("utf8"));
- const bytes=assembleStagedPortrait(rows,EPISODE,source);
+ return assembleStagedPortrait(rows,episode,source);
+}
+async function fetchStagedPortrait(source,episode=EPISODE){
+ // Preserve the original render allowlist. Expansion candidates are readback only.
+ need(/^teacher-v3-0[234]$/.test(episode),"STAGED_PORTRAIT_RENDER_SCOPE");
+ const bytes=await readStagedPortraitBytes(source,episode);
  const file=fileURLToPath(new URL("./"+source.path,import.meta.url));
  // This path is fixed by the canonical plan. Never overwrite a checkout file.
  writeFileSync(file,bytes,{mode:0o600,flag:"wx"});
- console.log(JSON.stringify({state:"STAGED_PORTRAIT_EXACT_BYTES_VERIFIED",episodeId:EPISODE,sha256:source.sha256,bytes:bytes.length,publicationAllowed:false}));
+ console.log(JSON.stringify({state:"STAGED_PORTRAIT_EXACT_BYTES_VERIFIED",episodeId:episode,sha256:source.sha256,bytes:bytes.length,publicationAllowed:false}));
 }
-function signed(value){
+function signed(value,expectedPath=signPath){
  const u=new URL(value);
- need(u.origin===ORIGIN&&u.pathname==="/storage/v1"+signPath&&
+ need(u.origin===ORIGIN&&u.pathname==="/storage/v1"+expectedPath&&
    !u.username&&!u.password&&!u.hash&&u.searchParams.getAll("token").length===1&&
    !!u.searchParams.get("token")&&[...u.searchParams.keys()].every(k=>k==="token"),"INVALID_SCOPED_UPLOAD_URL");
  return u;
@@ -120,8 +126,212 @@ async function noObject(request,prefix,name){
  need(Array.isArray(list)&&list.length<100,"EXISTING_OBJECT_LOOKUP_INCOMPLETE");
  need(!list.some(x=>x.name===name),"EXISTING_REVIEW_FOUND_DO_NOT_RENDER");
 }
+
+ // Reuse the tested credential, bucket, non-overwrite and staged source helpers.
+export async function fetchRecurringPortrait(entry){
+ const {verifyReservedEditorial}=await import("./recurring-private-plan.mjs");
+ const p=verifyReservedEditorial(entry).entry.portrait;
+ if(p.sourceEpisodeId==="teacher-v3-01")return;
+ const {buildV3LaunchDayReview,validateAdditionalPortrait}=await import("./generate.mjs");
+ const record=JSON.parse(readFileSync(new URL("./v3-release-review.json",import.meta.url),"utf8"));
+ const source=validateAdditionalPortrait(buildV3LaunchDayReview().entries.find(x=>x.id===p.sourceEpisodeId),
+ record.publicationPreparation.firstDayPlan.portraitSourceReadiness.approvedSources[p.sourceEpisodeId]);
+ need(source.sha256===p.sha256,"RECURRING_SOURCE_DRIFT");
+ // Reuse an exact local source if already present. Never overwrite or re-fetch it.
+ const file=fileURLToPath(new URL("./"+source.path,import.meta.url));
+ try{
+  const st=lstatSync(file);
+  need(st.isFile()&&!st.isSymbolicLink()&&st.size===source.bytes&&HASH(readFileSync(file))===source.sha256,"EXISTING_SOURCE_DRIFT");
+  return;
+ }catch(e){if(e.code!=="ENOENT")throw e;}
+ await fetchStagedPortrait(source,p.sourceEpisodeId);
+}
+export function recurringObjectPath(key){
+ need(typeof key==="string"&&/^teacher-recurring\/\d{4}-\d{2}-\d{2}\/[a-f0-9]{64}\.mp4$/.test(key),"RECURRING_OBJECT_SCOPE");
+ return "/object/upload/sign/"+BUCKET+"/"+key;
+}
+export async function recurringStoragePreflight(key){
+ const path=recurringObjectPath(key),{request}=await config();
+ const i=key.lastIndexOf("/");
+ await noObject(request,key.slice(0,i),key.slice(i+1));
+ return {path,request};
+}
+export async function mintRecurringUpload(key){
+ const {path,request}=await recurringStoragePreflight(key);
+ const r=await request(path,{method:"POST",headers:{"Content-Type":"application/json","x-upsert":"false"},body:JSON.stringify({upsert:false})});
+ need(r.ok,"SCOPED_UPLOAD_AUTHORIZATION_FAILED");
+ const data=await r.json();
+ return signed(typeof data.url==="string"?ROOT+data.url:"",path).toString();
+}
+export async function uploadRecurringOnce({key,url,file,expected}){
+ const path=recurringObjectPath(key),st=lstatSync(file);
+ need(st.isFile()&&!st.isSymbolicLink()&&st.size>=1024&&st.size<=MAX,"INVALID_VIDEO_SIZE");
+ const b=readFileSync(file);
+ need(/^[a-f0-9]{64}$/.test(expected??"")&&HASH(b)===expected&&b.subarray(4,8).toString()==="ftyp","VIDEO_HASH_OR_FORMAT_MISMATCH");
+ const r=await fetch(signed(url,path),{method:"PUT",headers:{"Content-Type":"video/mp4","Cache-Control":"max-age=0","x-upsert":"false"},body:b,redirect:"error",signal:AbortSignal.timeout(120000)});
+ need(r.ok,"PRIVATE_UPLOAD_UNCERTAIN_NO_AUTOMATIC_RETRY");
+ return {sha256:expected,bytes:b.length,objectKey:key};
+}
+export async function readRecurringBack(key,expected,n){
+ recurringObjectPath(key);
+ need(/^[a-f0-9]{64}$/.test(expected??"")&&Number.isSafeInteger(n)&&n>=1024&&n<=MAX,"EXPECTED_MEDIA_PROOF_MISSING");
+ const {request}=await config();
+ const r=await request("/object/authenticated/"+BUCKET+"/"+key);
+ need(r.ok&&r.body,"PRIVATE_OBJECT_READBACK_FAILED");
+ const declared=Number(r.headers.get("content-length")??0);
+ need(declared===0||declared===n,"READBACK_LENGTH_MISMATCH");
+ let size=0;const hash=createHash("sha256"),reader=r.body.getReader();
+ for(;;){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>n){await reader.cancel();throw Error("READBACK_EXCEEDS_CAP")}hash.update(value)}
+ const digest=hash.digest("hex");
+ need(size===n&&digest===expected,"READBACK_HASH_MISMATCH");
+ return {sha256:digest,bytes:size,objectKey:key};
+}
+export async function recurringWorkerRpc(args){
+ const {cap}=checkConfig(process.env);need(cap===MAX,"EXACT_APPROVED_CAP_REQUIRED");
+ const r=await fetch(ORIGIN+"/rest/v1/rpc/unboda_teacher_recurring_worker",{method:"POST",
+ headers:{...authHeaders(process.env.UNBODA_STAGING_SERVICE_ROLE_KEY),"Content-Type":"application/json","Cache-Control":"no-store"},body:JSON.stringify(args),redirect:"error",signal:AbortSignal.timeout(30000)});
+ need(r.ok&&r.body,"PRIVATE_WORKER_RPC_HTTP_"+r.status);
+ const bytes=await r.text();need(bytes.length<=65536,"PRIVATE_WORKER_RPC_CAP");
+ return JSON.parse(bytes);
+}
+
+// Expansion candidate readback reuses the existing immutable PNG chunk transport.
+ // It does not create files, modify storage, authorize rendering or publish.
+const EXPANSION_EPISODES=Object.freeze({"period":"teacher-v3-05","compatibility":"teacher-v3-06","health":"teacher-v3-07","business":"teacher-v3-08","growth":"teacher-v3-09"});
+export function validateExpansionReceipt(record){
+ need(record?.reviewOnly===true&&record.remoteBytesVerified===true&&
+  record.renderAllowed===false&&record.publicationAllowed===false&&record.dmAllowed===false&&
+  record.identityVerified===false&&record.rightsVerified===false&&record.motionVerified===false&&
+  record.remoteReadback?.storage==="staging-private-portrait-chunks"&&
+  record.remoteReadback?.chunksPerPortrait===4&&record.remoteReadback?.verifiedCount===5&&
+  record.remoteReadback?.rlsEnabled===true&&record.remoteReadback?.anonymousReadAllowed===false&&
+  record.remoteReadback?.authenticatedReadAllowed===false&&record.remoteReadback?.productionDBChanged===false&&
+  record.candidates?.length===5&&new Set(record.candidates.map(x=>x.category)).size===5&&
+  new Set(record.candidates.map(x=>x.sha256)).size===5&&new Set(record.candidates.map(x=>x.filename)).size===5&&
+  record.candidates.every(x=>Object.hasOwn(EXPANSION_EPISODES,x.category)&&x.storageEpisodeId===EXPANSION_EPISODES[x.category]&&
+  x.remoteBytesVerified===true&&typeof x.sha256==="string"&&/^[a-f0-9]{64}$/.test(x.sha256)&&
+  Number.isSafeInteger(x.bytes)&&x.bytes>2359296&&x.bytes<=3000000&&x.format==="PNG"&&
+  Array.isArray(x.dimensions)&&x.dimensions.join(",")==="1024,1536"),"EXPANSION_RECEIPT_CONTRACT");
+ return record.candidates;
+}
+export async function readExpansionPortraits(){
+ const record=JSON.parse(readFileSync(new URL("./portrait-candidate-receipt.json",import.meta.url),"utf8"));
+ const proof=[];
+ for(const row of validateExpansionReceipt(record)){
+  const b=await readStagedPortraitBytes(row,row.storageEpisodeId);
+  proof.push({category:row.category,teacher:row.teacher,episodeId:row.storageEpisodeId,sha256:HASH(b),bytes:b.length,
+   sourceStorage:"staging-private-portrait-chunks",renderAllowed:false,publicationAllowed:false,dmAllowed:false});
+ }
+ return {state:"EXPANSION_FIVE_PRIVATE_BYTES_VERIFIED_ONLY",proof,identityVerified:false,rightsVerified:false,
+  motionVerified:false,renderAllowed:false,publicationAllowed:false,dmAllowed:false,dbReceiptRecorded:false};
+}
+
+// Short, private QA only: existing source chunks, no daily job, no full render.
+// The fixed one-shot label is checked in the owner-only workflow as well.
+const EXPANSION_SMOKE_LABEL="review-expansion-smoke-20261216-once";
+const SMOKE_PREFIX="teacher-expansion-smoke/2026-12-16";
+function expansionSmokeKey(id){
+ need(/^teacher-v3-0[5-9]$/.test(id),"EXPANSION_SMOKE_ID");
+ return SMOKE_PREFIX+"/"+id+".mp4";
+}
+function expansionSmokeRoot(){
+ need(process.env.PRIVATE_BATCH==="expansion"&&process.env.PRIVATE_TRIGGER_LABEL===EXPANSION_SMOKE_LABEL&&
+  process.env.GITHUB_RUN_ATTEMPT==="1"&&process.env.RUNNER_TEMP,"EXPANSION_SMOKE_NOT_AUTHORIZED");
+ return resolve(process.env.RUNNER_TEMP,"recurring-private","expansion");
+}
+function expansionRows(){
+ return validateExpansionReceipt(JSON.parse(readFileSync(new URL("./portrait-candidate-receipt.json",import.meta.url),"utf8")));
+}
+async function prepareExpansionSmoke(){
+ const root=expansionSmokeRoot(),rows=expansionRows(),{request}=await config();
+ for(const row of rows)await noObject(request,SMOKE_PREFIX,row.storageEpisodeId+".mp4");
+ for(const row of rows){
+  const b=await readStagedPortraitBytes(row,row.storageEpisodeId);
+  writeFileSync(resolve(root,row.storageEpisodeId+".png"),b,{mode:0o600,flag:"wx"});
+ }
+ console.log("EXPANSION_FIVE_EXACT_PRIVATE_INPUTS_READY_NO_RENDER_CLAIMS");
+}
+function checkExpansionSmokeProof(proof,row,b){
+ need(proof?.episodeId===row.storageEpisodeId&&proof.sourceSha256===row.sha256&&
+  proof.state==="SHORT_PRIVATE_TECHNICAL_SMOKE_ONLY"&&proof.landmarks===203&&
+  proof.networkBackend==="onnx"&&proof.backend==="torch-cpu"&&
+  proof.voiceSpeaker==="KR"&&proof.voiceProfileVerified===false&&
+  /^[a-f0-9]{64}$/.test(proof.voiceSha256??"")&&
+  /^[a-f0-9]{64}$/.test(proof.voiceModelSha256??"")&&
+  Number.isFinite(proof.seconds)&&proof.seconds>=2&&proof.seconds<=9&&
+  proof.uniqueFrames>10&&proof.humanLipSyncReview===false&&proof.renderAllowed===false&&
+  proof.publicationAllowed===false&&proof.dmAllowed===false&&
+  Buffer.isBuffer(b)&&b.length>=1024&&b.length<=15000000&&b.length===proof.bytes&&
+  b.subarray(4,8).toString()==="ftyp"&&HASH(b)===proof.videoSha256,"EXPANSION_SMOKE_PROOF_INVALID");
+}
+async function storeExpansionSmokes(){
+ const root=expansionSmokeRoot(),{request}=await config(),proofs=[];
+ for(const row of expansionRows()){
+  const id=row.storageEpisodeId, key=expansionSmokeKey(id),dir=resolve(root,id);
+  let proof;
+  try{proof=JSON.parse(readFileSync(resolve(dir,"proof.json"),"utf8"));}catch(e){if(e.code==="ENOENT")continue;throw e;}
+  const file=resolve(dir,"hook-motion.mp4"),st=lstatSync(file);
+  need(st.isFile()&&!st.isSymbolicLink()&&st.size>=1024&&st.size<=15000000,"EXPANSION_SMOKE_FILE");
+  const b=readFileSync(file);checkExpansionSmokeProof(proof,row,b);
+  await noObject(request,SMOKE_PREFIX,id+".mp4");
+  const path="/object/upload/sign/"+BUCKET+"/"+key;
+  const sig=await request(path,{method:"POST",headers:{"Content-Type":"application/json","x-upsert":"false"},body:JSON.stringify({upsert:false})});
+  need(sig.ok,"EXPANSION_SMOKE_SIGN_FAILED");
+  const data=await sig.json();
+  const url=signed(typeof data.url==="string"?ROOT+data.url:"",path);
+  const upload=await fetch(url,{method:"PUT",headers:{"Content-Type":"video/mp4","Cache-Control":"max-age=0","x-upsert":"false"},body:b,redirect:"error",signal:AbortSignal.timeout(120000)});
+  need(upload.ok,"EXPANSION_SMOKE_UPLOAD_UNCERTAIN_NO_RETRY");
+  const got=await request("/object/authenticated/"+BUCKET+"/"+key);
+  need(got.ok&&got.body,"EXPANSION_SMOKE_READBACK_FAILED");
+  const declared=Number(got.headers.get("content-length")??0);
+  need(declared===0||declared===b.length,"EXPANSION_SMOKE_READBACK_SIZE");
+  const reader=got.body.getReader(),h=createHash("sha256");let n=0;
+  for(;;){const {done,value}=await reader.read();if(done)break;n+=value.length;if(n>b.length){await reader.cancel();throw Error("EXPANSION_SMOKE_READBACK_CAP")}h.update(value)}
+  need(n===b.length&&h.digest("hex")===proof.videoSha256,"EXPANSION_SMOKE_READBACK_HASH");
+  const result={...proof,objectKey:key,privateBytesVerified:true,publicationAllowed:false,dmAllowed:false};
+  proofs.push(result);console.log(JSON.stringify(result));
+ }
+ need(proofs.length===5,"EXPANSION_SMOKE_INCOMPLETE_NO_RETRY");
+ console.log("EXPANSION_FIVE_SHORT_SMOKES_STORED_PRIVATE_ONLY");
+}
+
+// Authenticated GET only; exact original MP4s and a 5 MB aggregate ceiling.
+// A dedicated one-shot review job encrypts them before any artifact transfer.
+export async function readExactExpansionOriginal(c,request){
+ need(c.objectKey===expansionSmokeKey(c.episodeId)&&Number.isSafeInteger(c.bytes)&&c.bytes>=1024&&c.bytes<=1000000&&/^[a-f0-9]{64}$/.test(c.videoSha256),"EXPANSION_REVIEW_SCOPE");
+ const got=await request("/object/authenticated/"+BUCKET+"/"+c.objectKey,{method:"GET",headers:{"Cache-Control":"no-store"}});
+ need(got.ok&&got.body,"EXPANSION_REVIEW_READ_FAILED");
+ const declared=Number(got.headers.get("content-length")??0);
+ need(declared===0||declared===c.bytes,"EXPANSION_REVIEW_READ_SIZE");
+ const reader=got.body.getReader(),parts=[];let n=0;
+ for(;;){const {done,value}=await reader.read();if(done)break;n+=value.length;if(n>c.bytes){await reader.cancel();throw Error("EXPANSION_REVIEW_READ_CAP")}parts.push(Buffer.from(value))}
+ const b=Buffer.concat(parts);
+ need(b.length===c.bytes&&HASH(b)===c.videoSha256&&b.subarray(4,8).toString()==="ftyp","EXPANSION_REVIEW_HASH_OR_FORMAT");
+ return b;
+}
+async function readExpansionOriginals(){
+ const {validateManifest}=await import("./expanded-voice-review.mjs");
+ const candidates=validateManifest();
+ need(process.env.EXPANSION_REVIEW_APPROVAL==="EXACT_FIVE_STORED_SMOKES_ENCRYPTED_OWNER_REVIEW_ONLY"&&process.env.RUNNER_TEMP&&candidates.reduce((n,c)=>n+c.bytes,0)<5000000,"EXPANSION_REVIEW_APPROVAL");
+ const root=resolve(process.env.RUNNER_TEMP,"expansion-existing-originals");
+ const st=lstatSync(root);
+ need(st.isDirectory()&&!st.isSymbolicLink(),"EXPANSION_REVIEW_DIRECTORY");
+ const {request}=await config();
+ const files=[];
+ for(const c of candidates){
+  const b=await readExactExpansionOriginal(c,request);
+  files.push({c,b});
+ }
+ // Only write once all five originals independently hash-match.
+ for(const {c,b} of files)writeFileSync(resolve(root,c.episodeId+".mp4"),b,{mode:0o600,flag:"wx"});
+ console.log("EXACT_FIVE_ORIGINALS_VERIFIED_PRIVATE_RUNNER_ONLY");
+}
 async function main(){
  const mode=process.argv[2];
+ if(mode==="read-expansion-originals"){await readExpansionOriginals();return;}
+ if(mode==="prepare-expansion-smoke"){await prepareExpansionSmoke();return;}
+ if(mode==="store-expansion-smokes"){await storeExpansionSmokes();return;}
+ if(mode==="verify-expansion-portraits"){console.log(JSON.stringify(await readExpansionPortraits()));return;}
  if(mode==="fetch-staged-portrait"){
   need(ADDITIONAL,"ADDITIONAL_TRANSFER_MODE_BLOCKED");
   await fetchStagedPortrait(await checkAdditionalTransfer());
@@ -245,9 +455,19 @@ async function main(){
   const rows=Array.from({length:4},(_,i)=>({episode_id:authorization.episodeId,source_sha256:source.sha256,chunk_index:i,payload:"\\x"+fake.subarray(i*786432,Math.min((i+1)*786432,fake.length)).toString("hex")}));
   assert.ok(assembleStagedPortrait(rows,authorization.episodeId,source).equals(fake));
   for(const bad of [rows.slice(0,3),[rows[1],rows[0],rows[2],rows[3]],rows.map((r,i)=>i? r:{...r,episode_id:"teacher-v3-03"}),rows.map((r,i)=>i? r:{...r,payload:r.payload.slice(0,-2)}),rows.map((r,i)=>i? r:{...r,payload:r.payload.slice(0,-2)+"01"})])assert.throws(()=>assembleStagedPortrait(bad,authorization.episodeId,source));
+  // Test the additional receipt and original assembly without making network requests.
+  const receipt=JSON.parse(readFileSync(new URL("./portrait-candidate-receipt.json",import.meta.url),"utf8"));
+  assert.equal(validateExpansionReceipt(receipt).length,5);
+  for(const bad of [{...receipt,renderAllowed:true},{...receipt,remoteBytesVerified:false},
+   {...receipt,candidates:receipt.candidates.map((x,i)=>i?x:{...x,storageEpisodeId:"teacher-v3-02"})},
+   {...receipt,candidates:receipt.candidates.slice(0,4)}])assert.throws(()=>validateExpansionReceipt(bad));
+  assert.equal(expansionSmokeKey("teacher-v3-05"),"teacher-expansion-smoke/2026-12-16/teacher-v3-05.mp4");
+  for(const bad of ["teacher-v3-01","../teacher-v3-05","teacher-v3-10"])assert.throws(()=>expansionSmokeKey(bad));
+  assert.throws(()=>checkExpansionSmokeProof({},receipt.candidates[0],Buffer.alloc(1024)));
+  console.log("EXPANSION_PRIVATE_PORTRAIT_RECEIPT_CONTRACT_PASS");
   console.log("STAGED_PORTRAIT_ASSEMBLY_CONTRACT_PASS");
   console.log("DISTINCT_V3_PRIVATE_TRANSFER_CONTRACT_PASS");
   console.log("SCOPED_UPLOAD_URL_CONTRACT_PASS");
  }else throw Error("INVALID_MODE");
 }
-main().catch(e=>{console.error("PRIVATE_RECOVERY_STOPPED:",/^[A-Z0-9_]+$/.test(e.message)?e.message:"REQUEST_OR_FILE_FAILED_NO_RETRY");process.exitCode=1});
+if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url))main().catch(e=>{console.error("PRIVATE_RECOVERY_STOPPED:",/^[A-Z0-9_]+$/.test(e.message)?e.message:"REQUEST_OR_FILE_FAILED_NO_RETRY");process.exitCode=1});

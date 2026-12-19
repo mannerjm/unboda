@@ -1,0 +1,115 @@
+{
+  "schemaVersion": 1,
+  "state": "PRIVATE_AUDIO_COMPARISON_PENDING",
+  "evidence": {
+    "runId": 49782555257,
+    "attempt": 1,
+    "source": "https://github.com/mannerjm/unboda/pull/651#issuecomment-7769004557",
+    "bucket": "unboda-social-private-review"
+  },
+  "reviewOnly": true,
+  "renderAllowed": false,
+  "reservationAllowed": false,
+  "publicationAllowed": false,
+  "dmAllowed": false,
+  "voiceIdentityVerified": false,
+  "ownerAudiovisualReview": false,
+  "notes": "All five existing technical smoke clips used the same KR speaker. Proposed tone filters do not create or verify distinct speakers. No files or paid generation needed until exact private source bytes are supplied.",
+  "candidates": [
+    {
+      "teacher": "태운",
+      "category": "period",
+      "episodeId": "teacher-v3-05",
+      "objectKey": "teacher-expansion-smoke/2026-12-16/teacher-v3-05.mp4",
+      "videoSha256": "09251e8f99165c00e0008f19186f90324c1db032d6372a4b7426d5c313baddfd",
+      "bytes": 740903,
+      "seconds": 3.16,
+      "portraitSha256": "b14440d07aa2d8024122d0edc671f8d6391a6a699f97a45eff495b1f406a9ceb",
+      "voiceModelSha256": "48e3ff3fd0b5348e095f0468e60ae727507564100f58142ef3a922ead6e0a4d0",
+      "sourceSpeaker": "KR",
+      "privateBytesVerified": true,
+      "profile": {
+        "pitchSemitones": -1,
+        "lowGainDb": 0.4,
+        "presenceGainDb": 0.3,
+        "character": "차분하고 여유 있는 상담"
+      }
+    },
+    {
+      "teacher": "화담",
+      "category": "compatibility",
+      "episodeId": "teacher-v3-06",
+      "objectKey": "teacher-expansion-smoke/2026-12-16/teacher-v3-06.mp4",
+      "videoSha256": "151aeedaca8b33680aead9397e0b007e7d31f68baa513fa301fcba7e7ce30ef2",
+      "bytes": 625063,
+      "seconds": 3.4,
+      "portraitSha256": "fc62d76aadae4764e61dcedbe7993f54e8b7b4e11661de9e4ce22ac9f1e10fd8",
+      "voiceModelSha256": "48e3ff3fd0b5348e095f0468e60ae727507564100f58142ef3a922ead6e0a4d0",
+      "sourceSpeaker": "KR",
+      "privateBytesVerified": true,
+      "profile": {
+        "pitchSemitones": 1.15,
+        "lowGainDb": -0.7,
+        "presenceGainDb": 1.3,
+        "character": "부드럽고 따뜻한 대화"
+      }
+    },
+    {
+      "teacher": "청온",
+      "category": "health",
+      "episodeId": "teacher-v3-07",
+      "objectKey": "teacher-expansion-smoke/2026-12-16/teacher-v3-07.mp4",
+      "videoSha256": "e4995db47027baecc0bec9a036e7d85757f12eddf609b5ba5ee51595dcb95dd6",
+      "bytes": 831494,
+      "seconds": 3.72,
+      "portraitSha256": "87b08881d8faaa40f780870d41dd6888c749114ba50398be5c80e68ae327e51d",
+      "voiceModelSha256": "48e3ff3fd0b5348e095f0468e60ae727507564100f58142ef3a922ead6e0a4d0",
+      "sourceSpeaker": "KR",
+      "privateBytesVerified": true,
+      "profile": {
+        "pitchSemitones": 0.35,
+        "lowGainDb": 0,
+        "presenceGainDb": -0.7,
+        "character": "안정적이고 맑은 안내"
+      }
+    },
+    {
+      "teacher": "태산",
+      "category": "business",
+      "episodeId": "teacher-v3-08",
+      "objectKey": "teacher-expansion-smoke/2026-12-16/teacher-v3-08.mp4",
+      "videoSha256": "04da6efadaefed1ad8af9d4a2737587d6a49ac086b7d35c552013500b273f8d6",
+      "bytes": 897894,
+      "seconds": 3.24,
+      "portraitSha256": "d21acfce38e6b8ef60135102c800014bf61ebd81f554fa32d8cbf066b48e0cf3",
+      "voiceModelSha256": "48e3ff3fd0b5348e095f0468e60ae727507564100f58142ef3a922ead6e0a4d0",
+      "sourceSpeaker": "KR",
+      "privateBytesVerified": true,
+      "profile": {
+        "pitchSemitones": -1.5,
+        "lowGainDb": 1.3,
+        "presenceGainDb": 0.6,
+        "character": "묵직하고 분명한 설명"
+      }
+    },
+    {
+      "teacher": "문성",
+      "category": "growth",
+      "episodeId": "teacher-v3-09",
+      "objectKey": "teacher-expansion-smoke/2026-12-16/teacher-v3-09.mp4",
+      "videoSha256": "0b25b3a85c7c448bd184821d8d911fc201fdafee50aa0a8c8b89d260ef41ce40",
+      "bytes": 642264,
+      "seconds": 3.52,
+      "portraitSha256": "1d9a251d74645d36014cc78d3514c2c98d1f50e04280839929dbd6564fa53279",
+      "voiceModelSha256": "48e3ff3fd0b5348e095f0468e60ae727507564100f58142ef3a922ead6e0a4d0",
+      "sourceSpeaker": "KR",
+      "privateBytesVerified": true,
+      "profile": {
+        "pitchSemitones": 0.8,
+        "lowGainDb": -0.4,
+        "presenceGainDb": 1.8,
+        "character": "생기 있고 또렷한 설명"
+      }
+    }
+  ]
+}

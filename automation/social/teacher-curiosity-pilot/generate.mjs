@@ -10,7 +10,7 @@ const catalog=JSON.parse(fs.readFileSync(new URL('../saleable-product-catalog.js
 const products=new Map(catalog.products.map(p=>[p.id,p]));
 const old=new Map(library.episodes.map(e=>[e.id,e]));
 // Owner requirement: speak everyday Korean only. Topic/product metadata remains internal.
-const everydayKeywords=Object.freeze({money:'돈',relationship:'연애',career:'직장',social:'사람',compatibility:'관계',business:'사업',health:'생활',growth:'공부'});
+const everydayKeywords=Object.freeze({money:'돈',relationship:'연애',career:'직장',social:'사람',compatibility:'관계',business:'사업',health:'생활',growth:'공부',period:'시기'});
 // Match common technical terms even when separated by spaces or punctuation.
 // This list is a mechanical gate, not a substitute for human plain-language review.
 const jargon=/사주|명리|운세|팔자|궁합|재물운|연애운|직업운|대인관계운|사업운|건강운|학업운|재다신약|신강|신약|재성|재살|관성|식상|십성|십신|편재|정재|편관|정관|편인|정인|비견|겁재|비겁|상관격|식신|일간|일지|일주|월간|월지|월주|연간|연지|연주|년주|시주|시지|천간|지장간|지지합|오행|대운|세운|월운|용신|희신|기신|격국|합충|형충파해|원진|도화살|역마살|화개살|백호살|귀인|신살|공망|천을귀인|삼재|육친|십이운성|12운성/;
@@ -33,7 +33,8 @@ export function validateEditorial(e,t){
  if(lines.some(s=>jargon.test(normalized(s))))throw Error('EVERYDAY_KOREAN_REQUIRED:'+e.id);
  const count=normalized(lines.join('')).length;
  if(!/[?？]$/.test(e.hook)||normalized(e.hook).length>20||count<75||count>155)throw Error('EDITORIAL_CONTRACT:'+e.id+':'+count);
- if(!t||!everydayKeywords[e.category]||lines.slice(0,3).some(s=>/댓글/.test(s))||e.keyword!==everydayKeywords[e.category]||
+ const expectedKeyword=e.category==='period'&&e.productId==='new-year-fortune'?'신년':everydayKeywords[e.category];
+ if(!t||!expectedKeyword||lines.slice(0,3).some(s=>/댓글/.test(s))||e.keyword!==expectedKeyword||
     !e.cta.endsWith("댓글에 '"+e.keyword+"' 남겨 주세요.")||
     (e.cta.match(/댓글/g)||[]).length!==1)throw Error('EXACT_COMMENT_KEYWORD_REQUIRED:'+e.id);
  if(e.category==='health'&&/질병|진단|치료|완치|질환|우울증|불면증|의학|약물/.test(normalized(lines.join(' '))))throw Error('HEALTH_LIFESTYLE_ONLY');

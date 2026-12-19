@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "source": "chatgpt-editorial-draft",
+  "reviewOnly": true,
+  "publicationAllowed": false,
+  "dmAllowed": false,
+  "paidGenerationAllowed": false,
+  "candidates": [
+    {
+      "id": "teacher-future-20261215-money-balance-check",
+      "category": "money",
+      "productId": "money-saving-discipline",
+      "keyword": "돈",
+      "hook": "통장 잔액을 자꾸 확인하게 될까?",
+      "answer": "돈이 부족해서만 그런 건 아니에요. 다음 달에 필요한 돈이 얼마나 되는지 모를 때 더 자주 확인하게 되죠.",
+      "example": "월세와 생활비를 먼저 적어 두면 오늘 쓸 수 있는 돈과 남겨야 할 돈을 구분하기 쉬워요.",
+      "cta": "내가 돈을 대하는 습관이 궁금하면, 댓글에 '돈' 남겨 주세요."
+    },
+    {
+      "id": "teacher-future-20261215-relationship-date-planning",
+      "category": "relationship",
+      "productId": "relationship-current",
+      "keyword": "연애",
+      "hook": "데이트 약속을 잡을 때 왜 지칠까?",
+      "answer": "만남 자체보다 매번 한쪽이 계획을 정하고 맞추는 과정에서 피로가 생길 수 있어요.",
+      "example": "이번 주는 내가 장소를 정하고 다음 주는 상대가 시간을 고르는 식으로 역할을 나눠 보세요.",
+      "cta": "내가 어떤 연애를 편하게 느끼는지 궁금하면, 댓글에 '연애' 남겨 주세요."
+    },
+    {
+      "id": "teacher-future-20261215-career-meeting-thoughts",
+      "category": "career",
+      "productId": "career-workplace-adaptation",
+      "keyword": "직장",
+      "hook": "회의가 끝나고 나면 할 말이 떠오를까?",
+      "answer": "바로 답해야 하는 자리보다 혼자 정리할 시간이 있을 때 생각이 잘 나오는 사람도 있어요.",
+      "example": "회의 전에 질문을 한 줄 적고 끝난 뒤 빠뜨린 의견을 짧게 공유해 보세요. 말하는 방식은 하나만 있는 게 아니에요.",
+      "cta": "나에게 맞는 일하는 방식이 궁금하면, 댓글에 '직장' 남겨 주세요."
+    },
+    {
+      "id": "teacher-future-20261215-social-decline-request",
+      "category": "social",
+      "productId": "relationship-friendship",
+      "keyword": "사람",
+      "hook": "친구 부탁을 거절하면 마음이 불편할까?",
+      "answer": "친한 사이일수록 거절이 관계를 해치는 말처럼 느껴질 수 있어요.",
+      "example": "시간이 부족하다면 오늘은 어렵지만 다음 주에는 가능하다고 범위를 말해 보세요. 무리해서 약속하는 것보다 서로 편해질 수 있어요.",
+      "cta": "내가 친구를 대하는 방식이 궁금하면, 댓글에 '사람' 남겨 주세요."
+    }
+  ]
+}

@@ -1,0 +1,84 @@
+name: UNBODA exact expansion originals encrypted owner review
+run-name: Exact five existing teacher originals — ${{ github.event.label.name }}
+on:
+  pull_request:
+    types: [labeled]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: teacher-expansion-existing-review-20261218
+  cancel-in-progress: false
+jobs:
+  encrypted-original-readback:
+    if: >-
+      github.repository == 'mannerjm/unboda' &&
+      github.event.pull_request.number == 651 &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.head_ref == 'test/teacher-recurring-planner-20261214' &&
+      github.base_ref == 'test/teacher-full-review-verifier-20261205' &&
+      github.event.label.name == 'read-expansion-originals-20261218-once' &&
+      github.event.sender.login == github.repository_owner &&
+      github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify exact one-shot history, recipient and local read contract
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          umask 077
+          node --test automation/social/teacher-curiosity-pilot/expanded-review-readback.test.mjs
+          node --input-type=module <<'JS'
+          const u=new URL('https://api.github.com/repos/'+process.env.GITHUB_REPOSITORY+'/actions/workflows/unboda-teacher-expansion-existing-review.yml/runs');
+          u.searchParams.set('branch','test/teacher-recurring-planner-20261214');
+          u.searchParams.set('event','pull_request');u.searchParams.set('per_page','100');
+          const r=await fetch(u,{headers:{Authorization:'Bearer '+process.env.GH_TOKEN,Accept:'application/vnd.github+json'},redirect:'error',signal:AbortSignal.timeout(15000)});
+          if(!r.ok)throw Error('EXACT_REVIEW_HISTORY_UNAVAILABLE');
+          const h=await r.json();
+          const name='Exact five existing teacher originals — read-expansion-originals-20261218-once';
+          if(!Array.isArray(h.workflow_runs)||h.total_count>100||!h.workflow_runs.some(x=>String(x.id)===process.env.GITHUB_RUN_ID&&x.display_title===name)||h.workflow_runs.some(x=>String(x.id)!==process.env.GITHUB_RUN_ID&&x.display_title===name&&x.conclusion!=='skipped'))throw Error('EXACT_REVIEW_HISTORY_UNVERIFIED_OR_ALREADY_REQUESTED');
+          JS
+          cert=automation/social/teacher-curiosity-pilot/expansion-review-20261218-public.crt
+          test "$(openssl x509 -in "$cert" -noout -fingerprint -sha256 | cut -d= -f2)" = '4A:2E:8D:58:80:E0:91:BE:DE:9C:54:30:BA:C3:4F:62:C8:2A:7E:CD:EF:72:F1:EE:D1:12:F3:12:70:A8:F0:FC'
+          openssl x509 -in "$cert" -checkend 3600 -noout
+          mkdir "$RUNNER_TEMP/expansion-existing-originals" "$RUNNER_TEMP/expansion-encrypted-only"
+      - name: Authenticated exact five GETs only — no generation, upload, sign or provider call
+        env:
+          EXPANSION_REVIEW_APPROVAL: EXACT_FIVE_STORED_SMOKES_ENCRYPTED_OWNER_REVIEW_ONLY
+          UNBODA_PRIVATE_STAGING_APPROVAL: PRIVATE_STAGING_TEACHER_REVIEW_ONE_MP4_ONLY
+          UNBODA_PRIVATE_MAX_BYTES: '45000000'
+          UNBODA_STAGING_SUPABASE_URL: https://xdiitqyysmhicjcytckm.supabase.co
+          UNBODA_STAGING_SERVICE_ROLE_KEY: ${{ secrets.UNBODA_STAGING_SERVICE_ROLE_KEY }}
+        run: node automation/social/teacher-curiosity-pilot/recovery-private-transfer.mjs read-expansion-originals
+      - name: Encrypt only the exact originals to the pinned private review recipient
+        run: |
+          set -euo pipefail
+          umask 077
+          plain="$RUNNER_TEMP/expansion-existing-originals"
+          out="$RUNNER_TEMP/expansion-encrypted-only/unboda-expansion-originals-20261218.cms"
+          cert=automation/social/teacher-curiosity-pilot/expansion-review-20261218-public.crt
+          trap 'rm -rf "$plain" "$RUNNER_TEMP/expansion-originals.tar"' EXIT
+          test "$(find "$plain" -maxdepth 1 -type f | wc -l)" -eq 5
+          tar -C "$plain" -cf "$RUNNER_TEMP/expansion-originals.tar" teacher-v3-05.mp4 teacher-v3-06.mp4 teacher-v3-07.mp4 teacher-v3-08.mp4 teacher-v3-09.mp4
+          test "$(stat -c %s "$RUNNER_TEMP/expansion-originals.tar")" -lt 5000000
+          openssl cms -encrypt -binary -aes-256-gcm -in "$RUNNER_TEMP/expansion-originals.tar" -outform DER -out "$out" "$cert"
+          test "$(stat -c %s "$out")" -gt 0
+          test "$(stat -c %s "$out")" -lt 5050000
+          openssl cms -cmsout -inform DER -in "$out" -noout
+          sha256sum "$out" | cut -d' ' -f1
+      - name: Transfer ciphertext only, retention one day
+        uses: actions/upload-artifact@v4
+        with:
+          name: expansion-existing-review-encrypted-20261218
+          path: ${{ runner.temp }}/expansion-encrypted-only/unboda-expansion-originals-20261218.cms
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+      - name: Remove temporary plaintext and ciphertext from runner
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/expansion-existing-originals" "$RUNNER_TEMP/expansion-encrypted-only" "$RUNNER_TEMP/expansion-originals.tar"

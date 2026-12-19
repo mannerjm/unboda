@@ -1,0 +1,2 @@
+# Append-only private editorial supply
+One YYYY-MM-DD.json per KST replenishment date; 1–4 distinct categories only, ID prefix teacher-future-YYYYMMDD-. Existing seed remains unchanged. Do not overwrite a prior batch. Run recurring-private-plan.test.mjs; all historical scripts and prior replenishments are checked. Inventory selects unused sources only, at most 25 per category for a single plan; archive never rolls over. These are not render or publication approvals.

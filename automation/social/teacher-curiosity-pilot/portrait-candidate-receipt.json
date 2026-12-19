@@ -1,0 +1,109 @@
+{
+  "schemaVersion": 1,
+  "recordDateKst": "2026-12-16",
+  "source": "ai-generated-resemblance-candidates",
+  "reviewOnly": true,
+  "localBytesVerified": true,
+  "remoteBytesVerified": true,
+  "identityVerified": false,
+  "rightsVerified": false,
+  "motionVerified": false,
+  "renderAllowed": false,
+  "publicationAllowed": false,
+  "dmAllowed": false,
+  "candidates": [
+    {
+      "category": "period",
+      "teacher": "태운",
+      "websitePortrait": "public/teachers/taeun-full-v4.webp",
+      "websiteGitBlobSha": "38db26e46fa9cc22240bf32f9f6ab7ee3eb1ca09",
+      "filename": "taeun-v3-review-candidate.png",
+      "sha256": "b14440d07aa2d8024122d0edc671f8d6391a6a699f97a45eff495b1f406a9ceb",
+      "bytes": 2787117,
+      "dimensions": [
+        1024,
+        1536
+      ],
+      "format": "PNG",
+      "storageEpisodeId": "teacher-v3-05",
+      "remoteBytesVerified": true
+    },
+    {
+      "category": "compatibility",
+      "teacher": "화담",
+      "websitePortrait": "public/teachers/hwadam-rose-v2.webp",
+      "websiteGitBlobSha": "ce4cbc3bfd3fa6cfbafed51f9cb08622831a4638",
+      "filename": "hwadam-v3-review-candidate.png",
+      "sha256": "fc62d76aadae4764e61dcedbe7993f54e8b7b4e11661de9e4ce22ac9f1e10fd8",
+      "bytes": 2519158,
+      "dimensions": [
+        1024,
+        1536
+      ],
+      "format": "PNG",
+      "storageEpisodeId": "teacher-v3-06",
+      "remoteBytesVerified": true
+    },
+    {
+      "category": "health",
+      "teacher": "청온",
+      "websitePortrait": "public/teachers/cheongon-full-v4.webp",
+      "websiteGitBlobSha": "4ec9fda6268c94b6c3cc634b6688349ee5d228fb",
+      "filename": "cheongon-v3-review-candidate.png",
+      "sha256": "87b08881d8faaa40f780870d41dd6888c749114ba50398be5c80e68ae327e51d",
+      "bytes": 2605904,
+      "dimensions": [
+        1024,
+        1536
+      ],
+      "format": "PNG",
+      "storageEpisodeId": "teacher-v3-07",
+      "remoteBytesVerified": true
+    },
+    {
+      "category": "business",
+      "teacher": "태산",
+      "websitePortrait": "public/teachers/taesan-full-v4.webp",
+      "websiteGitBlobSha": "dee35a7029a4802c22a91ab1575f94a668736d47",
+      "filename": "taesan-v3-review-candidate.png",
+      "sha256": "d21acfce38e6b8ef60135102c800014bf61ebd81f554fa32d8cbf066b48e0cf3",
+      "bytes": 2663371,
+      "dimensions": [
+        1024,
+        1536
+      ],
+      "format": "PNG",
+      "storageEpisodeId": "teacher-v3-08",
+      "remoteBytesVerified": true
+    },
+    {
+      "category": "growth",
+      "teacher": "문성",
+      "websitePortrait": "public/teachers/munseong-full-v4.webp",
+      "websiteGitBlobSha": "f6f79627aaed1af7aefc3571bcd62d15d8f05970",
+      "filename": "munseong-v3-review-candidate.png",
+      "sha256": "1d9a251d74645d36014cc78d3514c2c98d1f50e04280839929dbd6564fa53279",
+      "bytes": 2362323,
+      "dimensions": [
+        1024,
+        1536
+      ],
+      "format": "PNG",
+      "storageEpisodeId": "teacher-v3-09",
+      "remoteBytesVerified": true
+    }
+  ],
+  "remoteReadback": {
+    "storage": "staging-private-portrait-chunks",
+    "table": "public.unboda_teacher_private_portrait_chunks",
+    "chunksPerPortrait": 4,
+    "verifiedCount": 5,
+    "existingPortraitsPreserved": 3,
+    "rlsEnabled": true,
+    "anonymousReadAllowed": false,
+    "authenticatedReadAllowed": false,
+    "productionDBChanged": false,
+    "method": "DB_REASSEMBLY_SHA256_PNG_DIMENSIONS",
+    "recordDateKst": "2026-12-16"
+  }
+}

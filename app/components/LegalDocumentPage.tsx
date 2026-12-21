@@ -12,7 +12,7 @@ export default function LegalDocumentPage({ eyebrow, title, summary, children }:
   return (
     <main className="min-h-screen bg-[#f5f7fc] px-5 py-12 text-stone-900 sm:px-8 sm:py-16">
       <article className="mx-auto w-full max-w-3xl">
-        <Link href="/" className="inline-flex text-sm font-semibold text-stone-600 underline-offset-4 hover:text-stone-900 hover:underline focus:outline-none focus:ring-2 focus:ring-stone-900 focus:ring-offset-2">
+        <Link href="/" className="ub-action-card inline-flex focus:outline-none focus:ring-2 focus:ring-stone-900 focus:ring-offset-2">
           운보다 홈
         </Link>
         <header className="mt-12 border-b border-stone-300 pb-8">
@@ -29,7 +29,7 @@ export default function LegalDocumentPage({ eyebrow, title, summary, children }:
             <dt className="font-semibold text-stone-800">상호</dt><dd>운보다</dd>
             <dt className="font-semibold text-stone-800">대표자</dt><dd>반희</dd>
             <dt className="font-semibold text-stone-800">사업자등록번호</dt><dd>201-28-96364</dd>
-            <dt className="font-semibold text-stone-800">통신판매업 신고</dt><dd>신고 면제(간이과세자) <a href="https://www.law.go.kr/admRulLsInfoP.do?admRulSeq=2100000191541" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-stone-900">관련 고시 확인</a></dd>
+            <dt className="font-semibold text-stone-800">통신판매업 신고</dt><dd>신고 면제(간이과세자) <a href="https://www.law.go.kr/admRulLsInfoP.do?admRulSeq=2100000191541" target="_blank" rel="noopener noreferrer" className="ub-action-card ub-action-card--inline">관련 고시 확인</a></dd>
             <dt className="font-semibold text-stone-800">사업장 소재지</dt><dd>충청남도 천안시 서북구 백석4길 12, 10층 1001-B52호(백석동, 거성캐슬B빌딩)</dd>
             <dt className="font-semibold text-stone-800">고객센터</dt><dd>070-4792-8900</dd>
             <dt className="font-semibold text-stone-800">공식 지원 이메일</dt><dd>support@unboda.kr</dd>
@@ -37,9 +37,9 @@ export default function LegalDocumentPage({ eyebrow, title, summary, children }:
         </section>
         <nav aria-label="정책 문서" className="mt-12 border-t border-stone-300 pt-6 text-sm text-stone-600 sm:mt-16">
           <ul className="flex flex-wrap gap-x-5 gap-y-2">
-            <li><Link className="underline-offset-4 hover:underline focus:outline-none focus:ring-2 focus:ring-stone-900 focus:ring-offset-2" href="/terms">이용약관</Link></li>
-            <li><Link className="underline-offset-4 hover:underline focus:outline-none focus:ring-2 focus:ring-stone-900 focus:ring-offset-2" href="/privacy">개인정보처리방침</Link></li>
-            <li><Link className="underline-offset-4 hover:underline focus:outline-none focus:ring-2 focus:ring-stone-900 focus:ring-offset-2" href="/refund">환불·취소·청약철회 정책</Link></li>
+            <li><Link className="ub-action-card ub-action-card--compact focus:outline-none focus:ring-2 focus:ring-stone-900 focus:ring-offset-2" href="/terms">이용약관</Link></li>
+            <li><Link className="ub-action-card ub-action-card--compact focus:outline-none focus:ring-2 focus:ring-stone-900 focus:ring-offset-2" href="/privacy">개인정보처리방침</Link></li>
+            <li><Link className="ub-action-card ub-action-card--compact focus:outline-none focus:ring-2 focus:ring-stone-900 focus:ring-offset-2" href="/refund">환불·취소·청약철회 정책</Link></li>
           </ul>
         </nav>
       </article>

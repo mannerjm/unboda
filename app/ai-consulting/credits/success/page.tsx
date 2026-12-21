@@ -48,7 +48,7 @@ function PaymentConfirmationStatus({
               결제 상태가 불확실하면 다시 결제하지 말고 구매 내역을 먼저 확인해 주세요.
               {consultationHref ? (
                 <p className="mt-3">
-                  <Link href={consultationHref} className="font-bold text-[#5e4bd1] underline underline-offset-4">
+                  <Link href={consultationHref} className="ub-action-card">
                     AI 상담으로 돌아가기
                   </Link>
                 </p>

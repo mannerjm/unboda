@@ -250,12 +250,12 @@ export default function AccountPage() {
           <h2 id="account-status-heading" className="mt-2 text-xl font-bold text-slate-900">계정 상태</h2>
           {/* 로그인 이메일 & 이메일 변경 */}
           <div className="mt-6">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-xs font-semibold text-slate-500">로그인 이메일</p>
               <button
                 type="button"
                 onClick={() => { setShowEmailChange(!showEmailChange); setEmailMessage(null); }}
-                className="text-xs font-semibold text-slate-600 hover:text-slate-900 underline"
+                className="ub-action-card ub-action-card--compact"
               >
                 {showEmailChange ? "취소" : "이메일 변경"}
               </button>
@@ -341,12 +341,12 @@ export default function AccountPage() {
 
           {/* 비밀번호 변경 */}
           <div className="border-t border-slate-100 pt-5">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-sm text-slate-600">비밀번호 변경</span>
               <button
                 type="button"
                 onClick={() => { setShowPasswordChange(!showPasswordChange); setPasswordMessage(null); }}
-                className="text-xs font-semibold text-slate-600 hover:text-slate-900 underline"
+                className="ub-action-card ub-action-card--compact"
               >
                 {showPasswordChange ? "닫기" : "비밀번호 변경하기"}
               </button>
@@ -395,7 +395,7 @@ export default function AccountPage() {
               </form>
             ) : (
               <div className="mt-2 text-right">
-                <Link href="/auth/forgot-password?returnTo=/account" className="text-xs text-slate-500 hover:underline">
+                <Link href="/auth/forgot-password?returnTo=/account" className="ub-action-card ub-action-card--compact">
                   비밀번호가 기억나지 않으신가요? (재설정 이메일 보내기)
                 </Link>
               </div>
@@ -410,7 +410,7 @@ export default function AccountPage() {
                   <button
                     type="button"
                     onClick={() => setShowClosureConfirm(true)}
-                    className="text-xs font-semibold text-red-600 hover:underline"
+                    className="ub-action-card ub-action-card--danger"
                   >
                     회원탈퇴 요청하기
                   </button>

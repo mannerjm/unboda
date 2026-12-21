@@ -146,7 +146,7 @@ function RecommendationsContent({
           ) : (
             <section className="mt-8 rounded-[1.6rem] border border-stone-200 bg-white px-6 py-10 text-center">
               <p className="text-sm font-semibold text-stone-700">현재 결과에서 이어지는 추천 질문을 준비하지 못했습니다.</p>
-              <Link href={guestMode ? "/guest-saju" : "/saju"} className="mt-4 inline-block text-sm font-semibold text-stone-700 underline decoration-stone-300 underline-offset-4">
+              <Link href={guestMode ? "/guest-saju" : "/saju"} className="ub-action-card mt-4 inline-block">
                 무료 분석 다시 확인하기
               </Link>
             </section>

@@ -153,10 +153,10 @@ export default function SupportCenterClient({
       <div className="mx-auto w-full max-w-5xl">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3 px-1">
           <Link href="/" className="inline-flex min-h-10 items-center rounded-full border border-[#dce1ef] bg-white px-4 text-sm font-bold text-[#151a40] shadow-sm hover:bg-[#f3f1ff]">← 운보다 홈</Link>
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs sm:text-sm">
-            <Link href="/terms" className="text-slate-500 underline underline-offset-4">이용약관</Link>
-            <Link href="/privacy" className="text-slate-500 underline underline-offset-4">개인정보처리방침</Link>
-            <Link href="/refund" className="text-slate-500 underline underline-offset-4">환불정책</Link>
+          <div className="grid w-full grid-cols-1 gap-2 min-[360px]:grid-cols-3 sm:w-auto">
+            <Link href="/terms" className="ub-action-card ub-action-card--compact ub-action-card--block">이용약관</Link>
+            <Link href="/privacy" className="ub-action-card ub-action-card--compact ub-action-card--block">개인정보처리방침</Link>
+            <Link href="/refund" className="ub-action-card ub-action-card--compact ub-action-card--block">환불정책</Link>
           </div>
         </div>
 
@@ -225,7 +225,7 @@ export default function SupportCenterClient({
                 ) : null}
                 {category === "PAYMENT_REFUND" && invalidRefundOrder ? (
                   <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">
-                    이 계정의 주문을 확인하지 못했습니다. <Link href="/mypage" className="font-bold underline">결제 내역에서 다시 선택</Link>해 주세요.
+                    이 계정의 주문을 확인하지 못했습니다. <Link href="/mypage" className="ub-action-card ub-action-card--inline">결제 내역에서 다시 선택</Link>해 주세요.
                   </p>
                 ) : null}
                 {category === "PAYMENT_REFUND" ? (
@@ -250,7 +250,7 @@ export default function SupportCenterClient({
                     placeholder={category === "PAYMENT_REFUND" ? "문제 내용을 간단히 적어 주세요." : "자동 안내를 따라 해본 뒤에도 남아 있는 문제와 화면에 표시된 안전한 상태 문구를 적어 주세요."} />
                 </label>
                 {category === "PAYMENT_REFUND" ? (
-                  <p className="text-xs leading-5 text-slate-600">정상 제공된 리포트에 대한 주관적인 해석 불만족은 자동 환불 사유가 아닙니다. 결제 오류·미제공·계약과 다른 제공 및 법정 청약철회 권리는 별도로 확인합니다. 문의 접수만으로 결제가 취소되지는 않습니다. <Link href="/refund" className="font-semibold underline">환불정책 보기</Link></p>
+                  <p className="text-xs leading-5 text-slate-600">정상 제공된 리포트에 대한 주관적인 해석 불만족은 자동 환불 사유가 아닙니다. 결제 오류·미제공·계약과 다른 제공 및 법정 청약철회 권리는 별도로 확인합니다. 문의 접수만으로 결제가 취소되지는 않습니다. <Link href="/refund" className="ub-action-card ub-action-card--inline">환불정책 보기</Link></p>
                 ) : null}
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <span className="text-xs text-slate-400">{message.length}/{category === "PAYMENT_REFUND" ? 900 : 1200} · 일반 문의는 진행 중 최대 3건</span>

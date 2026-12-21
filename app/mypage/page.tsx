@@ -842,7 +842,7 @@ export default function MyPage() {
         {birthChangeNotice ? (
           <div className="mt-6 flex flex-col gap-3 rounded-2xl border border-[#d8d3ff] bg-[#f7f5ff] px-5 py-4 text-sm leading-6 text-[#40359a] sm:flex-row sm:items-center sm:justify-between">
             <p>{birthChangeNotice}</p>
-            <Link href="/saju" className="shrink-0 font-bold underline underline-offset-4">무료 사주 다시 보기</Link>
+            <Link href="/saju" className="ub-action-card ub-action-card--compact shrink-0">무료 사주 다시 보기</Link>
           </div>
         ) : null}
         {isProfilesLoaded && profiles.length === 0 && !isFormOpen ? (
@@ -1033,7 +1033,7 @@ export default function MyPage() {
         <section className="mt-7 rounded-[2rem] border border-[#dce1ef] bg-white p-6 shadow-sm sm:p-8" aria-labelledby="payment-history-heading">
             <p className="text-xs font-black tracking-[0.16em] text-[#6f5ce7]">PAYMENT HISTORY</p>
             <h2 id="payment-history-heading" className="mt-2 text-2xl font-black tracking-tight text-[#11162d]">결제 내역</h2>
-            <Link href={activeProfileId ? `/ai-consulting/credits/refunds?profileId=${encodeURIComponent(activeProfileId)}` : "/ai-consulting/credits/refunds"} className="mt-3 inline-flex text-sm font-bold text-[#5143b0] underline underline-offset-4">AI 질문권 구매·환불 관리 →</Link>
+            <Link href={activeProfileId ? `/ai-consulting/credits/refunds?profileId=${encodeURIComponent(activeProfileId)}` : "/ai-consulting/credits/refunds"} className="ub-action-card ub-action-card--feature mt-3 inline-flex">AI 질문권 구매·환불 관리 →</Link>
             <p className="mt-2 text-sm leading-6 text-slate-600">구매한 분석은 보관함에서, 결제와 환불 기록은 여기에서 확인합니다. 최근 결제 5건을 먼저 보여드리며, 환불·취소 문의는 해당 주문에서 고객지원센터로 연결됩니다.</p>
             {paymentHistoryTotal > 0 ? <p className="mt-2 text-xs font-semibold text-slate-600">전체 결제 내역 {paymentHistoryTotal}건 · 최근 최대 5건 표시</p> : null}
             {purchaseHistory.length > 0 ? (
@@ -1084,7 +1084,7 @@ export default function MyPage() {
             </div>
             <div className="flex shrink-0 flex-wrap gap-2">
               <Link href="/account" className={`inline-flex min-h-11 items-center rounded-xl border border-[#dce1ef] bg-[#f7f8fc] px-5 py-2.5 text-sm font-bold text-[#151a40] transition hover:bg-[#f3f1ff] ${restingFocusRing}`}>계정 관리</Link>
-              <button type="button" onClick={() => void signOut()} disabled={isSigningOut} className={`rounded-lg px-4 py-2.5 text-sm font-semibold text-slate-500 underline-offset-4 transition hover:text-slate-700 hover:underline disabled:cursor-not-allowed disabled:text-slate-300 ${restingFocusRing}`}>
+              <button type="button" onClick={() => void signOut()} disabled={isSigningOut} className={`ub-action-card ub-action-card--neutral rounded-lg px-4 py-2.5 transition disabled:cursor-not-allowed disabled:text-slate-300 ${restingFocusRing}`}>
                 {isSigningOut ? "로그아웃 중..." : "로그아웃"}
               </button>
             </div>

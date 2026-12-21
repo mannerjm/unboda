@@ -193,8 +193,8 @@ export default function HomeWeatherLine() {
           title="날씨 자료 출처"
         >ⓘ</summary>
         <div className="absolute right-0 top-[calc(100%+0.75rem)] z-50 w-[min(19rem,calc(100vw-3rem))] rounded-xl border border-white/20 bg-[#13192e] p-3 text-left text-[11px] font-medium leading-5 text-[#d0d4e5] shadow-2xl">
-          날씨: <a href="https://www.met.no/en" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-white">MET Norway</a> 예보를 운보다가 한국어로 요약·변경 (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-white">CC BY 4.0</a>)
-          <p className="mt-2">지역명: <a href="https://sgis.kostat.go.kr/" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-white">통계청 2018 행정경계(공공누리 제1유형)</a> 참고</p>
+          날씨: <a href="https://www.met.no/en" target="_blank" rel="noopener noreferrer" className="ub-action-card ub-action-card--inline ub-action-card--inverse">MET Norway</a> 예보를 운보다가 한국어로 요약·변경 (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer" className="ub-action-card ub-action-card--inline ub-action-card--inverse">CC BY 4.0</a>)
+          <p className="mt-2">지역명: <a href="https://sgis.kostat.go.kr/" target="_blank" rel="noopener noreferrer" className="ub-action-card ub-action-card--inline ub-action-card--inverse">통계청 2018 행정경계(공공누리 제1유형)</a> 참고</p>
         </div>
       </details>
     </div>

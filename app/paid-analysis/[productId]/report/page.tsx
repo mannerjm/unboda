@@ -216,7 +216,7 @@ export default async function PaidAnalysisReportPage({
 
           <Link
             href="/result"
-            className="mt-5 inline-flex text-sm font-semibold text-slate-700 underline"
+            className="ub-action-card mt-5 inline-flex"
           >
             결과로 돌아가기
           </Link>

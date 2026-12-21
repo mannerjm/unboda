@@ -105,7 +105,7 @@ export default async function AiConsultingCreditsPage({
       <main className="flex min-h-screen items-center justify-center bg-[#f5f7fc] px-5 text-[#11162d]">
         <section className="w-full max-w-xl rounded-[1.75rem] border border-[#dce1ef] bg-white p-8 text-center shadow-sm">
           <h1 className="text-xl font-bold">프로필을 확인하지 못했습니다</h1>
-          <Link href={consultationHref} className="mt-5 inline-flex text-sm font-semibold underline underline-offset-4">AI 상담으로 돌아가기</Link>
+          <Link href={consultationHref} className="ub-action-card mt-5 inline-flex">AI 상담으로 돌아가기</Link>
         </section>
       </main>
     );
@@ -136,7 +136,7 @@ export default async function AiConsultingCreditsPage({
         <section className="w-full max-w-xl rounded-[1.75rem] border border-[#dce1ef] bg-white p-8 text-center shadow-sm">
           <h1 className="text-xl font-bold">AI 질문권을 사용할 수 있는 분석이 아닙니다</h1>
           <p className="mt-3 text-sm leading-7 text-slate-700">완료된 구매 심층 분석의 AI 상담 화면에서 질문권을 확인해 주세요.</p>
-          <Link href={consultationHref} className="mt-5 inline-flex text-sm font-semibold underline underline-offset-4">AI 상담으로 돌아가기</Link>
+          <Link href={consultationHref} className="ub-action-card mt-5 inline-flex">AI 상담으로 돌아가기</Link>
         </section>
       </main>
     );
@@ -189,7 +189,7 @@ export default async function AiConsultingCreditsPage({
           </div>
         </header>
 
-        {(!foundationReady || !adultReady) ? <section className="mt-4 rounded-2xl border border-[#ded0f5] bg-white p-5"><p className="font-bold">{!foundationReady ? (directPilot?"사주 프로필과 계정 인증을 먼저 확인해 주세요.":"현재 프로필의 무료 사주를 먼저 완료해 주세요.") : "질문권 구매 전에 성인인증을 완료해 주세요."}</p><Link href={!foundationReady ? (directPilot?buildEntryProfileHref({kind:"consulting"}):"/saju") : (directPilot?buildCustomerAccountHref("/ai-consulting?entryProfileId="+profile.id):"/account")} className="mt-3 inline-block font-bold text-[#713bd6] underline">{!foundationReady ? (directPilot?"분석 대상 확인":"무료 사주 먼저 보기") : "성인인증 확인하기"}</Link></section> : null}
+        {(!foundationReady || !adultReady) ? <section className="mt-4 rounded-2xl border border-[#ded0f5] bg-white p-5"><p className="font-bold">{!foundationReady ? (directPilot?"사주 프로필과 계정 인증을 먼저 확인해 주세요.":"현재 프로필의 무료 사주를 먼저 완료해 주세요.") : "질문권 구매 전에 성인인증을 완료해 주세요."}</p><Link href={!foundationReady ? (directPilot?buildEntryProfileHref({kind:"consulting"}):"/saju") : (directPilot?buildCustomerAccountHref("/ai-consulting?entryProfileId="+profile.id):"/account")} className="ub-action-card mt-3 inline-block">{!foundationReady ? (directPilot?"분석 대상 확인":"무료 사주 먼저 보기") : "성인인증 확인하기"}</Link></section> : null}
         <CreditCheckoutClient
           customerKey={user.id}
           profileId={profile.id}
@@ -206,7 +206,7 @@ export default async function AiConsultingCreditsPage({
             <div>
               <p className="text-xs font-semibold tracking-[0.18em] text-slate-500">CREDIT HISTORY</p>
               <h2 className="mt-2 text-xl font-bold text-[#11162d]">질문권 구매·사용 내역</h2>
-            <Link href={`/ai-consulting/credits/refunds?profileId=${encodeURIComponent(profile.id)}`} className="mt-2 inline-block text-sm font-bold text-[#5143b0] underline">구매 건별 이용기간·환불 관리 →</Link>
+            <Link href={`/ai-consulting/credits/refunds?profileId=${encodeURIComponent(profile.id)}`} className="ub-action-card mt-2 inline-block">구매 건별 이용기간·환불 관리 →</Link>
             </div>
             <p className="text-sm text-slate-700">현재 잔액 <strong className="text-[#11162d]">{session.questionsRemaining}회</strong></p>
           </div>

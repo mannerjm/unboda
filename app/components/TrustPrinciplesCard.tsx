@@ -22,7 +22,7 @@ export default function TrustPrinciplesCard({ compact = false, inlineDetails = f
           </h3>
         </div>
         {!inlineDetails ? (
-          <Link href="/trust" className="text-xs font-bold text-[#5e4bd1] underline underline-offset-4">
+          <Link href="/trust" className="ub-action-card ub-action-card--compact">
             자세히 보기 →
           </Link>
         ) : null}

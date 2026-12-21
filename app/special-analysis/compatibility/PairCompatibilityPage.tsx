@@ -34,7 +34,7 @@ export default async function PairCompatibilityPage({
       <AppShell>
         <main className="min-h-screen bg-[#f5f7fc] px-5 py-8 text-[#11162d] sm:px-8 sm:py-10">
           <div className="mx-auto w-full max-w-3xl">
-            <Link href="/special-analysis/compatibility" className="text-sm font-semibold text-slate-600 underline decoration-[#c4c9d9] underline-offset-4">← 궁합 유형 선택</Link>
+            <Link href="/special-analysis/compatibility" className="ub-action-card">← 궁합 유형 선택</Link>
             <section className="mt-8 rounded-3xl border border-[#dce1ef] bg-white p-8 text-center">
               <h1 className="text-2xl font-bold text-[#11162d]">{config.title}</h1>
               <p className="mt-4 text-sm leading-7 text-slate-600">분석할 내 프로필을 먼저 선택해 주세요.</p>
@@ -53,7 +53,7 @@ export default async function PairCompatibilityPage({
       <main className="min-h-screen bg-[#f5f7fc] px-5 py-8 text-[#11162d] sm:px-8 sm:py-10">
         <div className="mx-auto w-full max-w-5xl">
           <div className="mx-auto w-full max-w-3xl">
-            <Link href="/special-analysis/compatibility" className="text-sm font-semibold text-slate-600 underline decoration-[#c4c9d9] underline-offset-4">← 궁합 유형 선택</Link>
+            <Link href="/special-analysis/compatibility" className="ub-action-card">← 궁합 유형 선택</Link>
             <CompatibilityDetailHero mode={config.previewMode} title={config.title} description={config.cardDescription} />
             <HwadamCompatibilityTeacherCard placement="detail" relationship={config.label} />
           </div>

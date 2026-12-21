@@ -66,10 +66,10 @@ export default async function CompatibilityPublicGuidePage({ params }: GuidePage
           { name: product.title, path: getCompatibilityPublicGuidePath(guide.slug) },
         ]} />
         <nav className="flex flex-wrap gap-3 text-sm font-semibold text-slate-600" aria-label="경로">
-          <Link href="/special-analysis/compatibility" className="underline decoration-slate-300 underline-offset-4 hover:text-[#5e4bd1]">
+          <Link href="/special-analysis/compatibility" className="ub-action-card ub-action-card--compact">
             ← 궁합 종류 전체 보기
           </Link>
-          <Link href="/guest-saju" className="underline decoration-slate-300 underline-offset-4 hover:text-[#5e4bd1]">
+          <Link href="/guest-saju" className="ub-action-card ub-action-card--compact">
             무료 사주부터 보기
           </Link>
         </nav>

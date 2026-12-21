@@ -167,7 +167,7 @@ function LoginPageContent() {
 
           <Link
             href={`/auth/forgot-password?returnTo=${encodeURIComponent(postLoginReturnTo)}`}
-            className="mt-4 block text-center text-sm font-semibold text-[#626b85] underline"
+            className="ub-action-card ub-action-card--block mt-4 block text-center"
           >
             비밀번호를 잊으셨나요?
           </Link>
@@ -179,7 +179,7 @@ function LoginPageContent() {
 
             <Link
               href={`/auth/signup?returnTo=${encodeURIComponent(safeReturnTo)}${origin ? `&origin=${encodeURIComponent(origin)}` : ""}`}
-              className="mt-3 inline-block text-sm font-bold text-[#11162d] underline"
+              className="ub-action-card mt-3 inline-block"
             >
               회원가입하기
             </Link>

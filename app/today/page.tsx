@@ -215,7 +215,7 @@ export default async function TodayPage() {
         <section className="mt-5 rounded-[1.7rem] border border-[#e6d7f5] bg-white/90 px-6 py-8 shadow-[0_14px_40px_rgba(101,67,157,.08)] sm:px-10 sm:py-10">
           <h2 className="text-xl font-bold text-[#291744]">오늘의 흐름을 불러오지 못했어요.</h2>
           <p className="mt-3 text-sm leading-7 text-[#615371]">계산 결과가 확인되지 않아 임의의 운세를 보여드리지 않습니다. 잠시 후 다시 방문해 주세요.</p>
-          <Link href="/" className="mt-5 inline-flex text-sm font-bold text-[#6e3fb4] underline underline-offset-4">운보다 홈으로</Link>
+          <Link href="/" className="ub-action-card mt-5 inline-flex">운보다 홈으로</Link>
         </section>
       )}
     </TodayEventShell>

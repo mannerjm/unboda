@@ -31,7 +31,7 @@ export default async function PurchasedAnalysesPage({ searchParams }: {
             <section className="rounded-3xl border border-[#dce1ef] bg-white/90 px-6 py-12 text-center shadow-sm">
               <h1 className="text-2xl font-bold text-slate-900">구매한 분석</h1>
               <p className="mt-4 text-sm leading-7 text-slate-600">분석할 프로필을 먼저 선택해 주세요.</p>
-              <Link href="/mypage" className="mt-5 inline-flex text-sm font-semibold text-slate-700 underline decoration-slate-300 underline-offset-4">
+              <Link href="/mypage" className="ub-action-card mt-5 inline-flex">
                 마이페이지에서 프로필 선택
               </Link>
             </section>

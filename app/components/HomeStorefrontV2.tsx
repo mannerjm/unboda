@@ -33,7 +33,7 @@ export default function HomeStorefrontV2({freeHref,categories,profileId,personal
       <p className="text-xs font-bold text-[#744ca6]">{personal.label} · {personal.statusLabel}</p>
       <h2 className="mt-2 break-keep text-lg font-black">{personal.title}</h2>
       <p className="mt-2 break-keep text-xs leading-6 text-[#65536f]">{personal.description}</p>
-      <div className="mt-3 flex flex-wrap items-center gap-3"><Link href={personal.primaryHref} className="rounded-xl bg-[#7545bd] px-4 py-3 text-xs font-bold text-white">{personal.primary}</Link><Link href={personal.secondaryHref} className="text-xs font-bold text-[#654191] underline">{personal.secondary}</Link></div>
+      <div className="mt-3 flex flex-wrap items-center gap-3"><Link href={personal.primaryHref} className="rounded-xl bg-[#7545bd] px-4 py-3 text-xs font-bold text-white">{personal.primary}</Link><Link href={personal.secondaryHref} className="ub-action-card ub-action-card--compact">{personal.secondary}</Link></div>
     </section>:null}
     <StructuredData data={{"@context":"https://schema.org","@type":"ItemList",name:"지금 주목할 사주",itemListElement:cards.map((card,i)=>({"@type":"ListItem",position:i+1,name:card.title,url:SITE_ORIGIN+card.canonicalPath,image:SITE_ORIGIN+card.image.url}))}}/>
   </div>;

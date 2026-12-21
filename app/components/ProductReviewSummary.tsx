@@ -87,7 +87,7 @@ export default function ProductReviewSummary({ productId, compactWhenEmpty = fal
         ) : null}
       </div>
       <div className="mt-3">
-        <a href="/reviews" className="text-xs font-bold text-[#5e4bd1] underline underline-offset-4">{compactWhenEmpty ? "전체 구매 인증 후기 보기" : "전체 구매 인증 후기 보기 →"}</a>
+        <a href="/reviews" className="ub-action-card ub-action-card--compact">{compactWhenEmpty ? "전체 구매 인증 후기 보기" : "전체 구매 인증 후기 보기 →"}</a>
       </div>
 
       {summary.count === 0 ? (

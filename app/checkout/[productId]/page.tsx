@@ -196,7 +196,7 @@ export default async function CheckoutPage({ params, searchParams }: CheckoutPag
                 <p className="text-xs font-bold tracking-[0.14em] text-[#6f5ce7]">ANALYSIS SUBJECT</p>
                 <h2 id="checkout-subject-heading" className="mt-2 text-lg font-bold text-[#11162d]">분석 대상 확인</h2>
               </div>
-              <Link href={accessPanelProps.profileEntryHref ?? "/mypage"} className="text-xs font-semibold text-slate-500 underline decoration-slate-300 underline-offset-4">
+              <Link href={accessPanelProps.profileEntryHref ?? "/mypage"} className="ub-action-card ub-action-card--compact">
                 마이페이지에서 변경
               </Link>
             </div>
@@ -223,7 +223,7 @@ export default async function CheckoutPage({ params, searchParams }: CheckoutPag
         ) : null}
         {user && !profileId && specialProduct ? (
           <div className="mt-6 rounded-2xl border border-[#dce1ef] bg-white p-5 text-sm leading-7 text-slate-600 shadow-sm">
-            궁합 분석은 현재 선택된 내 프로필을 기준으로 진행합니다. <Link href={accessPanelProps.profileEntryHref ?? "/mypage"} className="font-semibold text-[#5e4bd1] underline underline-offset-4">마이페이지에서 프로필을 선택해 주세요.</Link>
+            궁합 분석은 현재 선택된 내 프로필을 기준으로 진행합니다. <Link href={accessPanelProps.profileEntryHref ?? "/mypage"} className="ub-action-card ub-action-card--inline">마이페이지에서 프로필을 선택해 주세요.</Link>
           </div>
         ) : null}
       </div>

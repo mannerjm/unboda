@@ -30,6 +30,7 @@ jobs:
           node --check automation/social/teacher-curiosity-pilot/expanded-editorial-review.mjs
           bash -n automation/social/teacher-curiosity-pilot/setup-recurring-face.sh
           node --test automation/social/teacher-curiosity-pilot/expanded-voice-review.test.mjs
+          python3 automation/social/teacher-curiosity-pilot/independent-voice-benchmark.py --self-test
           node --test automation/social/teacher-curiosity-pilot/expanded-review-readback.test.mjs
       - name: Verify recurring renderer input without rendering
         run: |

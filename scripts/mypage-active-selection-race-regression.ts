@@ -134,7 +134,10 @@ async function simulate() {
 
 const cardSection = source.slice(source.indexOf("profiles.map((profile) => ("));
 assert(cardSection.includes("onClick={(event) => selectFromCardClick(event, profile.id)}"), "the profile card container must select the profile on click");
-assert(cardSection.includes("구매한 심층 분석") && cardSection.includes("formatFreeAnalysisStatusLabel(freeAnalysisStatusById[profile.id])"), "the free analysis and paid analysis blocks must live inside that same clickable card");
+assert(cardSection.includes("formatFreeAnalysisStatusLabel(freeAnalysisStatusById[profile.id])"), "the free analysis status must remain inside the clickable profile card");
+assert(cardSection.includes("formatProfileDetails(profile)") && cardSection.includes("현재 분석 대상"), "profile cards must retain identity details and the active selection badge");
+assert(!source.includes("구매한 심층 분석") && !source.includes("paidAnalysisByProfileId") && !cardSection.includes("/paid-analysis/"), "mypage must not duplicate per-profile purchased analyses or report actions");
+assert(source.includes('href="/purchased-analyses"'), "purchased analyses must remain accessible from their dedicated library");
 assert(source.includes('event.target.closest("button, a, input, select, textarea")'), "clicks originating from an interactive element must not reach the card handler");
 assert(source.includes("if (!(event.target instanceof HTMLElement)) return;"), "the card handler must guard against non-element click targets");
 assert(source.includes('onClick={() => requestProfileSwitch(profile.id)}') && /block w-full rounded-2xl text-left/.test(source), "the header button must remain as the keyboard-accessible selection control");
@@ -146,7 +149,6 @@ const headerButton = cardSection.slice(
   cardSection.indexOf("</button>"),
 );
 assert(headerButton.length > 0 && !/<(button|Link|a\s)/.test(headerButton), "the header selection button must not contain another interactive element");
-assert(!/href={`\/paid-analysis\/\$\{item\.productId\}\/report\?profileId=\$\{profile\.id\}`}[\s\S]{0,200}?activate\(/.test(cardSection), "the report link must navigate only, never change the active profile");
 for (const action of ["openEditForm(profile)", "setPendingDeleteProfileId(profile.id)", "deleteProfile(profile.id)", "setPendingDeleteProfileId(null)"]) {
   assert(cardSection.includes(action), `${action} must stay on its own button`);
   assert(!cardSection.includes(`${action}; void activate(`), `${action} must not also trigger selection`);

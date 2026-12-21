@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import React from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import ProductPrice from "../app/components/ProductPrice";
 import { getLaunchProductIds } from "../app/lib/paidAnalysisTopicConfig";
 import { getProductPricing } from "../app/lib/productPricing";
 import { resolveLaunchPurchasableProduct } from "../app/lib/purchases/products";
@@ -34,6 +37,16 @@ for (const productId of ids) {
     assert.equal(price.discountPercent,Math.floor(100*(oldPrice-newPrice)/oldPrice),productId);
     assert.equal(price.currency,"KRW",productId);
   }
+  for (const dark of [false,true]) {
+    const html = renderToStaticMarkup(React.createElement(ProductPrice,{price:display,dark}));
+    assert(html.includes('data-price-reference="true"'),productId+" comparison visible");
+    assert(html.includes(dark?"text-white/95":"text-slate-800"),productId+" high contrast previous price");
+    assert(html.includes("text-[length:max(12px,0.9em)]") && html.includes("text-[length:max(14px,1.05em)]"),productId+" readable reference label and price");
+    assert(html.includes("font-bold tabular-nums decoration-[1px]"),productId+" legible struck-through previous price");
+    assert(html.includes(oldPrice.toLocaleString("ko-KR")+"원") && html.includes(newPrice.toLocaleString("ko-KR")+"원"),productId+" exact original and sale values");
+    assert(html.includes('data-price-discount="'+display.discountPercent+'"') && html.includes('data-price-sale="'+newPrice+'"'),productId+" unchanged discount and sale");
+    assert(html.includes("inline-flex shrink-0 items-baseline gap-x-1.5 whitespace-nowrap"),productId+" discount and sale stay together on narrow cards");
+  }
   counts[newPrice] = (counts[newPrice] ?? 0) + 1;
 }
 assert.deepEqual(counts,{4900:4,6900:40,11900:8,12900:9,14900:1,19900:2,24900:1});
@@ -58,3 +71,4 @@ for (const path of ["app/lib/purchases/server.ts","app/lib/compatibilityPurchase
   assert(/amount:\s*resolved\.amount/.test(source),path+" server amount");
 }
 console.log("discounted catalogue and authoritative new order amounts: 65/65 PASS", counts);
+console.log("reference-price typography and unchanged sale/discount: 65/65 products, light and dark PASS");

@@ -190,7 +190,7 @@ export default function NiceAdultVerificationButton({
         <p className="mt-1">NICE 휴대폰 본인확인 결과에서 만 19세 이상 여부만 판정하며, 성명·생년월일·휴대폰번호·CI/DI 등 원본 인증정보는 운보다 DB에 저장하지 않습니다.</p>
       </details>
       {conversionReturnTo && message && message.type !== "success" && (
-        <button type="button" onClick={()=>window.location.reload()} className="mt-3 text-xs font-semibold text-stone-700 underline">인증 상태 다시 확인하기</button>
+        <button type="button" onClick={()=>window.location.reload()} className="ub-action-card ub-action-card--compact mt-3">인증 상태 다시 확인하기</button>
       )}
       {message && (
         <p className={`mt-3 text-xs leading-5 ${message.type === "success" ? "text-emerald-700" : message.type === "info" ? "text-stone-600" : "text-red-600"}`}>

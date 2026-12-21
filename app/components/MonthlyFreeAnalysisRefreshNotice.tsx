@@ -141,7 +141,7 @@ export default function MonthlyFreeAnalysisRefreshNotice({ profileId, surface }:
           </div>
           <Link
             href={`/result?profileId=${encodeURIComponent(profileId)}`}
-            className="shrink-0 text-sm font-semibold text-stone-800 underline decoration-stone-400 underline-offset-4"
+            className="ub-action-card ub-action-card--compact shrink-0"
           >
             무료 분석에서 확인하기
           </Link>

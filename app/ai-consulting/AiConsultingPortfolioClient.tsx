@@ -604,7 +604,7 @@ export default function AiConsultingPortfolioClient({
                         <button
                           type="button"
                           onClick={() => setShowAllAnalyses((value) => !value)}
-                          className="shrink-0 text-xs font-bold text-[#5e4bd1] underline decoration-[#c8c0ff] underline-offset-4"
+                          className="ub-action-card ub-action-card--compact shrink-0"
                           aria-expanded={showAllAnalyses}
                         >
                           {showAllAnalyses ? "접기" : `전체 보기 · +${hiddenAnalysisCount}개`}
@@ -739,7 +739,7 @@ export default function AiConsultingPortfolioClient({
                   : "mb-4 rounded-2xl border border-[#d8d3ff] bg-[#f3f1ff] px-4 py-4 text-sm leading-6 text-[#40359a]"}>
                   <p>{routingNotice.message}</p>
                   {routingNotice.kind === "outside" ? (
-                    <Link href="/deep-analysis" className="mt-3 inline-flex font-bold underline underline-offset-4">
+                    <Link href="/deep-analysis" className="ub-action-card mt-3 inline-flex">
                       관련 심층 분석 둘러보기
                     </Link>
                   ) : null}
@@ -823,7 +823,7 @@ export default function AiConsultingPortfolioClient({
                                   setMemoryDraftContent(message.content.slice(0, 300));
                                   setMemoryDraftKind(inferCustomerMemoryKind(message.content));
                                 }}
-                                className="text-xs font-semibold text-slate-600 underline underline-offset-4"
+                                className="ub-action-card ub-action-card--compact"
                               >
                                 다음 상담에서도 기억하기
                               </button>
@@ -963,9 +963,9 @@ export default function AiConsultingPortfolioClient({
                             <p className="mt-1 text-[11px] text-slate-400">마지막 업데이트 {formatRecentActivity(memory.updatedAt) ?? "기록됨"}</p>
                           </div>
                           {!isPreview ? (
-                            <div className="flex shrink-0 items-center gap-3 self-start">
-                              <button type="button" onClick={() => { setEditingMemoryId(memory.id); setEditingMemoryContent(memory.content); }} className="text-xs font-semibold text-[#5e4bd1] underline underline-offset-4">상황이 바뀌었어요</button>
-                              <button type="button" onClick={() => void deleteMemory(memory)} disabled={deletingMemoryId === memory.id} className="text-xs font-semibold text-slate-500 underline underline-offset-4 disabled:opacity-50">{deletingMemoryId === memory.id ? "삭제 중" : "삭제"}</button>
+                            <div className="flex max-w-full flex-wrap items-center gap-2 self-start sm:shrink-0">
+                              <button type="button" onClick={() => { setEditingMemoryId(memory.id); setEditingMemoryContent(memory.content); }} className="ub-action-card ub-action-card--compact">상황이 바뀌었어요</button>
+                              <button type="button" onClick={() => void deleteMemory(memory)} disabled={deletingMemoryId === memory.id} className="ub-action-card ub-action-card--compact ub-action-card--danger disabled:opacity-50">{deletingMemoryId === memory.id ? "삭제 중" : "삭제"}</button>
                             </div>
                           ) : <span className="shrink-0 text-xs font-semibold text-slate-500">미리보기</span>}
                         </>

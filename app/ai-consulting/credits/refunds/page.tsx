@@ -41,7 +41,7 @@ function statusDetails(status:string|null):string|null {
 }
 export default async function AiCreditRefundsPage({searchParams}:{searchParams:Promise<{profileId?:string}>}) {
   const user=await getCurrentUser();
-  if(!user)return <main className="mx-auto max-w-2xl p-6"><h1 className="text-2xl font-bold">로그인이 필요합니다.</h1><Link href="/auth/login?returnTo=%2Fai-consulting%2Fcredits%2Frefunds" className="mt-4 inline-block underline">로그인하기</Link></main>;
+  if(!user)return <main className="mx-auto max-w-2xl p-6"><h1 className="text-2xl font-bold">로그인이 필요합니다.</h1><Link href="/auth/login?returnTo=%2Fai-consulting%2Fcredits%2Frefunds" className="ub-action-card mt-4 inline-block">로그인하기</Link></main>;
   const {profileId}=await searchParams;
   const profile=profileId?await getUserProfile(profileId,user.id).catch(()=>null):await getActiveProfile(user.id).catch(()=>null);
   if(!profile)return <main className="mx-auto max-w-2xl p-6">분석 대상 프로필을 확인하지 못했습니다.</main>;
@@ -114,11 +114,11 @@ export default async function AiCreditRefundsPage({searchParams}:{searchParams:P
               ?<div className="mt-4"><RefundCreditButton profileId={profile.id} purchaseId={lot.purchaseId} quantity={lot.available} amount={amount}/></div>
               :null}
             {lot.refundId&&lot.refundStatus!=="COMPLETED"&&lot.refundStatus!=="MANUAL_BANK_PAID"
-              ?<Link href="/support" className="mt-3 inline-block text-sm font-bold text-[#5143b0] underline">환불 진행 상황 문의 →</Link>:null}
+              ?<Link href="/support" className="ub-action-card ub-action-card--compact mt-3 inline-block">환불 진행 상황 문의 →</Link>:null}
           </section>;
         })}</div>}
       <p className="mt-6 text-xs leading-6 text-slate-600">환불 신청된 질문권은 결제 취소 결과가 확정될 때까지 사용이 보류됩니다. 카드 취소가 불가능하면 고객지원센터에서 대체 환불을 안내합니다. 이용기간 만료 이후 법령상 환불·구제 권리는 별도 확인합니다.</p>
-      <Link href="/support" className="mt-3 inline-block text-sm font-bold text-[#5143b0] underline">환불 문의 및 예외 처리 →</Link>
+      <Link href="/support" className="ub-action-card mt-3 inline-block">환불 문의 및 예외 처리 →</Link>
     </div>
   </main>;
 }

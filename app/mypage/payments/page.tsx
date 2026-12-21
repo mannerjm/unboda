@@ -61,7 +61,7 @@ export default async function AccountPaymentHistoryPage({ searchParams }: {
     <AppShell activeProfileId={activeProfile?.id ?? null}>
       <main className="min-h-screen bg-[#f5f7fc] px-5 py-10 text-slate-900 sm:px-8 sm:py-14">
         <div className="mx-auto w-full max-w-3xl">
-          <Link href="/mypage#payment-history-heading" className="text-sm font-semibold text-[#5e4bd1] underline underline-offset-4">← 마이페이지로</Link>
+          <Link href="/mypage#payment-history-heading" className="ub-action-card">← 마이페이지로</Link>
           <header className="mt-6 rounded-3xl border border-[#dce1ef] bg-white px-6 py-7 shadow-sm sm:px-8">
             <p className="text-xs font-bold tracking-[0.18em] text-[#5e4bd1]">PAYMENT HISTORY</p>
             <h1 className="mt-2 text-3xl font-extrabold">전체 결제 내역</h1>
@@ -105,7 +105,7 @@ export default async function AccountPaymentHistoryPage({ searchParams }: {
               </label>
               <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
                 <button type="submit" className="rounded-xl bg-[#171a3d] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-[#272b55] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6f5ce7]">조회하기</button>
-                <Link href="/mypage/payments" className="text-sm font-semibold text-[#5e4bd1] underline underline-offset-4">조건 초기화</Link>
+                <Link href="/mypage/payments" className="ub-action-card ub-action-card--compact">조건 초기화</Link>
               </div>
             </form>
           </section>
@@ -146,7 +146,7 @@ export default async function AccountPaymentHistoryPage({ searchParams }: {
             ) : (
               <div className="mt-5 rounded-xl bg-[#f7f8fc] px-4 py-8 text-center">
                 <p className="font-semibold text-slate-800">조건에 맞는 결제 내역이 없습니다.</p>
-                <Link href="/mypage/payments" className="mt-3 inline-flex text-sm font-semibold text-[#5e4bd1] underline underline-offset-4">전체 결제 내역 보기</Link>
+                <Link href="/mypage/payments" className="ub-action-card mt-3 inline-flex">전체 결제 내역 보기</Link>
               </div>
             )}
             {history.totalPages > 1 ? (

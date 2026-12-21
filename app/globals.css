@@ -218,3 +218,129 @@ body {
   [data-ai-composer="portfolio-sticky"] button[type="submit"] svg { flex-shrink: 0; }
   .grid.grid-cols-4.gap-2[class~="sm:gap-4"] > div { min-width: 0; overflow-wrap: anywhere; }
 }
+
+/*
+ * Customer action cards: a single opt-in treatment for former underlined
+ * destinations and controls. Keep their native anchors/buttons, destinations,
+ * disabled states, consent behavior and handlers unchanged.
+ */
+.ub-action-card {
+  --ub-action-ink: #50317f;
+  --ub-action-bg: #f8f4ff;
+  --ub-action-border: #cbb9e5;
+  --ub-action-hover: #efe6fc;
+  --ub-action-hover-border: #a98bda;
+  --ub-action-focus: #7548c3;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .375rem;
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 44px;
+  padding: .625rem .875rem;
+  border: 1px solid var(--ub-action-border);
+  border-radius: .75rem;
+  background: var(--ub-action-bg);
+  color: var(--ub-action-ink);
+  box-shadow: 0 1px 3px rgb(66 38 103 / .08);
+  font-size: .875rem;
+  font-weight: 700;
+  line-height: 1.45;
+  text-align: center;
+  text-decoration: none;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  transition: background-color .15s ease, border-color .15s ease, box-shadow .15s ease;
+}
+
+/* Dense conversation/account controls and small inline policy or credit links. */
+.ub-action-card--compact {
+  min-height: 36px;
+  padding: .375rem .625rem;
+  border-radius: .625rem;
+  font-size: .8125rem;
+}
+.ub-action-card--inline {
+  min-height: 28px;
+  margin-block: .125rem;
+  padding: .2rem .5rem;
+  border-radius: .5rem;
+  font-size: .8125rem;
+  vertical-align: middle;
+}
+
+.ub-action-card--block {
+  display: flex;
+  width: 100%;
+}
+.ub-action-card--feature {
+  --ub-action-bg: linear-gradient(120deg, #fbf8ff, #f0e8fc);
+  display: flex;
+  justify-content: flex-start;
+  width: 100%;
+  min-height: 52px;
+  padding: .75rem 1rem;
+  border-radius: .875rem;
+  text-align: start;
+  font-size: .9375rem;
+  box-shadow: 0 3px 9px rgb(66 38 103 / .08);
+}
+
+.ub-action-card--neutral {
+  --ub-action-ink: #37455e;
+  --ub-action-bg: #f7f8fc;
+  --ub-action-border: #cbd3e1;
+  --ub-action-hover: #eef0f6;
+  --ub-action-hover-border: #9ca9c0;
+}
+.ub-action-card--danger {
+  --ub-action-ink: #a02b3d;
+  --ub-action-bg: #fff4f4;
+  --ub-action-border: #e8b0b8;
+  --ub-action-hover: #fce4e8;
+  --ub-action-hover-border: #cc7785;
+  --ub-action-focus: #b83347;
+}
+.ub-action-card--inverse {
+  --ub-action-ink: #f3edff;
+  --ub-action-bg: #302747;
+  --ub-action-border: #8a78b3;
+  --ub-action-hover: #42345f;
+  --ub-action-hover-border: #bba8f1;
+  --ub-action-focus: #d4c0ff;
+}
+
+@media (hover: hover) {
+  .ub-action-card:hover:not(:disabled):not([aria-disabled="true"]) {
+    background: var(--ub-action-hover);
+    border-color: var(--ub-action-hover-border);
+    color: var(--ub-action-ink);
+    text-decoration: none;
+    box-shadow: 0 3px 9px rgb(66 38 103 / .12);
+  }
+}
+.ub-action-card:focus-visible {
+  outline: 2px solid var(--ub-action-focus);
+  outline-offset: 2px;
+}
+.ub-action-card:active:not(:disabled):not([aria-disabled="true"]) {
+  background: var(--ub-action-hover);
+  border-color: var(--ub-action-hover-border);
+  box-shadow: inset 0 1px 2px rgb(66 38 103 / .10);
+}
+.ub-action-card:disabled,
+.ub-action-card[aria-disabled="true"] {
+  cursor: not-allowed;
+  opacity: .55;
+  box-shadow: none;
+}
+@media (max-width: 639px) {
+  .ub-action-card--compact { min-height: 38px; }
+  .ub-action-card--inline { min-height: 30px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ub-action-card { transition: none; }
+}

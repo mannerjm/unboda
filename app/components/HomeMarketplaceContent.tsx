@@ -170,7 +170,7 @@ export default function HomeMarketplaceContent({ copy, profileLabel, statusLabel
             <Link href={copy.primaryHref} className="mt-4 inline-flex min-h-12 items-center justify-center rounded-full bg-[linear-gradient(110deg,#9c62f4,#7539d4)] px-5 py-2.5 text-[13px] font-black text-white shadow-[0_7px_18px_rgba(107,57,195,.24)] transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6d36ba] focus-visible:ring-offset-2 sm:px-6">
               {copy.primary}
             </Link>
-            <div><Link href={copy.secondaryHref} className="mt-2 inline-block text-[11px] font-semibold text-[#765b92] underline underline-offset-2 hover:text-[#6a35c2]">{copy.secondary}</Link></div>
+            <div><Link href={copy.secondaryHref} className="ub-action-card ub-action-card--compact mt-2 inline-block">{copy.secondary}</Link></div>
           </div>
           <CalendarArt />
         </div>

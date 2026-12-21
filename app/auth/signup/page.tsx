@@ -236,7 +236,7 @@ function SignupPageContent() {
                   onChange={(e) => setTermsAccepted(e.target.checked)}
                   className="mt-1 h-5 w-5 shrink-0 accent-[#6f5ce7] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6f5ce7]"
                 />
-                <span><Link href="/terms" className="font-semibold text-[#11162d] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6f5ce7]">이용약관</Link>에 동의합니다.</span>
+                <span><Link href="/terms" className="ub-action-card ub-action-card--inline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6f5ce7]">이용약관</Link>에 동의합니다.</span>
               </label>
             </fieldset>
 
@@ -265,7 +265,7 @@ function SignupPageContent() {
 
             <Link
               href={`/auth/login?returnTo=${encodeURIComponent(safeReturnTo)}${isGuestOrigin ? `&origin=${encodeURIComponent(origin)}` : ""}`}
-              className="mt-3 inline-block text-sm font-bold text-[#11162d] underline"
+              className="ub-action-card mt-3 inline-block"
             >
               로그인하기
             </Link>

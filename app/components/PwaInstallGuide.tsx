@@ -42,7 +42,7 @@ export default function PwaInstallGuide() {
     {helpOpen ? <div className="mt-3 border-t border-white/15 pt-3 text-xs leading-6 text-[#dad6f6]">
       {isIos ? "iPhone Safari에서 공유 버튼을 누른 후 ‘홈 화면에 추가’를 선택하세요. 다른 브라우저에서는 Safari로 열어 주세요."
         : "Chrome 메뉴(⋮)에서 ‘앱 설치’ 또는 ‘홈 화면에 추가’를 선택하세요. 브라우저에 따라 메뉴 이름이 다를 수 있습니다."}
-      <button type="button" onClick={() => setHelpOpen(false)} className="ml-3 font-bold text-white underline">닫기</button>
+      <button type="button" onClick={() => setHelpOpen(false)} className="ub-action-card ub-action-card--compact ub-action-card--inverse ml-3">닫기</button>
     </div> : null}
   </div>;
 }

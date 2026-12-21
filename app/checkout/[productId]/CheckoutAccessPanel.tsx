@@ -357,7 +357,7 @@ export default function CheckoutAccessPanel({
                 <div className="mt-3 rounded-xl border border-[#e0e4f0] bg-[#f8f9fd] px-4 py-3">
                   <p className="text-sm font-bold text-[#11162d]">구매 전 확인해 주세요</p>
                   <p className="mt-1 text-sm leading-6 text-slate-700">결제 후 개인화 리포트 생성이 시작됩니다. 콘텐츠 제공이 시작된 뒤에는 법정 요건에 따라 단순 변심에 따른 청약철회가 제한될 수 있습니다.</p>
-                  <Link href="/refund" className="mt-2 inline-flex text-sm font-semibold text-[#5e4bd1] underline underline-offset-4">환불·취소·청약철회 정책 자세히 보기 →</Link>
+                  <Link href="/refund" className="ub-action-card mt-2 inline-flex">환불·취소·청약철회 정책 자세히 보기 →</Link>
                 </div>
                 <label className="mt-5 flex items-start gap-3 text-sm leading-6 text-slate-700">
                   <input ref={acknowledgementRef} type="checkbox" checked={immediateGenerationAcknowledged} onChange={(event) => setImmediateGenerationAcknowledged(event.target.checked)} className="mt-1 h-5 w-5 shrink-0 accent-[#6f5ce7] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6f5ce7]" />

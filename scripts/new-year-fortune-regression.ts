@@ -17,13 +17,13 @@ for(const [anchorDate,year] of [["2026-10-31",2026],["2026-11-01",2027],["2026-1
 }
 assert.equal(buildReferencePeriodSnapshot({productId:"annual-next",anchorDate:"2027-01-01"})?.referenceYear,2028);
 assert.equal(newYearTargetYear({year:2027,month:1}),2027);
-assert.equal(getProductPricing("new-year-fortune").amount,29900);
+assert.equal(getProductPricing("new-year-fortune").amount,14900);
 assert.deepEqual(getPeriodAnalysisStrategy("new-year-fortune")?.timelineSpec.labels,NEW_YEAR_MONTHS);
 assert.equal(NEW_YEAR_MONTHS.length,12);
 assert.equal(NEW_YEAR_DOMAINS.length,8);
 const purchasable = resolveLaunchPurchasableProduct("new-year-fortune");
 assert(purchasable.ok);
-assert.equal(purchasable.amount,29900);
+assert.equal(purchasable.amount,14900);
 assert.equal(purchasable.productId,"new-year-fortune");
 
 const base: ProfileDto = {

@@ -1,4 +1,5 @@
 "use client";
+import ProductPrice from "@/app/components/ProductPrice";
 import Link from "next/link";
 import { calculateWeightedElements } from "../lib/elements";
 import { createContext, startTransition, Suspense, useContext, useEffect, useState } from "react";
@@ -1652,7 +1653,7 @@ h3: ({ children }) => {
 
       <div className="mt-auto flex items-end justify-between gap-3 pt-5">
         <p className="text-xs font-medium text-stone-500">
-          {getProductPricing(product.id).amount.toLocaleString("ko-KR")}원
+          <ProductPrice price={getProductPricing(product.id)}/>
         </p>
         <p className="text-sm font-semibold text-stone-900">
   {isPrimaryRecommendation

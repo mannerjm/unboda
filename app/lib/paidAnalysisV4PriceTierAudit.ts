@@ -124,8 +124,8 @@ export function auditPaidAnalysisV4PriceTiers(): PaidAnalysisV4PriceTierAuditRep
 
     pushIf(
       errors,
-      pricing.amount !== LAUNCH_V1_FAMILY_PRICES[pricing.family],
-      `${productId}: ${pricing.family} 가격이 Launch V1 기준과 다릅니다.`,
+      pricing.previousAmount !== LAUNCH_V1_FAMILY_PRICES[pricing.family] || pricing.amount > pricing.previousAmount || pricing.amount <= 0,
+      `${productId}: ${pricing.family} 기존 가격 기준 또는 현재 판매가가 올바르지 않습니다.`,
     );
 
     if (specialization.kind === "none") {

@@ -1,3 +1,4 @@
+import ProductPrice from "@/app/components/ProductPrice";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -78,7 +79,7 @@ export default async function CompatibilityPublicGuidePage({ params }: GuidePage
           <h1 className="mt-4 text-3xl font-black leading-tight tracking-[-0.04em] sm:text-4xl">{product.title}</h1>
           <p className="mt-5 max-w-3xl text-[15px] leading-8 text-slate-200">{product.description}</p>
           <div className="mt-6 flex flex-wrap items-center gap-3">
-            <span className="rounded-full border border-white/20 bg-white/10 px-4 py-2 text-sm font-semibold text-white">상품 가격 · {product.amount.toLocaleString("ko-KR")}원</span>
+            <span className="rounded-full border border-white/20 bg-white/10 px-4 py-2 text-sm font-semibold text-white">상품 가격 · <ProductPrice price={product} dark/></span>
             <span className="rounded-full border border-white/15 bg-white/5 px-4 py-2 text-xs font-semibold text-slate-200">상품 설명은 로그인 없이 확인 가능</span>
           </div>
         </header>

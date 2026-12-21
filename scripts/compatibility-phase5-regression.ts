@@ -113,7 +113,7 @@ for (const product of [
   COMPATIBILITY_FAMILY_SIBLING_PRODUCT,
   COMPATIBILITY_FAMILY_OTHER_PRODUCT,
 ]) {
-  assert(product.amount === 19_900, `${product.id} price must stay 19,900 KRW`);
+  assert(product.amount === 12_900 && product.previousAmount === 19_900, `${product.id} price must be 12,900 KRW`);
 }
 assert(COMPATIBILITY_ROMANTIC_PRODUCT_ID === "compatibility-romantic", "romantic product id changed");
 assert(COMPATIBILITY_FAMILY_PARENT_CHILD_PRODUCT_ID === "compatibility-family-parent-child", "parent-child product id changed");

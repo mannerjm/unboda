@@ -30,7 +30,7 @@ assert.equal(COMPATIBILITY_INTEREST_CARDS.filter(p=>p.title === "가족 궁합")
 for (const p of COMPATIBILITY_INTEREST_CARDS) {
   const spec = getSpecialAnalysisProduct(p.productId);
   const photo = PREMIUM_PRODUCT_PHOTOS[p.photoId];
-  assert.equal(spec?.amount, 19_900);
+  assert.equal(spec?.amount, 12_900);
   assert.ok(photo?.src.startsWith("/images/premium/"));
   assert.ok(statSync("public" + photo.src).size > 7500);
   assert.ok(getCompatibilityInterestCard(p.productId));
@@ -59,7 +59,7 @@ assert.ok(html.includes("/special-analysis/compatibility/family/parent-child#fam
 assert.ok(!html.includes("궁합 상품 저장") && !html.includes("현재 회차 미보유")
   && !html.includes("관심 저장됨") && !html.includes("분석 자세히 보기 →"),
   "Saved cards must show only detail/remove actions without extra badges or arrows");
-assert.ok(html.includes("19,900원") && html.includes("전체 관심 분석"));
+assert.ok(html.includes("19,900원") && html.includes("12,900원") && html.includes("전체 관심 분석"));
 assert.equal((html.match(/최근 저장한 관심 분석/g) ?? []).length, 0, "No duplicate featured item");
 const save = renderToStaticMarkup(<CompatibilityInterestSaveButton productId={COMPATIBILITY_INTEREST_CARDS[0].productId} initialSaved={false} authenticated hasActiveProfile />);
 const saved = renderToStaticMarkup(<CompatibilityInterestSaveButton productId={COMPATIBILITY_INTEREST_CARDS[0].productId} initialSaved authenticated hasActiveProfile />);

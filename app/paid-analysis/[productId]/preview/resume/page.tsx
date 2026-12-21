@@ -1,3 +1,4 @@
+import ProductPrice from "@/app/components/ProductPrice";
 import type {Metadata} from "next";
 import {notFound,redirect} from "next/navigation";
 import {getCurrentUser} from "../../../../lib/supabase/auth";
@@ -35,7 +36,7 @@ export default async function PublicGuestResumePage({params}:{params:Promise<{pr
  if(intent&&active&&matchesActiveGuestBirth(intent,active)){const href=buildPublicConversionMemberPreviewHref(productId,active.id);if(href)redirect(href);}
  const firstReview=Boolean(intent&&token&&planProductionFirstProfile(intent,owned,active,true,undefined,new Date(),"public").ok);
  return <main className="mx-auto max-w-lg space-y-4 px-4 py-10 text-[#382052]">
-  <section className="space-y-3 rounded-2xl border border-[#e5dcef] bg-[#f0e5fc] p-5"><div className="flex items-center justify-between gap-2"><h1 className="text-xl font-black">{model.title}</h1><p className="font-black">{model.amount.toLocaleString("ko-KR")}원</p></div>{firstReview&&intent?<><p className="font-bold">{intent.draft.label}님의 사주</p><p className="text-sm">{intent.draft.calendarType} {intent.draft.birthDate} · {intent.draft.birthTimeKnown?intent.draft.birthTime:"태어난 시간 모름"}</p></>:null}</section>
+  <section className="space-y-3 rounded-2xl border border-[#e5dcef] bg-[#f0e5fc] p-5"><div className="flex items-center justify-between gap-2"><h1 className="text-xl font-black">{model.title}</h1><p className="font-black"><ProductPrice productId={model.id} amount={model.amount}/></p></div>{firstReview&&intent?<><p className="font-bold">{intent.draft.label}님의 사주</p><p className="text-sm">{intent.draft.calendarType} {intent.draft.birthDate} · {intent.draft.birthTimeKnown?intent.draft.birthTime:"태어난 시간 모름"}</p></>:null}</section>
   {firstReview&&token?<ConversionFirstProfileReview productId={productId} revision={guestPreviewRevision(token)} register={registerPublicFirstProfile}/>:<section className="space-y-3 rounded-2xl border p-5"><p>{owned.length?"기존 사주는 변경하지 않아요. 등록된 사주를 확인하고 상품에서 구매를 계속해 주세요.":"임시 사주를 복원하지 못했어요. 같은 계정으로 인증했는지 확인해 주세요. 임시 보관 시간이 지났다면 마이페이지에서 사주를 등록할 수 있어요."}</p><a className="block rounded-xl border p-3 text-center font-bold" href="/mypage">마이페이지에서 사주 확인</a></section>}
   <a className="block text-center text-sm font-bold" href={model.canonicalPath}>상품으로 돌아가기</a>
  </main>;

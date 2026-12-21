@@ -1,4 +1,5 @@
 "use client";
+import ProductPrice from "@/app/components/ProductPrice";
 
 import Image from "next/image";
 import Link from "next/link";
@@ -118,7 +119,7 @@ export default function CustomerFirstPremiumDetail({
 
   const previewLink = state === "not_purchased" ? conversionPreviewHref : undefined;
   const href = previewLink ?? getPremiumAnalysisHref(product.id, state, profileId);
-  const price = getProductPricing(product.id).amount.toLocaleString("ko-KR") + "원";
+  const price = getProductPricing(product.id);
   const [currentYear, currentMonth] = getKoreaEvaluationDate().split("-").map(Number);
   const seasonalYear = product.id === "new-year-fortune" ? newYearYear ?? newYearTargetYear({year:currentYear,month:currentMonth}) : null;
   const artwork = seasonalYear ? getNewYearArtwork(seasonalYear) : null;
@@ -186,7 +187,7 @@ export default function CustomerFirstPremiumDetail({
               {seasonalYear ? "돈과 일, 새로운 인연부터 1월부터 12월까지. 내 사주로 새해의 흐름과 준비할 일을 알아보세요." : <>{description}</>}
             </p>
             <p className="mt-6 text-sm font-bold text-[#6c5687]">
-              {seasonalYear ? "나만의 1년 운세" : "개인화 사주 심층 분석"} <span aria-hidden="true">·</span> <strong className="text-lg font-black text-[#39224f]">{price}</strong>
+              {seasonalYear ? "나만의 1년 운세" : "개인화 사주 심층 분석"} <span aria-hidden="true">·</span> <strong className="text-lg font-black text-[#39224f]"><ProductPrice price={price}/></strong>
             </p>
             {seasonalYear && state === "not_purchased" && isNewYearSalePending(product.id, newYearCheckoutAllowed) ? <p className="mt-2 text-xs font-semibold text-[#975a33]">정식 판매 준비 중</p> : null}
           </div>
@@ -289,7 +290,7 @@ export default function CustomerFirstPremiumDetail({
           <div className="mt-5 grid items-center gap-4 sm:grid-cols-[auto_minmax(0,1fr)] sm:gap-6">
             <div>
               <p className="text-xs font-semibold text-[#77678a]">{displayTitle}</p>
-              <p className="mt-1 text-2xl font-black text-[#39234f]">{price}</p>
+              <p className="mt-1 text-2xl font-black text-[#39234f]"><ProductPrice price={price}/></p>
             </div>
             <div className="flex w-full min-w-0 flex-col gap-2">
               {state === "not_purchased" && isNewYearSalePending(product.id, newYearCheckoutAllowed) ? (

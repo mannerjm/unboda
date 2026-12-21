@@ -1,3 +1,4 @@
+import ProductPrice from "@/app/components/ProductPrice";
 import React from "react";
 
 import type {MemberPreviewAction} from "../../lib/purchaseConversion/memberPreviewContract";
@@ -11,7 +12,6 @@ import { ConversionLegacyStory } from "./ConversionLegacyStory";
 import { getConversionTeacher } from "../../lib/purchaseConversion/teacherPresentation";
 import type { ConversionDesignModel } from "../../lib/purchaseConversion/designModel";
 
-const formatPrice=(amount:number)=>amount.toLocaleString("ko-KR")+"원";
 const frame="mx-auto w-full max-w-[760px] lg:max-w-[836px] min-w-0 rounded-3xl border border-[#e8dcf5] bg-[#fcf9ff] text-[#2e2044] shadow-sm";
 /** Shared storefront presentation. Only the explicitly isolated pilot supplies a navigation destination. */
 export function ConversionIntroDesign({model,pilotPreviewHref,pilotCatalogHref,birthEntry,beforePurchase,publicAction,headingLevel="h1"}:{model:ConversionDesignModel;pilotPreviewHref?:string;pilotCatalogHref?:string;birthEntry?:React.ReactNode;beforePurchase?:React.ReactNode;publicAction?:{eyebrow:string;heading:string;description:string};headingLevel?:"h1"|"h2"}) {
@@ -32,7 +32,7 @@ export function ConversionIntroDesign({model,pilotPreviewHref,pilotCatalogHref,b
         <Heading className="break-keep text-xl font-black leading-tight sm:text-3xl">{model.question}</Heading>
         <p className="break-keep text-sm leading-6 text-[#eee4fa]">{model.description}</p>
         <p className="text-sm text-[#e2c8ff]">{model.title}</p>
-        <p data-conversion-price="hero" className="text-2xl font-black tabular-nums text-[#ffe6a1] sm:text-3xl">{formatPrice(model.amount)}</p>
+        <p data-conversion-price="hero" className="text-2xl font-black tabular-nums text-[#ffe6a1] sm:text-3xl"><ProductPrice productId={model.id} amount={model.amount} dark/></p>
       </div>
     </header>
     <div className="space-y-3 pt-3 sm:space-y-4 sm:pt-4">
@@ -79,6 +79,6 @@ export function ConversionPreviewDesign({model,activeProfile,pilotIntroHref,conf
       <section aria-label="풀이 미리보기" className="space-y-3"><h2 className="text-lg font-black"><span className="mr-2 inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#7040ac] text-sm text-white">2</span>풀이 미리보기</h2><ConversionLockedTopics model={model} owned={owned}/></section>
 
     </div>
-    <ConversionPurchaseBar amount={model.amount} onPurchase={purchaseAction} pending={purchasePending} notice={purchaseNotice} owned={owned} ownedHref={ownedHref}/>
+    <ConversionPurchaseBar productId={model.id} amount={model.amount} onPurchase={purchaseAction} pending={purchasePending} notice={purchaseNotice} owned={owned} ownedHref={ownedHref}/>
   </article>;
 }

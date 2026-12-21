@@ -1,3 +1,4 @@
+import { buildPriceComparison, type PriceComparison } from "./priceComparison";
 import {
   getCanonicalPremiumProductId,
   getPremiumProduct,
@@ -16,15 +17,15 @@ export type ProductPricingSource =
   | "registry-core-fallback"
   | "special-analysis-explicit";
 
-export type ProductPricing = {
+export type ProductPricing = PriceComparison & {
   productId: string;
   family: PricingFamily;
-  amount: number;
   currency: "KRW";
   source: ProductPricingSource;
   entryExperimentEligible: boolean;
 };
 
+// Previous publicly displayed catalogue prices; kept as a comparison baseline.
 export const LAUNCH_V1_FAMILY_PRICES: Readonly<Record<PricingFamily, number>> = {
   CORE: 9900,
   DEEP: 16900,
@@ -60,6 +61,20 @@ const ENTRY_EXPERIMENT_PRODUCTS = new Set([
   "monthly-next",
 ]);
 
+const CURRENT_LAUNCH_FAMILY_PRICES: Readonly<Record<PricingFamily, number>> = {
+  CORE: 6900,
+  DEEP: 11900,
+  LONG_RANGE: 19900,
+  SIGNATURE: 24900,
+};
+
+function getLaunchSaleAmount(productId: string, family: PricingFamily): number {
+  if (ENTRY_EXPERIMENT_PRODUCTS.has(productId)) return 4900;
+  if (productId === "yearly-current" || productId === "annual-next") return 12900;
+  if (productId === "new-year-fortune") return 14900;
+  return CURRENT_LAUNCH_FAMILY_PRICES[family];
+}
+
 function getLaunchProductFamily(productId: string): PricingFamily {
   if (LAUNCH_V1_SIGNATURE_PRODUCTS.has(productId)) {
     return "SIGNATURE";
@@ -94,7 +109,10 @@ export function getProductPricing(productId: string): ProductPricing {
   return {
     productId: canonicalProductId,
     family,
-    amount: LAUNCH_V1_FAMILY_PRICES[family],
+    ...buildPriceComparison(
+      LAUNCH_V1_FAMILY_PRICES[family],
+      isLaunchProduct ? getLaunchSaleAmount(canonicalProductId, family) : LAUNCH_V1_FAMILY_PRICES[family],
+    ),
     currency: "KRW",
     source: isLaunchProduct
       ? family === "CORE"

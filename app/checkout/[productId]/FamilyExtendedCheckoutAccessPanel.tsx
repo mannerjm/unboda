@@ -1,4 +1,6 @@
 "use client";
+import type { PriceComparison } from "@/app/lib/priceComparison";
+import ProductPrice from "@/app/components/ProductPrice";
 import { CompatibilityConfirmationPanel } from "./CompatibilityConfirmationPanel";
 import { getTossCheckoutClientKey } from "@/app/lib/toss/checkoutClient";
 
@@ -53,6 +55,7 @@ export default function FamilyExtendedCheckoutAccessPanel({
   productTitle,
   profileLabel,
   priceLabel,
+  price,
   editionLabel,
   freeAnalysisStatus,
   directSpecialPilot=false,
@@ -63,6 +66,7 @@ export default function FamilyExtendedCheckoutAccessPanel({
   productTitle: string;
   profileLabel?: string;
   priceLabel: string;
+  price?: PriceComparison;
   editionLabel?: string;
   freeAnalysisStatus?: ProfileFreeAnalysisStatus | null;
   directSpecialPilot?: boolean;
@@ -162,6 +166,7 @@ export default function FamilyExtendedCheckoutAccessPanel({
       const body = await response.json().catch(() => null) as { order?: { id: string; amount: number }; error?: string } | null;
       if (!response.ok || !body?.order) throw new Error(body?.error ?? `주문 생성에 실패했습니다. (${response.status})`);
 
+      if (price && body.order.amount !== price.amount) throw new Error("상품 가격이 변경되었습니다. 결제 화면을 새로고침해 주세요.");
       const toss = window.TossPayments(clientKey);
       await toss.payment({ customerKey: authState.user.id }).requestPayment({
         method: "CARD",
@@ -251,7 +256,7 @@ export default function FamilyExtendedCheckoutAccessPanel({
               <dl className="mt-4 space-y-2 text-sm leading-6 text-slate-700">
                 <div className="flex justify-between gap-4"><dt className="text-slate-500">상품</dt><dd className="text-right font-semibold">{productTitle}</dd></div>
                 <div className="flex justify-between gap-4"><dt className="text-slate-500">분석 대상</dt><dd className="text-right font-semibold">{profileLabel ?? "-"}</dd></div>
-                <div className="flex justify-between gap-4"><dt className="text-slate-500">결제 금액</dt><dd className="text-right font-semibold">{priceLabel}</dd></div>
+                <div className="flex justify-between gap-4"><dt className="text-slate-500">결제 금액</dt><dd className="text-right font-semibold">{price ? <ProductPrice price={price}/> : priceLabel}</dd></div>
                 {editionLabel ? <div className="flex justify-between gap-4"><dt className="text-slate-500">분석 기준</dt><dd className="text-right font-semibold">{editionLabel}</dd></div> : null}
               </dl>
               <p className="mt-5 text-sm font-semibold leading-6">결제가 승인되면 개인화 분석 생성이 즉시 시작되고 구매한 분석에 보관됩니다.</p>

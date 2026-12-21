@@ -35,7 +35,7 @@ const periodIds = listPeriodCatalogProducts().map((product) => product.id);
 if (periodIds.includes("monthly-12months") || periodIds.length !== 7) {
   throw new Error("Period Launch contract changed");
 }
-if (getProductPricing("money-leak-risk").amount !== 16900 || getProductPricing("career").amount !== 9900) {
+if (getProductPricing("money-leak-risk").amount !== 11900 || getProductPricing("career").amount !== 6900) {
   throw new Error("Topic pricing contract changed");
 }
 

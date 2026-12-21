@@ -441,7 +441,7 @@ async function check(name, run) {
     assert.equal(planMemberProfileSelection([self,spouse],PROFILE,productId).kind,"selected");
     const selfPrepared=await prepareDirectProductInput({userId:BUYER,profile:self,productId,anchorDate:"2026-12-05"});
     const spousePrepared=await prepareDirectProductInput({userId:BUYER,profile:spouse,productId,anchorDate:"2026-12-05"});
-    const price=resolveLaunchPurchasableProduct(productId);assert(price.ok);assert.equal(price.amount,9900);
+    const price=resolveLaunchPurchasableProduct(productId);assert(price.ok);assert.equal(price.amount,6900);
     assert.equal(selfPrepared.edition.editionKey,"YEAR:2026");
     assert.equal(spousePrepared.edition.editionKey,selfPrepared.edition.editionKey);
     const h=harness({resolveProduct:resolveLaunchPurchasableProduct,directEdition:ctx=>ctx.profileId===PROFILE?selfPrepared.edition:spousePrepared.edition});

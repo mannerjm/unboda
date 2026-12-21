@@ -1,4 +1,5 @@
 "use client";
+import ProductPrice from "@/app/components/ProductPrice";
 import { getReadablePaidQuestion } from "@/app/lib/premiumQuestionDisplay";
 
 import { useEffect, useMemo, useState } from "react";
@@ -137,8 +138,8 @@ function CatalogIcon({ name, className = "" }: { name: CatalogIconName; classNam
   return <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={className}>{paths[name]}</svg>;
 }
 
-function formatPrice(productId: string): string {
-  return `${getProductPricing(productId).amount.toLocaleString("ko-KR")}원`;
+function formatPrice(productId: string) {
+  return <ProductPrice price={getProductPricing(productId)}/>;
 }
 
 export default function PremiumCatalogSection({

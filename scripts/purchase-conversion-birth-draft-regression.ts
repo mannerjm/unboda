@@ -199,7 +199,7 @@ const checkoutEnv={CUSTOMER_ENTRY_PREPARE_ENABLED:"true",VERCEL_ENV:"preview",NE
 const reviewTime=now.getTime();
 const reviewState={userId:accountA,activeProfileId:self.id,profile:self,productId:"wealth",edition:{editionKey:"LIFETIME",referenceSnapshot:null,inputSnapshot:buildAnalysisInputSnapshot(self)},saleAllowed:true,accountEligible:true,alreadyOwned:false};
 const checkoutReview=issueConversionCheckoutReview(reviewState,checkoutEnv,reviewTime);assert(checkoutReview.ok);
-assert.equal(checkoutReview.amount,9900);
+assert.equal(checkoutReview.amount,6900);
 assert(!checkoutReview.confirmation.includes(self.birthDate)&&!checkoutReview.confirmation.includes(self.id)&&!checkoutReview.confirmation.includes(self.label));
 const confirmReview=(state:Parameters<typeof confirmConversionCheckoutReview>[0]=reviewState,env:Record<string,string|undefined>=checkoutEnv,token:unknown=checkoutReview.confirmation,time=reviewTime)=>confirmConversionCheckoutReview(state,env,token,time);
 assert.deepEqual(confirmReview(),{ok:true,checkoutHref:"/checkout/wealth?profileId="+self.id});

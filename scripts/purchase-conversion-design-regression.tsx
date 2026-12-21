@@ -20,14 +20,14 @@ for(const id of ["unknown-product","monthly-12months","money","", "__proto__"]) 
 assert.equal(buildConversionDesignModel("new-year-fortune"),null);
 assert.equal(buildConversionDesignModel("new-year-fortune",2028)?.title,"2028년 신년운세");
 const pilot=buildConversionDesignModel(CONVERSION_DESIGN_PILOT_ID)!;
-assert.equal(pilot.amount,9900);assert.equal(pilot.teacher,"금운");
+assert.equal(pilot.amount,6900);assert.equal(pilot.teacher,"금운");
 const intro=renderToStaticMarkup(<ConversionIntroDesign model={pilot}/>);
 const preview=renderToStaticMarkup(<ConversionPreviewDesign model={pilot}/>);
 assert(intro.includes("내 분석 미리보기")&&intro.includes("금운 선생님")&&intro.includes("wealth.png"));
 assert(intro.includes('data-conversion-hero="large"')&&intro.includes('data-conversion-price="hero"')&&intro.includes('data-conversion-preview-cta="true"')&&intro.includes('data-conversion-benefits="true"'));
 assert(intro.indexOf("data-conversion-hero")<intro.indexOf("data-conversion-teacher")&&intro.indexOf("data-conversion-legacy-story")<intro.indexOf("data-conversion-preview-cta"));
 assert(!intro.includes("내 분석 결과 결제하기")&&!intro.includes("사주팔자와 오행"));
-assert(preview.includes("사주팔자와 오행")&&preview.includes("결제하면 볼 수 있는 이야기")&&preview.includes("9,900원"));
+assert(preview.includes("사주팔자와 오행")&&preview.includes("결제하면 볼 수 있는 이야기")&&preview.includes("6,900원")&&preview.includes("9,900원"));
 assert(preview.includes("sticky bottom-0")&&preview.includes('data-conversion-locked-cover="true"'));
 assert(intro.includes("disabled")&&preview.includes("disabled"));
 assert(!/<form|<input/.test(intro));
@@ -317,7 +317,7 @@ for(const productId of ["wealth","money-shared-finance"]){
  const checkout="/checkout/"+productId+"?profileId="+syntheticSelf.id+"&source=conversion";
  assert.equal(getCustomerContinuation(checkout),checkout);
  const authMarkup=renderToStaticMarkup(<ConversionAuthContext returnTo={resume}/>);
- assert(authMarkup.includes("구매 진행 중")&&authMarkup.includes("9,900원"));
+ assert(authMarkup.includes("구매 진행 중")&&authMarkup.includes("6,900원")&&authMarkup.includes("9,900원"));
 }
 console.log("guest authentication return paths and range provenance: PASS");
 

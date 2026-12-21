@@ -1,10 +1,10 @@
 import { getProductPricing } from "../app/lib/productPricing";
 
 const expectedPricing = {
-  relationship: { family: "DEEP", amount: 16900 },
-  wealth: { family: "CORE", amount: 9900 },
-  "money-wealth-accumulation": { family: "DEEP", amount: 16900 },
-  "annual-current": { family: "LONG_RANGE", amount: 29900 },
+  relationship: { family: "CORE", amount: 6900 },
+  wealth: { family: "CORE", amount: 6900 },
+  "money-wealth-accumulation": { family: "CORE", amount: 6900 },
+  "annual-current": { family: "LONG_RANGE", amount: 12900 },
 } as const;
 
 for (const [productId, expected] of Object.entries(expectedPricing)) {
@@ -24,10 +24,10 @@ for (const [productId, expected] of Object.entries(expectedPricing)) {
 const entryPricing = getProductPricing("career-job-change");
 if (
   entryPricing.family !== "CORE"
-  || entryPricing.amount !== 9900
+  || entryPricing.amount !== 4900
   || !entryPricing.entryExperimentEligible
 ) {
-  throw new Error("Entry experiment candidates must resolve to CORE/9900 with metadata");
+  throw new Error("Entry experiment candidates must resolve to CORE/4900 with metadata");
 }
 
 let unknownProductRejected = false;

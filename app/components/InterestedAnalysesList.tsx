@@ -1,4 +1,5 @@
 "use client";
+import ProductPrice from "@/app/components/ProductPrice";
 
 import Image from "next/image";
 import Link from "next/link";
@@ -50,7 +51,7 @@ function getSavedCardDetails(item: SavedAnalysis) {
       description: item.compatibility.description,
       photoId: item.compatibility.photoId,
       photoLabel: item.compatibility.label,
-      price: special?.amount.toLocaleString("ko-KR") ?? "19,900",
+      price: special,
       href: item.compatibility.href,
       owned: false,
       compatibility: true,
@@ -63,7 +64,7 @@ function getSavedCardDetails(item: SavedAnalysis) {
     description: item.product.description,
     photoId: item.product.id,
     photoLabel: title,
-    price: getProductPricing(item.product.id).amount.toLocaleString("ko-KR"),
+    price: getProductPricing(item.product.id),
     // A bookmark opens the *same* product detail inside the existing
     // deep-analysis catalog, not a separate standalone purchase screen.
     href: item.currentState.ownsCurrentEdition
@@ -195,7 +196,7 @@ export default function InterestedAnalysesList({ analyses, profileId }: Interest
                     <span className="text-[11px] font-bold text-[#885cc2]">{details.category}</span>
                     <h3 className="mt-1 text-[16px] font-black leading-6 text-[#221638]">{details.title}</h3>
                     <p className="mt-1 line-clamp-2 text-xs leading-5 text-[#665b73]">{details.description}</p>
-                    <span className="mt-2 text-sm font-black text-[#221638]">{details.price}원</span>
+                    <span className="mt-2 text-sm font-black text-[#221638]"><ProductPrice price={details.price}/></span>
                   </div>
                 </div>
                 <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-[#eee6f5] pt-3">

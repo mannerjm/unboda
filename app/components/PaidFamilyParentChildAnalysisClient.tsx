@@ -1,4 +1,5 @@
 "use client";
+import ProductPrice from "@/app/components/ProductPrice";
 
 import type {ConversionChart} from "@/app/lib/purchaseConversion/chartPreview";
 import { useRouter } from "next/navigation";
@@ -364,7 +365,7 @@ export default function PaidFamilyParentChildAnalysisClient({
             </div>
             <div className="shrink-0 sm:text-right">
               <p className="text-xs font-medium text-slate-500">결제 금액</p>
-              <p className="mt-1 text-[22px] font-bold tracking-[-0.02em] text-[#11162d]">{COMPATIBILITY_FAMILY_PARENT_CHILD_PRODUCT.amount.toLocaleString("ko-KR")}원</p>
+              <p className="mt-1 text-[22px] font-bold tracking-[-0.02em] text-[#11162d]"><ProductPrice price={COMPATIBILITY_FAMILY_PARENT_CHILD_PRODUCT}/></p>
             </div>
           </div>
         </div>

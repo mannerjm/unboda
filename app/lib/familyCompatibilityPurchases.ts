@@ -133,6 +133,8 @@ export async function createFamilyParentChildPendingOrder(input: {
       analysisEditionKey,
     });
     if (existing?.status === "pending") {
+      // Never send a stale pre-price-change amount to checkout.
+      if (existing.amount !== resolved.amount) throw new DirectOrderChangedError();
       if(direct && !matchesDirectPendingOrder(direct,existing)) throw new DirectOrderChangedError();
       return existing;
     }

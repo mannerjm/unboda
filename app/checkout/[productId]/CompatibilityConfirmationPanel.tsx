@@ -1,4 +1,5 @@
 "use client";
+import ProductPrice from "@/app/components/ProductPrice";
 import {useState} from "react";
 type Person={label:string;birthDate:string;birthTimeKnown?:boolean|null;birthTime:string|null;calendarType:string;isLeapMonth:boolean;gender:string;workplaceRelation?:string};
 type Quote={token:string;summary:{mine:Person;partner:Person;relationship:string;userRole?:string;familyMemberRole?:string;amount:number;evaluationYear:number}};
@@ -26,7 +27,7 @@ export function CompatibilityConfirmationPanel({input,onToken,onReset}:{input:Re
       <p className="font-bold">상대방</p>{person(quote.summary.partner)}
       <p>관계: {relationLabels[quote.summary.relationship]??quote.summary.relationship}{quote.summary.partner.workplaceRelation?" · "+(relationLabels[quote.summary.partner.workplaceRelation]??quote.summary.partner.workplaceRelation):""}</p>
       {quote.summary.userRole?<p>내 역할: {relationLabels[quote.summary.userRole]??quote.summary.userRole} / 상대 역할: {relationLabels[quote.summary.familyMemberRole??""]??quote.summary.familyMemberRole}</p>:null}
-      <p>{quote.summary.evaluationYear}년 · {quote.summary.amount.toLocaleString("ko-KR")}원</p>
+      <p>{quote.summary.evaluationYear}년 · <ProductPrice productId={typeof input.productId==="string" ? input.productId : undefined} amount={quote.summary.amount}/></p>
       <button type="button" onClick={()=>onToken(quote.token)} className="rounded-xl bg-[#6f5ce7] px-4 py-2 font-bold text-white">위 두 사람의 정보를 확인했습니다</button>
     </div>:null}
   </div>;

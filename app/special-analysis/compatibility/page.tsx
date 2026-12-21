@@ -1,3 +1,4 @@
+import ProductPrice from "@/app/components/ProductPrice";
 import EditorialProductCover from "@/app/components/EditorialProductCover";
 import { getEditorialProductCover } from "@/app/lib/editorialProductCover";
 import Image from "next/image";
@@ -36,6 +37,7 @@ const compatibilityCards = [
     title: "연인·배우자 궁합",
     question: "서로 잘 맞는 점과 부딪히는 이유는 무엇일까요?",
     amount: COMPATIBILITY_ROMANTIC_PRODUCT.amount,
+    productId: COMPATIBILITY_ROMANTIC_PRODUCT.id,
   },
   {
     href: "/special-analysis/compatibility/family/parent-child#family-relationship-selector",
@@ -45,6 +47,7 @@ const compatibilityCards = [
     title: "가족 궁합",
     question: "가족의 서로 다른 마음을 어떻게 이해하면 좋을까요?",
     amount: COMPATIBILITY_FAMILY_PARENT_CHILD_PRODUCT.amount,
+    productId: COMPATIBILITY_FAMILY_PARENT_CHILD_PRODUCT.id,
   },
   {
     href: "/special-analysis/compatibility/workplace",
@@ -54,6 +57,7 @@ const compatibilityCards = [
     title: "직장·동료 궁합",
     question: "함께 일할 때 잘 맞는 점과 갈등은 무엇일까요?",
     amount: COMPATIBILITY_WORKPLACE_PRODUCT.amount,
+    productId: COMPATIBILITY_WORKPLACE_PRODUCT.id,
   },
   {
     href: "/special-analysis/compatibility/friend",
@@ -63,6 +67,7 @@ const compatibilityCards = [
     title: "친구·지인 궁합",
     question: "친구 관계를 오래 편안하게 이어가려면?",
     amount: COMPATIBILITY_FRIEND_PRODUCT.amount,
+    productId: COMPATIBILITY_FRIEND_PRODUCT.id,
   },
   {
     href: "/special-analysis/compatibility/business",
@@ -72,6 +77,7 @@ const compatibilityCards = [
     title: "사업·동업 궁합",
     question: "함께 사업할 때 역할과 결정 방식이 잘 맞을까요?",
     amount: COMPATIBILITY_BUSINESS_PRODUCT.amount,
+    productId: COMPATIBILITY_BUSINESS_PRODUCT.id,
   },
 ] as const;
 
@@ -137,7 +143,7 @@ export default async function CompatibilityAnalysisPage() {
                       <p className="mt-1 text-[11px] font-semibold leading-4 text-[#7656aa]">부모·자녀 · 형제·자매 · 기타 가족</p>
                     ) : null}
                     <div className="mt-auto border-t border-[#f0e7f5] pt-2">
-                      <span className="text-sm font-black text-[#261538]">{product.amount.toLocaleString("ko-KR")}원</span>
+                      <span className="text-sm font-black text-[#261538]"><ProductPrice productId={product.productId} amount={product.amount}/></span>
                     </div>
                   </div>
                 </Link>

@@ -36,12 +36,12 @@ for (const product of expected) {
   const photo = PREMIUM_PRODUCT_PHOTOS[product.photoId];
   assert(photo?.src.startsWith("/images/premium/") && photo.sourcePage.includes("pexels.com"), "Photo must use the already licensed self-hosted storefront source");
   assert(statSync("public" + photo.src).size > 7500, "Existing photo file missing / low quality");
-  assert.equal(product.amount, 19900, "Compatibility checkout price unexpectedly changed");
+  assert.equal(product.amount, 12900, "Compatibility checkout price unexpectedly changed");
 }
 assert(listing.includes("compatibilityCards.map(") && listing.includes("<Image") && listing.includes("className=\"object-cover object-center\""), "All products must show a visible topical thumbnail");
 assert(listing.includes("md:grid-cols-2") && listing.includes('text-[16px] font-extrabold leading-[1.4]'), "Keep compact two-column, deep-analysis style cards");
 assert(listing.includes('getActiveProfile(') && listing.includes('getCurrentUser('), "Existing auth/profile context must remain");
-assert(listing.includes('href={product.href}') && listing.includes('product.amount.toLocaleString("ko-KR")'), "Actual checkout entry and canonical price must be shown");
+assert(listing.includes('href={product.href}') && listing.includes('ProductPrice productId={product.productId} amount={product.amount}'), "Actual checkout entry and canonical price must be shown");
 assert(!listing.includes("CompatibilityGuideDiscoveryLinks") && !listing.includes("관계별 궁합 안내 보기"),
   "remove guide directory from compatibility catalog for both desktop and mobile");
 for (const [surface, source] of [["detail hero", detailHero], ["report preview", reportPreview]] as const) {

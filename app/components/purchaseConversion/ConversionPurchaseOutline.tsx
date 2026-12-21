@@ -1,3 +1,4 @@
+import ProductPrice from "@/app/components/ProductPrice";
 import React from "react";
 import type { ConversionDesignModel } from "../../lib/purchaseConversion/designModel";
 
@@ -17,9 +18,9 @@ export function ConversionLockedTopics({model,owned=false}:{model:Pick<Conversio
  </section>;
 }
 /** Disabled prototype: displayed price is not an order or price reservation. */
-export function ConversionPurchaseBar({amount,onPurchase,pending,notice,owned=false,ownedHref}:{amount:number;onPurchase?:()=>void;pending?:boolean;notice?:React.ReactNode;owned?:boolean;ownedHref?:string}){
+export function ConversionPurchaseBar({productId,amount,onPurchase,pending,notice,owned=false,ownedHref}:{productId?:string;amount:number;onPurchase?:()=>void;pending?:boolean;notice?:React.ReactNode;owned?:boolean;ownedHref?:string}){
  return <footer data-conversion-design="purchase-bar" className="sticky bottom-0 bottom-[var(--conversion-purchase-bottom,0px)] z-10 grid grid-cols-[max-content_minmax(0,1fr)] items-center gap-x-3 gap-y-1 rounded-b-3xl border-t border-[#e5dcef] bg-white/95 px-3 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-6px_20px_rgba(73,39,135,.06)] sm:px-5">
-   {owned?<><p className="text-sm font-bold text-[#55238b]">✓ 구매 완료</p><a href={ownedHref} aria-disabled={!ownedHref} className="flex min-h-12 min-w-0 items-center justify-center rounded-xl bg-[linear-gradient(135deg,#8150ca,#492787)] px-2 py-2 text-center text-sm font-bold text-white sm:text-base">구매한 풀이 보기 ›</a></>:<><div className="shrink-0"><p className="whitespace-nowrap text-xs text-[#645677]">결제할 금액</p><p data-conversion-amount="true" className="whitespace-nowrap text-xl font-black tabular-nums text-[#55238b] sm:text-2xl">{amount.toLocaleString("ko-KR")}원</p></div>
+   {owned?<><p className="text-sm font-bold text-[#55238b]">✓ 구매 완료</p><a href={ownedHref} aria-disabled={!ownedHref} className="flex min-h-12 min-w-0 items-center justify-center rounded-xl bg-[linear-gradient(135deg,#8150ca,#492787)] px-2 py-2 text-center text-sm font-bold text-white sm:text-base">구매한 풀이 보기 ›</a></>:<><div className="shrink-0"><p className="whitespace-nowrap text-xs text-[#645677]">결제할 금액</p><p data-conversion-amount="true" className="max-w-[180px] text-lg font-black tabular-nums text-[#55238b] sm:text-2xl"><ProductPrice productId={productId} amount={amount}/></p></div>
    <button type="button" disabled={!onPurchase||pending} onClick={onPurchase} className="min-h-12 min-w-0 break-keep rounded-xl bg-[linear-gradient(135deg,#8150ca,#492787)] px-2 py-2 text-sm font-bold leading-5 text-white disabled:opacity-60 sm:px-4 sm:text-base"><span aria-hidden="true">🔒 </span>{pending?"준비 중...":"결제하고 전체 풀이 보기"}</button></>}
    {notice?<div className="col-span-2 text-xs leading-5 text-[#645677]">{notice}</div>:null}
  </footer>;

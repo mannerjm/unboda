@@ -1,4 +1,6 @@
 "use client";
+import type { PriceComparison } from "@/app/lib/priceComparison";
+import ProductPrice from "@/app/components/ProductPrice";
 import { CompatibilityConfirmationPanel } from "./CompatibilityConfirmationPanel";
 import { getTossCheckoutClientKey, assertConversionTestCheckoutKey } from "@/app/lib/toss/checkoutClient";
 import Link from "next/link";
@@ -46,6 +48,7 @@ type CheckoutAccessPanelProps = {
   productTitle: string;
   profileLabel?: string;
   priceLabel: string;
+  price?: PriceComparison;
   editionLabel?: string;
   freeAnalysisStatus?: ProfileFreeAnalysisStatus | null;
   profileEntryHref?: string;
@@ -74,6 +77,7 @@ export default function CheckoutAccessPanel({
   productTitle,
   profileLabel,
   priceLabel,
+  price,
   editionLabel,
   freeAnalysisStatus,
   profileEntryHref,
@@ -211,6 +215,7 @@ export default function CheckoutAccessPanel({
 
       const { order,conversionTestCheckout } = (await orderResponse.json()) as { order: { id: string; amount: number; conversionTestRouteFingerprint?: string }; conversionTestCheckout?: unknown };
       assertConversionTestCheckoutKey(clientKey,order.conversionTestRouteFingerprint,conversionTestCheckout);
+      if (price && order.amount !== price.amount) throw new Error("상품 가격이 변경되었습니다. 결제 화면을 새로고침해 주세요.");
       const toss = window.TossPayments(clientKey);
       await toss.payment({ customerKey: authState.user.id }).requestPayment({
         method: "CARD",
@@ -344,7 +349,7 @@ export default function CheckoutAccessPanel({
                 <dl className="mt-4 space-y-2 text-sm leading-6 text-slate-700">
                   <div className="flex justify-between gap-4"><dt className="text-slate-500">상품</dt><dd className="text-right font-semibold">{productTitle}</dd></div>
                   <div className="flex justify-between gap-4"><dt className="text-slate-500">분석 대상</dt><dd className="text-right font-semibold">{profileLabel ?? "-"}</dd></div>
-                  <div className="flex justify-between gap-4"><dt className="text-slate-500">결제 금액</dt><dd className="text-right font-semibold">{priceLabel}</dd></div>
+                  <div className="flex justify-between gap-4"><dt className="text-slate-500">결제 금액</dt><dd className="text-right font-semibold">{price ? <ProductPrice price={price}/> : priceLabel}</dd></div>
                   <div className="flex justify-between gap-4"><dt className="text-slate-500">온라인 재열람</dt><dd className="text-right font-semibold">결제 승인일부터 12개월</dd></div>
                   {editionLabel ? <div className="flex justify-between gap-4"><dt className="text-slate-500">분석 기준</dt><dd className="text-right font-semibold">{editionLabel}</dd></div> : null}
                 </dl>

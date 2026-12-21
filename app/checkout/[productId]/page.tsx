@@ -1,3 +1,4 @@
+import ProductPrice from "@/app/components/ProductPrice";
 import Link from "next/link";
 import { conversionCheckoutBackHref } from "@/app/lib/purchaseConversion/memberCheckoutContract";
 import {getPublicConversionMemberPreviewHref} from "@/app/lib/purchaseConversion/publicMemberServer";
@@ -127,6 +128,7 @@ export default async function CheckoutPage({ params, searchParams }: CheckoutPag
     productTitle: displayTitle,
     profileLabel: profile?.label,
     priceLabel: `${resolved.amount.toLocaleString("ko-KR")}원`,
+    price: resolved,
     editionLabel: checkoutEditionLabel,
     freeAnalysisStatus,
     directConfirmation,
@@ -167,7 +169,7 @@ export default async function CheckoutPage({ params, searchParams }: CheckoutPag
             </div>
             <div className="shrink-0 rounded-2xl border border-white/10 bg-white/[0.07] px-5 py-4">
               <p className="text-[10px] font-bold tracking-[0.14em] text-slate-300">결제 금액</p>
-              <p className="mt-1 text-2xl font-black">{resolved.amount.toLocaleString("ko-KR")}원</p>
+              <p className="mt-1 text-2xl font-black"><ProductPrice price={resolved} dark/></p>
             </div>
           </div>
 

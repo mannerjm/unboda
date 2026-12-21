@@ -77,7 +77,7 @@ for (const productId of activatedSocialIds) {
 
   const pricing = getProductPricing(productId);
   assert(pricing.family === "CORE", `${productId} must remain CORE-priced at launch`);
-  assert(pricing.amount === 9900, `${productId} must remain 9,900 KRW at launch`);
+  assert(pricing.amount === 6900 && pricing.previousAmount === 9900, `${productId} must use 6,900 KRW and previous 9,900 KRW`);
 
   const product = getPremiumProduct(productId);
   if (!product) throw new Error(`FAIL: ${productId} must exist in the premium registry`);

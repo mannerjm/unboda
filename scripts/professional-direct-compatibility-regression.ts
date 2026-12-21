@@ -35,6 +35,6 @@ for (const href of [
   "/special-analysis/compatibility/friend",
   "/special-analysis/compatibility/business",
 ]) assert(catalog.includes(href), "Existing compatibility product destination changed: " + href);
-assert(catalog.includes('product.amount.toLocaleString("ko-KR")'));
+assert(catalog.includes('ProductPrice productId={product.productId} amount={product.amount}'));
 assert(family.includes("FamilyCompatibilityAnalysisClient"));
 console.log("professional-direct-compatibility-regression: PASS");

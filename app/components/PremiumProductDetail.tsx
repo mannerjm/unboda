@@ -1,4 +1,5 @@
 "use client";
+import ProductPrice from "@/app/components/ProductPrice";
 
 import Link from "next/link";
 import GuestRecommendationPurchaseButton from "@/app/components/GuestRecommendationPurchaseButton";
@@ -70,8 +71,8 @@ const STATUS_STYLES: Record<PremiumAnalysisProductState, string> = {
   failed: "border-red-200 bg-red-50 text-red-700",
 };
 
-function formatPrice(productId: string): string {
-  return `${getProductPricing(productId).amount.toLocaleString("ko-KR")}원`;
+function formatPrice(productId: string) {
+  return <ProductPrice price={getProductPricing(productId)}/>;
 }
 
 function getDetailPhoto(product: PremiumProductDefinition) {

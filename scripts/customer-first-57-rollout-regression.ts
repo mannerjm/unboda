@@ -86,7 +86,7 @@ assert(detail.includes("config?.purchaseDecision")
 assert(!detail.includes("공동 재정") && !detail.includes("money-shared-finance"),
   "other products must never inherit pilot financial narrative");
 assert(detail.includes("getReadablePaidQuestion(product.id, product.title)")
-  && detail.includes("getProductPricing(product.id).amount")
+  && detail.includes("getProductPricing(product.id)") && detail.includes("ProductPrice price={price}")
   && detail.includes("getPremiumAnalysisHref(product.id, state, profileId)"),
   "one canonical question, authoritative price and state-aware route per product");
 assert(detail.includes("PREMIUM_PRODUCT_PHOTOS[product.id]")

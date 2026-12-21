@@ -26,7 +26,8 @@ for (const slug of COMPATIBILITY_GUIDE_SLUGS) {
   assert(guide, `missing guide: ${slug}`);
   const { product } = guide;
   assert.equal(getSpecialAnalysisProduct(product.id), product, `use canonical product registry: ${slug}`);
-  assert.equal(product.amount, 19_900, `do not change prices: ${slug}`);
+  assert.equal(product.amount, 12_900, `canonical sale price: ${slug}`);
+  assert.equal(product.previousAmount, 19_900, `previous listed price: ${slug}`);
   assert.equal(product.currency, "KRW");
   assert(!titles.has(product.title), `duplicate SEO title: ${product.title}`);
   assert(!ids.has(product.id), `duplicate product: ${product.id}`);

@@ -83,7 +83,7 @@ for(const slug of COMPATIBILITY_GUIDE_SLUGS) {
   console.log("CATALOG",id,"compatibility","화담","separate relationship edition",image,guide.focus.length);
 }
 assert.deepEqual([topic,period,compat,seen.size],[50,8,7,65]);
-assert.deepEqual(prices,{9900:44,16900:8,19900:7,29900:5,39900:1});
+assert.deepEqual(prices,{4900:4,6900:40,11900:8,12900:9,14900:1,19900:2,24900:1});
 assert.equal(newYearTargetYear({year:2026,month:12}),2027);
 assert.equal(newYearTargetYear({year:2027,month:11}),2028);
 assert.notEqual(getPublicProductPreview("new-year-fortune",2027)?.url,getPublicProductPreview("new-year-fortune",2028)?.url);

@@ -13,7 +13,7 @@ if (products.some((product) => !product.purchaseDecision)) throw new Error("Ever
 if (products.some((product) => !product.purchaseDecision?.primaryQuestion || product.purchaseDecision.recommendedFor.length < 1 || product.purchaseDecision.analysisScope.length < 1 || product.purchaseDecision.expectedUnderstanding.length < 1 || !product.purchaseDecision.distinction)) throw new Error("Every period metadata entry needs all required decision fields");
 if (productIds.has("monthly-12months")) throw new Error("monthly-12months must remain outside the Launch catalog");
 if (getPremiumAnalysisHref("monthly-current", "not_purchased", "profile-a") !== "/checkout/monthly-current?profileId=profile-a") throw new Error("Period checkout route changed");
-if (getProductPricing("lifetime-overview").amount !== 39900) throw new Error("Period pricing changed");
+if (getProductPricing("lifetime-overview").amount !== 24900) throw new Error("Period pricing changed");
 
 const source = readFileSync("app/components/PremiumCatalogSection.tsx", "utf8");
 const sharedDetail = readFileSync("app/components/PremiumProductDetail.tsx", "utf8");

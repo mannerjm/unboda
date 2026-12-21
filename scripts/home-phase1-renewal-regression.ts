@@ -74,8 +74,8 @@ assert(market.includes("grid-cols-4") && market.includes("max-w-[35rem] lg:max-w
 assert(market.includes("min-h-[94px]") && market.includes("text-[28px]"), "enlarge paid category icon cards and their labels");
 assert(market.includes("sm:w-[116px]") && market.includes("sm:text-[15px]"), "enlarge featured photos and question-first typography");
 assert(market.includes("getPremiumProduct(productId)") && market.includes("getProductPricing(productId)")
- && market.includes('pricing.amount.toLocaleString("ko-KR")')
- && market.includes("COMPATIBILITY_ROMANTIC_PRODUCT.amount"), "prices must come from real checkout registries");
+ && market.includes('<ProductPrice price={pricing}')
+ && market.includes("price={COMPATIBILITY_ROMANTIC_PRODUCT}"), "prices must come from real checkout registries");
 assert(!market.includes("PREMIUM_PRODUCT_PHOTOS") && !market.includes("object-cover"),
  "home featured cards must not render legacy or cropped product photos");
 assert(market.includes('getWealthStorefrontCopy(productId)') && market.includes('src={wealthCover.coverSrc}')
@@ -96,7 +96,7 @@ for (const id of ["study-learning-strategy","money-shared-finance","yearly-curre
  assert(getProductPricing(id).amount>0,"featured product actually purchasable: "+id);
  assert(market.includes('"'+id+'"'),"featured product missing "+id);
 }
-assert(COMPATIBILITY_ROMANTIC_PRODUCT.amount===19_900,"romantic compatibility price matches existing purchase contract");
+assert(COMPATIBILITY_ROMANTIC_PRODUCT.amount===12_900 && COMPATIBILITY_ROMANTIC_PRODUCT.previousAmount===19_900,"romantic compatibility price matches existing purchase contract");
 assert(market.includes('"/deep-analysis?mode=topic&category=" + encodeURIComponent(product.category) + "&productId=" + encodeURIComponent(product.id)'),
   "featured topic links must carry their actual category, not silently use money fallback");
 assert(market.includes('getReadablePaidQuestion(productId, product.description)'),
@@ -141,10 +141,8 @@ for (const requiredLegalPath of ['href="/terms"','href="/privacy"','href="/refun
 }
 assert(footerMarkup.includes("support@unboda.kr")&&footerMarkup.includes("070-4792-8900"),"retain customer support contact details");
 assert(readFileSync("app/components/AppShell.tsx","utf8").includes('href: "/support"'),"customer support remains reachable through the app shell");
-assert(!("originalAmount" in getProductPricing("study-learning-strategy"))
-  && !("compareAtPrice" in getProductPricing("study-learning-strategy")),
-  "real price registry has no substantiated old price; do not automatically claim a 50% discount");
-assert(!market.includes("50%") && !market.includes("19,800원") && !market.includes("할인가"),
-  "do not show unverified all-products discounts or made-up comparison prices");
+const studyPricing = getProductPricing("study-learning-strategy");
+assert(studyPricing.amount===6900 && studyPricing.previousAmount===9900 && studyPricing.discountPercent===30,"comparison uses verified prior catalogue price");
+assert(!market.includes("50%") && !market.includes("19,800원") && !market.includes("할인가"),"no hard-coded or invented comparisons in storefront");
 
 console.log("Home mobile-first white topic storefront, canonical prices and login stages: PASS");

@@ -247,7 +247,7 @@ assert(
 );
 assert(
   getProductPricing("annual-3years").family === "LONG_RANGE"
-    && getProductPricing("annual-3years").amount === 29900,
+    && getProductPricing("annual-3years").amount === 19900,
   "annual-3years must use Launch V1 LONG_RANGE pricing",
 );
 

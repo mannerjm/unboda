@@ -228,7 +228,7 @@ assert(checkoutPage.includes("getPremiumProductDisplayTitle(premiumProduct!.id, 
 assert(checkoutPage.includes('<h1 className="max-w-2xl text-3xl font-black leading-tight tracking-[-0.035em] sm:text-4xl">{displayTitle}</h1>'),
   "other 56 and special product checkout hero titles must remain unchanged");
 assert(checkoutPage.includes("resolved.amount.toLocaleString")
-  && pilot.includes("getProductPricing(product.id).amount"),
+  && pilot.includes("getProductPricing(product.id)") && pilot.includes("ProductPrice price={price}"),
   "both checkout and detail must still use existing authoritative pricing");
 assert(checkoutPage.includes("resolveLaunchPurchasableProduct(productId)")
   && pilot.includes("getPremiumAnalysisHref(product.id, state, profileId)"),

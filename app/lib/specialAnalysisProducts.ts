@@ -1,3 +1,4 @@
+import { buildPriceComparison, type PriceComparison } from "./priceComparison";
 export const COMPATIBILITY_ROMANTIC_PRODUCT_ID = "compatibility-romantic" as const;
 export const COMPATIBILITY_ROMANTIC_SESSION_KEY = "unboda:compatibility-romantic:partner:v1" as const;
 export const COMPATIBILITY_WORKPLACE_PRODUCT_ID = "compatibility-workplace" as const;
@@ -13,12 +14,11 @@ export const COMPATIBILITY_FAMILY_SIBLING_SESSION_KEY = "unboda:compatibility-fa
 export const COMPATIBILITY_FAMILY_OTHER_PRODUCT_ID = "compatibility-family-other" as const;
 export const COMPATIBILITY_FAMILY_OTHER_SESSION_KEY = "unboda:compatibility-family-other:v1" as const;
 
-export type SpecialAnalysisProductDefinition = Readonly<{
+export type SpecialAnalysisProductDefinition = Readonly<PriceComparison & {
   id: string;
   title: string;
   shortTitle: string;
   description: string;
-  amount: number;
   currency: "KRW";
   categoryLabel: string;
 }>;
@@ -28,7 +28,7 @@ export const COMPATIBILITY_ROMANTIC_PRODUCT: SpecialAnalysisProductDefinition = 
   title: "연인·배우자 궁합 분석",
   shortTitle: "궁합 분석",
   description: "서로에게 어떤 힘이 되는지, 왜 마음이 엇갈릴 수 있는지, 다시 가까워지는 방법을 알아봐요.",
-  amount: 19_900,
+  ...buildPriceComparison(19_900, 12_900),
   currency: "KRW",
   categoryLabel: "전문 분석 · 궁합",
 };
@@ -38,7 +38,7 @@ export const COMPATIBILITY_WORKPLACE_PRODUCT: SpecialAnalysisProductDefinition =
   title: "직장·동료 궁합 분석",
   shortTitle: "직장·동료 궁합",
   description: "직장 사람들과 어떤 점이 잘 맞고 어디에서 오해가 생기기 쉬운지 알아봐요.",
-  amount: 19_900,
+  ...buildPriceComparison(19_900, 12_900),
   currency: "KRW",
   categoryLabel: "전문 분석 · 궁합 · 직장",
 };
@@ -48,7 +48,7 @@ export const COMPATIBILITY_FRIEND_PRODUCT: SpecialAnalysisProductDefinition = {
   title: "친구·지인 궁합 분석",
   shortTitle: "친구·지인 궁합",
   description: "친구와 마음이 잘 통하는 순간, 서운함이 생기는 이유와 오래 편하게 지내는 방법을 알아봐요.",
-  amount: 19_900,
+  ...buildPriceComparison(19_900, 12_900),
   currency: "KRW",
   categoryLabel: "전문 분석 · 궁합 · 친구",
 };
@@ -58,7 +58,7 @@ export const COMPATIBILITY_BUSINESS_PRODUCT: SpecialAnalysisProductDefinition = 
   title: "사업·동업 궁합 분석",
   shortTitle: "사업·동업 궁합",
   description: "함께 사업할 때 돈과 일을 어떻게 나누고, 의견이 다를 때 어떻게 이야기하면 좋을지 알아봐요.",
-  amount: 19_900,
+  ...buildPriceComparison(19_900, 12_900),
   currency: "KRW",
   categoryLabel: "전문 분석 · 궁합 · 사업",
 };
@@ -68,7 +68,7 @@ export const COMPATIBILITY_FAMILY_PARENT_CHILD_PRODUCT: SpecialAnalysisProductDe
   title: "부모·자녀 궁합 분석",
   shortTitle: "부모·자녀 궁합",
   description: "부모와 자녀의 마음은 왜 다르게 느껴질까요? 서로의 기대와 자유, 대화와 다시 가까워지는 방법을 알아봐요.",
-  amount: 19_900,
+  ...buildPriceComparison(19_900, 12_900),
   currency: "KRW",
   categoryLabel: "전문 분석 · 궁합 · 가족",
 };
@@ -78,7 +78,7 @@ export const COMPATIBILITY_FAMILY_SIBLING_PRODUCT: SpecialAnalysisProductDefinit
   title: "형제·자매 궁합 분석",
   shortTitle: "형제·자매 궁합",
   description: "형제자매와 잘 통하는 부분, 비교나 서운함이 생기는 이유와 서로 편하게 지내는 방법을 알아봐요.",
-  amount: 19_900,
+  ...buildPriceComparison(19_900, 12_900),
   currency: "KRW",
   categoryLabel: "전문 분석 · 궁합 · 가족",
 };
@@ -88,7 +88,7 @@ export const COMPATIBILITY_FAMILY_OTHER_PRODUCT: SpecialAnalysisProductDefinitio
   title: "기타 가족 궁합 분석",
   shortTitle: "기타 가족 궁합",
   description: "조부모·손주, 조카, 사촌, 인척 등 가족 사이의 마음과 기대를 살피고 서로 부담 없이 지내는 방법을 알아봐요.",
-  amount: 19_900,
+  ...buildPriceComparison(19_900, 12_900),
   currency: "KRW",
   categoryLabel: "전문 분석 · 궁합 · 가족",
 };

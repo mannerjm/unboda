@@ -566,6 +566,8 @@ export async function createPendingOrder(input: {
     });
 
     if (existing?.status === "pending") {
+      // Never send a stale pre-price-change amount to checkout.
+      if (existing.amount !== resolved.amount) throw new DirectOrderChangedError();
       assertPendingConversionOrderRail(existing,routeFingerprint);
       if (direct && !matchesDirectPendingOrder(direct,existing)) throw new DirectOrderChangedError();
       return existing;

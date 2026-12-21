@@ -1,3 +1,4 @@
+import ProductPrice from "@/app/components/ProductPrice";
 import type {Metadata} from "next";
 import Link from "next/link";
 import {notFound,redirect} from "next/navigation";
@@ -23,7 +24,7 @@ export default async function CompatibilityGuestResumePage({params}:{params:Prom
  const firstProfile=!!state&&state.isBound&&!state.owned.length&&!state.active;
  const canContinue=!!state&&(firstProfile||state.matches.length>0);
  return <main className="mx-auto max-w-lg space-y-4 px-4 py-10 text-[#382052]">
-  <section className="rounded-2xl border border-[#e5dcef] bg-[#f0e5fc] p-5"><div className="flex items-center justify-between gap-2"><h1 className="text-xl font-black">{guide.product.title}</h1><p className="shrink-0 font-black">{guide.product.amount.toLocaleString("ko-KR")}원</p></div></section>
+  <section className="rounded-2xl border border-[#e5dcef] bg-[#f0e5fc] p-5"><div className="flex items-center justify-between gap-2"><h1 className="text-xl font-black">{guide.product.title}</h1><p className="shrink-0 font-black"><ProductPrice price={guide.product}/></p></div></section>
   {state&&canContinue?<CompatibilityGuestResume slug={slug} revision={state.revision} mine={state.intent.checked.mine} partner={state.intent.checked.partner} context={state.intent.checked.context} matches={state.matches.map(p=>({id:p.id,label:p.label}))} activeProfileId={state.active?.id} firstProfile={firstProfile} continuePurchase={continueCompatibilityGuest} clearCompleted={clearCompletedCompatibilityGuest}/>:<section className="space-y-3 rounded-2xl border p-5"><p>임시 보관한 궁합 정보를 복원하지 못했어요. 사주를 입력한 브라우저와 같은 계정인지 확인해 주세요. 임시 보관 시간이 지났거나 저장된 본인 사주가 다르면 마이페이지에서 사주를 확인하고 상품에서 이어갈 수 있어요.</p><Link href="/mypage" className="block rounded-xl border p-3 text-center font-bold">마이페이지에서 사주 확인</Link></section>}
   <Link href={canonical} className="block text-center text-sm font-bold">상품으로 돌아가기</Link>
  </main>;

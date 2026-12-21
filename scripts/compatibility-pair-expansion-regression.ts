@@ -27,7 +27,7 @@ assert(new Set(ids).size === 3, "new compatibility product IDs must be distinct"
 for (const id of ids) {
   const product = getSpecialAnalysisProduct(id);
   assert(product, `${id} must be registered as a special analysis product`);
-  assert(product.amount === 19_900, `${id} must use the existing compatibility price`);
+  assert(product.amount === 12_900 && product.previousAmount === 19_900, `${id} must use the existing compatibility price`);
   assert(getCompatibilityPairSessionKey(id).includes(id), `${id} must use an isolated browser input session`);
   assert(getCompatibilityPairEntryPath(id).startsWith("/special-analysis/compatibility/"), `${id} must have a dedicated entry route`);
   assert(getCompatibilityPairReportPath(id).endsWith("/report"), `${id} must have a dedicated report route`);

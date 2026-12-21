@@ -1,3 +1,4 @@
+import ProductPrice from "@/app/components/ProductPrice";
 import Image from "next/image";
 import Link from "next/link";
 import { getPremiumProduct } from "@/app/lib/premiumProductRegistry";
@@ -104,7 +105,7 @@ function FeaturedProducts() {
                 <span className="mt-1 block text-[11px] font-semibold leading-[1.4] text-[#766584] sm:text-xs">{product.title}</span>
               </span>
               <span className="flex shrink-0 flex-col items-end gap-1.5 text-right">
-                <strong className="whitespace-nowrap text-[12px] font-black text-[#6530b2] sm:text-sm">{pricing.amount.toLocaleString("ko-KR")}원</strong>
+                <strong className="min-w-0 text-[12px] font-black text-[#6530b2] sm:text-sm"><ProductPrice price={pricing}/></strong>
                 <span aria-hidden="true" className="text-base font-bold text-[#8561bd] transition group-hover:translate-x-0.5">›</span>
               </span>
             </Link>
@@ -120,7 +121,7 @@ function FeaturedProducts() {
             <span className="mt-1 block text-[11px] font-semibold leading-[1.4] text-[#766584] sm:text-xs">{COMPATIBILITY_ROMANTIC_PRODUCT.title}</span>
           </span>
           <span className="flex shrink-0 flex-col items-end gap-1.5 text-right">
-            <strong className="whitespace-nowrap text-[12px] font-black text-[#6530b2] sm:text-sm">{COMPATIBILITY_ROMANTIC_PRODUCT.amount.toLocaleString("ko-KR")}원</strong>
+            <strong className="min-w-0 text-[12px] font-black text-[#6530b2] sm:text-sm"><ProductPrice price={COMPATIBILITY_ROMANTIC_PRODUCT}/></strong>
             <span aria-hidden="true" className="text-base font-bold text-[#8561bd] transition group-hover:translate-x-0.5">›</span>
           </span>
         </Link>

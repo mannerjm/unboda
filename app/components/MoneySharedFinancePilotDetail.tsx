@@ -1,4 +1,5 @@
 "use client";
+import ProductPrice from "@/app/components/ProductPrice";
 
 import Image from "next/image";
 import Link from "next/link";
@@ -83,7 +84,7 @@ export default function MoneySharedFinancePilotDetail({
   const HeadlineTag = standaloneHeading ? "h1" : "h2";
   const previewLink = state === "not_purchased" ? conversionPreviewHref : undefined;
   const href = previewLink ?? getPremiumAnalysisHref(product.id, state, profileId);
-  const price = getProductPricing(product.id).amount.toLocaleString("ko-KR") + "원";
+  const price = getProductPricing(product.id);
   const headline = getReadablePaidQuestion(product.id, product.title);
   const commaIndex = headline.indexOf(",");
   const headlineLead = commaIndex >= 0 ? headline.slice(0, commaIndex + 1) : headline;
@@ -139,7 +140,7 @@ export default function MoneySharedFinancePilotDetail({
               서로 부담을 나누는 방법을 살펴보세요.
             </p>
             <p className="mt-6 text-sm font-bold text-[#6c5687]">
-              개인화 사주 심층 분석 <span aria-hidden="true">·</span> <strong className="text-lg font-black text-[#39224f]">{price}</strong>
+              개인화 사주 심층 분석 <span aria-hidden="true">·</span> <strong className="text-lg font-black text-[#39224f]"><ProductPrice price={price}/></strong>
             </p>
           </div>
           <div className="relative mx-auto w-full max-w-[390px]">
@@ -250,7 +251,7 @@ export default function MoneySharedFinancePilotDetail({
           <div className="mt-5 grid items-center gap-4 sm:grid-cols-[auto_minmax(0,1fr)] sm:gap-6">
             <div>
               <p className="text-xs font-semibold text-[#77678a]">{displayTitle}</p>
-              <p className="mt-1 text-2xl font-black text-[#39234f]">{price}</p>
+              <p className="mt-1 text-2xl font-black text-[#39234f]"><ProductPrice price={price}/></p>
             </div>
             <div className="flex w-full min-w-0 flex-col gap-2">
               {guestRecommendation && state === "not_purchased" ? (

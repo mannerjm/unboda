@@ -149,8 +149,8 @@ const changedRelationshipEdition = buildFamilyOtherPaidEditionKey({
 assert(/^FAMILY_OTHER_YEAR:2026:[a-f0-9]{16}$/.test(otherEdition), "other-family edition must bind year, relationship semantics and natal pair");
 assert(otherEdition !== changedRelationshipEdition, "changing other-family relationship semantics must create a different edition");
 
-assert(COMPATIBILITY_FAMILY_SIBLING_PRODUCT.amount === 19_900, "sibling compatibility must use the family premium price");
-assert(COMPATIBILITY_FAMILY_OTHER_PRODUCT.amount === 19_900, "other-family compatibility must use the family premium price");
+assert(COMPATIBILITY_FAMILY_SIBLING_PRODUCT.amount === 12_900 && COMPATIBILITY_FAMILY_SIBLING_PRODUCT.previousAmount === 19_900, "sibling compatibility must use the family premium price");
+assert(COMPATIBILITY_FAMILY_OTHER_PRODUCT.amount === 12_900 && COMPATIBILITY_FAMILY_OTHER_PRODUCT.previousAmount === 19_900, "other-family compatibility must use the family premium price");
 assert(String(COMPATIBILITY_FAMILY_SIBLING_SESSION_KEY) !== String(COMPATIBILITY_FAMILY_OTHER_SESSION_KEY), "extended family raw-input session keys must remain isolated");
 
 const selector = readFileSync("app/components/FamilyCompatibilityAnalysisClient.tsx", "utf8");

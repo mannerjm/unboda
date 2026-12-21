@@ -1,4 +1,5 @@
 "use client";
+import ProductPrice from "@/app/components/ProductPrice";
 
 import { useEffect, useId, useState } from "react";
 import Image from "next/image";
@@ -141,7 +142,7 @@ function getKstNextYear(): number {
 const LAUNCHED_CUSTOMER_FIRST_IDS = new Set(getLaunchProductIds());
 
 function money(productId:string) {
-  return getProductPricing(productId).amount.toLocaleString("ko-KR") + "원";
+  return <ProductPrice price={getProductPricing(productId)}/>;
 }
 function stableIndex(value:string) {
   let h=7;

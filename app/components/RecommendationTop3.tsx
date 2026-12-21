@@ -1,3 +1,4 @@
+import ProductPrice from "@/app/components/ProductPrice";
 import Image from "next/image";
 import Link from "next/link";
 import EditorialProductCover from "@/app/components/EditorialProductCover";
@@ -85,7 +86,7 @@ function RecommendationCard({
   const href = `/paid-analysis/${encodeURIComponent(product.id)}${guestMode ? "?from=guest-recommendation" : `?profileId=${encodeURIComponent(profileId)}`}`;
   const displayTitle = getPremiumProductDisplayTitle(product.id, product.title);
   const question = getRecommendationQuestion(product.id, product.description);
-  const price = getProductPricing(product.id).amount.toLocaleString("ko-KR") + "원";
+  const price = getProductPricing(product.id);
   const cardStyle = primary
     ? "border-[#a789e9] bg-[#fcfaff] shadow-[0_12px_30px_rgba(112,76,163,0.10)]"
     : "border-[#e5daf2] bg-white shadow-[0_10px_28px_rgba(90,60,125,0.055)]";
@@ -110,7 +111,7 @@ function RecommendationCard({
             {getCustomerProductCopy(product.id)?.description ?? product.description}
           </p>
           <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-3">
-            <span className="text-base font-extrabold text-[#211737]">{price}</span>
+            <span className="text-base font-extrabold text-[#211737]"><ProductPrice price={price}/></span>
             <span className="text-xs font-black text-[#7552b1]">
               상품 자세히 보기 →
             </span>

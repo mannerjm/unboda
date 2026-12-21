@@ -1,4 +1,5 @@
 "use client";
+import ProductPrice from "@/app/components/ProductPrice";
 
 import type {ConversionChart} from "@/app/lib/purchaseConversion/chartPreview";
 import { useRouter } from "next/navigation";
@@ -319,7 +320,7 @@ export default function PaidFamilyExtendedAnalysisClient({ mode, myProfileLabel,
             </div>
             <div className="shrink-0 sm:text-right">
               <p className="text-xs font-medium text-slate-500">결제 금액</p>
-              <p className="mt-1 text-[22px] font-bold tracking-[-0.02em] text-[#11162d]">{product.amount.toLocaleString("ko-KR")}원</p>
+              <p className="mt-1 text-[22px] font-bold tracking-[-0.02em] text-[#11162d]"><ProductPrice price={product}/></p>
             </div>
           </div>
         </div>

@@ -75,7 +75,7 @@ for (const product of listTopicCatalogProducts()) {
 assert.ok(getEditorialProductCover("relationship-conflict"));
 assert.equal(getWealthStorefrontCopy("money-leak-risk")?.coverSrc, "/images/wealth-covers/money-leak-risk.png");
 assert.ok(getEditorialProductCover("social-conflict"));
-assert.equal(getProductPricing("money-leak-risk").amount, 16900, "Canonical price changed");
+assert.equal(getProductPricing("money-leak-risk").amount, 11900, "Canonical price changed");
 
 const candidates = (ids: string[]) => ids.map((productId, index) => ({
   productId, score: ids.length - index, reasons: [], evidence: [],

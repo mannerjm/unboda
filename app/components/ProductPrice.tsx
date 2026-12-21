@@ -18,11 +18,13 @@ export default function ProductPrice({ price, productId, amount, className = "",
   const showComparison = comparison && comparison.amount === saleAmount && comparison.discountPercent > 0;
   return <span data-product-price="true" className={`inline-flex max-w-full min-w-0 flex-wrap items-baseline gap-x-1.5 gap-y-0.5 ${className}`}>
     {showComparison ? <>
-      <span data-price-reference="true" title={`${PRICE_REFERENCE_DATE} 기존 표시가 기준`} className={`whitespace-nowrap text-[0.75em] font-medium ${dark ? "text-white/80" : "text-slate-500"}`}>
-        <span className="sr-only">{PRICE_REFERENCE_DATE} </span><span className="mr-0.5">기존가</span><s>{comparison.previousAmount.toLocaleString("ko-KR")}원</s>
+      <span data-price-reference="true" title={`${PRICE_REFERENCE_DATE} 기존 표시가 기준`} className={`inline-flex shrink-0 items-baseline whitespace-nowrap text-[length:max(12px,0.9em)] font-semibold ${dark ? "text-white/95" : "text-slate-800"}`}>
+        <span className="sr-only">{PRICE_REFERENCE_DATE} </span><span className="mr-1">기존가</span><s className={`text-[length:max(14px,1.05em)] font-bold tabular-nums decoration-[1px] ${dark ? "decoration-white/70" : "decoration-slate-500"}`}>{comparison.previousAmount.toLocaleString("ko-KR")}원</s>
       </span>
-      <span data-price-discount={comparison.discountPercent} className={`whitespace-nowrap text-[0.85em] font-black ${dark ? "text-rose-200" : "text-rose-700"}`}>{comparison.discountPercent}%<span className="sr-only"> 인하</span></span>
     </> : null}
-    <strong data-price-sale={saleAmount} className="whitespace-nowrap font-black tabular-nums"><span className="sr-only">판매가 </span>{saleAmount.toLocaleString("ko-KR")}원</strong>
+    <span className="inline-flex shrink-0 items-baseline gap-x-1.5 whitespace-nowrap">
+      {showComparison ? <span data-price-discount={comparison.discountPercent} className={`whitespace-nowrap text-[0.85em] font-black ${dark ? "text-rose-200" : "text-rose-700"}`}>{comparison.discountPercent}%<span className="sr-only"> 인하</span></span> : null}
+      <strong data-price-sale={saleAmount} className="whitespace-nowrap font-black tabular-nums"><span className="sr-only">판매가 </span>{saleAmount.toLocaleString("ko-KR")}원</strong>
+    </span>
   </span>;
 }

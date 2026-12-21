@@ -70,16 +70,6 @@ const emptyProfileInput: ProfileInput = {
   isLeapMonth: false,
 };
 
-type PaidReportStatus = "none" | "generating" | "completed" | "failed";
-
-type PaidAnalysisSummary = {
-  profileId: string;
-  productId: string;
-  productName: string;
-  reportStatus: PaidReportStatus;
-  analysisEditionKey: string | null;
-};
-
 type RefundSummary = {
   orderId: string;
   status: "REFUND_REQUESTED" | "REFUND_PROCESSING" | "REFUND_FAILED_RETRYING" | "REFUND_COMPLETED" | "OWNER_REVIEW_REQUIRED";
@@ -100,20 +90,6 @@ type PurchaseHistoryItem = {
   currency: string;
   paymentStatus: "pending" | "paid" | "failed" | "canceled";
   refund: RefundSummary | null;
-};
-
-const paidReportStatusLabels: Record<PaidReportStatus, string> = {
-  none: "분석 준비 중",
-  generating: "분석 준비 중",
-  completed: "분석 완료",
-  failed: "생성 실패",
-};
-
-const paidReportActionLabels: Record<PaidReportStatus, string> = {
-  none: "분석을 준비하고 있어요",
-  generating: "분석을 준비하고 있어요",
-  completed: "리포트 보기",
-  failed: "다시 준비하기",
 };
 
 const paymentStatusLabels: Record<PurchaseHistoryItem["paymentStatus"], string> = {
@@ -146,13 +122,6 @@ const freeAnalysisStatusHints: Partial<Record<FreeAnalysisResultStatus, string>>
   stale: "출생 정보가 바뀌어 저장된 결과를 열 수 없습니다. 변경된 정보로 다시 분석해 주세요.",
   failed: "분석이 완료되지 않았습니다. 다시 분석해 주세요.",
   needs_retry: "사주·오행·대운·추천 결과는 그대로 저장되어 있습니다. 결과 화면에서 AI 종합 해석만 다시 생성하면 됩니다.",
-};
-
-const paidReportStatusTones: Record<PaidReportStatus, StatusTone> = {
-  none: "neutral",
-  generating: "neutral",
-  completed: "positive",
-  failed: "critical",
 };
 
 const statusToneClasses: Record<StatusTone, string> = {
@@ -194,7 +163,6 @@ function subCardClass(isActive: boolean): string {
 type SummaryBody = {
   freeAnalysisResults?: Array<{ profileId: string; status: FreeAnalysisResultStatus }>;
   profileDeletability?: Array<{ profileId: string; deletable: boolean; reason?: ProfileDeleteReason }>;
-  paidAnalysis?: PaidAnalysisSummary[];
   purchaseHistory?: PurchaseHistoryItem[];
   paymentHistoryTotal?: number;
   paidProfileIds?: string[];
@@ -235,7 +203,6 @@ export default function MyPage() {
   const [freeAnalysisStatusById, setFreeAnalysisStatusById] = useState<Record<string, FreeAnalysisResultStatus>>({});
   const [deletabilityById, setDeletabilityById] = useState<Record<string, ProfileDeletabilityState>>({});
   const [isDeleteEligibilityLoading, setIsDeleteEligibilityLoading] = useState(true);
-  const [paidAnalysisByProfileId, setPaidAnalysisByProfileId] = useState<Record<string, PaidAnalysisSummary[]>>({});
   const [purchaseHistory, setPurchaseHistory] = useState<PurchaseHistoryItem[]>([]);
   const [paymentHistoryTotal, setPaymentHistoryTotal] = useState(0);
   const [paidProfileIds, setPaidProfileIds] = useState<string[]>([]);
@@ -327,11 +294,6 @@ export default function MyPage() {
       setIsDeleteEligibilityLoading(false);
     }
 
-    const paidByProfileId: Record<string, PaidAnalysisSummary[]> = {};
-    for (const item of body.paidAnalysis ?? []) {
-      (paidByProfileId[item.profileId] ??= []).push(item);
-    }
-    setPaidAnalysisByProfileId(paidByProfileId);
     setPurchaseHistory(body.purchaseHistory ?? []);
     setPaymentHistoryTotal(body.paymentHistoryTotal ?? body.purchaseHistory?.length ?? 0);
     setPaidProfileIds(body.paidProfileIds ?? []);
@@ -645,7 +607,7 @@ export default function MyPage() {
             <div>
               <p className="text-xs font-black tracking-[0.18em] text-[#6f5ce7]">MY PAGE</p>
               <h1 className="mt-2 text-3xl font-black tracking-[-0.03em] text-[#11162d] sm:text-4xl">마이페이지</h1>
-              <p className="mt-3 max-w-2xl text-[15px] leading-7 text-slate-700">계정 상태와 분석 대상을 관리하고, 저장하거나 구매한 분석을 확인하세요.</p>
+              <p className="mt-3 max-w-2xl text-[15px] leading-7 text-slate-700">계정 상태와 분석 대상을 관리하고, 결제 내역을 확인하세요.</p>
             </div>
             <div className="flex flex-wrap items-center gap-2 sm:justify-end">
               <button
@@ -903,7 +865,7 @@ export default function MyPage() {
           <h2 id="profile-management-heading" className="mt-2 text-2xl font-black tracking-tight text-[#11162d]">프로필 관리</h2>
           <p className="mt-2 text-sm leading-6 text-slate-600">프로필은 분석 대상이며 계정 본인 인증과 별개입니다.</p>
         <div className="mt-5">
-          {profiles.length > 0 ? <p className="mb-3 text-xs font-semibold tracking-[0.2em] text-slate-500">내 프로필 및 이용 가능한 분석</p> : null}
+          {profiles.length > 0 ? <p className="mb-3 text-xs font-semibold tracking-[0.2em] text-slate-500">내 프로필</p> : null}
           <div className="space-y-3">
           {profiles.map((profile) => (
             <div
@@ -967,53 +929,6 @@ export default function MyPage() {
                   </p>
                 ) : null}
               </div>
-              <div className={profile.id === activeProfileId
-                ? "mt-2 rounded-xl border border-[#d9dded] bg-[#f5f6fc] px-3 py-2.5"
-                : "mt-2 rounded-xl border border-slate-200 bg-slate-50/60 px-3 py-2.5"}
-              >
-                  <p className={profile.id === activeProfileId
-                    ? "text-xs font-semibold tracking-[0.14em] text-slate-500"
-                    : "text-xs font-semibold tracking-[0.14em] text-slate-500"}
-                  >
-                    구매한 심층 분석
-                  </p>
-                  {(paidAnalysisByProfileId[profile.id] ?? []).length > 0 ? (
-                    <ul className="mt-2 divide-y divide-stone-200">
-                      {(paidAnalysisByProfileId[profile.id] ?? []).map((item) => (
-                      <li key={`${item.productId}|${item.analysisEditionKey ?? "legacy"}`} className="flex flex-wrap items-center justify-between gap-3 py-2 first:pt-0 last:pb-0">
-                        <span className="min-w-0">
-                          <span className="block text-sm font-semibold">{item.productName}</span>
-                          <span className={`mt-1.5 ${statusBadgeClass(profile.id === activeProfileId, paidReportStatusTones[item.reportStatus])}`}>
-                            {paidReportStatusLabels[item.reportStatus]}
-                          </span>
-                        </span>
-                        {item.reportStatus === "none" || item.reportStatus === "generating" ? (
-                          <button
-                            type="button"
-                            disabled
-                            className={profile.id === activeProfileId
-                              ? "shrink-0 rounded-full border border-white/20 px-3.5 py-1.5 text-xs font-semibold text-white/50"
-                              : "shrink-0 rounded-full border border-slate-200 px-3.5 py-1.5 text-xs font-semibold text-slate-400"}
-                          >
-                            {paidReportActionLabels[item.reportStatus]}
-                          </button>
-                        ) : (
-                          <Link
-                            href={`/paid-analysis/${item.productId}/report?profileId=${profile.id}${item.analysisEditionKey ? `&edition=${encodeURIComponent(item.analysisEditionKey)}` : ""}`}
-                            className={profile.id === activeProfileId
-                              ? `shrink-0 ${cardActionClass(true)}`
-                              : `shrink-0 ${cardActionClass(false)}`}
-                          >
-                            {paidReportActionLabels[item.reportStatus]}
-                          </Link>
-                        )}
-                      </li>
-                      ))}
-                    </ul>
-                  ) : (
-                    <p className="mt-2 text-sm text-slate-500">아직 구매한 심층 분석이 없습니다.</p>
-                  )}
-                </div>
               <div className={profile.id === activeProfileId
                 ? "mt-3 flex flex-wrap gap-2 border-t border-slate-200 pt-3"
                 : "mt-3 flex flex-wrap gap-2 border-t border-slate-200 pt-3"}

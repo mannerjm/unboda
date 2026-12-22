@@ -69,7 +69,7 @@ for (const product of listTopicCatalogProducts()) {
     assert.ok(getEditorialProductCover(product.id), "Missing editorial cover: " + product.id);
     assert.ok(sharedCover.includes(JSON.stringify(product.id)), "Missing generated cover ID: " + product.id);
     const folder = "approved-v2/";
-    assert.ok(readFileSync(`public/images/generated-covers/${folder}${product.id}.webp`).length > 50000, "Missing approved file: " + product.id);
+    assert.ok(readFileSync(product.id === "relationship-current" ? "public/images/generated-covers/approved-v2/relationship-current-v3.webp" : `public/images/generated-covers/${folder}${product.id}.webp`).length > 50000, "Missing approved file: " + product.id);
   }
 }
 assert.ok(getEditorialProductCover("relationship-conflict"));

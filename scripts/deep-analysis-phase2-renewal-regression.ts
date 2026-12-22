@@ -682,7 +682,7 @@ const approvedV2Hashes: Readonly<Record<string, string>> = {
   "relationship": "fcb38862a736f62910520fdb68be0cfa503bc7bc3844148ca5d457d030864a3a",
   "relationship-long-distance": "76389d674dd64c8090e8d3cc9189b0ce584cd4ec65453393d3fc9e7c276a2092",
   "relationship-unrequited": "ea789d258a16ce4f5479b3c5c3f24330a20fa19b15b0e6d2b6157d05cf23e2a2",
-  "relationship-current": "9f8dc7d6060da7c236e0432347d099c4d9bf0a273a9084243866fbf374a1e031",
+  "relationship-current": "52e247f84111a98a84deb63c6093917c45ee04c8a8a9ea710fe16a84f17c0e04",
   "relationship-new-connection": "06862e2ebcdce834beef7792a8952e77225cce8caf164ba4aa9a863ca410ea63",
   "relationship-marriage": "1e8f0af34329776ddccc6de208d8ee818e43b4543a0facd227fabcfe71fc8b99",
   "relationship-partner-pattern": "eee9bf33dce9b6b3fe7ec5544908959fbbf827c9b1e3041b9b3b00453476e59b",
@@ -713,7 +713,7 @@ const expectedV2Ids = [...topicGroups.flatMap(group=>group.products.map(product=
 assert.deepEqual(Object.keys(approvedV2Hashes).sort(), expectedV2Ids.sort());
 assert.equal(new Set(Object.values(approvedV2Hashes)).size, 65);
 for (const [id, hash] of Object.entries(approvedV2Hashes)) {
-  const path = `/images/generated-covers/approved-v2/${id}.webp`;
+  const path = id === "relationship-current" ? "/images/generated-covers/approved-v2/relationship-current-v3.webp" : `/images/generated-covers/approved-v2/${id}.webp`;
   assert.equal(getPublicProductPreview(id)?.url, path, id + " active preview mapping");
   const bytes = readFileSync("public" + path);
   assert.equal(bytes.subarray(0,4).toString("ascii"), "RIFF");

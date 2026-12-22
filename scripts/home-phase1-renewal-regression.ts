@@ -88,7 +88,7 @@ assert.equal(getWealthStorefrontCopy("money-shared-finance")?.coverSrc,"/images/
 for (const id of ["study-learning-strategy","yearly-current","compatibility-romantic"]) assert(getEditorialProductCover(id),"home approved cover missing "+id);
 const sharedCover = readFileSync("app/components/EditorialProductCover.tsx","utf8");
 assert(sharedCover.includes('/images/generated-covers/approved-v2/${productId}.webp') && sharedCover.includes('unoptimized={directApprovedCover}'),"home study image must inherit the approved direct path fix");
-for (const path of ["public/images/generated-covers/approved-v2/study-learning-strategy.webp","public/images/generated-covers/approved-v2/money-shared-finance.webp","public/images/generated-covers/yearly-current.webp","public/images/generated-covers/approved-v2/compatibility-romantic.webp"]) {
+for (const path of ["public/images/generated-covers/approved-v2/study-learning-strategy.webp","public/images/generated-covers/approved-v2/money-shared-finance.webp","public/images/generated-covers/approved-v2/yearly-current.webp","public/images/generated-covers/approved-v2/compatibility-romantic.webp"]) {
  assert(readFileSync(path).length>50000,"home approved image file missing or empty: "+path);
 }
 for (const id of ["study-learning-strategy","money-shared-finance","yearly-current"]) {

@@ -3,6 +3,7 @@ import { readFileSync, statSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { getEditorialProductCover } from "../app/lib/editorialProductCover";
 import { getWealthStorefrontCopy } from "../app/lib/wealthStorefrontCopy";
+import { getPublicProductPreview } from "../app/lib/publicProductPreview";
 import { PREMIUM_PRODUCT_PHOTOS } from "../app/lib/premiumProductPhotos";
 import { PERIOD_PREMIUM_PRODUCTS } from "../app/lib/premiumProductRegistry";
 import { groupTopicCatalogProductsByCategory, listPeriodCatalogProducts } from "../app/lib/premiumCatalog";
@@ -458,7 +459,7 @@ for (const id of launchedMoneyIds) {
 assert.equal(wealthCoverHashes.size,10);
 assert(storefront.includes('currentGroup.category==="money" && Object.prototype.hasOwnProperty.call(MONEY_THUMBNAIL_TITLES,product.id)'));
 assert(storefront.includes("data-wealth-cover={product.id}") && storefront.includes("function WealthCover"));
-assert(storefront.includes('src={`/images/wealth-covers/${productId}.png`}') && storefront.includes('quality={75} className="object-contain object-center"'));
+assert(storefront.includes('src={`/images/generated-covers/approved-v2/${productId}.webp`}') && storefront.includes('quality={75} className="object-contain object-center"'));
 
 // Wealth pilot: list and both detail renderers share the same approved covers and display-only names.
 const wealthNames = new Set<string>();
@@ -466,7 +467,7 @@ const wealthIntros = new Set<string>();
 for (const id of launchedMoneyIds) {
   const copy = getWealthStorefrontCopy(id);
   assert(copy, "missing wealth display copy: " + id);
-  assert.equal(copy.coverSrc, `/images/wealth-covers/${id}.png`);
+  assert.equal(copy.coverSrc, `/images/generated-covers/approved-v2/${id}.webp`);
   assert(copy.title.length > 2 && copy.intro.length >= 12);
   wealthNames.add(copy.title); wealthIntros.add(copy.intro);
 }
@@ -521,8 +522,8 @@ assert(editorialComponent.includes("data-generated-cover") && editorialComponent
 // All editorial generated artwork uses 4:3, including the regenerated study/business covers.
 assert(editorialComponent.includes('const GENERATED_COVER_RATIO = "4 / 3"'));
 assert(!editorialComponent.includes("1100 / 619"));
-assert(editorialComponent.includes('const directApprovedCover = GENERATED_COVER_IDS.has(productId)'));
-assert(editorialComponent.includes('/images/generated-covers/approved-4x3/${productId}.webp'));
+assert(editorialComponent.includes('const directApprovedCover = hasGeneratedProductCover(productId) && !PERIOD_GENERATED_COVER_IDS.has(productId)'));
+assert(editorialComponent.includes('/images/generated-covers/approved-v2/${productId}.webp'));
 assert(editorialComponent.includes('unoptimized={directApprovedCover}'));
 assert(!editorialComponent.includes('?v=4x3-20261130'));
 assert(editorialComponent.includes('aspectRatio:generatedRatio') && editorialComponent.includes('generatedSrc ? {aspectRatio:generatedRatio}'));
@@ -638,3 +639,78 @@ for(const name of ["CompatibilityDetailHero","CompatibilityReportValuePreview","
 const topicListSource=storefront.split(") : !isPeriod && currentGroup ? (")[1]?.split(") : separateCatalog && isPeriod ? (")[0]??"";
 assert(topicListSource.includes("grid gap-3 sm:grid-cols-2") && topicListSource.includes("grid-cols-[minmax(0,42%)_minmax(0,1fr)]") && topicListSource.includes("sm:grid-cols-[minmax(0,44%)_minmax(0,1fr)]") && !topicListSource.includes("ConversionPilotCatalog"), "public topic list must render original horizontal cards");
 assert.equal((topicListSource.match(/router\.push\(publicDetailHref\(product\.id\)\)/g)||[]).length,3,"each topic card variant must preserve the canonical public detail route");
+
+// Active v2 image-only rollout: every topic and compatibility card must resolve
+// to its own approved, immutable WebP; period art is intentionally unchanged.
+const approvedV2Hashes: Readonly<Record<string, string>> = {
+  "business-startup-readiness": "1144f69b7ad455cdcc085148047121c4316b00d1bb77b42ce5a30c4b9f48a194",
+  "business-expansion-control": "b403fc821524096e8ffeacf2c0d977c7025731f5379b03f96a296f14afb8319d",
+  "business-client-relationship": "cda954c8a2e2d5b8b1117a1384d7a04b5464101ca6e754ae19f3e53cdb369464",
+  "business-team-management": "1728896ea6557ca560e2ce0f4bb0affa9ef854b1cd4f8965b1a816cd14055295",
+  "study-learning-strategy": "0900f3be3807bf6802d3a6e24e57facae12d05e87acdbdf4d08ae1d1bc2f7b4d",
+  "study-exam-preparation": "a1d0773406ad4fa526aee20bd734cde16012c76c29708ce60aeea9edf354a061",
+  "study-focus-routine": "917a900dc3d2952c051d3a3325dabb41e1de29d3b7177ed711dff13975a81995",
+  "study-credential-decision": "7be4b57ac6e9f17eee3255271c11ac1d888d11c32ec8f1116e413bb9b9fb3d3b",
+  "health-energy-recovery": "8cdfbf09cd68a676598f472ce92fdf5428a017af80cb9b9fb5e784ab0eb4c964",
+  "health-sleep-rhythm": "18749ec695144cf5c2dd9271aa56441409340aa6f93aad61881e0fabf8dec26a",
+  "health-stress-regulation": "cc2f3bb2217d0001dfb78b28e98dcd6a0b172ef7870c67f0cb05f8c49274590e",
+  "health-burnout-risk": "a2ea6d866ce9508b7739122338111cdba1c0ce36f923dde4f6a5773fc6f4bbbe",
+  "health-habit-continuity": "e02ce4c689bc63df99be9a610a01b7ae8c0f8c07f79650fe5037144b34ab756e",
+  "health-body-signal-review": "10a136aee6acf740f43d4acb55891e73e1ebda8c24e1dcf7fdf57f32f12cb020",
+  "relationship-friendship": "45ac02f6847b82357c673e6b5c5233ff47796c9206e152593f4731ace8966abd",
+  "relationship-family-role": "77c03e54eff69b48714995512bd75d7fc487fc01599c53b4fa3f1d406566140e",
+  "social-helper": "86013177d3c13ee7cf0e89c436fcc1e57de70ef7bb2cd7762d4cad5321f78c73",
+  "social-conflict": "817f3beaf689637516cce6f5aa620371387edec989c972c6a2ce2e7300a49c28",
+  "social-network-expansion": "95f46e3fe1d495a6b5d486f678a7e15404d090c7c348f251984ccd9e02b7df15",
+  "career": "2e94d38e7f0b865d17ae91de1170825be9733f04b42b46855d133fd667d21435",
+  "career-job-change": "84bafc0f2e38759e05e5952b270685f817d875fd378ea2851856ff51c6d53013",
+  "career-job-fit": "b773975e42d7e1b188b27ef03514a3283d592a839c5352ddbcf04c0df65ae6cc",
+  "career-specialization": "8835f3fa680aa91c8fa3e56a5f22855b4329e78111dd317621b0e0d8e9249bad",
+  "career-promotion-readiness": "bd99eb96f5f934ab0f530f9b2db6d513baa59ed7eef911455d8ab4ee0b4f2f60",
+  "career-workplace-adaptation": "0ae812885e059b6982ba7b751467854b07eb4eae715fd7e207a3688b9c0cc77c",
+  "career-leadership-readiness": "c65d93f92d1498de5d88fa85a626e4549c806700370f1eb2e078a6adbd4d00c8",
+  "career-freelance-transition": "88baf31d7170b3fdc10c739effe49c55484231483fbb5e69e2538d13779ecc1f",
+  "career-workload-recovery": "14049d4066713c092926423073a7e5cbfe1b9cf4e91a1fee77b0526779a7ec4a",
+  "career-workplace-relationships": "a53a18be702fc366abc6d7ddb4b5fe395a0b2a050da3f524c4af03270cd0b215",
+  "relationship": "fcb38862a736f62910520fdb68be0cfa503bc7bc3844148ca5d457d030864a3a",
+  "relationship-long-distance": "76389d674dd64c8090e8d3cc9189b0ce584cd4ec65453393d3fc9e7c276a2092",
+  "relationship-unrequited": "ea789d258a16ce4f5479b3c5c3f24330a20fa19b15b0e6d2b6157d05cf23e2a2",
+  "relationship-current": "9f8dc7d6060da7c236e0432347d099c4d9bf0a273a9084243866fbf374a1e031",
+  "relationship-new-connection": "06862e2ebcdce834beef7792a8952e77225cce8caf164ba4aa9a863ca410ea63",
+  "relationship-marriage": "1e8f0af34329776ddccc6de208d8ee818e43b4543a0facd227fabcfe71fc8b99",
+  "relationship-partner-pattern": "eee9bf33dce9b6b3fe7ec5544908959fbbf827c9b1e3041b9b3b00453476e59b",
+  "relationship-conflict": "4c6ef68a2b38e799810d32a63a114b28ff718819a0919f33b357b2f7aad39595",
+  "relationship-boundary": "6c22b531f4f98430e67456168d764df01878b91c923676498b8fff99b770a999",
+  "relationship-reunion": "5b80db8883ce70c7a5bcfd96fb6051d412e15b26cbf2ec5b0161f9718d19d92f",
+  "relationship-intimacy": "fa0d68f2fa3e40425413ceb101a0cb8be3a8e13f6ed97aa388bda793d14ff491",
+  "wealth": "499afbe8e1a35917f15d8e0e3e6dad5bb0011d5a2564a5cff951c5b41dccb8ef",
+  "money-wealth-accumulation": "354e46d8eb5b2000d450107d4a622c28912b6d9d502220bc6d6cf8a518d78efa",
+  "money-leak-risk": "222904a678099b6a7e2365b57c260467ae36d5e842399e4b23546e6279187ca7",
+  "money-saving-discipline": "2ede6f5e339cdcc3223f7abce248b62c110fe5ae3bc6fb2981d8fb14fff6206d",
+  "money-income-stability": "07a39c603be131c7d0e15c6594be51455f5a36bba65c6ad46038cc217e37cf42",
+  "money-debt-repayment": "972f9b5cf31cb1a36308ceb5eb7809ff008ecd90a1a55be178de651ce0fa1abe",
+  "money-emergency-buffer": "69d792c20c1e8f5ec241b6c3b9e7d075303b6cebf267279596776cc7a98641f6",
+  "money-shared-finance": "d0fd78387dff5ea91781d8533638d607ba47a8c600674692e0fd6cfaee306340",
+  "money-contract-commitment": "fbe3c4394fc533294941c77402a7c7217cc96ff60fbdbf977f87d10d424a1209",
+  "money-spending-decision": "4e49f1b411bf0c10defc3d82df630e1f9d286490eda4d73e57b4d802152c4f0b",
+  "compatibility-romantic": "5d277bb27f753edb31ff9cc5b5cf10276844948556418176ad12f38f2e908199",
+  "compatibility-workplace": "5fefd75e73834c1b33f4ff6ffd4f3b2365921d570faa42933d6bf9f603c46ed8",
+  "compatibility-friend": "0ee396b47fbbf06785332553e094fcfe8c0bc20683df6ce32ec908a037089729",
+  "compatibility-business": "835dba4f4f397fc2c8cbd7a704eb0135d590a119ef4e13d96364768b7ff4304b",
+  "compatibility-family-parent-child": "1594165cd054988d92303948caa247932037db9bb3bec1cdad770e0b5684e1f2",
+  "compatibility-family-siblings": "c696fa45391807a1cf84c46cd71a304081763fb904869b9dc128878803c01377",
+  "compatibility-family-other": "323adfe72a2b88fdb42bfef300f2c497d9db62885666f459e4ec5a56a3c08f0d",
+  "compatibility-family": "1f52903dc79df6acf70162dbfe6600a8ff81e892be32eb4020f3d4de79721ea0",
+};
+const expectedV2Ids = [...topicGroups.flatMap(group=>group.products.map(product=>product.id)), ...compatibilityCoverBlobs.map(([id])=>id), "compatibility-family"];
+assert.deepEqual(Object.keys(approvedV2Hashes).sort(), expectedV2Ids.sort());
+assert.equal(new Set(Object.values(approvedV2Hashes)).size, 58);
+for (const [id, hash] of Object.entries(approvedV2Hashes)) {
+  const path = `/images/generated-covers/approved-v2/${id}.webp`;
+  assert.equal(getPublicProductPreview(id)?.url, path, id + " active preview mapping");
+  const bytes = readFileSync("public" + path);
+  assert.equal(bytes.subarray(0,4).toString("ascii"), "RIFF");
+  assert.equal(bytes.subarray(8,12).toString("ascii"), "WEBP");
+  assert.equal(createHash("sha256").update(bytes).digest("hex"), hash, id + " approved image bytes");
+}
+for (const period of periodCoverBlobs) assert.equal(getPublicProductPreview(period[0])?.url, `/images/generated-covers/${period[0]}.webp`);

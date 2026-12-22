@@ -84,11 +84,11 @@ assert(market.includes('getWealthStorefrontCopy(productId)') && market.includes(
 assert(market.includes('<FeaturedProductCover productId={productId}/>') && market.includes('<FeaturedProductCover productId="compatibility-romantic"/>'),
  "home topic, period and compatibility cards use the approved product IDs");
 assert(market.includes('aspect-[4/3]') && market.includes('object-contain object-center'),"home shows the full approved image without cropping");
-assert.equal(getWealthStorefrontCopy("money-shared-finance")?.coverSrc,"/images/wealth-covers/money-shared-finance.png");
+assert.equal(getWealthStorefrontCopy("money-shared-finance")?.coverSrc,"/images/generated-covers/approved-v2/money-shared-finance.webp");
 for (const id of ["study-learning-strategy","yearly-current","compatibility-romantic"]) assert(getEditorialProductCover(id),"home approved cover missing "+id);
 const sharedCover = readFileSync("app/components/EditorialProductCover.tsx","utf8");
-assert(sharedCover.includes('/images/generated-covers/approved-4x3/${productId}.webp') && sharedCover.includes('unoptimized={directApprovedCover}'),"home study image must inherit the approved direct path fix");
-for (const path of ["public/images/generated-covers/approved-4x3/study-learning-strategy.webp","public/images/wealth-covers/money-shared-finance.png","public/images/generated-covers/yearly-current.webp","public/images/generated-covers/compatibility-romantic.webp"]) {
+assert(sharedCover.includes('/images/generated-covers/approved-v2/${productId}.webp') && sharedCover.includes('unoptimized={directApprovedCover}'),"home study image must inherit the approved direct path fix");
+for (const path of ["public/images/generated-covers/approved-v2/study-learning-strategy.webp","public/images/generated-covers/approved-v2/money-shared-finance.webp","public/images/generated-covers/yearly-current.webp","public/images/generated-covers/approved-v2/compatibility-romantic.webp"]) {
  assert(readFileSync(path).length>50000,"home approved image file missing or empty: "+path);
 }
 for (const id of ["study-learning-strategy","money-shared-finance","yearly-current"]) {

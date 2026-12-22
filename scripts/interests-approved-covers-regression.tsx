@@ -33,10 +33,10 @@ for (const item of allSaved) {
   const id = item.kind === "premium" ? item.product.id
     : item.record.productId === "compatibility-family-parent-child" ? "compatibility-family" : item.record.productId;
   const wealth = getWealthStorefrontCopy(id);
-  const direct = id.startsWith("study-") || id.startsWith("business-");
+  const direct = listTopicCatalogProducts().some(product => product.id === id) || id.startsWith("compatibility-");
   const [year, month] = getKoreaEvaluationDate().split("-").map(Number);
   const seasonal = id === "new-year-fortune" ? getNewYearArtwork(newYearTargetYear({year, month})) : null;
-  const expected = seasonal?.src ?? wealth?.coverSrc ?? `/images/generated-covers/${direct ? "approved-4x3/" : ""}${id}.webp`;
+  const expected = seasonal?.src ?? wealth?.coverSrc ?? `/images/generated-covers/${direct ? "approved-v2/" : ""}${id}.webp`;
   assert.ok(seasonal || wealth || getEditorialProductCover(id), "Missing shared cover: " + id);
   assert.ok(readFileSync("public" + expected).length > 0, "Missing approved asset: " + id);
   const card = renderToStaticMarkup(<InterestedAnalysesList analyses={[item]} profileId="profile" />);

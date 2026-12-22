@@ -59,7 +59,7 @@ for (const id of ["health", "business", "study", "yearly", "daeun", "health_stre
 // Cover every possible canonical recommendation, not just one user's Top 3.
 assert.equal(launchTopicIds.size, 50, "All 50 current topic products have approved covers");
 const sharedCover = readFileSync("app/components/EditorialProductCover.tsx", "utf8");
-assert.ok(sharedCover.includes('/images/generated-covers/approved-4x3/${productId}.webp') && sharedCover.includes('unoptimized={directApprovedCover}'), "Study/business inherit the approved direct path");
+assert.ok(sharedCover.includes('/images/generated-covers/approved-v2/${productId}.webp') && sharedCover.includes('unoptimized={directApprovedCover}'), "Study/business inherit the approved direct path");
 for (const product of listTopicCatalogProducts()) {
   const wealth = getWealthStorefrontCopy(product.id);
   if (product.category === "money") {
@@ -68,12 +68,12 @@ for (const product of listTopicCatalogProducts()) {
   } else {
     assert.ok(getEditorialProductCover(product.id), "Missing editorial cover: " + product.id);
     assert.ok(sharedCover.includes(JSON.stringify(product.id)), "Missing generated cover ID: " + product.id);
-    const folder = product.category === "growth" || product.category === "business" ? "approved-4x3/" : "";
+    const folder = "approved-v2/";
     assert.ok(readFileSync(`public/images/generated-covers/${folder}${product.id}.webp`).length > 50000, "Missing approved file: " + product.id);
   }
 }
 assert.ok(getEditorialProductCover("relationship-conflict"));
-assert.equal(getWealthStorefrontCopy("money-leak-risk")?.coverSrc, "/images/wealth-covers/money-leak-risk.png");
+assert.equal(getWealthStorefrontCopy("money-leak-risk")?.coverSrc, "/images/generated-covers/approved-v2/money-leak-risk.webp");
 assert.ok(getEditorialProductCover("social-conflict"));
 assert.equal(getProductPricing("money-leak-risk").amount, 11900, "Canonical price changed");
 

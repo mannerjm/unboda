@@ -639,7 +639,7 @@ for(const name of ["CompatibilityDetailHero","CompatibilityReportValuePreview","
 // The public topic list must actually render the original compact cards, not just retain a fallback.
 const topicListSource=storefront.split(") : !isPeriod && currentGroup ? (")[1]?.split(") : separateCatalog && isPeriod ? (")[0]??"";
 assert(topicListSource.includes("grid gap-3 sm:grid-cols-2") && topicListSource.includes("grid-cols-[minmax(0,42%)_minmax(0,1fr)]") && topicListSource.includes("sm:grid-cols-[minmax(0,44%)_minmax(0,1fr)]") && !topicListSource.includes("ConversionPilotCatalog"), "public topic list must render original horizontal cards");
-assert.equal((topicListSource.match(/router\.push\(publicDetailHref\(product\.id\)\)/g)||[]).length,3,"each topic card variant must preserve the canonical public detail route");
+assert.equal((topicListSource.match(/href=\{separateCatalog\?publicDetailHref\(product\.id\):undefined\}/g)||[]).length,3,"each topic card variant must preserve the canonical public detail route");
 
 // Active v2 image-only rollout: every topic and compatibility card must resolve
 // to its own approved, immutable WebP; the seven ordinary period products are included.

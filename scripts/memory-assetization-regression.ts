@@ -40,7 +40,7 @@ assert(journey.includes('.eq("profile_id", input.profileId)') && journey.include
 assert(journey.includes('"memory_update"') && journey.includes('"report"') && journey.includes('"consultation"'), "timeline must join situation changes, reports and consultations");
 assert(journeyPage.includes("나의 운보다 기록") && journeyPage.includes("지금 기억하고 있는 내 상황") && journeyPage.includes("내 흐름이 어떻게 이어졌는지"), "My Unboda page must expose current state and timeline");
 assert(journeyPage.includes("운보다가 결과를 맞았다고 판정하지 않습니다."), "timeline must not claim fortune accuracy from later events");
-assert(mypage.includes('href="/my-unboda"') && mypage.includes("나의 운보다 기록"), "My Page must expose the personal record asset");
+assert(!mypage.includes('href="/my-unboda"') && client.includes('href="/my-unboda"') && client.includes("나의 운보다 기록"), "Personal record must remain available from AI consultation without duplicating the My Page library");
 
 for (const metric of [
   "memoryActiveCount",

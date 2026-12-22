@@ -150,8 +150,9 @@ assert(support.includes('fetch("/api/support/requests"'), "support request submi
 
 assert(mypage.includes('max-w-5xl') && mypage.includes('aria-labelledby="account-status-heading"')
   && mypage.includes('rounded-[2rem] border border-[#dce1ef] bg-white')
-  && mypage.includes('href="/purchased-analyses"') && mypage.includes('href="/interests"'),
-  "My Page must keep purchase-library visual hierarchy and existing library destinations");
+  && !mypage.includes('aria-labelledby="library-heading"') && !mypage.includes("내 보관함")
+  && shell.includes('href: "/purchased-analyses"') && shell.includes('href: "/interests"'),
+  "My Page must omit duplicate library cards and preserve dedicated library navigation");
 assert(mypage.includes('aria-labelledby="profile-management-heading"')
   && mypage.includes('aria-labelledby="payment-history-heading"')
   && mypage.includes('href="/mypage/payments"')

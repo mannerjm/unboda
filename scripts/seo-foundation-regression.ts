@@ -10,7 +10,7 @@ import { groupTopicCatalogProductsByCategory, listPeriodCatalogProducts } from "
 import { getPremiumProduct } from "../app/lib/premiumProductRegistry";
 import { getPremiumProductDisplayTitle } from "../app/lib/premiumPresentation";
 import { SITE_ORIGIN } from "../app/lib/seo";
-import { buildBreadcrumbStructuredData, getSiteStructuredData, serializeStructuredData } from "../app/lib/structuredData";
+import { buildBreadcrumbStructuredData, buildPublicProductListStructuredData, getSiteStructuredData, serializeStructuredData } from "../app/lib/structuredData";
 import { COMPATIBILITY_GUIDE_SLUGS, getCompatibilityPublicGuidePath } from "../app/lib/compatibilityPublicGuides";
 
 const entries = sitemap();
@@ -254,7 +254,29 @@ const featuredSource = readFileSync("app/components/PublicFeaturedSearchProducts
 assert(featuredSource.includes("href={product.path}") && featuredSource.includes("alt={product.image.alt}"));
 assert(readFileSync("app/components/HomeExperience.tsx","utf8").includes('!storeHomeEnabled && state.kind === "guest" ? <PublicFeaturedSearchProducts /> : null'));
 const storeSource=readFileSync("app/components/HomeStorefrontV2.tsx","utf8");
-assert(storeSource.includes("cards.map((card,i)") && storeSource.includes("StructuredData") && storeSource.includes("SITE_ORIGIN+card.canonicalPath"));
+assert(storeSource.includes('ul id="featured-products"') && storeSource.includes("<li key={card.id}") && storeSource.includes("buildPublicProductListStructuredData") && storeSource.includes("path:card.canonicalPath"));
+assert(featuredSource.includes('ul id="featured-products"') && featuredSource.includes("buildPublicProductListStructuredData"), "both mutually exclusive public home layouts must publish one visible product carousel");
+type CarouselList = { "@type": string; "@id": string; numberOfItems: number; itemListElement: { "@type": string; position: number; item: { "@type": string; name: string; image: string; url: string } }[] };
+for (const month of Array.from({length:12},(_,i)=>i+1)) {
+  const publicCards=getStoreCards(undefined,`2027-${String(month).padStart(2,"0")}-16`);
+  const list=buildPublicProductListStructuredData("지금 주목할 사주",publicCards.map(card=>({name:card.title,path:card.canonicalPath,imagePath:card.image.url}))) as CarouselList;
+  assert.equal(list["@type"],"ItemList");
+  assert.equal(list["@id"],SITE_ORIGIN+"/#featured-products");
+  assert.equal(list.numberOfItems,8);
+  assert.equal(list.itemListElement.length,8);
+  assert.equal(new Set(list.itemListElement.map(entry=>entry.item.url)).size,8);
+  assert.equal(new Set(list.itemListElement.map(entry=>entry.item.image)).size,8);
+  list.itemListElement.forEach((entry,i)=>{
+    const card=publicCards[i];
+    assert.equal(entry["@type"],"ListItem");
+    assert.equal(entry.position,i+1);
+    assert.deepEqual(entry.item,{"@type":"Service",name:card.title,image:SITE_ORIGIN+card.image.url,url:SITE_ORIGIN+card.canonicalPath});
+    assert(urls.has(entry.item.url) && existsSync("public"+card.image.url));
+  });
+}
+assert.throws(()=>buildPublicProductListStructuredData("invalid",[{name:"x",path:"/mypage",imagePath:"/images/x.webp"}]));
+assert.throws(()=>buildPublicProductListStructuredData("invalid",[{name:"x",path:"/paid-analysis/wealth?profileId=x",imagePath:"/images/x.webp"}]));
+assert.throws(()=>buildPublicProductListStructuredData("invalid",[{name:"x",path:"/paid-analysis/wealth",imagePath:"//external.example/x.jpg"}]));
 const seasonalPublicCards=Array.from({length:12},(_,i)=>getStoreCards(undefined,"2027-"+String(i+1).padStart(2,"0")+"-16")).flat();
 for(const card of seasonalPublicCards)assert(urls.has(SITE_ORIGIN+card.canonicalPath),"seasonal card must retain a canonical sitemap URL: "+card.canonicalPath);
 

@@ -2,6 +2,7 @@ import { isCustomerEntryPreparationEnabled } from "./isolation";
 import { isProfileId } from "../profiles/types";
 import { getPremiumProduct } from "../premiumProductRegistry";
 import { resolveLaunchPurchasableProduct } from "../purchases/products";
+import type { PriceComparison } from "../priceComparison";
 import { getReadablePaidQuestion } from "../premiumQuestionDisplay";
 import { getPublicProductPreview } from "../publicProductPreview";
 import { getLaunchProductIds } from "../paidAnalysisTopicConfig";
@@ -31,7 +32,7 @@ export function buildStoreCategories(existing:readonly Category[],freeHref:strin
 /** Fallback editorial pool; not a fixed display order. */
 export const STORE_CARD_COUNT=8;
 export const STORE_FEATURED_IDS=["new-year-fortune","compatibility-romantic","wealth","relationship","career","study-learning-strategy","business-startup-readiness","yearly-current"] as const;
-export type StoreCard={id:string;title:string;question:string;href:string;canonicalPath:string;amount:number;image:{url:string;alt:string}};
+export type StoreCard=PriceComparison & {id:string;title:string;question:string;href:string;canonicalPath:string;image:{url:string;alt:string}};
 const guides=COMPATIBILITY_GUIDE_SLUGS.map(slug=>getCompatibilityPublicGuide(slug)!);
 export function getStoreCards(profileId?:string,anchorDate=getServerAnchorDate()):StoreCard[]{
   const profileQuery=isProfileId(profileId)?"?profileId="+encodeURIComponent(profileId):"";
@@ -45,12 +46,12 @@ export function getStoreCards(profileId?:string,anchorDate=getServerAnchorDate()
       const canonicalPath=getCompatibilityPublicGuidePath(guide.slug);
       // Keep existing selected-profile pair entry, and family guide's explicit relation selector.
       const href=profileQuery&&isCompatibilityPairProductId(id)?getCompatibilityPairEntryPath(id):canonicalPath;
-      return {id,title:guide.product.title,question:id==="compatibility-romantic"?"두 사람은 어떤 부분에서 잘 맞을까요?":guide.questions[0],href,canonicalPath,amount:resolved.amount,image};
+      return {id,title:guide.product.title,question:id==="compatibility-romantic"?"두 사람은 어떤 부분에서 잘 맞을까요?":guide.questions[0],href,canonicalPath,amount:resolved.amount,previousAmount:resolved.previousAmount,discountPercent:resolved.discountPercent,image};
     }
     const product=getPremiumProduct(id);
     if(!product)return;
     const canonicalPath="/paid-analysis/"+id;
-    return {id,title:id==="new-year-fortune"?year+"년 신년운세":product.title,question:getReadablePaidQuestion(id,product.description),href:canonicalPath+profileQuery,canonicalPath,amount:resolved.amount,image};
+    return {id,title:id==="new-year-fortune"?year+"년 신년운세":product.title,question:getReadablePaidQuestion(id,product.description),href:canonicalPath+profileQuery,canonicalPath,amount:resolved.amount,previousAmount:resolved.previousAmount,discountPercent:resolved.discountPercent,image};
   }
   const pool=[...new Set([...STORE_FEATURED_IDS,...getLaunchProductIds(),...guides.map(g=>g.product.id)])];
   const available=new Map(pool.flatMap(id=>{const card=resolveCard(id);return card?[[id,card] as const]:[];}));

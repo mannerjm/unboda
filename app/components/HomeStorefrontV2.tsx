@@ -10,7 +10,13 @@ import type {StorePersonalCard} from "@/app/lib/customerEntry/storePersonalizati
 export default function HomeStorefrontV2({freeHref,categories,profileId,personal}:{freeHref:string;categories:readonly {label:string;icon:string;href:string}[];profileId?:string;personal?:StorePersonalCard}){
   const anchorDate=getServerAnchorDate();
   const cards=getStoreCards(profileId,anchorDate);
-  const slides:StoreSlide[]=getStoreHeroCards(cards).map(card=>({label:card.id==="new-year-fortune"?"새해의 흐름":"지금 주목할 사주",title:card.title,action:"자세히 보기",href:card.href,image:card.image,overlayTitle:card.id==="new-year-fortune"}));
+  const slides:StoreSlide[]=getStoreHeroCards(cards).map(card=>({
+    label:card.id==="new-year-fortune"?"새해의 흐름":"지금 주목할 사주",
+    title:card.title,action:"자세히 보기",href:card.href,image:card.image,
+    overlayTitle:card.id==="new-year-fortune",
+    price:<ProductPrice price={card} dark/>,
+    priceLabel:(card.discountPercent>0?`기존가 ${card.previousAmount.toLocaleString("ko-KR")}원, ${card.discountPercent}% 인하, `:"")+`판매가 ${card.amount.toLocaleString("ko-KR")}원`,
+  }));
   return <div data-store-home-v2 className="mx-auto w-full max-w-[35rem] lg:max-w-[40rem]">
     <h1 className="sr-only">운보다 무료 사주와 맞춤 운세 분석, AI 상담</h1>
     <HomeStoreHero slides={slides}/>

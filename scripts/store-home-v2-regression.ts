@@ -20,7 +20,7 @@ assert.equal(resolveStoreFreeHref({kind:"analysis_ready",profileId:id}),"/saju")
 assert.equal(resolveStoreFreeHref({kind:"analysis_stale",profileId:id}),"/saju");
 assert.equal(resolveStoreFreeHref({kind:"analysis_complete",profileId:"bad"}),"/mypage");
 const cards=getStoreCards();assert.equal(cards.length,STORE_CARD_COUNT);
-for(const card of cards){const p=resolveLaunchPurchasableProduct(card.id);assert(p.ok);assert.equal(card.amount,p.amount);assert(card.image.url.startsWith("/"));assert(readFileSync("public"+card.image.url).length>0);assert(!card.href.includes("profileId="));}
+for(const card of cards){const p=resolveLaunchPurchasableProduct(card.id);assert(p.ok);assert.equal(card.amount,p.amount);assert.equal(card.previousAmount,p.previousAmount);assert.equal(card.discountPercent,p.discountPercent);assert(card.image.url.startsWith("/"));assert(readFileSync("public"+card.image.url).length>0);assert(!card.href.includes("profileId="));}
 for(const card of getStoreCards(id)){if(!card.id.startsWith("compatibility-"))assert.equal(card.href,"/paid-analysis/"+card.id+"?profileId="+id);}
 assert.equal(getStoreCards("bad").some(c=>c.href.includes("profileId=")),false);
 const shell=readFileSync("app/components/HomeExperience.tsx","utf8");
@@ -34,6 +34,8 @@ assert(shell.includes('!storeHomeEnabled && state.kind === "guest" ? <PublicFeat
 const hero=readFileSync("app/components/HomeStoreHero.tsx","utf8");assert(hero.includes("snap-x")&&hero.includes("snap-center")&&hero.includes("object-contain")&&!hero.includes("이전 배너")&&!hero.includes("다음 배너"));
 assert(ui.indexOf("지금 주목할 사주")<ui.indexOf("기존 분석 이어보기"));
 assert(ui.includes("StructuredData")&&ui.includes("cards.map((card,i)")&&ui.includes("SITE_ORIGIN+card.canonicalPath")&&ui.includes("getStoreHeroCards(cards)"));
+assert(ui.includes("price:<ProductPrice price={card} dark/>") && ui.includes("priceLabel:") && hero.includes('data-store-hero-price="true"') && hero.includes("{slide.price}") && hero.includes("slide.priceLabel"), "Hero must display canonical comparison pricing and an accessible price label using shared ProductPrice");
+assert(hero.includes("min-w-0 flex-1 flex-col") && hero.includes("text-lg leading-tight text-white sm:text-xl"), "Hero price must remain readable and able to wrap on narrow screens");
 
 assert(!/requestPayment\(|createAdminClient\(|generatePaidReport\(|50%|판매량 1위/.test(ui));
 console.log("store home v2 regression: PASS (12 categories, "+cards.length+" canonical cards, isolated flag and existing SEO shell)");
@@ -78,7 +80,7 @@ for(const year of [2026,2027,2028]){
     uniquePlans.add(list.map(x=>x.id).join(","));
     for(const card of list){
       visibleIds.add(card.id);
-      const resolved=resolveLaunchPurchasableProduct(card.id);assert(resolved.ok,card.id);assert.equal(card.amount,resolved.amount);
+      const resolved=resolveLaunchPurchasableProduct(card.id);assert(resolved.ok,card.id);assert.equal(card.amount,resolved.amount);assert.equal(card.previousAmount,resolved.previousAmount);assert.equal(card.discountPercent,resolved.discountPercent);
       assert.equal(card.href,card.canonicalPath);
       assert(card.canonicalPath.startsWith(card.id.startsWith("compatibility-")?"/special-analysis/compatibility/guide/":"/paid-analysis/"));
       if(!checkedAssets.has(card.image.url)){assert(readFileSync("public"+card.image.url).length>0,card.image.url);checkedAssets.add(card.image.url);}

@@ -4,7 +4,7 @@ import Link from "next/link";
 import HomeStoreHero,{type StoreSlide} from "./HomeStoreHero";
 import {buildStoreCategories,getStoreCards,getStoreHeroCards} from "@/app/lib/customerEntry/storeHome";
 import StructuredData from "@/app/components/StructuredData";
-import {SITE_ORIGIN} from "@/app/lib/seo";
+import {buildPublicProductListStructuredData} from "@/app/lib/structuredData";
 import {getServerAnchorDate} from "@/app/lib/analysisReferencePeriod";
 import type {StorePersonalCard} from "@/app/lib/customerEntry/storePersonalization";
 export default function HomeStorefrontV2({freeHref,categories,profileId,personal}:{freeHref:string;categories:readonly {label:string;icon:string;href:string}[];profileId?:string;personal?:StorePersonalCard}){
@@ -28,12 +28,12 @@ export default function HomeStorefrontV2({freeHref,categories,profileId,personal
     </nav>
     <section aria-label="지금 주목할 사주" className="mt-8 mb-6">
       <div className="flex items-end justify-between gap-2"><h2 className="text-lg font-black tracking-tight">🔥 지금 주목할 사주</h2><Link href="/deep-analysis" className="shrink-0 text-xs font-bold text-[#7545bd]">전체 보기 ›</Link></div>
-      <div className="mt-3 grid grid-cols-2 gap-3 sm:gap-4">
-        {cards.map(card=><Link key={card.id} href={card.href} className="group flex min-w-0 flex-col overflow-hidden rounded-2xl border border-[#e9dff2] bg-white shadow-sm focus-visible:ring-2 focus-visible:ring-[#8150c8]">
+      <ul id="featured-products" className="mt-3 grid list-none grid-cols-2 gap-3 sm:gap-4">
+        {cards.map(card=><li key={card.id} className="flex min-w-0"><Link href={card.href} className="group flex min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border border-[#e9dff2] bg-white shadow-sm focus-visible:ring-2 focus-visible:ring-[#8150c8]">
           <div className="relative aspect-[4/3] overflow-hidden bg-[#f6effb]"><Image src={card.image.url} alt={card.image.alt} fill unoptimized sizes="(max-width:640px) 45vw, 300px" className={card.id==="new-year-fortune"?"object-contain object-center":"object-cover object-center"}/></div>
           <div className="flex flex-1 flex-col p-3"><h3 className="break-keep text-sm font-black leading-5 text-[#2f1d47]">{card.question}</h3><p className="mt-1 break-keep text-xs leading-5 text-[#74647f]">{card.title}</p><p className="mt-auto pt-3 text-sm font-black text-[#6531b3]"><ProductPrice productId={card.id} amount={card.amount}/></p></div>
-        </Link>)}
-      </div>
+        </Link></li>)}
+      </ul>
     </section>
     {personal?<section aria-label="기존 분석 이어보기" className="mt-6 rounded-2xl border border-[#e3d6f3] bg-[#f9f4ff] p-4">
       <p className="text-xs font-bold text-[#744ca6]">{personal.label} · {personal.statusLabel}</p>
@@ -41,6 +41,6 @@ export default function HomeStorefrontV2({freeHref,categories,profileId,personal
       <p className="mt-2 break-keep text-xs leading-6 text-[#65536f]">{personal.description}</p>
       <div className="mt-3 flex flex-wrap items-center gap-3"><Link href={personal.primaryHref} className="rounded-xl bg-[#7545bd] px-4 py-3 text-xs font-bold text-white">{personal.primary}</Link><Link href={personal.secondaryHref} className="ub-action-card ub-action-card--compact">{personal.secondary}</Link></div>
     </section>:null}
-    <StructuredData data={{"@context":"https://schema.org","@type":"ItemList",name:"지금 주목할 사주",itemListElement:cards.map((card,i)=>({"@type":"ListItem",position:i+1,name:card.title,url:SITE_ORIGIN+card.canonicalPath,image:SITE_ORIGIN+card.image.url}))}}/>
+    <StructuredData data={buildPublicProductListStructuredData("지금 주목할 사주",cards.map(card=>({name:card.title,path:card.canonicalPath,imagePath:card.image.url})))}/>
   </div>;
 }

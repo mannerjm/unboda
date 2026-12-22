@@ -6,6 +6,7 @@ import {readFileSync} from "node:fs";
 import {HOME_SALE_CATEGORY_LINKS} from "../app/components/HomeMarketplaceContent";
 import {buildStoreCategories,getStoreCards,getStoreHeroCards,isStoreHomeEnabled,resolveStoreFreeHref,STORE_CARD_COUNT} from "../app/lib/customerEntry/storeHome";
 import {resolveLaunchPurchasableProduct} from "../app/lib/purchases/products";
+import {buildPublicProductListStructuredData} from "../app/lib/structuredData";
 const id="123e4567-e89b-42d3-a456-426614174000";
 const env={CUSTOMER_ENTRY_PREPARE_ENABLED:"true",STORE_HOME_ENABLED:"true",VERCEL_ENV:"preview",NEXT_PUBLIC_SUPABASE_URL:"https://xdiitqyysmhicjcytckm.supabase.co",TOSS_ENVIRONMENT:"sandbox",TOSS_REVIEW_MODE:"enabled",TOSS_CLIENT_KEY:"test_ck_fixture",TOSS_SECRET_KEY:"test_sk_fixture",TOSS_REVIEW_ACCOUNT_IDS:id,TOSS_ALLOW_LIVE:"false",TOSS_HYBRID_ROUTING_ENABLED:"false",SOCIAL_PUBLISH_ENABLED:"false"};
 assert(isStoreHomeEnabled(env));assert(!isStoreHomeEnabled({}));assert(!isStoreHomeEnabled({...env,VERCEL_ENV:"production"}));
@@ -33,7 +34,7 @@ assert(!ui.includes('aria-label="기존 서비스"') && !ui.includes('aria-label
 assert(shell.includes('!storeHomeEnabled && state.kind === "guest" ? <PublicFeaturedSearchProducts /> : null') && !shell.includes(' personal='));
 const hero=readFileSync("app/components/HomeStoreHero.tsx","utf8");assert(hero.includes("snap-x")&&hero.includes("snap-center")&&hero.includes("object-contain")&&!hero.includes("이전 배너")&&!hero.includes("다음 배너"));
 assert(ui.indexOf("지금 주목할 사주")<ui.indexOf("기존 분석 이어보기"));
-assert(ui.includes("StructuredData")&&ui.includes("cards.map((card,i)")&&ui.includes("SITE_ORIGIN+card.canonicalPath")&&ui.includes("getStoreHeroCards(cards)"));
+assert(ui.includes("StructuredData")&&ui.includes("buildPublicProductListStructuredData")&&ui.includes("path:card.canonicalPath")&&ui.includes("getStoreHeroCards(cards)")&&ui.includes('ul id="featured-products"'));
 assert(ui.includes("price:<ProductPrice price={card} dark/>") && ui.includes("priceLabel:") && hero.includes('data-store-hero-price="true"') && hero.includes("{slide.price}") && hero.includes("slide.priceLabel"), "Hero must display canonical comparison pricing and an accessible price label using shared ProductPrice");
 assert(hero.includes("min-w-0 flex-1 flex-col") && hero.includes("text-lg leading-tight text-white sm:text-xl"), "Hero price must remain readable and able to wrap on narrow screens");
 
@@ -72,6 +73,7 @@ for(const year of [2026,2027,2028]){
     const anchor=new Date(day).toISOString().slice(0,10);
     const list=getStoreCards(undefined,anchor);
     assert.equal(list.length,8,anchor);assert.equal(new Set(list.map(x=>x.id)).size,8,anchor);
+    assert.equal(buildPublicProductListStructuredData("지금 주목할 사주",list.map(card=>({name:card.title,path:card.canonicalPath,imagePath:card.image.url}))).numberOfItems,8,anchor);
     assert.deepEqual(getStoreHeroCards(list).map(x=>x.id),list.slice(0,4).map(x=>x.id));
     const expected=getStoreSeason(anchor).priority.slice(0,6);
     assert.deepEqual(list.slice(0,6).map(x=>x.id),expected,anchor);

@@ -119,7 +119,7 @@ export default function GuestSajuPage() {
           <div className="relative max-w-2xl">
             <p className="text-xs font-black tracking-[0.16em] text-[#8452d2]">무료 분석부터 시작</p>
             <h1 className="mt-3 text-3xl font-black leading-tight tracking-[-0.05em] sm:text-4xl">
-              무료 사주로 나의 흐름을<br className="hidden sm:block" /> 확인해볼까요?
+              먼저, 나의 흐름부터<br className="hidden sm:block" /> 확인해볼까요?
             </h1>
           </div>
         </section>

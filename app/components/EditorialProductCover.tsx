@@ -43,7 +43,7 @@ export default function EditorialProductCover({productId,priority=false}:{produc
   // The approved v2 topic, period and compatibility assets are already optimized WebP.
   // Use a new immutable path and bypass the optimizer: query-versioned image requests returned HTTP 400.
   const directApprovedCover = hasGeneratedProductCover(productId);
-  const generatedSrc=hasGeneratedProductCover(productId) ? directApprovedCover ? `/images/generated-covers/approved-v2/${productId}.webp` : `/images/generated-covers/${productId}.webp` : null;
+  const generatedSrc=productId === "relationship-current" ? "/images/generated-covers/approved-v2/relationship-current-v3.webp" : hasGeneratedProductCover(productId) ? directApprovedCover ? `/images/generated-covers/approved-v2/${productId}.webp` : `/images/generated-covers/${productId}.webp` : null;
   const generatedRatio = GENERATED_COVER_RATIO;
   // New artwork contains the complete typography. Never crop or overlay it.
   if(generatedSrc && failedSrc!==generatedSrc) return (

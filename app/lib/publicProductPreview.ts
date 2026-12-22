@@ -38,7 +38,7 @@ const GENERATED: Readonly<Record<string, string>> = {
   "relationship": "/images/generated-covers/approved-v2/relationship.webp",
   "relationship-long-distance": "/images/generated-covers/approved-v2/relationship-long-distance.webp",
   "relationship-unrequited": "/images/generated-covers/approved-v2/relationship-unrequited.webp",
-  "relationship-current": "/images/generated-covers/approved-v2/relationship-current.webp",
+  "relationship-current": "/images/generated-covers/approved-v2/relationship-current-v3.webp",
   "relationship-new-connection": "/images/generated-covers/approved-v2/relationship-new-connection.webp",
   "relationship-marriage": "/images/generated-covers/approved-v2/relationship-marriage.webp",
   "relationship-partner-pattern": "/images/generated-covers/approved-v2/relationship-partner-pattern.webp",

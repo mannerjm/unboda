@@ -522,7 +522,7 @@ assert(editorialComponent.includes("data-generated-cover") && editorialComponent
 // All editorial generated artwork uses 4:3, including the regenerated study/business covers.
 assert(editorialComponent.includes('const GENERATED_COVER_RATIO = "4 / 3"'));
 assert(!editorialComponent.includes("1100 / 619"));
-assert(editorialComponent.includes('const directApprovedCover = hasGeneratedProductCover(productId) && !PERIOD_GENERATED_COVER_IDS.has(productId)'));
+assert(editorialComponent.includes('const directApprovedCover = hasGeneratedProductCover(productId);'));
 assert(editorialComponent.includes('/images/generated-covers/approved-v2/${productId}.webp'));
 assert(editorialComponent.includes('unoptimized={directApprovedCover}'));
 assert(!editorialComponent.includes('?v=4x3-20261130'));
@@ -641,8 +641,15 @@ assert(topicListSource.includes("grid gap-3 sm:grid-cols-2") && topicListSource.
 assert.equal((topicListSource.match(/router\.push\(publicDetailHref\(product\.id\)\)/g)||[]).length,3,"each topic card variant must preserve the canonical public detail route");
 
 // Active v2 image-only rollout: every topic and compatibility card must resolve
-// to its own approved, immutable WebP; period art is intentionally unchanged.
+// to its own approved, immutable WebP; the seven ordinary period products are included.
 const approvedV2Hashes: Readonly<Record<string, string>> = {
+  "annual-3years": "d06b3a14ed2473878f4dd90f1133755cf531708e5dc4e47d10e5202c865d224f",
+  "annual-next": "3a2f53f69226ab293bdb9b30627bbe685f706ac932173774d1e62d82b1cafe78",
+  "daeun-current": "85542039ec09c91dd79b8be9ffec698a193a0b9aca855a3a410e362070c46601",
+  "lifetime-overview": "9ae946539d3f9def0189c6ff5b85d64272ff0bbeea8aa7078430216cbecbb0fe",
+  "monthly-current": "7f06dce4ac764e3664727b29caf8bf45de3f6197ebf884de85f6ac6869052dd4",
+  "monthly-next": "8a139908ab0f0211399a68272768c2ddc009f015e252202544d8bda0db70150f",
+  "yearly-current": "f408dbe557d749b48e01b4b49176cea89ef96cd4a9d2c1a3a38f0eddea6149de",
   "business-startup-readiness": "1144f69b7ad455cdcc085148047121c4316b00d1bb77b42ce5a30c4b9f48a194",
   "business-expansion-control": "b403fc821524096e8ffeacf2c0d977c7025731f5379b03f96a296f14afb8319d",
   "business-client-relationship": "cda954c8a2e2d5b8b1117a1384d7a04b5464101ca6e754ae19f3e53cdb369464",
@@ -702,9 +709,9 @@ const approvedV2Hashes: Readonly<Record<string, string>> = {
   "compatibility-family-other": "323adfe72a2b88fdb42bfef300f2c497d9db62885666f459e4ec5a56a3c08f0d",
   "compatibility-family": "1f52903dc79df6acf70162dbfe6600a8ff81e892be32eb4020f3d4de79721ea0",
 };
-const expectedV2Ids = [...topicGroups.flatMap(group=>group.products.map(product=>product.id)), ...compatibilityCoverBlobs.map(([id])=>id), "compatibility-family"];
+const expectedV2Ids = [...topicGroups.flatMap(group=>group.products.map(product=>product.id)), ...compatibilityCoverBlobs.map(([id])=>id), ...periodCoverBlobs.map(([id])=>id), "compatibility-family"];
 assert.deepEqual(Object.keys(approvedV2Hashes).sort(), expectedV2Ids.sort());
-assert.equal(new Set(Object.values(approvedV2Hashes)).size, 58);
+assert.equal(new Set(Object.values(approvedV2Hashes)).size, 65);
 for (const [id, hash] of Object.entries(approvedV2Hashes)) {
   const path = `/images/generated-covers/approved-v2/${id}.webp`;
   assert.equal(getPublicProductPreview(id)?.url, path, id + " active preview mapping");
@@ -713,4 +720,4 @@ for (const [id, hash] of Object.entries(approvedV2Hashes)) {
   assert.equal(bytes.subarray(8,12).toString("ascii"), "WEBP");
   assert.equal(createHash("sha256").update(bytes).digest("hex"), hash, id + " approved image bytes");
 }
-for (const period of periodCoverBlobs) assert.equal(getPublicProductPreview(period[0])?.url, `/images/generated-covers/${period[0]}.webp`);
+for (const period of periodCoverBlobs) assert.equal(getPublicProductPreview(period[0])?.url, `/images/generated-covers/approved-v2/${period[0]}.webp`);

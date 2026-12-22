@@ -33,7 +33,7 @@ for (const item of allSaved) {
   const id = item.kind === "premium" ? item.product.id
     : item.record.productId === "compatibility-family-parent-child" ? "compatibility-family" : item.record.productId;
   const wealth = getWealthStorefrontCopy(id);
-  const direct = listTopicCatalogProducts().some(product => product.id === id) || id.startsWith("compatibility-");
+  const direct = allProducts.some(product => product.id === id && product.id !== "new-year-fortune") || id.startsWith("compatibility-");
   const [year, month] = getKoreaEvaluationDate().split("-").map(Number);
   const seasonal = id === "new-year-fortune" ? getNewYearArtwork(newYearTargetYear({year, month})) : null;
   const expected = seasonal?.src ?? wealth?.coverSrc ?? `/images/generated-covers/${direct ? "approved-v2/" : ""}${id}.webp`;

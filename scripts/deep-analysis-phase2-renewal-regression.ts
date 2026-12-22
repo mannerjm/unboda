@@ -522,7 +522,7 @@ assert(editorialComponent.includes("data-generated-cover") && editorialComponent
 // All editorial generated artwork uses 4:3, including the regenerated study/business covers.
 assert(editorialComponent.includes('const GENERATED_COVER_RATIO = "4 / 3"'));
 assert(!editorialComponent.includes("1100 / 619"));
-assert(editorialComponent.includes('const directApprovedCover = GENERATED_COVER_IDS.has(productId)'));
+assert(editorialComponent.includes('const directApprovedCover = hasGeneratedProductCover(productId) && !PERIOD_GENERATED_COVER_IDS.has(productId)'));
 assert(editorialComponent.includes('/images/generated-covers/approved-v2/${productId}.webp'));
 assert(editorialComponent.includes('unoptimized={directApprovedCover}'));
 assert(!editorialComponent.includes('?v=4x3-20261130'));

@@ -708,7 +708,6 @@ export default function AiConsultingPortfolioClient({
                   </Link>
                 ) : null}
               </div>
-              <a href={ownedAnalyses.length ? "#owned-analysis-selector" : "/purchased-analyses"} onClick={(event) => { if (ownedAnalyses.length) { event.preventDefault(); setManagementPanel("owned"); document.getElementById("undam-management")?.scrollIntoView({ block: "nearest" }); } }} className="inline-flex items-center gap-2 rounded-full border border-[#d9c5f5] bg-white/90 px-4 py-3 text-base font-bold text-[#6333b2] shadow-sm"><svg aria-hidden="true" className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 12h7m-7 4h7"/></svg>구매한 분석 보기 →</a>
             </div>
             {!creditCheckoutEnabled && !isPreview ? <p className="mt-2 text-xs font-medium text-[#675779]">현재 질문권 결제 준비 중</p> : null}
           </div>

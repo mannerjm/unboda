@@ -203,6 +203,11 @@ const deepPage = readFileSync("app/deep-analysis/page.tsx", "utf8");
 assert(!deepPage.includes("PaidProductDiscoveryLinks"),
   "owner requested no duplicate text directory in the responsive deep-analysis hub");
 assert(deepPage.includes("<PremiumCatalogSection"),"interactive catalog must remain accessible");
+const market = readFileSync("app/components/PremiumCatalogMarketplace.tsx", "utf8");
+assert(market.includes('<Link href={href} prefetch={false}') && market.includes('<button type="button" onClick={onSelect}'), "Public cards use crawlable canonical links; embedded selection stays interactive");
+assert.equal(market.split("href={separateCatalog?publicDetailHref(product.id):undefined}").length-1,3,"All three topic-card variants link directly to canonical product detail");
+assert(market.includes('<h1 className="mt-1 text-xl font-black text-[#2b1646]">어느 시기의 운이 궁금하세요?</h1>'), "Period list uses the existing visible H1 without adding another heading");
+assert(market.includes('href={`/deep-analysis?category=${encodeURIComponent(group.category)}'), "Existing category controls are genuine links in the public catalog");
 assert(!deepPage.includes("seoFallback="),
   "deep-analysis must not duplicate the H1 and public links through a streamed Suspense fallback");
 assert(deepPage.includes("initialMode={initialMode}") && deepPage.includes("initialCategory={initialCategory}"),

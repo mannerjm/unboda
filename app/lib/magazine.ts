@@ -29,7 +29,7 @@ const ARTICLES: readonly MagazineArticle[] = [
   {
     slug: "saju-four-pillars-basics",
     title: "사주의 네 기둥, 연주·월주·일주·시주 쉽게 읽기",
-    description: "사주에 나오는 연주·월주·일주·시주가 각각 어떤 출생 정보를 기준으로 계산되는지 알아보고, 무료 사주 결과를 처음 읽을 때 확인할 순서를 쉽게 설명합니다.",
+    description: "사주팔자의 연주·월주·일주·시주가 뜻하는 출생 정보와 무료 사주 결과를 처음 읽을 때 확인할 순서를 설명합니다.",
     category: "사주 입문",
     publishedAt: "2026-11-19T09:00:00+09:00",
     updatedAt: "2026-11-19T09:00:00+09:00",
@@ -187,8 +187,8 @@ const ARTICLES: readonly MagazineArticle[] = [
       ] }
     ],
     keyPoint: "자동 결제 목록 하나를 열어 보고, 이번 주 불필요한 지출이 있는지 확인해보세요.",
-    relatedHref: "/deep-analysis",
-    relatedLabel: "운보다 심층 분석 안내",
+    relatedHref: "/paid-analysis/wealth",
+    relatedLabel: "내 사주의 재물운 분석 살펴보기",
   },
 ];
 

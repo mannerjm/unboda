@@ -37,6 +37,7 @@ type PremiumProductDetailProps = {
   conversionPreviewHref?: string;
   publicGuestJourney?: {beginPurchase:GuestSaveAction;clearIntent:()=>Promise<void>;initialSelection?:GuestPreviewSelection};
   publicConversionDesign?: boolean;
+  publicReadingGuide?: ReactNode;
   conversionCatalogHref?: string;
   conversionDetailHref?: string;
   onClear?: () => void;
@@ -155,6 +156,7 @@ export default function PremiumProductDetail({
   conversionPreviewHref,
   publicGuestJourney,
   publicConversionDesign=false,
+  publicReadingGuide,
   conversionCatalogHref,
   conversionDetailHref,
 }: PremiumProductDetailProps) {
@@ -201,6 +203,7 @@ export default function PremiumProductDetail({
             {saveButton}
             {unpurchased&&!pendingSale?<p className="text-center text-xs leading-5 text-[#77698a]">{preview?"사주 미리보기 후 구매를 선택할 수 있어요.":"기존 상품 구매 절차로 이어집니다."}</p>:null}
           </div>}/>
+        {publicReadingGuide}
       </div>;
       if(publicGuestJourney&&unpurchased&&!pendingSale&&!profileId&&!guestRecommendation&&model.kind!=="compatibility")return <ConversionGuestJourney key={model.id} model={model} catalogHref={catalogHref} beginPurchase={publicGuestJourney.beginPurchase} clearIntent={publicGuestJourney.clearIntent} initialSelection={publicGuestJourney.initialSelection} selfOnly renderIntro={renderIntro}/>;
       return renderIntro();

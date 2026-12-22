@@ -78,6 +78,7 @@ export function ConversionLegacyStory({model}:{model:ConversionDesignModel}){
         <section className="mt-5 rounded-[1.75rem] border border-[#e2e4ee] bg-white p-6 shadow-sm sm:p-8">
           <h2 className="text-xl font-black">이런 분들이 살펴보면 좋습니다</h2>
           <p className="mt-3 text-[15px] leading-8 text-slate-700">{guide.audience}</p>
+          <p className="mt-3 break-keep rounded-xl bg-[#f8f5fc] px-4 py-3 text-sm leading-7 text-slate-700"><strong className="block text-[#4c286d]">가상 활용 예시</strong>{guide.example}</p>
         </section>
 
         <div className="mt-5 grid gap-5 lg:grid-cols-2">

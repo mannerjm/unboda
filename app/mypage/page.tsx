@@ -653,35 +653,6 @@ export default function MyPage() {
               </dl>
             ) : null}
           </section>
-          <section className="mt-7 rounded-[2rem] border border-[#dce1ef] bg-white p-6 shadow-sm sm:p-8" aria-labelledby="library-heading">
-            <p className="text-xs font-black tracking-[0.16em] text-[#6f5ce7]">MY LIBRARY</p>
-            <h2 id="library-heading" className="mt-2 text-2xl font-black tracking-tight text-[#11162d]">내 보관함</h2>
-            <div className="mt-5 grid gap-4 sm:grid-cols-2">
-              <Link href="/interests" className={`group relative rounded-3xl border border-[#dce1ef] bg-[#f8f9fd] p-6 transition hover:-translate-y-0.5 hover:border-[#cfc9f2] hover:bg-[#f4f2ff] hover:shadow-md ${restingFocusRing}`}>
-                <p className="text-lg font-black tracking-tight text-[#11162d]">관심 분석</p>
-                <p className="mt-2 text-sm leading-6 text-slate-600">저장한 분석 주제와 현재 회차 상태를 확인합니다.</p>
-              </Link>
-              <Link href="/purchased-analyses" className={`group relative rounded-3xl border border-[#d7d4f4] bg-[linear-gradient(145deg,#f5f3ff_0%,#fff_100%)] p-6 transition hover:-translate-y-0.5 hover:border-[#a99ef3] hover:shadow-md ${restingFocusRing}`}>
-                <p className="text-lg font-black tracking-tight text-[#11162d]">구매한 분석</p>
-                <p className="mt-2 text-sm leading-6 text-slate-600">보유한 분석과 이전 회차 리포트를 확인합니다.</p>
-              </Link>
-              <Link href="/my-unboda" className={`group relative rounded-3xl border border-[#dce1ef] bg-[#f8f9fd] p-6 transition hover:-translate-y-0.5 hover:border-[#cfc9f2] hover:bg-[#f4f2ff] hover:shadow-md ${restingFocusRing}`}>
-                <p className="text-lg font-black tracking-tight text-[#11162d]">나의 운보다 기록</p>
-                <p className="mt-2 text-sm leading-6 text-slate-600">저장한 내 상황·목표와 구매 리포트, AI 상담이 어떻게 이어졌는지 확인합니다.</p>
-              </Link>
-              <Link href="/ai-consulting" className={`relative overflow-hidden rounded-3xl border border-[#d1caff] bg-[linear-gradient(135deg,#f5f2ff_0%,#eae6ff_100%)] p-6 shadow-[0_12px_32px_rgba(92,78,173,0.08)] transition hover:-translate-y-0.5 hover:border-[#a99ef3] hover:shadow-md sm:col-span-2 sm:p-7 ${restingFocusRing}`}>
-                <div className="absolute -right-8 -top-10 h-28 w-28 rounded-full bg-[#7b61ff]/10 blur-2xl" />
-                <div className="relative flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                  <div>
-                    <p className="text-xs font-black tracking-[0.12em] text-[#6f5ce7]">UNBODA AI CONSULTING</p>
-                    <p className="mt-2 text-xl font-black tracking-tight text-[#11162d] sm:text-2xl">통합 AI 상담 이어가기</p>
-                    <p className="mt-2 max-w-xl text-sm leading-6 text-slate-600">구매한 리포트와 이전 상담 기록, 직접 저장한 기억을 연결해 같은 프로필의 상담을 이어갑니다.</p>
-                  </div>
-                  <span className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl bg-[#6f5ce7] px-5 py-2.5 text-sm font-bold text-white shadow-sm">바로가기 →</span>
-                </div>
-              </Link>
-            </div>
-          </section>
         {isFormOpen ? (
           <form
             data-mobile-profile-form

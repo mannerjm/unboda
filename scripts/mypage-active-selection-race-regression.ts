@@ -137,7 +137,7 @@ assert(cardSection.includes("onClick={(event) => selectFromCardClick(event, prof
 assert(cardSection.includes("formatFreeAnalysisStatusLabel(freeAnalysisStatusById[profile.id])"), "the free analysis status must remain inside the clickable profile card");
 assert(cardSection.includes("formatProfileDetails(profile)") && cardSection.includes("현재 분석 대상"), "profile cards must retain identity details and the active selection badge");
 assert(!source.includes("구매한 심층 분석") && !source.includes("paidAnalysisByProfileId") && !cardSection.includes("/paid-analysis/"), "mypage must not duplicate per-profile purchased analyses or report actions");
-assert(source.includes('href="/purchased-analyses"'), "purchased analyses must remain accessible from their dedicated library");
+assert(!source.includes('aria-labelledby="library-heading"') && readFileSync("app/components/AppShell.tsx", "utf8").includes('href: "/purchased-analyses"'), "purchased analyses must remain accessible through dedicated navigation without duplicated My Page cards");
 assert(source.includes('event.target.closest("button, a, input, select, textarea")'), "clicks originating from an interactive element must not reach the card handler");
 assert(source.includes("if (!(event.target instanceof HTMLElement)) return;"), "the card handler must guard against non-element click targets");
 assert(source.includes('onClick={() => requestProfileSwitch(profile.id)}') && /block w-full rounded-2xl text-left/.test(source), "the header button must remain as the keyboard-accessible selection control");

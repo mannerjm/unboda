@@ -8,6 +8,8 @@ const mypage = readFileSync("app/mypage/page.tsx", "utf8");
 const accountStatusRoute = readFileSync("app/api/account/status/route.ts", "utf8");
 const interests = readFileSync("app/interests/page.tsx", "utf8");
 const purchased = readFileSync("app/purchased-analyses/page.tsx", "utf8");
+const shell = readFileSync("app/components/AppShell.tsx", "utf8");
+const consulting = readFileSync("app/ai-consulting/AiConsultingPortfolioClient.tsx", "utf8");
 
 assert(mypage.includes('fetch("/api/account/status")') && mypage.includes("setAccountStatus"), "My Page must read account status from the authoritative account endpoint");
 assert(!/fetch\([^)]*\/api\/account\/.*(?:POST|PUT|PATCH|DELETE)/.test(mypage), "My Page account status must remain read-only");
@@ -21,14 +23,13 @@ assert(mypage.includes("현재 분석 대상") && mypage.includes("인원 추가
 assert(!mypage.includes("회원탈퇴 요청하기"), "My Page must keep destructive closure action on /account");
 console.log("2. profile ownership remains on My Page and separate from account identity ✓");
 
-assert(mypage.includes('href="/interests"') && mypage.includes("관심 분석"), "My Page must link to the interested-analysis library");
-assert(mypage.includes('href="/purchased-analyses"') && mypage.includes("구매한 분석"), "My Page must link to the purchased-analysis library");
-assert(mypage.includes('href="/ai-consulting"') && mypage.includes("통합 AI 상담 이어가기"), "My Page must expose direct unified AI consultation access");
-assert(mypage.includes("이전 상담 기록") && mypage.includes("직접 저장한 기억"), "My Page AI shortcut must explain the consultation continuity differentiator");
-assert(mypage.includes("내 보관함") && mypage.includes("결제 내역"), "My Page must distinguish content library from financial history");
+assert(!mypage.includes('aria-labelledby="library-heading"') && !mypage.includes("내 보관함") && !mypage.includes("통합 AI 상담 이어가기"), "My Page must not duplicate the library shortcuts");
+assert(shell.includes('href: "/interests"') && shell.includes('href: "/purchased-analyses"') && shell.includes('href: "/ai-consulting"'), "Dedicated analysis and consulting navigation must remain accessible");
+assert(consulting.includes('href="/my-unboda"') && consulting.includes("나의 운보다 기록"), "Personal record must remain accessible through AI consultation");
+assert(mypage.indexOf('aria-labelledby="account-status-heading"') < mypage.indexOf('aria-labelledby="profile-management-heading"') && mypage.includes("결제 내역"), "My Page should prioritize profile management and preserve financial history");
 assert(mypage.includes("아직 결제 또는 환불 내역이 없습니다."), "payment history must have a calm empty state");
 assert(interests.includes("listUserInterestedAnalysesWithCurrentState") && purchased.includes("PurchasedAnalysesAutoRefresh"), "dedicated library pages must remain authoritative for interest and purchased content state");
-console.log("3. library shortcuts and distinct payment history remain integrated ✓");
+console.log("3. duplicate library removed, dedicated navigation and payment history preserved ✓");
 
 assert(accountStatusRoute.includes("emailVerified") && accountStatusRoute.includes("paidEligibilityStatus"), "account status endpoint must provide existing authoritative display data");
 assert(mypage.includes("계정 관리") && mypage.includes("로그아웃"), "account management and logout must remain discoverable in My Page");

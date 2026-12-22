@@ -12,6 +12,7 @@ import { buildBreadcrumbStructuredData } from "@/app/lib/structuredData";
 import { getPremiumProduct } from "@/app/lib/premiumProductRegistry";
 import { getPremiumProductDisplayTitle } from "@/app/lib/premiumPresentation";
 import { getPaidProductSeoGuide } from "@/app/lib/paidProductSeo";
+import PublicProductReadingGuide from "@/app/components/PublicProductReadingGuide";
 import { resolveLaunchPurchasableProduct } from "@/app/lib/purchases/products";
 import { getCurrentUser } from "@/app/lib/supabase/auth";
 import { getUserProfile } from "@/app/lib/profiles/server";
@@ -86,13 +87,15 @@ export default async function PaidAnalysisPage({
   const guestEntryHref=!user&&!profileId&&from!=="guest-recommendation"&&(product.id!=="new-year-fortune"||isNewYearPublicSaleEnabled())?buildPublicConversionGuestEntryHref(process.env,product.id):undefined;
   const publicGuestJourney=guestEntryHref?{beginPurchase:savePublicGuestJourney,clearIntent:clearPublicGuestJourney,initialSelection:await getPublicGuestSelection(product.id)}:undefined;
 
+  const publicReadingGuide = !user && !profileId && from !== "guest-recommendation" ? <PublicProductReadingGuide product={product}/> : undefined;
+
   if (product.id === "new-year-fortune") {
     const seasonalProfile = profile;
     const year = newYearTargetYear(parseAnchorDate(getServerAnchorDate()));
     return <AppShell activeProfileId={seasonalProfile?.id}>
       <main data-new-year-detail className="min-h-screen bg-[#f7f2fc] px-3 py-5 text-[#11162d] sm:px-6 sm:py-8">
         <div className="mx-auto max-w-5xl overflow-hidden rounded-2xl">
-          {seasonalProfile ? <PaidAnalysisAccessPanel productId={product.id} profileId={seasonalProfile.id} newYearYear={year} /> : <PremiumProductDetail publicConversionDesign product={product} state="not_purchased" newYearCheckoutAllowed={user ? isNewYearCheckoutAllowed(user.id) : isNewYearPublicSaleEnabled()} newYearYear={year} publicGuestJourney={publicGuestJourney} isSaved={user ? await isProductSaved(user.id, product.id) : false} conversionPreviewHref={!user&&!profileId&&isNewYearPublicSaleEnabled()?buildPublicConversionGuestEntryHref(process.env,product.id):undefined} />}
+          {seasonalProfile ? <PaidAnalysisAccessPanel productId={product.id} profileId={seasonalProfile.id} newYearYear={year} /> : <PremiumProductDetail publicConversionDesign publicReadingGuide={publicReadingGuide} product={product} state="not_purchased" newYearCheckoutAllowed={user ? isNewYearCheckoutAllowed(user.id) : isNewYearPublicSaleEnabled()} newYearYear={year} publicGuestJourney={publicGuestJourney} isSaved={user ? await isProductSaved(user.id, product.id) : false} conversionPreviewHref={!user&&!profileId&&isNewYearPublicSaleEnabled()?buildPublicConversionGuestEntryHref(process.env,product.id):undefined} />}
         </div>
       </main>
     </AppShell>;
@@ -120,6 +123,7 @@ export default async function PaidAnalysisPage({
         ) : (
           <PremiumProductDetail
             publicConversionDesign
+            publicReadingGuide={publicReadingGuide}
             product={product}
             state="not_purchased"
             standaloneHeading

@@ -165,6 +165,7 @@ assert(photoRegistry.includes('alt: "빨간 리본으로 묶인 여러 장의 �
 // The four launched study product photos have their own short, high-contrast
 // thumbnail titles. This is display-only; the official question and product
 // detail continue to use canonical registry IDs and text.
+assert(storefront.includes('<Link href={href} prefetch={false}') && storefront.includes('<button type="button" onClick={onSelect}'), "Public cards link to their canonical detail; embedded cards preserve selection");
 const studyThumbnailLabels: Record<string, string> = {
   "study-learning-strategy": "공부법 찾기",
   "study-exam-preparation": "시험 준비",
@@ -186,7 +187,7 @@ assert(storefront.includes('pointer-events-none absolute inset-0 z-10')
 assert(!storefront.includes('>학업·성장운</span>'),
   "Do not put the redundant category name on study or business thumbnails");
 assert(storefront.includes('{getReadablePaidQuestion(product.id,question??product.title)}')
-  && storefront.includes('onClick={()=>separateCatalog?router.push(publicDetailHref(product.id)):onSelectProduct(product.id)}')
+  && storefront.includes('href={separateCatalog?publicDetailHref(product.id):undefined} onSelect={()=>onSelectProduct(product.id)}')
   && storefront.includes('<PremiumProductDetail'),
   "Overlay must not replace official question text, product selection or purchase detail flow");
 assert(storefront.includes('top-1.5 z-20') && storefront.includes('top-8 z-20'),
@@ -214,7 +215,7 @@ for (const [id, label] of Object.entries(businessThumbnailLabels)) {
 }
 assert(storefront.includes('line-clamp-2 text-[16px] font-extrabold leading-[1.4]'),
   "Study and business question titles must use the same approved 16px size");
-assert(storefront.includes('onClick={()=>separateCatalog?router.push(publicDetailHref(product.id)):onSelectProduct(product.id)}') && storefront.includes('<PremiumProductDetail'),
+assert(storefront.includes('href={separateCatalog?publicDetailHref(product.id):undefined} onSelect={()=>onSelectProduct(product.id)}') && storefront.includes('<PremiumProductDetail'),
   "Business photo and overlay must never replace existing product detail, report or checkout entry");
 
 
@@ -242,7 +243,7 @@ assert(storefront.includes('HEALTH_THUMBNAIL_TITLES[product.id]'),
   "Health product must reuse short overlaid titles rather than shared category art");
 assert(storefront.includes('line-clamp-2 text-[16px] font-extrabold leading-[1.4]'),
   "Study, business and health product question text must share the approved 16px size");
-assert(storefront.includes('onClick={()=>separateCatalog?router.push(publicDetailHref(product.id)):onSelectProduct(product.id)}') && storefront.includes('<PremiumProductDetail'),
+assert(storefront.includes('href={separateCatalog?publicDetailHref(product.id):undefined} onSelect={()=>onSelectProduct(product.id)}') && storefront.includes('<PremiumProductDetail'),
   "Health thumbnails may not modify purchase, report or AI consultation navigation");
 
 
@@ -274,7 +275,7 @@ assert(storefront.includes('MONEY_THUMBNAIL_TITLES[product.id]'),
   "Money category must use the existing short photo title overlay, not generic category artwork");
 assert(storefront.includes('line-clamp-2 text-[16px] font-extrabold leading-[1.4]'),
   "All money question titles must retain the 16px approved readable text size");
-assert(storefront.includes('onClick={()=>separateCatalog?router.push(publicDetailHref(product.id)):onSelectProduct(product.id)}') && storefront.includes('<PremiumProductDetail'),
+assert(storefront.includes('href={separateCatalog?publicDetailHref(product.id):undefined} onSelect={()=>onSelectProduct(product.id)}') && storefront.includes('<PremiumProductDetail'),
   "Money thumbnail changes must not replace existing exact product detail, entitlement or purchase routes");
 assert(!storefront.includes('>재물운</span>'), "Money thumbnails should not add redundant top category text");
 
@@ -307,7 +308,7 @@ assert(storefront.includes('CAREER_THUMBNAIL_TITLES[product.id]'),
   "Career labels must use original product IDs and existing product-specific photo overlay");
 assert(storefront.includes('line-clamp-2 text-[16px] font-extrabold leading-[1.4]'),
   "Do not change approved 16px question-style product title typography");
-assert(storefront.includes('onClick={()=>separateCatalog?router.push(publicDetailHref(product.id)):onSelectProduct(product.id)}') && storefront.includes('<PremiumProductDetail'),
+assert(storefront.includes('href={separateCatalog?publicDetailHref(product.id):undefined} onSelect={()=>onSelectProduct(product.id)}') && storefront.includes('<PremiumProductDetail'),
   "Do not change canonical product selection, paid report or AI consultation navigation");
 assert(!storefront.includes('>직업운</span>'), "Career photo must not show a redundant category chip");
 
@@ -336,7 +337,7 @@ assert(storefront.includes('SOCIAL_THUMBNAIL_TITLES[product.id]'),
   "Social labels must reuse the existing clickable photo overlay, not a generic icon");
 assert(storefront.includes('line-clamp-2 text-[16px] font-extrabold leading-[1.4]'),
   "Keep the approved 16px official question title separate from the photo label");
-assert(storefront.includes('onClick={()=>separateCatalog?router.push(publicDetailHref(product.id)):onSelectProduct(product.id)}') && storefront.includes('<PremiumProductDetail'),
+assert(storefront.includes('href={separateCatalog?publicDetailHref(product.id):undefined} onSelect={()=>onSelectProduct(product.id)}') && storefront.includes('<PremiumProductDetail'),
   "Photo-only update must not alter product selection, checkout or report detail routes");
 assert(!storefront.includes('>대인관계운</span>'), "No redundant social category word inside photographs");
 
@@ -376,7 +377,7 @@ assert(storefront.includes("RELATIONSHIP_THUMBNAIL_TITLES[product.id]"),
   "Relationship images must reuse the approved photo title overlay");
 assert(storefront.includes('line-clamp-2 text-[16px] font-extrabold leading-[1.4]'),
   "Keep the existing canonical 16px question title outside the image");
-assert(storefront.includes('onClick={()=>separateCatalog?router.push(publicDetailHref(product.id)):onSelectProduct(product.id)}') && storefront.includes('<PremiumProductDetail'),
+assert(storefront.includes('href={separateCatalog?publicDetailHref(product.id):undefined} onSelect={()=>onSelectProduct(product.id)}') && storefront.includes('<PremiumProductDetail'),
   "Keep exact product selection, payment, report and AI consultation entry paths");
 assert(!storefront.includes('>연애운</span>'), "No redundant category label inside relationship photos");
 
@@ -638,7 +639,7 @@ for(const name of ["CompatibilityDetailHero","CompatibilityReportValuePreview","
 // The public topic list must actually render the original compact cards, not just retain a fallback.
 const topicListSource=storefront.split(") : !isPeriod && currentGroup ? (")[1]?.split(") : separateCatalog && isPeriod ? (")[0]??"";
 assert(topicListSource.includes("grid gap-3 sm:grid-cols-2") && topicListSource.includes("grid-cols-[minmax(0,42%)_minmax(0,1fr)]") && topicListSource.includes("sm:grid-cols-[minmax(0,44%)_minmax(0,1fr)]") && !topicListSource.includes("ConversionPilotCatalog"), "public topic list must render original horizontal cards");
-assert.equal((topicListSource.match(/router\.push\(publicDetailHref\(product\.id\)\)/g)||[]).length,3,"each topic card variant must preserve the canonical public detail route");
+assert.equal((topicListSource.match(/href=\{separateCatalog\?publicDetailHref\(product\.id\):undefined\}/g)||[]).length,3,"each topic card variant must preserve the canonical public detail route");
 
 // Active v2 image-only rollout: every topic and compatibility card must resolve
 // to its own approved, immutable WebP; the seven ordinary period products are included.

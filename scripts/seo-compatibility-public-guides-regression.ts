@@ -35,6 +35,8 @@ for (const slug of COMPATIBILITY_GUIDE_SLUGS) {
   assert(guide.questions.every((q) => q.trim().length > 15));
   assert(guide.focus.every((q) => q.trim().length > 3));
   assert(guide.audience.length > 20 && guide.distinction.length > 20);
+  assert(guide.example.length > 35, `Missing relationship-specific fictional usage example: ${slug}`);
+  if(guide.seoDescription)assert(guide.seoDescription.length<=80, `Naver description length: ${slug}`);
   const path = getCompatibilityPublicGuidePath(slug);
   assert(!paths.has(path), `duplicate URL: ${path}`);
   assert(urls.includes(`${SITE_ORIGIN}${path}`), `public guide not in sitemap: ${path}`);

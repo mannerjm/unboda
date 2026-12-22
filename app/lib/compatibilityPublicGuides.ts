@@ -35,6 +35,8 @@ export type CompatibilityPublicGuide = Readonly<{
   focus: readonly string[];
   distinction: string;
   isFamily: boolean;
+  seoDescription?: string;
+  example: string;
 }>;
 
 const FAMILY_ENTRY = "/special-analysis/compatibility/family/parent-child#family-relationship-selector";
@@ -42,6 +44,7 @@ const FAMILY_ENTRY = "/special-analysis/compatibility/family/parent-child#family
 const GUIDES: Readonly<Record<CompatibilityGuideSlug, CompatibilityPublicGuide>> = {
   romantic: {
     slug: "romantic",
+    example: "예를 들어 한 사람은 퇴근 후 연락을 원하고 다른 사람은 잠시 쉬고 싶다면, 서로 편한 연락 시간과 급한 연락의 기준을 함께 정하는 질문으로 풀이를 활용할 수 있어요.",
     product: COMPATIBILITY_ROMANTIC_PRODUCT,
     entryPath: "/special-analysis/compatibility/romantic",
     audience: "연인과 마음이 통하는 방법이나 결혼 후 함께 지낼 모습을 알아보고 싶을 때",
@@ -56,6 +59,7 @@ const GUIDES: Readonly<Record<CompatibilityGuideSlug, CompatibilityPublicGuide>>
   },
   workplace: {
     slug: "workplace",
+    example: "팀장이 바로 보고받기를 원하고 팀원은 업무를 끝낸 뒤 보고하고 싶다면, 보고 시점과 완료 기준을 정해 실제 업무에서 오해가 줄어드는지 확인해보세요.",
     product: COMPATIBILITY_WORKPLACE_PRODUCT,
     entryPath: "/special-analysis/compatibility/workplace",
     audience: "상사·동료·팀원과의 협업 방식이 다르거나 업무 중 소통과 역할 분담이 어려울 때",
@@ -70,6 +74,7 @@ const GUIDES: Readonly<Record<CompatibilityGuideSlug, CompatibilityPublicGuide>>
   },
   friend: {
     slug: "friend",
+    example: "한 친구는 자주 만나고 싶고 다른 친구는 혼자 쉬는 시간이 필요하다면, 연락 빈도와 부담 없는 약속을 함께 정해보는 질문으로 활용해보세요.",
     product: COMPATIBILITY_FRIEND_PRODUCT,
     entryPath: "/special-analysis/compatibility/friend",
     audience: "친구·지인과의 친밀감, 연락 빈도, 서운함이나 신뢰의 차이를 이해하고 싶을 때",
@@ -84,6 +89,7 @@ const GUIDES: Readonly<Record<CompatibilityGuideSlug, CompatibilityPublicGuide>>
   },
   business: {
     slug: "business",
+    example: "동업자 중 한 명은 빠른 결정을, 다른 한 명은 충분한 확인을 원한다면, 비용 결정 권한과 최종 승인 기준을 서로 확인해보세요.",
     product: COMPATIBILITY_BUSINESS_PRODUCT,
     entryPath: "/special-analysis/compatibility/business",
     audience: "동업자·공동창업자·사업 파트너와 책임이나 의사결정 방식을 맞춰야 할 때",
@@ -98,6 +104,8 @@ const GUIDES: Readonly<Record<CompatibilityGuideSlug, CompatibilityPublicGuide>>
   },
   "parent-child": {
     slug: "parent-child",
+    example: "자녀가 스스로 선택하고 싶고 부모는 대신 챙겨주고 싶을 때, 혼자 결정할 부분과 도움이 필요한 부분을 구분하여 이야기해보세요.",
+    seoDescription: "부모와 자녀의 사주로 보호와 독립, 대화와 기대, 갈등 회복의 조건을 살펴보는 부모·자녀 궁합 안내입니다.",
     product: COMPATIBILITY_FAMILY_PARENT_CHILD_PRODUCT,
     entryPath: FAMILY_ENTRY,
     audience: "부모와 자녀가 기대하는 방식, 보호와 독립의 균형, 서로의 대화법을 이해하고 싶을 때",
@@ -112,6 +120,8 @@ const GUIDES: Readonly<Record<CompatibilityGuideSlug, CompatibilityPublicGuide>>
   },
   siblings: {
     slug: "siblings",
+    example: "오래전부터 가족 일정을 한 사람만 조율해 왔다면, 다음 모임에서 역할을 나누고 서로 감당할 수 있는 범위를 이야기해보세요.",
+    seoDescription: "형제·자매의 사주로 오래된 역할, 비교와 경쟁, 정서적 거리와 갈등 회복을 살펴보는 형제·자매 궁합입니다.",
     product: COMPATIBILITY_FAMILY_SIBLING_PRODUCT,
     entryPath: FAMILY_ENTRY,
     audience: "형제·자매 사이에 오래된 역할이나 비교, 연락과 거리 조절 문제가 반복될 때",
@@ -126,6 +136,8 @@ const GUIDES: Readonly<Record<CompatibilityGuideSlug, CompatibilityPublicGuide>>
   },
   "other-family": {
     slug: "other-family",
+    example: "명절이나 모임에서 연락 횟수와 방문 기대가 다르다면, 서로의 실제 일정과 부담을 확인하고 가능한 범위를 합의해보세요.",
+    seoDescription: "조부모·손주, 사촌, 인척 등 가족의 사주로 역할과 기대, 연락과 거리, 갈등 회복을 살펴보는 가족 궁합입니다.",
     product: COMPATIBILITY_FAMILY_OTHER_PRODUCT,
     entryPath: FAMILY_ENTRY,
     audience: "조부모·손주, 조카, 사촌, 인척 등 가족 관계에서 적절한 거리와 기대를 조율하고 싶을 때",

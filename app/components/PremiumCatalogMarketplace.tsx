@@ -287,7 +287,7 @@ function WealthCover({productId,title}:{productId:string;title:string}) {
   const [failed,setFailed]=useState(false);
   useEffect(()=>setFailed(false),[productId]);
   if(failed) return <><ProductArtwork category="money" productId={productId}/><span className="absolute inset-x-0 bottom-0 bg-black/70 p-2 text-sm font-bold text-white">{title}</span></>;
-  return <Image src={`/images/wealth-covers/${productId}.png`} alt={title+" 재물운 썸네일"} fill sizes="(max-width: 640px) 44vw, (max-width: 1024px) 22vw, 240px" quality={75} className="object-contain object-center" loading="lazy" onError={()=>setFailed(true)}/>;
+  return <Image src={`/images/generated-covers/approved-v2/${productId}.webp`} alt={title+" 재물운 썸네일"} fill sizes="(max-width: 640px) 44vw, (max-width: 1024px) 22vw, 240px" quality={75} className="object-contain object-center" loading="lazy" onError={()=>setFailed(true)}/>;
 }
 
 type ReviewSummary = {count:number;averageRating:number|null};

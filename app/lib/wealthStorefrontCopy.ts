@@ -13,5 +13,5 @@ const WEALTH_COPY: Readonly<Record<string, {title:string; intro:string}>> = {
 };
 export function getWealthStorefrontCopy(productId:string) {
   if (!Object.prototype.hasOwnProperty.call(WEALTH_COPY, productId)) return undefined;
-  return { ...WEALTH_COPY[productId], coverSrc: `/images/wealth-covers/${productId}.png` };
+  return { ...WEALTH_COPY[productId], coverSrc: `/images/generated-covers/approved-v2/${productId}.webp` };
 }

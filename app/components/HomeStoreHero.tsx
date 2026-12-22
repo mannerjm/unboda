@@ -1,9 +1,9 @@
 "use client";
-import {useLayoutEffect,useRef,useState,type PointerEvent} from "react";
+import {useLayoutEffect,useRef,useState,type PointerEvent,type ReactNode} from "react";
 import Link from "next/link";
 import Image from "next/image";
 import {resolveStoreHeroDragSlot,storeHeroLogicalIndex,storeHeroCanonicalSlot,STORE_HERO_DRAG_START} from "../lib/customerEntry/storeHeroGesture";
-export type StoreSlide={label:string;title:string;action:string;href:string;image:{url:string;alt:string};overlayTitle?:boolean};
+export type StoreSlide={label:string;title:string;action:string;href:string;image:{url:string;alt:string};price:ReactNode;priceLabel:string;overlayTitle?:boolean};
 type Drag={pointerId:number;startX:number;startScroll:number;startIndex:number;dragging:boolean};
 export default function HomeStoreHero({slides}:{slides:readonly StoreSlide[]}){
   const [index,setIndex]=useState(0);
@@ -98,7 +98,7 @@ export default function HomeStoreHero({slides}:{slides:readonly StoreSlide[]}){
   }
   return <section className="mt-3 sm:mt-4" aria-label="운보다 상품 배너" aria-roledescription="캐러셀">
     <div ref={track} onScroll={handleScroll} onPointerDown={begin} onPointerMove={move} onPointerUp={finishPointer} onPointerCancel={e=>finish(e,true)} onLostPointerCapture={e=>finish(e,true)} onPointerLeave={e=>{if(drag.current&&!drag.current.dragging)finish(e,true);}} onDragStart={e=>e.preventDefault()} onClickCapture={e=>{if(suppressClick.current&&e.detail!==0){e.preventDefault();e.stopPropagation();suppressClick.current=false;}}} className="relative flex cursor-grab select-none snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain px-[5%] [scroll-padding-inline:5%] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" onKeyDown={e=>{if(e.key==="ArrowLeft"||e.key==="ArrowRight"){e.preventDefault();settle();select(Math.max(0,Math.min(slots.length-1,storeHeroCanonicalSlot(nearestIndex(e.currentTarget),count)+(e.key==="ArrowRight"?1:-1))));}}}>
-      {slots.map((slide,i)=><Link key={`${i}:${slide.href}`} href={slide.href} draggable={false} aria-hidden={looping&&(i===0||i===slots.length-1)?true:undefined} tabIndex={looping&&(i===0||i===slots.length-1)?-1:undefined} className="relative block w-full shrink-0 basis-full snap-center overflow-hidden rounded-[1.4rem] bg-[#261736] text-white focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-white" aria-label={slide.title+" · "+slide.action}>
+      {slots.map((slide,i)=><Link key={`${i}:${slide.href}`} href={slide.href} draggable={false} aria-hidden={looping&&(i===0||i===slots.length-1)?true:undefined} tabIndex={looping&&(i===0||i===slots.length-1)?-1:undefined} className="relative block w-full shrink-0 basis-full snap-center overflow-hidden rounded-[1.4rem] bg-[#261736] text-white focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-white" aria-label={slide.title+" · "+slide.priceLabel+" · "+slide.action}>
         <div className={slide.overlayTitle?"relative flex aspect-[4/3] flex-col justify-center overflow-hidden bg-gradient-to-b from-[#fff5e4] to-[#efe5f6] text-[#4b285b]":"relative aspect-[4/3] overflow-hidden bg-[#261736]"}>
           {slide.overlayTitle?<div className="shrink-0 px-5 py-3 sm:px-7 sm:py-4">
             <p className="text-xs font-bold tracking-wide text-[#8d5262]">{slide.label}</p>
@@ -108,8 +108,11 @@ export default function HomeStoreHero({slides}:{slides:readonly StoreSlide[]}){
             <Image src={slide.image.url} alt={slide.image.alt} fill unoptimized priority={i===(looping?1:0)} draggable={false} sizes="(max-width:640px) 88vw, 580px" className="pointer-events-none object-contain object-center"/>
           </div>
         </div>
-        <div className="flex min-h-12 items-center justify-between gap-2 px-4 py-2.5 sm:px-5">
-          <span className="min-w-0 break-keep text-xs font-bold text-white/90 sm:text-sm">{slide.overlayTitle?"한 해의 운세 흐름을 미리 확인하세요":slide.title}</span>
+        <div className="flex min-h-12 items-center justify-between gap-2 px-4 py-2.5 sm:px-5 sm:py-3">
+          <div className="flex min-w-0 flex-1 flex-col gap-1">
+            <span className="min-w-0 break-keep text-xs font-bold text-white/90 sm:text-sm">{slide.overlayTitle?"한 해의 운세 흐름을 미리 확인하세요":slide.title}</span>
+            <div data-store-hero-price="true" className="min-w-0 text-lg leading-tight text-white sm:text-xl">{slide.price}</div>
+          </div>
           <span className="shrink-0 rounded-full bg-white px-3 py-2 text-[11px] font-black text-[#42265c] sm:text-xs">{slide.action} →</span>
         </div>
       </Link>)}

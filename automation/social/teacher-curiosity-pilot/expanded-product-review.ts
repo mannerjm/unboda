@@ -173,7 +173,7 @@ export function buildExpandedRotationReview(options: {
   assert.equal(new Set(order).size,Object.keys(inventory.teachers).length);
   assert(order.every(category=>inventory.teachers[category]));
   const used=new Set(excludeProductIds);
-  const orderKey=prioritizeNewYear?"new-year-first":"standard";
+  const orderKey: NonNullable<typeof rollingUsage>["orderKey"]=prioritizeNewYear?"new-year-first":"standard";
   let counts: Map<string,number> | null=null;
   let offset=0;
   if(rollingUsage!==undefined) {

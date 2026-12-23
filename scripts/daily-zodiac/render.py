@@ -110,23 +110,25 @@ def relation(birth, day):
 STEM_KO=list("갑을병정무기경신임계")
 BRANCH_KO=list("자축인묘진사오미신유술해")
 GANJI_ELEMENTS=["목","목","화","화","토","토","금","금","수","수"]
-STEM_FOCUS=["새 계획","작은 변화","첫걸음","표현","우선순위","지속","검토","정리","관찰","여유"]
+# Keep the original fifteen advice topics and four distinct standalone sentences
+# per topic. Removing the stem-focus label must not reduce the visible 60 rows
+# to fifteen repeated messages.
 YEAR_ADVICE=[
- "지출을 한 번 더 확인해요",
- "말하기 전 핵심을 적어봐요",
- "일정 하나부터 정리해요",
- "작은 약속을 지켜봐요",
- "오늘 쓸 시간을 나눠봐요",
- "중요한 일부터 살펴봐요",
- "먼저 상대의 말을 들어봐요",
- "필요한 지출만 골라봐요",
- "서두른 답장을 잠시 미뤄요",
- "하루의 좋은 점을 기록해요",
- "휴식 시간을 미리 확보해요",
- "미뤄 둔 할 일을 살펴봐요",
- "계획에 빈틈이 없는지 봐요",
- "고마운 마음을 전해봐요",
- "내 생활 리듬을 지켜봐요",
+ ("지출을 한 번 더 확인해요", "구매하기 전 가격을 비교해봐요", "오늘 쓴 돈을 간단히 기록해요", "결제 전 필요한 물건인지 생각해봐요"),
+ ("말하기 전 핵심을 적어봐요", "전할 이야기를 한 문장으로 정리해요", "중요한 대화는 차분하게 준비해요", "질문에 답하기 전 생각을 정리해요"),
+ ("일정 하나부터 정리해요", "겹치는 약속이 있는지 확인해요", "내일 일정을 미리 살펴봐요", "비어 있는 시간을 확인해봐요"),
+ ("작은 약속을 지켜봐요", "약속 장소와 시간을 미리 확인해요", "늦을 것 같으면 먼저 알려줘요", "하기로 한 일은 잊지 말고 챙겨요"),
+ ("오늘 쓸 시간을 나눠봐요", "집중할 시간을 따로 정해봐요", "일과 휴식 시간을 구분해요", "작업 사이에 여유 시간을 남겨요"),
+ ("중요한 일부터 살펴봐요", "마감이 가까운 일을 먼저 확인해요", "끝내야 할 일 하나를 골라봐요", "도움이 필요한 일부터 찾아봐요"),
+ ("먼저 상대의 말을 들어봐요", "상대의 이야기를 끝까지 들어줘요", "잘 모르는 부분은 부드럽게 물어봐요", "다른 의견도 잠시 생각해봐요"),
+ ("필요한 지출만 골라봐요", "장바구니를 다시 살펴봐요", "미뤄도 되는 구매는 잠시 기다려요", "집에 있는 물건부터 활용해봐요"),
+ ("서두른 답장을 잠시 미뤄요", "감정이 앞설 때는 잠깐 쉬어봐요", "메시지를 보내기 전 다시 읽어봐요", "중요한 결정은 여유 있게 생각해요"),
+ ("하루의 좋은 점을 기록해요", "오늘 해낸 일에 스스로 박수를 보내요", "즐거웠던 순간 하나를 떠올려봐요", "작은 진전도 소중하게 생각해요"),
+ ("휴식 시간을 미리 확보해요", "잠시 화면을 끄고 눈을 쉬게 해요", "틈틈이 몸을 가볍게 움직여봐요", "무리한 일정은 조절해도 좋아요"),
+ ("미뤄 둔 할 일을 살펴봐요", "오래 남은 메모 하나를 확인해요", "부담 없는 일부터 시작해봐요", "보류했던 일의 다음 단계를 정해요"),
+ ("계획에 빈틈이 없는지 봐요", "준비물이 빠지지 않았는지 확인해요", "일정이 바뀔 때를 대비해봐요", "실행에 필요한 정보를 다시 살펴봐요"),
+ ("고마운 마음을 전해봐요", "도와준 사람에게 안부를 전해요", "가까운 사람에게 따뜻한 말을 건네요", "작은 친절에 감사하는 마음을 표현해요"),
+ ("내 생활 리듬을 지켜봐요", "평소의 편안한 습관을 이어가요", "내가 쉬고 싶은 순간을 알아차려요", "오늘은 나에게 맞는 속도로 움직여요"),
 ]
 def birth_ganji(year):
     if not 1960 <= year <= 2019:
@@ -162,7 +164,10 @@ def make_data(date):
             stem_rel=stem_relation(birth["stem"],day["gan"])
             advice_index=(birth["sexagenaryIndex"]*7+date.toordinal()*11+idx*3+i*3)%len(YEAR_ADVICE)
             topic,extra=TOPICS[(birth["sexagenaryIndex"]+idx+date.toordinal())%len(TOPICS)]
-            year_advice=STEM_FOCUS[STEMS.index(birth["stem"])]+" · "+YEAR_ADVICE[advice_index]
+            # Each topic occurs in one animal of each consecutive three-animal
+            # group; rotating the four variants preserves 60 unique visible rows.
+            variant_index=(i//3+date.toordinal())%4
+            year_advice=YEAR_ADVICE[advice_index][variant_index]
             entries.append({**birth,"dayBranchRelation":rel,
                "dayStemRelation":stem_rel,"theme":topic,
                "advice":year_advice})
@@ -175,6 +180,8 @@ def make_data(date):
               "signature":signature})
     all_advice=[v["advice"] for post in posts for v in post["birthYears"]]
     if len(set(all_advice))!=60:raise ValueError("SIXTY_DIFFERENT_FORTUNE_TEXTS_REQUIRED")
+    if any("·" in advice for advice in all_advice):
+        raise ValueError("BIRTH_YEAR_ADVICE_MUST_NOT_HAVE_TOPIC_PREFIX")
     if seen_years!=set(range(1960,2020)) or len(seen_ganji)!=60:
         raise ValueError("ALL_SIXTY_DISTINCT_SEXAGENARY_BIRTH_YEARS_REQUIRED")
     return {"dateKst":date.isoformat(),"weekdayKo":"월화수목금토일"[date.weekday()],

@@ -176,9 +176,11 @@ def cover(data):
     d.rounded_rectangle((66,230,1014,1161),radius=53,fill="#D6BFEF")
     d.rounded_rectangle((64,220,1014,1151),radius=53,fill="#FFFCFF",
                          outline="#D4BFED",width=3)
-    d.rounded_rectangle((132,301,548,380),radius=40,fill="#EBDDFA")
-    d.text((168,314),f"{day.month}월 {day.day}일 · 오후 1시",
-           font=bfont(36,True),fill=PURPLE)
+    date_text=f"{day.month}월 {day.day}일"
+    date_font=bfont(36,True)
+    date_width=d.textbbox((0,0),date_text,font=date_font)[2]
+    d.rounded_rectangle((132,301,204+date_width,380),radius=40,fill="#EBDDFA")
+    d.text((168,314),date_text,font=date_font,fill=PURPLE)
     d.text((130,442),"오늘의 12별자리",font=bfont(82,True),fill=PURPLE)
     d.text((134,572),"일상에 필요한 작은 힌트",font=bfont(43,True),fill="#53317E")
     d.text((134,649),"나에게 맞는 이야기를 찾아보세요",
@@ -287,6 +289,7 @@ def self_test():
         import inspect
         visual_source=inspect.getsource(cover)+inspect.getsource(inner)
         assert "UNBODA.CO.KR" not in visual_source and "□" not in visual_source
+        assert "오후 1시" not in inspect.getsource(cover), "COVER_MUST_SHOW_DATE_ONLY"
         assert "1278" not in visual_source, "DUPLICATED_CAROUSEL_PAGINATION"
         assert "✦" in visual_source and "draw_character(im" in visual_source
 

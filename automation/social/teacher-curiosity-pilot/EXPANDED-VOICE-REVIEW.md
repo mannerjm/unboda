@@ -26,3 +26,36 @@ The current execution environment could not retrieve model weights. No real audi
     python automation/social/teacher-curiosity-pilot/independent-voice-benchmark.py --model-dir /private/verified-assets --asset-manifest /private/verified-hashes.json --output-dir /private/independent-voice-review --execute-audio-only
 
 The input manifest must identify the exact repository/revision and full set of independently verified SHA-256 file digests. Use a locally verified CPU-only installation and the official SDK wheel checksum recorded in the script. Auto-download is disabled. Separate private output and an exclusive directory claim prevent re-generation; a completed matching receipt is read back and reused, a partial or altered output is blocked, not blindly re-run. A later quality reviewer must actually hear and compare the ten new samples; no automatic pass of perceived speaker identity, pronunciation, commercial model use, lip-sync, rendering, runtime, reservation, publication or DM. Existing 4-person production path is unchanged.
+
+## Exact voice-review handoff — 2026-12-23 KST
+
+The existing five-preset benchmark produces technical evidence only. Use the new
+read-only `expanded-voice-handoff.py` after **actual** benchmark output exists:
+it reuses the benchmark's existing exact asset and WAV readback, never regenerates
+samples. It binds each of the five additional teacher/category/portrait/preset
+identities to both exact WAV and PCM hashes, model revision, manifest and license.
+The expected benchmark receipt SHA-256 must come from an independently trusted
+private run record, not from the output directory that is being verified.
+
+    python automation/social/teacher-curiosity-pilot/expanded-voice-handoff.py --self-test
+    python automation/social/teacher-curiosity-pilot/expanded-voice-handoff.py \
+      --model-dir /private/verified-assets --asset-manifest /private/verified-hashes.json \
+      --benchmark-dir /private/independent-voice-review --expected-benchmark-sha256 TRUSTED_SHA256
+
+In review context, compare the actual ten clips. If an authenticated reviewer and
+rights holder provide explicit review evidence, bind a separate JSON attestation
+to the emitted `reviewPacketDigest`, exact `benchmarkReceiptSha256`,
+`modelRepository`, `modelRevision`, `licenseSha256`, `reviewedAtUtc` (UTC ISO
+seconds), `reviewerEvidenceId`, `schemaVersion: 1`, and
+`state: EXPLICIT_AUDIO_REVIEW_ATTESTATION`. Include explicit
+`commercialModelUseConfirmed` and `commercialPortraitUseConfirmed`; include all
+five exact candidate rows with `pronunciationAccepted`, `distinctSpeakerAccepted`,
+and `characterToneAccepted` only when actually attested. Never manufacture or
+self-approve the attestation. Add `--attestation /private/review.json
+--expected-attestation-sha256 TRUSTED_REVIEW_SHA256` to validate exact contents.
+A matching attestation is NOT reviewer authentication, rights proof or authorization.
+Actual private long-form audiovisual review, lip synchronization and separately
+authorized runtime promotion are still required. All reservation/render/runtime,
+public upload and DM flags stay false, and the existing four-teacher pipeline is
+unchanged. The new 17-case self-test uses metadata fixtures only, never audio,
+and is wired into the existing private-script-qa job; no new job or schedule.

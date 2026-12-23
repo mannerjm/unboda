@@ -21,6 +21,11 @@ def review_plan(root):
         return plan
     if claim:
         raise RuntimeError("RECURRING_HISTORICAL_PLAN_MISMATCH")
+    if plan.get("kind") == "EXPANSION_PRIVATE_V3":
+        raw = subprocess.check_output(["node", str(root / "expanded-local-render-plan.mjs"), "plan"], timeout=30)
+        if plan != json.loads(raw):
+            raise RuntimeError("EXPANSION_FULL_CANONICAL_PLAN_MISMATCH")
+        return plan
     if plan.get("id") in ("teacher-v3-02", "teacher-v3-03", "teacher-v3-04"):
         # Same canonical Node plan and exact source bytes as the independent verifier.
         # No untrusted input path or approval bypass.

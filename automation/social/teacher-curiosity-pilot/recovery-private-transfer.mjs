@@ -295,6 +295,44 @@ async function storeExpansionSmokes(){
  console.log("EXPANSION_FIVE_SHORT_SMOKES_STORED_PRIVATE_ONLY");
 }
 
+// New full-length QA only. Historical short smoke objects are never touched.
+async function prepareExpansionFull(){
+ const {expansionFullRoot,expansionFullMetadata,OBJECT_KEY}=await import("./expanded-local-render-plan.mjs");
+ const root=expansionFullRoot(),{row}=expansionFullMetadata(),{request}=await config();
+ const i=OBJECT_KEY.lastIndexOf("/");
+ await noObject(request,OBJECT_KEY.slice(0,i),OBJECT_KEY.slice(i+1));
+ const bytes=await readStagedPortraitBytes(row,row.storageEpisodeId);
+ writeFileSync(resolve(root,row.storageEpisodeId+".png"),bytes,{mode:0o600,flag:"wx"});
+ console.log("EXPANSION_FULL_EXACT_TAEUN_INPUT_READY");
+}
+async function storeExpansionFull(){
+ const {expansionFullRoot,buildExpansionFullPlan,OBJECT_KEY}=await import("./expanded-local-render-plan.mjs");
+ const root=expansionFullRoot(),plan=buildExpansionFullPlan();
+ const proof=JSON.parse(readFileSync(resolve(root,"technical-proof.json"),"utf8"));
+ const file=resolve(root,"verified","geumun-full-review.mp4"),st=lstatSync(file),b=readFileSync(file);
+ need(st.isFile()&&!st.isSymbolicLink()&&st.size>=1024&&st.size<=MAX&&b.subarray(4,8).toString()==="ftyp"&&
+  proof.episodeId===plan.id&&proof.technicalReview==="passed"&&proof.artifactSha256===HASH(b)&&
+  proof.humanReviewRequired===true&&proof.commercialApproval===false&&proof.publishAllowed===false,
+  "EXPANSION_FULL_TECHNICAL_PROOF_REQUIRED");
+ const {request}=await config(),i=OBJECT_KEY.lastIndexOf("/");
+ await noObject(request,OBJECT_KEY.slice(0,i),OBJECT_KEY.slice(i+1));
+ const path="/object/upload/sign/"+BUCKET+"/"+OBJECT_KEY;
+ const sig=await request(path,{method:"POST",headers:{"Content-Type":"application/json","x-upsert":"false"},body:JSON.stringify({upsert:false})});
+ need(sig.ok,"EXPANSION_FULL_SCOPE_SIGN_FAILED");
+ const data=await sig.json(),url=signed(typeof data.url==="string"?ROOT+data.url:"",path);
+ const uploaded=await fetch(url,{method:"PUT",headers:{"Content-Type":"video/mp4","Cache-Control":"max-age=0","x-upsert":"false"},body:b,redirect:"error",signal:AbortSignal.timeout(120000)});
+ need(uploaded.ok,"EXPANSION_FULL_UPLOAD_UNCERTAIN_NO_RETRY");
+ const got=await request("/object/authenticated/"+BUCKET+"/"+OBJECT_KEY);
+ need(got.ok&&got.body,"EXPANSION_FULL_READBACK_FAILED");
+ const declared=Number(got.headers.get("content-length")??0);
+ need(declared===0||declared===b.length,"EXPANSION_FULL_READBACK_LENGTH");
+ const reader=got.body.getReader(),h=createHash("sha256");let size=0;
+ for(;;){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>b.length){await reader.cancel();throw Error("EXPANSION_FULL_READBACK_CAP")}h.update(value)}
+ const digest=h.digest("hex");
+ need(size===b.length&&digest===proof.artifactSha256,"EXPANSION_FULL_READBACK_HASH");
+ console.log(JSON.stringify({state:"EXPANSION_FULL_PRIVATE_MP4_VERIFIED",teacher:plan.teacher,candidateId:plan.id,category:plan.category,productId:plan.productId,landingPath:plan.landingPath,commentKeyword:plan.commentKeywordFuture,objectKey:OBJECT_KEY,sourceSha256:plan.reviewPortrait.sha256,voice:plan.voice,technicalProof:proof,bytes:size,readbackSha256:digest,humanReviewRequired:true,publicationAllowed:false,dmAllowed:false,reservationAllowed:false}));
+}
+
 // Authenticated GET only; exact original MP4s and a 5 MB aggregate ceiling.
 // A dedicated one-shot review job encrypts them before any artifact transfer.
 export async function readExactExpansionOriginal(c,request){
@@ -329,6 +367,8 @@ async function readExpansionOriginals(){
 async function main(){
  const mode=process.argv[2];
  if(mode==="read-expansion-originals"){await readExpansionOriginals();return;}
+ if(mode==="prepare-expansion-full"){await prepareExpansionFull();return;}
+ if(mode==="store-expansion-full"){await storeExpansionFull();return;}
  if(mode==="prepare-expansion-smoke"){await prepareExpansionSmoke();return;}
  if(mode==="store-expansion-smokes"){await storeExpansionSmokes();return;}
  if(mode==="verify-expansion-portraits"){console.log(JSON.stringify(await readExpansionPortraits()));return;}

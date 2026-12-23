@@ -59,3 +59,7 @@ authorized runtime promotion are still required. All reservation/render/runtime,
 public upload and DM flags stay false, and the existing four-teacher pipeline is
 unchanged. The new 17-case self-test uses metadata fixtures only, never audio,
 and is wired into the existing private-script-qa job; no new job or schedule.
+
+## Existing local voice selected — 2026-12-23 KST
+
+The owner explicitly chose the existing MeloTTS CPU method instead of a new provider. Independent speaker verification is no longer a prerequisite to start private long-form QA; it is not claimed or inferred. No external API, billing, new model, old video regeneration, or public dispatch. Historical independent benchmark and receipts remain intact as historical review. The first actual full-length expansion pilot uses the previously verified Taeun portrait, the unused pre-existing new-year editorial draft, exact previously used KR model digest and speed 1.05, and the existing V3 face/render/edit/decode stack. The exact owner-triggered label is `review-expansion-full-taeun-20261223-once`; one new MP4 at `teacher-expansion-full/2026-12-23/teacher-v3-05.mp4`, private-only, no daily reservation, no overwrite, no retry after uncertainty. No other additional teacher is triggered by this label. Technical pass and exact private readback are required before further full-length pilots. Do not reuse this candidate ID as a fresh editorial episode after production. Existing four-person pipeline and publication/DM gates are unchanged.

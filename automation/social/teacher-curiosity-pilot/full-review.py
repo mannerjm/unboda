@@ -30,8 +30,9 @@ if PLAN is not None:
     E = dict(zip(("hook","answer","example","cta"), PLAN["narration"]), id=PLAN["id"])
 EXPECTED = [p for group in PLAN["captionPhrases"] for p in group] if PLAN else [E[k] for k in ("hook","answer","example","cta")]
 RECURRING = bool(PLAN and PLAN.get("kind") == "RECURRING_PRIVATE_V3")
-ADDITIONAL = bool(PLAN and (RECURRING or PLAN["id"] in ("teacher-v3-02","teacher-v3-03","teacher-v3-04")))
-V3 = bool(PLAN and (RECURRING or PLAN["id"] in ("teacher-v3-01","teacher-v3-02","teacher-v3-03","teacher-v3-04")))
+EXPANSION_FULL = bool(PLAN and PLAN.get("kind") == "EXPANSION_PRIVATE_V3")
+ADDITIONAL = bool(PLAN and (RECURRING or EXPANSION_FULL or PLAN["id"] in ("teacher-v3-02","teacher-v3-03","teacher-v3-04")))
+V3 = bool(PLAN and (RECURRING or EXPANSION_FULL or PLAN["id"] in ("teacher-v3-01","teacher-v3-02","teacher-v3-03","teacher-v3-04")))
 SOURCE_TYPE = "generated resemblance candidate; not original restored"
 if ADDITIONAL:
     SOURCE = ROOT / PLAN["reviewPortrait"]["path"]
@@ -307,6 +308,10 @@ def edit(out):
     fv,fa,fd=probe(final)
     require((fv["width"],fv["height"])==(W,H) and fv["codec_name"]=="h264" and fa["codec_name"]=="aac" and abs(fd-d)<.6,"FINAL_VIDEO_VALIDATION")
     manifest={"episodeId":E["id"],"sourceSha256":SOURCE_SHA,"nativeSourceResolution":[1024,1536],"croppedSourceResolution":[864,1536],"outputResolution":[W,H],"resampledOutput":True,"durationSeconds":fd,"frames":count,"distinctUncaptionedFrameHashes":len(hashes),"fps":fps,"fullVideoRendered":True,"humanLipSyncReview":False,"commercialApproval":False,"publishAllowed":False,"captions":"measured individual phrase boundaries; not phoneme aligned" if PLAN else "measured sentence boundaries; not phoneme aligned","sourceType":SOURCE_TYPE if ADDITIONAL else "generated resemblance candidate, not original restored","fileSha256":{n:sha(out/n) for n in NAMES[:-1]}}
+    if EXPANSION_FULL:
+        proof = json.loads((out/"expansion-voice-proof.json").read_text())
+        require(proof == {"voice": PLAN["voice"], "narrationSha256": sha(out/"full-narration.wav")}, "EXPANSION_VOICE_PROOF_MISMATCH")
+        manifest["expansionVoiceProof"] = proof
     if V3:manifest["editorialStyle"]={"headlineFontPx":94,"captionFontPx":82,"highlight":"selective-yellow","maxCropZoom":1.075,"sourceMotion":"same validated avatar engine; digital crop only","disclosure":"AI 생성 영상"}
     (out/NAMES[-1]).write_text(json.dumps(manifest,ensure_ascii=False,indent=2),encoding="utf-8")
     log("FULL_EDIT_READY",episodeId=E["id"],seconds=fd,frames=count,uniqueFrames=len(hashes),width=W,height=H,videoSha256=sha(final),commercialApproval=False,humanReview=False,publishAllowed=False)

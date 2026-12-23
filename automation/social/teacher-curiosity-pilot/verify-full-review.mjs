@@ -9,17 +9,22 @@ const episode=library.episodes.find(e=>e.id==="teacher-v1-01");
 const plan=process.env.TEACHER_REVIEW_PLAN?JSON.parse(readFileSync(process.env.TEACHER_REVIEW_PLAN,"utf8")):null;
 const recurringClaim=process.env.TEACHER_RECURRING_CLAIM;
 const recurring=plan?.kind==="RECURRING_PRIVATE_V3";
+const expansionFull=plan?.kind==="EXPANSION_PRIVATE_V3";
 if(recurring){
   const {buildRecurringReviewPlan,readRecurringClaim}=await import("./recurring-render-input.mjs");
   const {isDeepStrictEqual}=await import("node:util");
   if(!recurringClaim||!isDeepStrictEqual(plan,buildRecurringReviewPlan(readRecurringClaim(recurringClaim))))throw Error("RECURRING_CANONICAL_PLAN_MISMATCH");
 }else if(recurringClaim)throw Error("RECURRING_PLAN_REQUIRED");
-else if(plan){
+else if(expansionFull){
+  const {buildExpansionFullPlan}=await import("./expanded-local-render-plan.mjs");
+  const {isDeepStrictEqual}=await import("node:util");
+  if(!isDeepStrictEqual(plan,buildExpansionFullPlan()))throw Error("EXPANSION_FULL_CANONICAL_PLAN_MISMATCH");
+}else if(plan){
   const {buildBatch,buildV3Review,buildAdditionalV3Review}=await import("./generate.mjs");
   const expected=plan.id==="teacher-v3-01"?buildV3Review():plan.id==="teacher-v2-01"?buildBatch(0)[0]:buildAdditionalV3Review(plan.id);
   if(JSON.stringify(plan)!==JSON.stringify(expected))throw Error("V2_EDITORIAL_PLAN_MISMATCH");
 }
-const v3Plan=Boolean(plan&&(recurring||["teacher-v3-01","teacher-v3-02","teacher-v3-03","teacher-v3-04"].includes(plan.id)));
+const v3Plan=Boolean(plan&&(recurring||expansionFull||["teacher-v3-01","teacher-v3-02","teacher-v3-03","teacher-v3-04"].includes(plan.id)));
 const expectedSourceSha=plan?.reviewPortrait?.sha256??"1b09df8e84f98e34c24f3fc41a9cec2854f21a5fa59be623a51c684bfd57a116";
 const expectedCaptions=plan?plan.captionPhrases.flat():["hook","answer","example","cta"].map(k=>episode[k]);
 function validate(m,p,thumb,wav,hashes,cues) {
@@ -43,6 +48,7 @@ function validate(m,p,thumb,wav,hashes,cues) {
   need(Object.keys(hashes).length===4&&Object.entries(hashes).every(([k,h])=>/^[a-f0-9]{64}$/.test(h)&&m.fileSha256?.[k]===h),"FILE_HASHES");
   need(cues.length===expectedCaptions.length&&cues.every((c,i)=>Number.isFinite(c[0])&&Number.isFinite(c[1])&&c[0]>=0&&c[1]>c[0]&&c[2].trim().length>0&&(i===0||c[0]>=cues[i-1][1]))&&close(cues.at(-1)?.[1],wav,.03),"CAPTIONS");
   need(cues.length===expectedCaptions.length&&cues.every((c,i)=>c[2]===expectedCaptions[i]),"CAPTION_SCRIPT_MISMATCH");
+  if(expansionFull)need(JSON.stringify(m.expansionVoiceProof?.voice)===JSON.stringify(plan.voice)&&m.expansionVoiceProof?.narrationSha256===hashes["full-narration.wav"],"EXPANSION_EXISTING_VOICE_PROOF");
   return fail;
 }
 // Independent decoded checks of the actual output, not manifest claims. The

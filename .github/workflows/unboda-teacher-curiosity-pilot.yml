@@ -28,6 +28,7 @@ jobs:
           node --test automation/social/teacher-curiosity-pilot/recurring-private-plan.test.mjs automation/social/teacher-curiosity-pilot/recurring-private-recovery.test.mjs automation/social/teacher-curiosity-pilot/preclaim-recovery-20261220.test.mjs
           node automation/social/teacher-curiosity-pilot/recurring-private-plan-runner.mjs self-test
           node --check automation/social/teacher-curiosity-pilot/expanded-editorial-review.mjs
+          node automation/social/teacher-curiosity-pilot/expanded-local-render-plan.mjs self-test
           bash -n automation/social/teacher-curiosity-pilot/setup-recurring-face.sh
           node --test automation/social/teacher-curiosity-pilot/expanded-voice-review.test.mjs
           python3 automation/social/teacher-curiosity-pilot/independent-voice-benchmark.py --self-test

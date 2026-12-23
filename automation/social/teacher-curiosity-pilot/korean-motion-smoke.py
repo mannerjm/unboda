@@ -52,6 +52,9 @@ if sys.argv[1] in ('voice','expansion-voice'):
     rev='0207e5adfc90129a51b6b03d89be6d84360ed323'
     config=hf_hub_download('myshell-ai/MeloTTS-Korean','config.json',revision=rev)
     checkpoint=hf_hub_download('myshell-ai/MeloTTS-Korean','checkpoint.pth',revision=rev)
+    expansion_full=bool(plan and plan.get("kind")=="EXPANSION_PRIVATE_V3")
+    if expansion_full:
+        assert torch.version.cuda is None and sha(pathlib.Path(checkpoint))==plan["voice"]["modelSha256"],"EXPANSION_EXISTING_MODEL_HASH_MISMATCH"
     voice=TTS(language='KR',device='cpu',config_path=config,ckpt_path=checkpoint)
     if sys.argv[1]=='expansion-voice':
         assert torch.version.cuda is None
@@ -70,9 +73,10 @@ if sys.argv[1] in ('voice','expansion-voice'):
         # Synthesize the exact natural phrases with the already proven voice,
         # then time each caption from actual sample counts. No estimated splits.
         chunks=[]; intervals=[]; offset=0; sr=None
+        speed=plan["voice"]["speed"] if expansion_full else 1.05
         for i,line in enumerate(p for group in plan['captionPhrases'] for p in group):
             fn=OUT/f'voice-phrase-{i}.wav'
-            voice.tts_to_file(line,voice.hps.data.spk2id['KR'],str(fn),speed=1.05,quiet=True)
+            voice.tts_to_file(line,voice.hps.data.spk2id['KR'],str(fn),speed=speed,quiet=True)
             samples,rate=sf.read(fn)
             if sr is None:sr=rate
             assert rate==sr and samples.ndim==1 and np.isfinite(samples).all() and np.max(np.abs(samples))>.01,'INVALID_V2_PHRASE_AUDIO'
@@ -88,14 +92,16 @@ if sys.argv[1] in ('voice','expansion-voice'):
             intervals.append((offset,offset+len(samples),line))
             chunks.append(samples);offset+=len(samples)
         full=np.concatenate(chunks)
-        lo,hi=(18,30) if (plan.get('kind') == 'RECURRING_PRIVATE_V3' or plan['id'] in ('teacher-v3-01','teacher-v3-02','teacher-v3-03','teacher-v3-04')) else (20,35)
+        lo,hi=(18,30) if (plan.get('kind') in ('RECURRING_PRIVATE_V3','EXPANSION_PRIVATE_V3') or plan['id'] in ('teacher-v3-01','teacher-v3-02','teacher-v3-03','teacher-v3-04')) else (20,35)
         assert lo<=len(full)/sr<=hi,'EDITORIAL_NARRATION_OUTSIDE_REVIEW_RANGE'
         sf.write(OUT/'full-narration.wav',full,sr,subtype='PCM_16')
+        if expansion_full:
+            (OUT/'expansion-voice-proof.json').write_text(json.dumps({"voice":plan["voice"],"narrationSha256":sha(OUT/'full-narration.wav')}),encoding='utf-8')
         def stamp(n):
             ms=round(n*1000/sr)
             return f'{ms//3600000:02}:{ms//60000%60:02}:{ms//1000%60:02},{ms%1000:03}'
         (OUT/'captions.srt').write_text('\n\n'.join(f'{i}\n{stamp(a)} --> {stamp(b)}\n{line}' for i,(a,b,line) in enumerate(intervals,1))+'\n',encoding='utf-8')
-        print(json.dumps({'stage':'V3_NARRATION_READY' if (plan.get('kind') == 'RECURRING_PRIVATE_V3' or plan['id'] in ('teacher-v3-01','teacher-v3-02','teacher-v3-03','teacher-v3-04')) else 'V2_NARRATION_READY','episodeId':plan['id'],'seconds':round(len(full)/sr,3),'phrases':len(intervals),'sha256':sha(OUT/'full-narration.wav'),'voiceModelSha256':sha(pathlib.Path(checkpoint)),'humanReview':False}),flush=True)
+        print(json.dumps({'stage':'V3_NARRATION_READY' if (plan.get('kind') in ('RECURRING_PRIVATE_V3','EXPANSION_PRIVATE_V3') or plan['id'] in ('teacher-v3-01','teacher-v3-02','teacher-v3-03','teacher-v3-04')) else 'V2_NARRATION_READY','episodeId':plan['id'],'seconds':round(len(full)/sr,3),'phrases':len(intervals),'sha256':sha(OUT/'full-narration.wav'),'voiceModelSha256':sha(pathlib.Path(checkpoint)),'humanReview':False}),flush=True)
         sys.exit(0)
     voice.tts_to_file(E['hook'],voice.hps.data.spk2id['KR'],str(OUT/'raw.wav'),speed=1.0,quiet=True)
     audio,sr=sf.read(OUT/'raw.wav')

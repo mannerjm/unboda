@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "source": "chatgpt-expansion-editorial-review",
+  "batchDateKst": "2026-12-19",
+  "reviewOnly": true,
+  "publicationAllowed": false,
+  "dmAllowed": false,
+  "paidGenerationAllowed": false,
+  "candidates": [
+    {
+      "id": "teacher-future-20261219-period-next-month-space",
+      "category": "period",
+      "productId": "monthly-next",
+      "keyword": "시기",
+      "hook": "다음 달 일정이 벌써 빽빽할까?",
+      "answer": "아직 시작하지 않은 일정도 빈틈 없이 채워 놓으면 새로운 상황에 맞출 여유가 줄어들 수 있어요.",
+      "example": "다음 달 달력에서 바꾸기 어려운 약속부터 표시하고 조정할 수 있는 일은 따로 적어 보세요.",
+      "cta": "다음 달에 준비할 방향이 궁금하면, 댓글에 '시기' 남겨 주세요."
+    }
+  ],
+  "renderAllowed": false
+}

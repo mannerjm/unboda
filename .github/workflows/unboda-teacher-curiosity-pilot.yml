@@ -1,6 +1,7 @@
 name: UNBODA AI teacher curiosity pilot (private only)
 on:
   pull_request:
+    types: [opened, synchronize, reopened, labeled]
     paths:
       - 'automation/social/teacher-curiosity-pilot/**'
       - 'automation/social/instagram-dm-pilot/campaign-mapping*.mjs'
@@ -11,6 +12,7 @@ permissions:
   contents: read
 jobs:
   private-script-qa:
+    if: github.event.action != 'labeled'
     runs-on: ubuntu-24.04
     timeout-minutes: 3
     steps:
@@ -21,9 +23,61 @@ jobs:
         with:
           node-version: '22'
       - run: node --test automation/social/teacher-curiosity-pilot/generate.test.mjs automation/social/instagram-dm-pilot/campaign-mapping.test.mjs automation/social/instagram-dm-pilot/public-claim-review.test.mjs automation/social/instagram-dm-pilot/public-dispatch.test.mjs
+      - name: Verify recurring private plans against existing slot contract (no network or render)
+        run: |
+          node --test automation/social/teacher-curiosity-pilot/recurring-private-plan.test.mjs automation/social/teacher-curiosity-pilot/recurring-private-recovery.test.mjs automation/social/teacher-curiosity-pilot/preclaim-recovery-20261220.test.mjs
+          node automation/social/teacher-curiosity-pilot/recurring-private-plan-runner.mjs self-test
+          node --test automation/social/teacher-curiosity-pilot/nine-recurring-runtime.test.mjs
+          node --check automation/social/teacher-curiosity-pilot/expanded-editorial-review.mjs
+          node automation/social/teacher-curiosity-pilot/expanded-local-render-plan.mjs self-test
+          bash -n automation/social/teacher-curiosity-pilot/setup-recurring-face.sh
+          node --test automation/social/teacher-curiosity-pilot/expanded-voice-review.test.mjs
+          python3 automation/social/teacher-curiosity-pilot/independent-voice-benchmark.py --self-test
+          python3 automation/social/teacher-curiosity-pilot/expanded-voice-handoff.py --self-test
+          node --test automation/social/teacher-curiosity-pilot/expanded-review-readback.test.mjs
+      - name: Verify recurring renderer input without rendering
+        run: |
+          node --test automation/social/teacher-curiosity-pilot/recurring-render-input.test.mjs automation/social/teacher-curiosity-pilot/recurring-private-worker.test.mjs
+          python3 -m py_compile automation/social/teacher-curiosity-pilot/editorial_review_plan.py automation/social/teacher-curiosity-pilot/full-review.py automation/social/teacher-curiosity-pilot/korean-motion-smoke.py
+          node --check automation/social/teacher-curiosity-pilot/verify-full-review.mjs
       - name: Verify distinct private object paths and authorization without network
         run: |
           for variant in v3-02 v3-03 v3-04; do
             TEACHER_REVIEW_VARIANT="$variant" node automation/social/teacher-curiosity-pilot/recovery-private-transfer.mjs self-test || exit 1
           done
       - run: node automation/social/teacher-curiosity-pilot/generate.mjs --day=0
+
+  reserve-existing-day:
+    # Owner-only, once per exact date; reuses the existing planner and DB reservation.
+    if: >-
+      github.event.action == 'labeled' &&
+      github.repository == 'mannerjm/unboda' &&
+      github.event.pull_request.number == 651 &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.head_ref == 'test/teacher-recurring-planner-20261214' &&
+      github.base_ref == 'test/teacher-full-review-verifier-20261205' &&
+      startsWith(github.event.label.name, 'plan-recurring-day-') &&
+      github.event.sender.login == github.repository_owner &&
+      github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    concurrency:
+      group: teacher-recurring-reservation
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate existing planner without credentials
+        run: node automation/social/teacher-curiosity-pilot/recurring-private-plan-runner.mjs self-test
+      - name: Read complete history and reserve only vacant existing slots
+        env:
+          PRIVATE_PLAN_LABEL: ${{ github.event.label.name }}
+          UNBODA_PRIVATE_STAGING_APPROVAL: PRIVATE_STAGING_TEACHER_REVIEW_ONE_MP4_ONLY
+          UNBODA_PRIVATE_MAX_BYTES: '45000000'
+          UNBODA_STAGING_SUPABASE_URL: https://xdiitqyysmhicjcytckm.supabase.co
+          UNBODA_STAGING_SERVICE_ROLE_KEY: ${{ secrets.UNBODA_STAGING_SERVICE_ROLE_KEY }}
+        run: node automation/social/teacher-curiosity-pilot/recurring-private-plan-runner.mjs reserve-once

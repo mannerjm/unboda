@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "source": "chatgpt-expansion-editorial-review",
+  "batchDateKst": "2026-12-20",
+  "reviewOnly": true,
+  "publicationAllowed": false,
+  "dmAllowed": false,
+  "paidGenerationAllowed": false,
+  "candidates": [
+    {
+      "id": "teacher-future-20261220-period-three-year-milestones",
+      "category": "period",
+      "productId": "annual-3years",
+      "keyword": "시기",
+      "hook": "삼 년 뒤가 막연하게 느껴질까?",
+      "answer": "멀리 있는 목표는 오늘 무엇을 해야 하는지 알려 주지 못할 때가 있어요. 큰 방향과 작은 준비를 나누어 볼 수 있죠.",
+      "example": "올해 익힐 일과 내년에 시도할 일을 따로 적어 보세요. 아직 선택하지 않아도 되는 부분은 비워 두세요.",
+      "cta": "앞으로 몇 년의 준비 방향이 궁금하면, 댓글에 '시기' 남겨 주세요."
+    }
+  ],
+  "renderAllowed": false
+}

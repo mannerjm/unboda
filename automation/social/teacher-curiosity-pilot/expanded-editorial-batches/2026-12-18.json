@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "source": "chatgpt-expansion-editorial-review",
+  "batchDateKst": "2026-12-18",
+  "reviewOnly": true,
+  "publicationAllowed": false,
+  "dmAllowed": false,
+  "paidGenerationAllowed": false,
+  "candidates": [
+    {
+      "id": "teacher-future-20261218-period-monthly-checkpoint",
+      "category": "period",
+      "productId": "monthly-current",
+      "keyword": "시기",
+      "hook": "이번 달에 뭘 남기고 싶을까?",
+      "answer": "매일 바쁘게 지내다 보면 한 달이 다 지나갈 때까지 무엇을 해냈는지 살펴볼 틈이 없을 수 있어요.",
+      "example": "이번 달에 이미 끝낸 일과 아직 남은 일을 한 줄씩 적어 보세요. 지금 집중할 일이 한결 분명해질 거예요.",
+      "cta": "이번 달을 정리하는 방향이 궁금하면, 댓글에 '시기' 남겨 주세요."
+    },
+    {
+      "id": "teacher-future-20261218-health-afternoon-pause",
+      "category": "health",
+      "productId": "health-energy-recovery",
+      "keyword": "생활",
+      "hook": "오후만 되면 여유가 사라질까?",
+      "answer": "오전부터 쉬는 틈 없이 움직이면 오후에 다른 일까지 한꺼번에 부담스럽게 느껴질 수 있어요.",
+      "example": "오후 일정을 잡기 전에 물을 마시고 잠깐 자리에서 벗어날 시간을 비워 두세요.",
+      "cta": "내게 편한 생활 리듬이 궁금하면, 댓글에 '생활' 남겨 주세요."
+    },
+    {
+      "id": "teacher-future-20261218-business-expansion-queue",
+      "category": "business",
+      "productId": "business-expansion-control",
+      "keyword": "사업",
+      "hook": "주문이 늘면 다 받아야 할까?",
+      "answer": "일을 늘릴 때는 새로운 요청만 볼 게 아니라 이미 약속한 일정을 함께 살펴볼 필요가 있어요.",
+      "example": "이번 주에 처리할 수 있는 범위를 먼저 적고 그 밖의 요청은 언제 시작할지 상대와 조율해 보세요.",
+      "cta": "내게 맞는 일을 꾸리는 방식이 궁금하면, 댓글에 '사업' 남겨 주세요."
+    },
+    {
+      "id": "teacher-future-20261218-growth-exam-error-pattern",
+      "category": "growth",
+      "productId": "study-exam-preparation",
+      "keyword": "공부",
+      "hook": "시험에서 같은 실수가 반복될까?",
+      "answer": "문제를 많이 푸는 것과 실수한 이유를 알아내는 것은 조금 달라요. 자꾸 같은 부분에서 헷갈릴 때도 있죠.",
+      "example": "틀린 문제 옆에 개념을 놓쳤는지 질문을 잘못 읽었는지 적은 뒤 비슷한 문제를 다시 보세요.",
+      "cta": "내게 맞는 시험 준비 방식이 궁금하면, 댓글에 '공부' 남겨 주세요."
+    }
+  ],
+  "renderAllowed": false
+}

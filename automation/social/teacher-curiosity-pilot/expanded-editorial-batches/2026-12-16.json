@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "source": "chatgpt-expansion-editorial-review",
+  "batchDateKst": "2026-12-16",
+  "reviewOnly": true,
+  "renderAllowed": false,
+  "publicationAllowed": false,
+  "dmAllowed": false,
+  "paidGenerationAllowed": false,
+  "candidates": [
+    {
+      "id": "teacher-future-20261216-period-seasonal-priorities",
+      "category": "period",
+      "productId": "new-year-fortune",
+      "keyword": "신년",
+      "hook": "새해 계획이 벌써 부담스러울까?",
+      "answer": "한 해를 바꾸겠다는 마음이 커질수록 모든 목표를 한꺼번에 시작하고 싶어질 수 있어요.",
+      "example": "일과 돈, 관계 중 지금 가장 신경 쓰이는 한 가지를 먼저 골라 보세요. 나머지는 여유가 생길 때 살펴봐도 괜찮아요.",
+      "cta": "새해에 집중할 방향이 궁금하면, 댓글에 '신년' 남겨 주세요."
+    },
+    {
+      "id": "teacher-future-20261216-business-client-scope",
+      "category": "business",
+      "productId": "business-client-relationship",
+      "keyword": "사업",
+      "hook": "작은 수정이 왜 큰일이 될까?",
+      "answer": "처음 정한 작업 범위가 모호하면 가벼운 요청도 계속 쌓여 중요한 일정이 밀릴 수 있어요.",
+      "example": "새 요청이 들어올 때 기존 약속과 달라지는 부분을 적고 서로 확인하는 시간을 가져 보세요.",
+      "cta": "내게 맞는 고객 관계 방식이 궁금하면, 댓글에 '사업' 남겨 주세요."
+    },
+    {
+      "id": "teacher-future-20261216-growth-restart-cue",
+      "category": "growth",
+      "productId": "study-focus-routine",
+      "keyword": "공부",
+      "hook": "공부를 다시 시작하기 어렵다면?",
+      "answer": "집중력이 부족해서만은 아닐 수 있어요. 중간에 멈춘 뒤 무엇부터 할지 모르면 다시 앉기가 어려워지죠.",
+      "example": "자리에서 일어나기 전에 다음에 풀 문제 번호를 적어 두세요. 돌아왔을 때 첫 행동이 분명해져요.",
+      "cta": "내게 맞는 집중 습관이 궁금하면, 댓글에 '공부' 남겨 주세요."
+    }
+  ]
+}

@@ -17,7 +17,7 @@ jobs:
       github.event.pull_request.head.repo.full_name == github.repository &&
       github.head_ref == 'test/teacher-recurring-planner-20261214' &&
       github.base_ref == 'test/teacher-full-review-verifier-20261205' &&
-      (contains(fromJSON('["render-recurring-teacher-v3-20261216-00-once","render-recurring-v3-20261216-rest-once","review-expansion-smoke-20261216-once","review-expansion-full-taeun-20261223-once","recover-recurring-preclaim-20261220-once"]'), github.event.label.name) || startsWith(github.event.label.name, 'render-recurring-day-')) &&
+      (contains(fromJSON('["render-recurring-teacher-v3-20261216-00-once","render-recurring-v3-20261216-rest-once","review-expansion-smoke-20261216-once","review-expansion-full-taeun-20261223-once","review-expansion-full-remaining-20261226-once","recover-recurring-preclaim-20261220-once"]'), github.event.label.name) || startsWith(github.event.label.name, 'render-recurring-day-')) &&
       github.event.sender.login == github.repository_owner &&
       github.run_attempt == 1
     permissions:
@@ -28,7 +28,7 @@ jobs:
     env:
       PRIVATE_FIRST_KEY: '81ed8bf34fa1aef9d2c04e17f8eb7bbf4efc3946cac2f096676bf4f731a982c1'
       PRIVATE_RUN_ID: gh-${{ github.run_id }}
-      PRIVATE_BATCH: ${{ github.event.label.name == 'review-expansion-full-taeun-20261223-once' && 'expansion-full' || (github.event.label.name == 'review-expansion-smoke-20261216-once' && 'expansion' || (github.event.label.name == 'render-recurring-v3-20261216-rest-once' && 'remaining' || ((startsWith(github.event.label.name, 'render-recurring-day-') || github.event.label.name == 'recover-recurring-preclaim-20261220-once') && 'day' || 'first'))) }}
+      PRIVATE_BATCH: ${{ contains(fromJSON('["review-expansion-full-taeun-20261223-once","review-expansion-full-remaining-20261226-once"]'), github.event.label.name) && 'expansion-full' || (github.event.label.name == 'review-expansion-smoke-20261216-once' && 'expansion' || (github.event.label.name == 'render-recurring-v3-20261216-rest-once' && 'remaining' || ((startsWith(github.event.label.name, 'render-recurring-day-') || github.event.label.name == 'recover-recurring-preclaim-20261220-once') && 'day' || 'first'))) }}
       PRIVATE_TRIGGER_LABEL: ${{ github.event.label.name }}
       OMP_NUM_THREADS: '2'
       MKL_NUM_THREADS: '2'
@@ -74,8 +74,9 @@ jobs:
         run: |
           set -euo pipefail
           node --input-type=module <<'JS'
-          const label='review-expansion-full-taeun-20261223-once';
-          if(process.env.PRIVATE_TRIGGER_LABEL!==label||process.env.GITHUB_RUN_ATTEMPT!=='1')throw Error('EXPANSION_FULL_TRIGGER');
+          const label=process.env.PRIVATE_TRIGGER_LABEL;
+          const initial='review-expansion-full-taeun-20261223-once',remaining='review-expansion-full-remaining-20261226-once';
+          if(![initial,remaining].includes(label)||process.env.GITHUB_RUN_ATTEMPT!=='1')throw Error('EXPANSION_FULL_TRIGGER');
           const url='https://api.github.com/repos/mannerjm/unboda/actions/workflows/unboda-teacher-recurring-private-pilot.yml/runs?event=pull_request&created=%3E%3D2026-12-23&per_page=100';
           const res=await fetch(url,{headers:{Authorization:'Bearer '+process.env.GH_TOKEN,Accept:'application/vnd.github+json'},signal:AbortSignal.timeout(30000)});
           if(!res.ok)throw Error('EXPANSION_FULL_HISTORY_READ');
@@ -83,6 +84,10 @@ jobs:
           if(data.total_count!==data.workflow_runs.length)throw Error('EXPANSION_FULL_HISTORY_TRUNCATED');
           const matching=data.workflow_runs.filter(r=>r.display_title==='Recurring private render — '+label);
           if(matching.length!==1||matching[0].id!==Number(process.env.GITHUB_RUN_ID)||matching[0].run_attempt!==1)throw Error('EXPANSION_FULL_ALREADY_ATTEMPTED');
+          if(label===remaining){
+            const first=data.workflow_runs.filter(r=>r.display_title==='Recurring private render — '+initial);
+            if(first.length!==1||first[0].id!==51311650280||first[0].run_attempt!==1||first[0].status!=='completed'||first[0].conclusion!=='success'||first[0].head_sha!=='31e26c4aa91516d71d1bba8eea4aba76d7f5ffda')throw Error('EXPANSION_FULL_PREDECESSOR_NOT_VERIFIED');
+          }
           console.log('EXPANSION_FULL_SINGLE_RUN_VERIFIED');
           JS
       - name: Resolve exact reserved date and canonical keys before any CPU setup
@@ -112,8 +117,17 @@ jobs:
           mkdir "$root"
           if [ "$PRIVATE_BATCH" = expansion-full ]; then
             mkdir "$root/expansion-full"
-            node automation/social/teacher-curiosity-pilot/recovery-private-transfer.mjs prepare-expansion-full
-            node automation/social/teacher-curiosity-pilot/expanded-local-render-plan.mjs plan > "$root/expansion-full/plan.json"
+            if [ "$PRIVATE_TRIGGER_LABEL" = "review-expansion-full-remaining-20261226-once" ]; then
+              for eid in teacher-v3-06 teacher-v3-07 teacher-v3-08 teacher-v3-09; do
+                export EXPANSION_FULL_EPISODE="$eid"
+                mkdir "$root/expansion-full/$eid"
+                node automation/social/teacher-curiosity-pilot/recovery-private-transfer.mjs prepare-expansion-full
+                node automation/social/teacher-curiosity-pilot/expanded-local-render-plan.mjs plan > "$root/expansion-full/$eid/plan.json"
+              done
+            else
+              node automation/social/teacher-curiosity-pilot/recovery-private-transfer.mjs prepare-expansion-full
+              node automation/social/teacher-curiosity-pilot/expanded-local-render-plan.mjs plan > "$root/expansion-full/plan.json"
+            fi
           elif [ "$PRIVATE_BATCH" = expansion ]; then
             mkdir "$root/expansion"
             node automation/social/teacher-curiosity-pilot/recovery-private-transfer.mjs prepare-expansion-smoke
@@ -183,7 +197,7 @@ jobs:
           timeout 180s python -m unidic download
           python -c "import torch, numpy, soundfile; assert torch.version.cuda is None; print('VOICE_CPU_DEPENDENCIES_READY',torch.__version__,numpy.__version__,soundfile.__version__)"
       - name: First new long-form teacher — existing CPU voice and full renderer
-        if: success() && env.PRIVATE_BATCH == 'expansion-full'
+        if: success() && env.PRIVATE_BATCH == 'expansion-full' && env.PRIVATE_TRIGGER_LABEL == 'review-expansion-full-taeun-20261223-once'
         run: |
           set -euo pipefail
           umask 077
@@ -202,8 +216,128 @@ jobs:
           done
           node automation/social/teacher-curiosity-pilot/verify-full-review.mjs "$root/verified" > "$root/technical-proof.json"
       - name: Store only new verified private long-form MP4, exact readback
-        if: success() && env.PRIVATE_BATCH == 'expansion-full'
+        if: success() && env.PRIVATE_BATCH == 'expansion-full' && env.PRIVATE_TRIGGER_LABEL == 'review-expansion-full-taeun-20261223-once'
         env:
+          UNBODA_PRIVATE_STAGING_APPROVAL: PRIVATE_STAGING_TEACHER_REVIEW_ONE_MP4_ONLY
+          UNBODA_PRIVATE_MAX_BYTES: '45000000'
+          UNBODA_STAGING_SUPABASE_URL: https://xdiitqyysmhicjcytckm.supabase.co
+          UNBODA_STAGING_SERVICE_ROLE_KEY: ${{ secrets.UNBODA_STAGING_SERVICE_ROLE_KEY }}
+        run: node automation/social/teacher-curiosity-pilot/recovery-private-transfer.mjs store-expansion-full
+      - name: Hwadam — existing CPU voice and full renderer
+        if: success() && env.PRIVATE_BATCH == 'expansion-full' && env.PRIVATE_TRIGGER_LABEL == 'review-expansion-full-remaining-20261226-once'
+        env:
+          EXPANSION_FULL_EPISODE: teacher-v3-06
+        run: |
+          set -euo pipefail
+          umask 077
+          root="$RUNNER_TEMP/recurring-private/expansion-full/$EXPANSION_FULL_EPISODE"
+          export TEACHER_REVIEW_PLAN="$root/plan.json"
+          source "$RUNNER_TEMP/face/bin/activate"
+          timeout 300s python automation/social/teacher-curiosity-pilot/full-review.py preflight "$root/media"
+          source "$RUNNER_TEMP/voice/bin/activate"
+          timeout 300s python automation/social/teacher-curiosity-pilot/korean-motion-smoke.py voice "$root/media"
+          source "$RUNNER_TEMP/face/bin/activate"
+          timeout 4200s python automation/social/teacher-curiosity-pilot/full-review.py render "$root/media"
+          timeout 600s python automation/social/teacher-curiosity-pilot/full-review.py edit "$root/media"
+          mkdir "$root/verified"
+          for n in geumun-full-review.mp4 geumun-thumbnail.png full-narration.wav captions.srt full-review-manifest.json; do
+            cp "$root/media/$n" "$root/verified/$n"
+          done
+          node automation/social/teacher-curiosity-pilot/verify-full-review.mjs "$root/verified" > "$root/technical-proof.json"
+      - name: Store Hwadam verified private long-form MP4, exact readback
+        if: success() && env.PRIVATE_BATCH == 'expansion-full' && env.PRIVATE_TRIGGER_LABEL == 'review-expansion-full-remaining-20261226-once'
+        env:
+          EXPANSION_FULL_EPISODE: teacher-v3-06
+          UNBODA_PRIVATE_STAGING_APPROVAL: PRIVATE_STAGING_TEACHER_REVIEW_ONE_MP4_ONLY
+          UNBODA_PRIVATE_MAX_BYTES: '45000000'
+          UNBODA_STAGING_SUPABASE_URL: https://xdiitqyysmhicjcytckm.supabase.co
+          UNBODA_STAGING_SERVICE_ROLE_KEY: ${{ secrets.UNBODA_STAGING_SERVICE_ROLE_KEY }}
+        run: node automation/social/teacher-curiosity-pilot/recovery-private-transfer.mjs store-expansion-full
+      - name: Cheongon — existing CPU voice and full renderer
+        if: success() && env.PRIVATE_BATCH == 'expansion-full' && env.PRIVATE_TRIGGER_LABEL == 'review-expansion-full-remaining-20261226-once'
+        env:
+          EXPANSION_FULL_EPISODE: teacher-v3-07
+        run: |
+          set -euo pipefail
+          umask 077
+          root="$RUNNER_TEMP/recurring-private/expansion-full/$EXPANSION_FULL_EPISODE"
+          export TEACHER_REVIEW_PLAN="$root/plan.json"
+          source "$RUNNER_TEMP/face/bin/activate"
+          timeout 300s python automation/social/teacher-curiosity-pilot/full-review.py preflight "$root/media"
+          source "$RUNNER_TEMP/voice/bin/activate"
+          timeout 300s python automation/social/teacher-curiosity-pilot/korean-motion-smoke.py voice "$root/media"
+          source "$RUNNER_TEMP/face/bin/activate"
+          timeout 4200s python automation/social/teacher-curiosity-pilot/full-review.py render "$root/media"
+          timeout 600s python automation/social/teacher-curiosity-pilot/full-review.py edit "$root/media"
+          mkdir "$root/verified"
+          for n in geumun-full-review.mp4 geumun-thumbnail.png full-narration.wav captions.srt full-review-manifest.json; do
+            cp "$root/media/$n" "$root/verified/$n"
+          done
+          node automation/social/teacher-curiosity-pilot/verify-full-review.mjs "$root/verified" > "$root/technical-proof.json"
+      - name: Store Cheongon verified private long-form MP4, exact readback
+        if: success() && env.PRIVATE_BATCH == 'expansion-full' && env.PRIVATE_TRIGGER_LABEL == 'review-expansion-full-remaining-20261226-once'
+        env:
+          EXPANSION_FULL_EPISODE: teacher-v3-07
+          UNBODA_PRIVATE_STAGING_APPROVAL: PRIVATE_STAGING_TEACHER_REVIEW_ONE_MP4_ONLY
+          UNBODA_PRIVATE_MAX_BYTES: '45000000'
+          UNBODA_STAGING_SUPABASE_URL: https://xdiitqyysmhicjcytckm.supabase.co
+          UNBODA_STAGING_SERVICE_ROLE_KEY: ${{ secrets.UNBODA_STAGING_SERVICE_ROLE_KEY }}
+        run: node automation/social/teacher-curiosity-pilot/recovery-private-transfer.mjs store-expansion-full
+      - name: Taesan — existing CPU voice and full renderer
+        if: success() && env.PRIVATE_BATCH == 'expansion-full' && env.PRIVATE_TRIGGER_LABEL == 'review-expansion-full-remaining-20261226-once'
+        env:
+          EXPANSION_FULL_EPISODE: teacher-v3-08
+        run: |
+          set -euo pipefail
+          umask 077
+          root="$RUNNER_TEMP/recurring-private/expansion-full/$EXPANSION_FULL_EPISODE"
+          export TEACHER_REVIEW_PLAN="$root/plan.json"
+          source "$RUNNER_TEMP/face/bin/activate"
+          timeout 300s python automation/social/teacher-curiosity-pilot/full-review.py preflight "$root/media"
+          source "$RUNNER_TEMP/voice/bin/activate"
+          timeout 300s python automation/social/teacher-curiosity-pilot/korean-motion-smoke.py voice "$root/media"
+          source "$RUNNER_TEMP/face/bin/activate"
+          timeout 4200s python automation/social/teacher-curiosity-pilot/full-review.py render "$root/media"
+          timeout 600s python automation/social/teacher-curiosity-pilot/full-review.py edit "$root/media"
+          mkdir "$root/verified"
+          for n in geumun-full-review.mp4 geumun-thumbnail.png full-narration.wav captions.srt full-review-manifest.json; do
+            cp "$root/media/$n" "$root/verified/$n"
+          done
+          node automation/social/teacher-curiosity-pilot/verify-full-review.mjs "$root/verified" > "$root/technical-proof.json"
+      - name: Store Taesan verified private long-form MP4, exact readback
+        if: success() && env.PRIVATE_BATCH == 'expansion-full' && env.PRIVATE_TRIGGER_LABEL == 'review-expansion-full-remaining-20261226-once'
+        env:
+          EXPANSION_FULL_EPISODE: teacher-v3-08
+          UNBODA_PRIVATE_STAGING_APPROVAL: PRIVATE_STAGING_TEACHER_REVIEW_ONE_MP4_ONLY
+          UNBODA_PRIVATE_MAX_BYTES: '45000000'
+          UNBODA_STAGING_SUPABASE_URL: https://xdiitqyysmhicjcytckm.supabase.co
+          UNBODA_STAGING_SERVICE_ROLE_KEY: ${{ secrets.UNBODA_STAGING_SERVICE_ROLE_KEY }}
+        run: node automation/social/teacher-curiosity-pilot/recovery-private-transfer.mjs store-expansion-full
+      - name: Munseong — existing CPU voice and full renderer
+        if: success() && env.PRIVATE_BATCH == 'expansion-full' && env.PRIVATE_TRIGGER_LABEL == 'review-expansion-full-remaining-20261226-once'
+        env:
+          EXPANSION_FULL_EPISODE: teacher-v3-09
+        run: |
+          set -euo pipefail
+          umask 077
+          root="$RUNNER_TEMP/recurring-private/expansion-full/$EXPANSION_FULL_EPISODE"
+          export TEACHER_REVIEW_PLAN="$root/plan.json"
+          source "$RUNNER_TEMP/face/bin/activate"
+          timeout 300s python automation/social/teacher-curiosity-pilot/full-review.py preflight "$root/media"
+          source "$RUNNER_TEMP/voice/bin/activate"
+          timeout 300s python automation/social/teacher-curiosity-pilot/korean-motion-smoke.py voice "$root/media"
+          source "$RUNNER_TEMP/face/bin/activate"
+          timeout 4200s python automation/social/teacher-curiosity-pilot/full-review.py render "$root/media"
+          timeout 600s python automation/social/teacher-curiosity-pilot/full-review.py edit "$root/media"
+          mkdir "$root/verified"
+          for n in geumun-full-review.mp4 geumun-thumbnail.png full-narration.wav captions.srt full-review-manifest.json; do
+            cp "$root/media/$n" "$root/verified/$n"
+          done
+          node automation/social/teacher-curiosity-pilot/verify-full-review.mjs "$root/verified" > "$root/technical-proof.json"
+      - name: Store Munseong verified private long-form MP4, exact readback
+        if: success() && env.PRIVATE_BATCH == 'expansion-full' && env.PRIVATE_TRIGGER_LABEL == 'review-expansion-full-remaining-20261226-once'
+        env:
+          EXPANSION_FULL_EPISODE: teacher-v3-09
           UNBODA_PRIVATE_STAGING_APPROVAL: PRIVATE_STAGING_TEACHER_REVIEW_ONE_MP4_ONLY
           UNBODA_PRIVATE_MAX_BYTES: '45000000'
           UNBODA_STAGING_SUPABASE_URL: https://xdiitqyysmhicjcytckm.supabase.co

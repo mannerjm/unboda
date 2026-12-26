@@ -297,17 +297,17 @@ async function storeExpansionSmokes(){
 
 // New full-length QA only. Historical short smoke objects are never touched.
 async function prepareExpansionFull(){
- const {expansionFullRoot,expansionFullMetadata,OBJECT_KEY}=await import("./expanded-local-render-plan.mjs");
- const root=expansionFullRoot(),{row}=expansionFullMetadata(),{request}=await config();
+ const {expansionFullRoot,expansionFullMetadata}=await import("./expanded-local-render-plan.mjs");
+ const root=expansionFullRoot(),{row,scope}=expansionFullMetadata(),{request}=await config(),OBJECT_KEY=scope.objectKey;
  const i=OBJECT_KEY.lastIndexOf("/");
  await noObject(request,OBJECT_KEY.slice(0,i),OBJECT_KEY.slice(i+1));
  const bytes=await readStagedPortraitBytes(row,row.storageEpisodeId);
  writeFileSync(resolve(root,row.storageEpisodeId+".png"),bytes,{mode:0o600,flag:"wx"});
- console.log("EXPANSION_FULL_EXACT_TAEUN_INPUT_READY");
+ console.log("EXPANSION_FULL_EXACT_INPUT_READY:"+row.storageEpisodeId);
 }
 async function storeExpansionFull(){
- const {expansionFullRoot,buildExpansionFullPlan,OBJECT_KEY}=await import("./expanded-local-render-plan.mjs");
- const root=expansionFullRoot(),plan=buildExpansionFullPlan();
+ const {expansionFullRoot,buildExpansionFullPlan}=await import("./expanded-local-render-plan.mjs");
+ const root=expansionFullRoot(),plan=buildExpansionFullPlan(),OBJECT_KEY=plan.objectKey;
  const proof=JSON.parse(readFileSync(resolve(root,"technical-proof.json"),"utf8"));
  const file=resolve(root,"verified","geumun-full-review.mp4"),st=lstatSync(file),b=readFileSync(file);
  need(st.isFile()&&!st.isSymbolicLink()&&st.size>=1024&&st.size<=MAX&&b.subarray(4,8).toString()==="ftyp"&&

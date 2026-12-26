@@ -13,6 +13,7 @@ export const OBJECT_KEY='teacher-expansion-full/2026-12-23/teacher-v3-05.mp4';
 const MODEL_SHA='48e3ff3fd0b5348e095f0468e60ae727507564100f58142ef3a922ead6e0a4d0';
 // Exact one-shot continuation of the prior private full-length pilot. No new scripts.
 export const REMAINING_LABEL='review-expansion-full-remaining-20261226-once';
+export const RECOVERY_LABEL='recover-expansion-full-remaining-20261226-once';
 const REMAINING=Object.freeze({
  'teacher-v3-06':{category:'compatibility',teacher:'화담',id:'teacher-v2-06',source:'editorial-v2.json',productId:'compatibility-romantic',path:'/special-analysis/compatibility/guide/romantic',keyword:'관계',hook:'설레는데 만나면 자꾸 싸운다면?',sha:'fc62d76aadae4764e61dcedbe7993f54e8b7b4e11661de9e4ce22ac9f1e10fd8',phrases:10},
  'teacher-v3-07':{category:'health',teacher:'청온',id:'teacher-future-20261218-health-afternoon-pause',source:'expanded-editorial-batches/2026-12-18.json',productId:'health-energy-recovery',path:'/paid-analysis/health-energy-recovery',keyword:'생활',hook:'오후만 되면 여유가 사라질까?',sha:'87b08881d8faaa40f780870d41dd6888c749114ba50398be5c80e68ae327e51d',phrases:9},
@@ -22,7 +23,7 @@ const REMAINING=Object.freeze({
 const FIRST={category:'period',teacher:'태운',id:CANDIDATE,source:'expanded-editorial-batches/2026-12-16.json',productId:'new-year-fortune',path:'/paid-analysis/new-year-fortune',keyword:'신년',hook:'새해 계획이 벌써 부담스러울까?',sha:'b14440d07aa2d8024122d0edc671f8d6391a6a699f97a45eff495b1f406a9ceb',phrases:10};
 function scope(){
  const label=process.env.PRIVATE_TRIGGER_LABEL, id=process.env.EXPANSION_FULL_EPISODE;
- if(label===REMAINING_LABEL){
+ if([REMAINING_LABEL,RECOVERY_LABEL].includes(label)){
   need(Object.hasOwn(REMAINING,id),'EXPANSION_REMAINING_EXACT_EPISODE_REQUIRED');
   return {...REMAINING[id],episodeId:id,objectKey:'teacher-expansion-full/2026-12-26/'+id+'.mp4',remaining:true};
  }
@@ -31,7 +32,7 @@ function scope(){
 }
 export function expansionFullRoot(){
  const s=scope();
- need(process.env.PRIVATE_BATCH==='expansion-full'&&[LABEL,REMAINING_LABEL].includes(process.env.PRIVATE_TRIGGER_LABEL)&&
+ need(process.env.PRIVATE_BATCH==='expansion-full'&&[LABEL,REMAINING_LABEL,RECOVERY_LABEL].includes(process.env.PRIVATE_TRIGGER_LABEL)&&
    process.env.GITHUB_RUN_ATTEMPT==='1'&&process.env.RUNNER_TEMP,'EXPANSION_FULL_NOT_AUTHORIZED');
  const root=resolve(process.env.RUNNER_TEMP,'recurring-private','expansion-full');
  return s.remaining?resolve(root,s.episodeId):root;
@@ -95,6 +96,21 @@ if(process.argv[1]&&fileURLToPath(import.meta.url)===resolve(process.argv[1])){
    let denied=false;try{expansionFullMetadata()}catch{denied=true}
    need(denied,'EXPANSION_REMAINING_BAD_EPISODE_ACCEPTED');
   }
+  process.env.PRIVATE_TRIGGER_LABEL=RECOVERY_LABEL;
+  for(const eid of Object.keys(REMAINING)){
+   process.env.EXPANSION_FULL_EPISODE=eid;
+   const {scope:recovered}=expansionFullMetadata();
+   process.env.PRIVATE_TRIGGER_LABEL=REMAINING_LABEL;
+   const {scope:original}=expansionFullMetadata();
+   need(JSON.stringify(recovered)===JSON.stringify(original),'EXPANSION_RECOVERY_SCOPE_DRIFT');
+   process.env.PRIVATE_TRIGGER_LABEL=RECOVERY_LABEL;
+  }
+  for(const invalid of ['teacher-v3-05','teacher-v3-10','../teacher-v3-06','']){
+   process.env.EXPANSION_FULL_EPISODE=invalid;
+   let denied=false;try{expansionFullMetadata()}catch{denied=true}
+   need(denied,'EXPANSION_RECOVERY_BAD_EPISODE_ACCEPTED');
+  }
   console.log('EXACT_FOUR_REMAINING_DISTINCT_METADATA_PASS_NO_RENDER');
+  console.log('EXACT_RECOVERY_SAME_TARGETS_NO_TAEUN_NO_RENDER');
  }else throw Error('EXPANSION_FULL_PLAN_COMMAND');
 }

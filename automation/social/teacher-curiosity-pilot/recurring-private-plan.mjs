@@ -6,6 +6,7 @@ import {isDeepStrictEqual} from 'node:util';
 import {createHash} from 'node:crypto';
 import {RECOVERY_LABEL,RECOVERY_DATE} from './preclaim-recovery-20261220.mjs';
 import {buildBatch,buildV3LaunchDayReview,validateEditorial} from './generate.mjs';
+import {isNineRuntimeDate,nineRotationSlots,nineProduct,nineProductIds,nineCategories,nineArchiveHistory,nineExpandedSources,nineProductUsage,readNineDraftBatches} from './nine-recurring-runtime.mjs';
 const read=name=>JSON.parse(fs.readFileSync(new URL(name,import.meta.url),'utf8'));
 const library=read('./library.json'), editorial=read('./editorial-v2.json'), catalog=read('../saleable-product-catalog.json');
 const release=read('./v3-release-review.json');
@@ -35,7 +36,8 @@ export function buildStagingHistory(snapshot){
   !Array.isArray(snapshot.editorial_rows)||!Array.isArray(snapshot.job_rows)||
   !Number.isSafeInteger(snapshot.editorial_count)||!Number.isSafeInteger(snapshot.job_count)||
   snapshot.editorial_count!==snapshot.editorial_rows.length||snapshot.job_count!==snapshot.job_rows.length)fail('STAGING_HISTORY_SNAPSHOT_INCOMPLETE');
- const items=[];
+ const items=[],productUsage=Object.fromEntries(nineProductIds().map(id=>[id,0]));
+ let productUsageComplete=true;
  const nonempty=x=>typeof x==='string'&&x.trim().length>0;
  for(const row of snapshot.editorial_rows){
   if(!row||!nonempty(row.topic_key)||!nonempty(row.hook)||!nonempty(row.narration_draft))fail('STAGING_EDITORIAL_ROW_INCOMPLETE');
@@ -57,9 +59,10 @@ export function buildStagingHistory(snapshot){
    if(!e||!nonempty(e.candidateId)||row.topic_key!=='teacher-v3-recurring:'+e.candidateId||
     e.cover!==story.hook||JSON.stringify(e.narration)!==JSON.stringify(story.narration))fail('STAGING_JOB_PLAN_DRIFT');
    items.push(asText({id:e.candidateId,hook:e.cover,narration:e.narration}));
+   if(nineProduct(e.productId))productUsage[e.productId]++;else productUsageComplete=false;
   }else items.push(story);
  }
- return {source:'isolated-staging-review-ledger',truncated:false,items,
+ return {source:'isolated-staging-review-ledger',truncated:false,items,productUsage,productUsageComplete,
   sourceCounts:{editorial:snapshot.editorial_count,jobs:snapshot.job_count,legacyFlat:items.filter(x=>x.sourceFormat==='legacy-flat').length}};
 }
 // A past date may only be inspected for its exact existing reserved batch.
@@ -205,6 +208,70 @@ export function inspectEditorialInventory({history,seed=read('./recurring-fresh-
  const incoming=slots.flatMap(([,category])=>available.filter(x=>x.category===category).slice(0,25));
  return {state:'PRIVATE_EDITORIAL_INVENTORY_ONLY',categories,incoming,allFreshCount:fresh.length,publicationAllowed:false,dmAllowed:false,paidGenerationAllowed:false};
 }
+// New-date runtime reuses all existing unused scripts, exact previously verified
+// portrait sources, commercial catalog routes and the existing similarity gate.
+function nineRegistry(){return new Map([...makeRegistry(),...nineExpandedSources()]);}
+function canonicalNine(p){
+ const product=nineProduct(p.productId);
+ if(!product||product.category!==p.category||product.teacher!==p.teacher||product.keyword!==p.commentKeywordFuture)fail('NINE_CANDIDATE_PRODUCT_DRIFT:'+p.id);
+ return {...p,landingPath:product.landingPath};
+}
+function nineFresh(e){
+ const product=nineProduct(e.productId),teacher=library.teachers[e.category]??(e.category==='period'?{name:'태운',keyword:'시기운'}:null);
+ if(!teacher||!product||product.category!==e.category||product.teacher!==teacher.name||product.keyword!==e.keyword||
+    !/^teacher-future-[a-z0-9-]{8,64}$/.test(e.id??''))fail('NINE_FRESH_PRODUCT_OR_KEYWORD');
+ const {lines,captionPhrases}=validateEditorial(e,teacher);
+ return {id:e.id,category:e.category,teacher:teacher.name,productId:product.id,landingPath:product.landingPath,cover:e.hook,narration:lines,captionPhrases,commentKeywordFuture:e.keyword,emphasis:["'"+e.keyword+"'"]};
+}
+function nineCandidatePool(){
+ const original=validateEditorialBatches(read('./recurring-fresh-candidates.json'),readEditorialBatches());
+ const existing=Array.from({length:7},(_,i)=>buildBatch(i)).flat();
+ const pool=[...Array.from({length:6},(_,i)=>buildBatch(i+1)).flat().map(canonicalNine),...original.map(nineFresh)];
+ // Reject new scripts that duplicate any existing (including first-day or
+ // historical v1) script, not merely those that have already been rendered.
+ const archived=[...library.episodes.map(entryText),...existing.map(asText),...buildV3LaunchDayReview().entries.map(asText),...original.map(entryText)];
+ const drafts=[...readNineDraftBatches('./expanded-editorial-batches/','expansion'),...readNineDraftBatches('./nine-recurring-editorial-batches/','nine')];
+ for(const batch of drafts)for(const raw of batch.candidates){
+  const p=nineFresh(raw);
+  if(repeated(p,archived))fail('NINE_FRESH_DUPLICATES_ARCHIVE:'+p.id);
+  pool.push(p);archived.push(asText(p));
+ }
+ if(new Set(pool.map(p=>p.id)).size!==pool.length)fail('NINE_DUPLICATE_CANDIDATE_ID');
+ return pool;
+}
+function prepareNineRuntime(history){
+ if(history?.source!=='isolated-staging-review-ledger'||history.truncated!==false||!Array.isArray(history.items))fail('NINE_HISTORY_INCOMPLETE');
+ const counts=nineProductUsage(history),registry=nineRegistry(),used=[...history.items.map(asText),...nineArchiveHistory().map(asText),
+  ...buildV3LaunchDayReview().entries.map(asText),...buildBatch(0).map(asText),...library.episodes.slice(0,4).map(entryText)];
+ const pool=nineCandidatePool().filter(p=>!repeated(p,used));
+ return {counts,registry,used,pool};
+}
+export function inspectNineRuntimeInventory({history,date}={}){
+ if(!isNineRuntimeDate(date))fail('NINE_DATE_REQUIRED');
+ const {counts,pool}=prepareNineRuntime(history);
+ const categories=nineCategories().map(category=>{
+  const ids=nineProductIds(category),minimum=Math.min(...ids.map(id=>counts.get(id)));
+  const due=ids.filter(id=>counts.get(id)===minimum),available=pool.filter(p=>p.category===category),eligible=available.filter(p=>due.includes(p.productId));
+  return {category,available:available.length,eligible:eligible.length,dueProducts:due,missingDueProducts:due.filter(id=>!eligible.some(p=>p.productId===id)),availableCandidates:available.map(p=>({id:p.id,productId:p.productId})),replenish:eligible.length<3};
+ });
+ return {state:'NINE_PRIVATE_EDITORIAL_INVENTORY_ONLY',date,rotation:nineRotationSlots(date),categories,usageByProduct:Object.fromEntries(counts),publicationAllowed:false,dmAllowed:false,paidGenerationAllowed:false};
+}
+function planNinePrivateDay(date,jobs,history,incoming){
+ if(incoming.length!==0)fail('NINE_CANONICAL_ARCHIVE_ONLY');
+ const {counts,registry,used,pool}=prepareNineRuntime(history),entries=[];
+ for(const [slot,category] of nineRotationSlots(date)){
+  const identity=matchSlot(date,slot,jobs),source=registry.get(category),ids=nineProductIds(category),minimum=Math.min(...ids.map(id=>counts.get(id)));
+  // Never over-serve a product while the lowest-coverage product cohort has
+  // no fresh script. Replenish the exact missing SKUs instead of recycling.
+  const p=pool.find(x=>x.category===category&&counts.get(x.productId)===minimum&&!repeated(x,used));
+  if(!source||!p)fail('NINE_FRESH_LOWEST_COVERAGE_SCRIPT_REQUIRED:'+category);
+  used.push(asText(p));counts.set(p.productId,counts.get(p.productId)+1);entries.push(makePlanEntry(identity,p,source));
+ }
+ // Schema 2 cannot be written accidentally by the currently installed
+ // four-category reservation function; the reviewed SQL migration is required.
+ return {schemaVersion:2,date,timezone:'Asia/Seoul',state:'PRIVATE_DRY_RUN_ONLY',entries,existingJobsOnly:true,
+  claimsWritten:0,renderStarted:false,publicHistoryVerified:false,publicationAllowed:false,dmAllowed:false,paidGenerationAllowed:false};
+}
 // Shared canonical entry, not a second planning or reservation pass.
 function makePlanEntry(identity,p,source){
  const category=p.category;
@@ -217,8 +284,13 @@ function makePlanEntry(identity,p,source){
 export function verifyReservedEditorial(entry){
  if(!entry||typeof entry.scheduledFor!=='string')fail('RECURRING_ENTRY_REQUIRED');
  const date=new Date(Date.parse(entry.scheduledFor)+9*3600000).toISOString().slice(0,10);
- const identity=existingSlotIdentity(date,entry.slotKst),category=slots.find(([s])=>s===entry.slotKst)?.[1];
- const source=makeRegistry().get(category);
+ const nine=isNineRuntimeDate(date),identity=existingSlotIdentity(date,entry.slotKst),category=(nine?nineRotationSlots(date):slots).find(([s])=>s===entry.slotKst)?.[1];
+ const source=(nine?nineRegistry():makeRegistry()).get(category);
+ if(nine){
+  const found=nineCandidatePool().filter(e=>e.id===entry.candidateId&&e.category===category);
+  if(found.length!==1||!source||repeated(found[0],nineArchiveHistory().map(asText))||!isDeepStrictEqual(entry,makePlanEntry(identity,found[0],source)))fail('NINE_RECURRING_CANONICAL_ENTRY_MISMATCH');
+  return {entry,objectKey:'teacher-recurring/'+date+'/'+entry.jobKey+'.mp4',renderId:'teacher-recurring-'+entry.jobKey};
+ }
  const pool=Array.from({length:6},(_,i)=>buildBatch(i+1)).flat();
  if(entry.candidateId?.startsWith('teacher-future-')){
    const fresh=validateEditorialBatches(read('./recurring-fresh-candidates.json'),readEditorialBatches());
@@ -231,6 +303,7 @@ export function verifyReservedEditorial(entry){
 }
 export function planPrivateDay({date,jobs,history,incoming=[]}={}){
  if(!Array.isArray(jobs)||jobs.length!==4||history?.source!=='isolated-staging-review-ledger'||history.truncated!==false||!Array.isArray(history.items)||!Array.isArray(incoming)||incoming.length>100)fail('PRIVATE_PLANNING_INPUT_INCOMPLETE');
+ if(isNineRuntimeDate(date))return planNinePrivateDay(date,jobs,history,incoming);
  const registry=makeRegistry();
  const previous=buildV3LaunchDayReview().entries;
  const used=[...history.items.map(asText),...previous.map(asText),...buildBatch(0).map(asText),

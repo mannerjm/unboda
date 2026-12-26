@@ -6,6 +6,7 @@ import {createHash} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
 import {resolve} from 'node:path';
 import {verifyReservedEditorial} from './recurring-private-plan.mjs';
+import {nineExpansionPortraitSource} from './nine-recurring-runtime.mjs';
 import {buildAdditionalV3Review} from './generate.mjs';
 const need=(ok,code)=>{if(!ok)throw Error(code)};
 const hex=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
@@ -21,6 +22,7 @@ export function validateRecurringClaim(response){
 }
 function exactPortrait(entry){
  const p=entry.portrait;
+ if(p.sourceStorage==='staging-private-expansion-portrait-chunks')return nineExpansionPortraitSource(p,true);
  if(p.sourceEpisodeId!=='teacher-v3-01'){
   const source=buildAdditionalV3Review(p.sourceEpisodeId).reviewPortrait;
   need(source.sha256===p.sha256,'RECURRING_PORTRAIT_MISMATCH');

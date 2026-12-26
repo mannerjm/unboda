@@ -132,6 +132,16 @@ export async function fetchRecurringPortrait(entry){
  const {verifyReservedEditorial}=await import("./recurring-private-plan.mjs");
  const p=verifyReservedEditorial(entry).entry.portrait;
  if(p.sourceEpisodeId==="teacher-v3-01")return;
+ if(p.sourceStorage==="staging-private-expansion-portrait-chunks"){
+  const {nineExpansionPortraitSource}=await import("./nine-recurring-runtime.mjs");
+  const source=nineExpansionPortraitSource(p),file=fileURLToPath(new URL("./"+source.path,import.meta.url));
+  try{nineExpansionPortraitSource(p,true);return}catch(e){if(e.code!=="ENOENT")throw e}
+  const bytes=await readStagedPortraitBytes(source,p.sourceEpisodeId);
+  writeFileSync(file,bytes,{mode:0o600,flag:"wx"});
+  nineExpansionPortraitSource(p,true);
+  console.log(JSON.stringify({state:"RECURRING_EXPANSION_EXACT_PORTRAIT_BYTES_READY",episodeId:p.sourceEpisodeId,sha256:p.sha256,bytes:bytes.length,publicationAllowed:false}));
+  return;
+ }
  const {buildV3LaunchDayReview,validateAdditionalPortrait}=await import("./generate.mjs");
  const record=JSON.parse(readFileSync(new URL("./v3-release-review.json",import.meta.url),"utf8"));
  const source=validateAdditionalPortrait(buildV3LaunchDayReview().entries.find(x=>x.id===p.sourceEpisodeId),

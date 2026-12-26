@@ -1,7 +1,8 @@
 // Existing planner execution bridge. No new schedule, editorial generation or render.
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
-import {buildStagingHistory,inspectEditorialInventory,planPrivateDay,existingSlotIdentity,verifyReservedEditorial,validateReservedDayGate} from './recurring-private-plan.mjs';
+import {buildStagingHistory,inspectEditorialInventory,inspectNineRuntimeInventory,planPrivateDay,existingSlotIdentity,verifyReservedEditorial,validateReservedDayGate} from './recurring-private-plan.mjs';
+import {isNineRuntimeDate} from './nine-recurring-runtime.mjs';
 import {recurringWorkerRpc,recurringStoragePreflight} from './recovery-private-transfer.mjs';
 const need=(ok,code)=>{if(!ok)throw Error(code)};
 export function exactPlanningDate(label){
@@ -15,8 +16,8 @@ export function buildFromSnapshot(date,snapshot){
  need(snapshot?.state==='PRIVATE_PLANNER_SNAPSHOT'&&snapshot.publicationAllowed===false&&snapshot.previousComplete===4&&
  /^[a-f0-9]{64}$/.test(snapshot.digest??''),'PRIVATE_PLANNER_SNAPSHOT_REQUIRED');
  validateReservedDayGate({...snapshot,state:'PRIVATE_RESERVED_DAY_READY',date},date);
- const history=buildStagingHistory(snapshot.history),inventory=inspectEditorialInventory({history});
- const plan=planPrivateDay({date,jobs:snapshot.jobs,history,incoming:inventory.incoming});
+ const history=buildStagingHistory(snapshot.history),nine=isNineRuntimeDate(date),inventory=nine?inspectNineRuntimeInventory({history,date}):inspectEditorialInventory({history});
+ const plan=planPrivateDay({date,jobs:snapshot.jobs,history,incoming:nine?[]:inventory.incoming});
  need(plan.entries.length===4&&plan.publicationAllowed===false&&plan.dmAllowed===false&&plan.paidGenerationAllowed===false,'PRIVATE_PLANNER_OUTPUT');
  const keys=plan.entries.map(e=>verifyReservedEditorial(e).objectKey);
  return {plan,keys,inventory:inventory.categories,digest:snapshot.digest,previousReservedDate:snapshot.previousReservedDate,calendarGapDays:snapshot.calendarGapDays};

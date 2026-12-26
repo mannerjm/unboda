@@ -165,6 +165,12 @@ console.log("Instagram campaign catalog: 19/19 verified against saleable registr
 // manually duplicated product list. No media or provider calls.
 import { buildExpandedProductReview } from "../automation/social/teacher-curiosity-pilot/expanded-product-review";
 const expansion = buildExpandedProductReview();
+// Private nine-runtime snapshot must stay in lockstep with canonical commerce,
+// not a stale hand-written selling list. Preserve actual editorial keywords.
+const nineRuntimeContract = JSON.parse(readFileSync("automation/social/teacher-curiosity-pilot/nine-recurring-runtime-contract.json","utf8")) as {products: Array<{id:string;category:string;teacher:string;landingPath:string;keyword:string}>};
+const nineKeywords:Record<string,string> = {money:"돈",relationship:"연애",career:"직장",social:"사람",health:"생활",growth:"공부",business:"사업",compatibility:"관계",period:"시기"};
+const canonicalNineProducts = expansion.entries.map(p=>({id:p.productId,category:p.category,teacher:p.teacher,landingPath:p.reviewLandingPath,keyword:p.productId==="new-year-fortune"?"신년":nineKeywords[p.category]}));
+assert(JSON.stringify(nineRuntimeContract.products)===JSON.stringify(canonicalNineProducts),"private nine-runtime commerce snapshot drift");
 assert(expansion.reviewOnly && !expansion.renderAllowed && !expansion.publicationAllowed && !expansion.dmAllowed && !expansion.paidGenerationAllowed, "expanded review must stay locked");
 assert(expansion.entries.length === 65 && expansion.existingCount === 19 && expansion.additionalCount === 46, "expanded coverage must be 65, preserving 19 existing and adding 46 review candidates");
 const expectedTeacherCounts: Record<string, number> = { "금운":10,"연화":11,"도현":10,"온결":5,"청온":6,"문성":4,"태산":4,"화담":7,"태운":8 };

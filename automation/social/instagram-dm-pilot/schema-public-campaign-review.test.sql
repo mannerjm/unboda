@@ -101,3 +101,39 @@ begin
  end;
  if not exists(select 1 from public.ig_dm_public_control where hash_key_id=repeat('e',64)) then raise exception 'KEY_NOT_PRESERVED';end if;
 end $$;
+
+-- New teacher receipt ledger is empty and read-only even to the service role.
+do $$
+begin
+ if has_table_privilege('anon','public.ig_dm_public_teacher_receipt','select') or
+ has_table_privilege('authenticated','public.ig_dm_public_teacher_receipt','select') or
+ has_table_privilege('service_role','public.ig_dm_public_teacher_receipt','insert') or
+ has_table_privilege('service_role','public.ig_dm_public_teacher_receipt','update') or
+ has_table_privilege('service_role','public.ig_dm_public_teacher_receipt','delete') or
+ not (select relrowsecurity from pg_class where oid='public.ig_dm_public_teacher_receipt'::regclass) or
+ exists(select 1 from public.ig_dm_public_teacher_receipt) then raise exception 'TEACHER_LEDGER_ACCESS_OR_NOT_EMPTY'; end if;
+end $$;
+set local role service_role;
+do $$
+begin
+ begin
+  insert into public.ig_dm_public_campaign(account_id,media_id,job_id,artifact_sha256,product_id,keyword,landing_path,campaign_kind,approved_at,published_at,verified_at)
+  values('17841436588126954','910001',repeat('9',64),repeat('d',64),'wealth','돈','/paid-analysis/wealth','teacher',clock_timestamp()-interval '2 hours',clock_timestamp()-interval '1 hour',clock_timestamp());
+  raise exception 'UNVERIFIED_TEACHER_RECEIPT_ACCEPTED';
+ exception when check_violation then null;
+ end;
+end $$;
+reset role;
+-- Operator-only synthetic receipt in transaction; public campaign remains inactive.
+insert into public.ig_dm_public_teacher_receipt(job_id,account_id,brand_id,state,artifact_sha256,metricool_post_id,product_id,teacher,keyword,landing_path,media_ref_sha256,caption_sha256,approved_at,scheduled_at,scheduled_verified_at,source_verified,quality_passed,owner_approved,rights_verified,publication_authorized,source_claim_confirmed,slot_claim_confirmed)
+values(repeat('9',64),'17841436588126954','7377653','VERIFIED_SCHEDULE_READBACK',repeat('d',64),'999001','wealth','금운','돈','/paid-analysis/wealth',repeat('e',64),repeat('f',64),now()-interval '2 hours',now()-interval '1 hour',now()-interval '90 minutes',true,true,true,true,true,true,true),
+(repeat('8',64),'17841436588126954','7377653','VERIFIED_SCHEDULE_READBACK',repeat('7',64),'999002','compatibility-family-other','화담','관계','/special-analysis/compatibility/guide/other-family',repeat('e',64),repeat('f',64),now()-interval '2 hours',now()-interval '1 hour',now()-interval '90 minutes',true,true,true,true,true,true,true);
+set local role service_role;
+insert into public.ig_dm_public_campaign(account_id,media_id,job_id,artifact_sha256,product_id,keyword,landing_path,campaign_kind,approved_at,published_at,verified_at)
+values('17841436588126954','910001',repeat('9',64),repeat('d',64),'wealth','돈','/paid-analysis/wealth','teacher',now()-interval '2 hours',now()-interval '1 hour',now()),
+('17841436588126954','910002',repeat('8',64),repeat('7',64),'compatibility-family-other','관계','/special-analysis/compatibility/guide/other-family','teacher',now()-interval '2 hours',now()-interval '1 hour',now());
+do $$
+begin
+ if (select count(*) from public.ig_dm_public_campaign where campaign_kind='teacher' and not active)<>2 then raise exception 'TEACHER_BINDING_NOT_INACTIVE';end if;
+end $$;
+reset role;

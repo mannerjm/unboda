@@ -123,3 +123,17 @@ test("existing signed webhook only invokes candidate after authentic HMAC",async
  const sig="sha256="+createHmac("sha256",env.META_IG_APP_SECRET).update(body).digest("hex");
  assert.equal((await handlers.POST(req(sig))).status,200);assert.equal(f.sent.length,1);
 });
+test("teacher exact one-character comment and new family guide URL use the same consent path; legacy cannot borrow new route",async()=>{
+ for(const [product_id,keyword,landing_path] of [["wealth","돈","/paid-analysis/wealth"],["compatibility-family-other","관계","/special-analysis/compatibility/guide/other-family"]]){
+  const f=fixture();f.db.campaign=async()=>({...row,campaign_kind:"teacher",product_id,keyword,landing_path});
+  await f.run(comment(P,keyword+" 부탁"),env,{...f.opts,read:async()=>({...actual(),text:keyword})});
+  assert.equal(f.sent.length,0);
+  await f.run(comment(P,keyword),env,{...f.opts,read:async()=>({...actual(),text:keyword})});
+  assert.equal(f.sent.length,1);await f.run(message());
+  assert.equal(f.sent.length,2);
+  assert(f.sent[1].message.text.endsWith("https://unboda.kr"+landing_path+"?utm_source=instagram&utm_medium=dm&utm_campaign=reel_"+M));
+  const blocked=fixture();blocked.db.campaign=async()=>({...row,campaign_kind:"legacy",product_id,keyword,landing_path});
+  await blocked.run(comment(P,keyword),env,{...blocked.opts,read:async()=>({...actual(),text:keyword})});
+  assert.equal(blocked.sent.length,0);
+ }
+});

@@ -17,14 +17,47 @@ create table public.ig_dm_public_campaign (
  job_id text not null check(job_id ~ '^[A-Za-z0-9_-]{1,100}$'),
  artifact_sha256 text not null check(artifact_sha256 ~ '^[a-f0-9]{64}$'),
  product_id text not null check(product_id ~ '^[a-z0-9-]{3,80}$'),
- keyword text not null check(char_length(keyword) between 2 and 20 and keyword !~ '[[:space:]]'),
- landing_path text not null check(landing_path ~ '^/(paid-analysis/[a-z0-9-]+|special-analysis/compatibility/[a-z0-9-]+)$'),
+ campaign_kind text not null default 'legacy' check(campaign_kind in ('legacy','teacher')),
+ keyword text not null check((char_length(keyword) between 2 and 20 or (campaign_kind='teacher' and keyword='돈')) and keyword !~ '[[:space:]]'),
+ landing_path text not null check((campaign_kind='legacy' and landing_path ~ '^/(paid-analysis/[a-z0-9-]+|special-analysis/compatibility/[a-z0-9-]+)$') or
+  (campaign_kind='teacher' and landing_path ~ '^/(paid-analysis/[a-z0-9-]+|special-analysis/compatibility/guide/[a-z0-9-]+)$')),
  approved_at timestamptz not null,
  published_at timestamptz not null check(published_at>=approved_at),
  verified_at timestamptz not null check(verified_at>=published_at),
  active boolean not null default false,
  primary key(account_id,media_id), unique(account_id,job_id), unique(account_id,artifact_sha256)
 );
+
+-- Immutable original schedule evidence for teacher reconciliation. No writer is
+-- provisioned to the webhook or private-review worker. It remains empty until an
+-- independently approved publisher handoff creates an exact evidence record.
+create table public.ig_dm_public_teacher_receipt (
+ job_id text primary key check(job_id ~ '^[a-f0-9]{64}$'),
+ account_id text not null check(account_id='17841436588126954'),
+ brand_id text not null check(brand_id='7377653'),
+ state text not null check(state='VERIFIED_SCHEDULE_READBACK'),
+ artifact_sha256 text not null unique check(artifact_sha256 ~ '^[a-f0-9]{64}$'),
+ metricool_post_id text not null unique check(metricool_post_id ~ '^[1-9][0-9]{0,14}$'),
+ product_id text not null check(product_id ~ '^[a-z0-9-]{3,80}$'),
+ teacher text not null check(teacher in ('금운','연화','도현','온결','청온','문성','태산','화담','태운')),
+ keyword text not null check(keyword in ('돈','연애','직장','사람','생활','공부','사업','관계','시기','신년')),
+ landing_path text not null check(landing_path ~ '^/(paid-analysis/[a-z0-9-]+|special-analysis/compatibility/guide/[a-z0-9-]+)$'),
+ media_ref_sha256 text not null check(media_ref_sha256 ~ '^[a-f0-9]{64}$'),
+ caption_sha256 text not null check(caption_sha256 ~ '^[a-f0-9]{64}$'),
+ approved_at timestamptz not null,
+ scheduled_at timestamptz not null,
+ scheduled_verified_at timestamptz not null check(approved_at<=scheduled_verified_at and scheduled_verified_at<=scheduled_at),
+ source_verified boolean not null check(source_verified),
+ quality_passed boolean not null check(quality_passed),
+ owner_approved boolean not null check(owner_approved),
+ rights_verified boolean not null check(rights_verified),
+ publication_authorized boolean not null check(publication_authorized),
+ source_claim_confirmed boolean not null check(source_claim_confirmed),
+ slot_claim_confirmed boolean not null check(slot_claim_confirmed)
+);
+alter table public.ig_dm_public_teacher_receipt enable row level security;
+revoke all on public.ig_dm_public_teacher_receipt from public,anon,authenticated,service_role;
+grant select on public.ig_dm_public_teacher_receipt to service_role;
 
 -- No raw sender ID, source comment/DM text, raw confirmation code or provider message ID persisted.
 -- Hashed recipient remains platform data. Keep its secret/key stable; rotation must fail closed.
@@ -65,7 +98,7 @@ grant select on public.ig_dm_public_control,public.ig_dm_public_campaign,public.
 -- FOR UPDATE privilege on the non-changeable singleton only; the webhook cannot arm controls.
 grant update(singleton) on public.ig_dm_public_control to service_role;
 -- The trusted publisher may insert inactive receipts only, never change their binding or activate.
-grant insert(account_id,media_id,job_id,artifact_sha256,product_id,keyword,landing_path,approved_at,published_at,verified_at) on public.ig_dm_public_campaign to service_role;
+grant insert(account_id,media_id,job_id,artifact_sha256,product_id,keyword,landing_path,campaign_kind,approved_at,published_at,verified_at) on public.ig_dm_public_campaign to service_role;
 grant insert,update on public.ig_dm_public_delivery to service_role;
 grant insert on public.ig_dm_public_opt_out to service_role;
 
@@ -142,6 +175,23 @@ end $$;
 
 revoke all on function public.ig_dm_public_opt_out_record(text,text[],text),public.ig_dm_public_claim(text,text,text,text,text,text,timestamptz,text),public.ig_dm_public_can_send(text,text,text,text,text,text,timestamptz,text),public.ig_dm_public_finish(text,text,text,text,text,text,timestamptz,text,boolean) from public,anon,authenticated,service_role;
 grant execute on function public.ig_dm_public_opt_out_record(text,text[],text),public.ig_dm_public_claim(text,text,text,text,text,text,timestamptz,text),public.ig_dm_public_can_send(text,text,text,text,text,text,timestamptz,text),public.ig_dm_public_finish(text,text,text,text,text,text,timestamptz,text,boolean) to service_role;
+-- Teacher campaign registration cannot bypass original receipt provenance.
+-- No external or webhook write access to the receipt ledger.
+create function public.ig_dm_public_teacher_binding_guard()
+returns trigger language plpgsql security invoker set search_path='' as $$
+begin
+ if new.campaign_kind='teacher' and not exists(
+   select 1 from public.ig_dm_public_teacher_receipt r
+   where r.job_id=new.job_id and r.account_id=new.account_id and r.artifact_sha256=new.artifact_sha256
+     and r.product_id=new.product_id and r.keyword=new.keyword and r.landing_path=new.landing_path
+     and r.approved_at=new.approved_at and new.published_at between r.scheduled_at-interval '1 minute' and r.scheduled_at+interval '1 hour'
+ ) then raise exception 'teacher publication receipt missing or mismatched' using errcode='23514';end if;
+ return new;
+end $$;
+revoke all on function public.ig_dm_public_teacher_binding_guard() from public,anon,authenticated,service_role;
+create trigger ig_dm_public_teacher_binding_guard before insert or update on public.ig_dm_public_campaign
+ for each row execute function public.ig_dm_public_teacher_binding_guard();
+
 -- Prevent accidental key rotation from silently defeating durable suppression.
 create function public.ig_dm_public_hash_key_guard()
 returns trigger language plpgsql security invoker set search_path='' as $$

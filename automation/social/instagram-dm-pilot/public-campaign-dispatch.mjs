@@ -5,7 +5,7 @@ import { isId, fresh } from "./core.mjs";
 import { inboundMessage, messageEvents } from "./enrollment.mjs";
 import { inspectToken, getGraphJson } from "./operator-token-probe.mjs";
 import { postGraphJson, canonicalReplyCode } from "./enrolled-dispatch.mjs";
-import { buildInactiveCampaign, inactiveCampaignLink } from "./campaign-mapping.mjs";
+import { buildInactiveCampaign, inactiveCampaignLink, teacherCampaignProduct } from "./campaign-mapping.mjs";
 
 const ACCOUNT = "17841436588126954";
 const WINDOW_MS = 300000;
@@ -37,7 +37,7 @@ export function selectInstagramDispatchMode(env) {
   if(env.META_IG_PUBLIC_DM_MODE==="enabled")return publicModeConfigured(env)?"public":"locked";
   return "pilot";
 }
-const verified = v => v?.status === "account_verified" && v.tokenValid === true &&
+export const verifiedInstagramToken = v => v?.status === "account_verified" && v.tokenValid === true &&
   v.appMatched === true && v.accountMatched === true && v.tokenType === "SYSTEM_USER" &&
   v.host === "graph.facebook.com" && v.scopeChecks?.unified?.basic === true &&
   v.scopeChecks?.unified?.comments === true && v.scopeChecks?.unified?.messages === true;
@@ -52,13 +52,17 @@ function graphURL(path, env, params={}) {
 // a stored binding must still agree with the current saleable-product catalog.
 function campaignBinding(row, now) {
   if (!row || row.active !== true || row.account_id !== ACCOUNT || !isId(row.media_id)) return null;
+  if(row.campaign_kind!==undefined&&row.campaign_kind!=="legacy"&&row.campaign_kind!=="teacher")return null;
+  const teacher=row.campaign_kind==="teacher"?teacherCampaignProduct(row.product_id):null;
+  if(row.campaign_kind==="teacher"&&!teacher)return null;
+  const context=teacher?{campaignKind:"teacher",teacher:teacher.teacher}:{};
   const binding = buildInactiveCampaign({
     accountId: ACCOUNT, now,
     approval: {state:"approved",qualityPassed:true,jobId:row.job_id,artifactSha256:row.artifact_sha256,
-      productId:row.product_id,keyword:row.keyword,approvedAt:iso(row.approved_at)},
+      productId:row.product_id,keyword:row.keyword,approvedAt:iso(row.approved_at),...context},
     receipt: {state:"published",platform:"instagram",source:"verified-publisher",accountId:ACCOUNT,
       mediaId:row.media_id,jobId:row.job_id,artifactSha256:row.artifact_sha256,productId:row.product_id,
-      publishedAt:iso(row.published_at)}
+      publishedAt:iso(row.published_at),...context}
   });
   if (!binding || binding.landingPath !== row.landing_path || !Number.isFinite(Date.parse(row.verified_at)) ||
       Date.parse(row.verified_at) < Date.parse(row.published_at) || Date.parse(row.verified_at) > now) return null;
@@ -115,7 +119,7 @@ export async function dispatchPublicCampaign(payload, env, db, {
     }
     if(batch.eventOverflow){audit({stage:"gate",result:"batch_send_limit"});return;}
     if(!batch.events.length || await db.enabled(keyId(env))!==true) return;
-    if(!verified(await probe(env))) {audit({stage:"gate",result:"permission_unverified"});return;}
+    if(!verifiedInstagramToken(await probe(env))) {audit({stage:"gate",result:"permission_unverified"});return;}
     for (const c of batch.events) {
       try {
         const personHash=hash(env,c.person);
@@ -170,31 +174,36 @@ export async function dispatchPublicCampaign(payload, env, db, {
   } catch {audit({stage:"gate",result:"blocked_error"});}
 }
 
+// Independent owned-media readback; bounded opaque cursors only, no provider URLs followed.
+export async function findOwnedInstagramMedia(env,match,read=getGraphJson,fields="id,permalink,timestamp") {
+  let after=null;const seen=new Set();
+  for(let i=0;i<5;i++) {
+    const result=await read(graphURL(ACCOUNT+"/media",env,{fields,limit:"50",...(after?{after}:{})}),env.META_IG_ACCESS_TOKEN);
+    if(!Array.isArray(result?.data))return null;
+    const matches=result.data.filter(match);
+    if(matches.length>1)return null;
+    if(matches.length===1)return matches[0];
+    if(!result.paging?.next)break;
+    const cursor=result.paging?.cursors?.after;
+    if(typeof cursor!=="string"||!cursor||cursor.length>2048||seen.has(cursor))return null;
+    seen.add(cursor);after=cursor;
+  }
+  return null;
+}
+
 // Stage a binding after the publisher positively verifies that the exact approved
 // artifact was published (not merely scheduled). resolvePublished is an internal,
 // trusted publisher readback dependency; no frontend/webhook input or default provider.
 export async function registerPublishedCampaign({approval,env,db,resolvePublished,now=Date.now(),
   probe=inspectToken,read=getGraphJson}={}) {
-  if(typeof resolvePublished!=="function"||env?.META_IG_DM_MODE!=="receive_only"||
+  if(approval?.campaignKind==="teacher"||typeof resolvePublished!=="function"||env?.META_IG_DM_MODE!=="receive_only"||
     env?.META_IG_ACCOUNT_ID!==ACCOUNT||typeof db?.recordInactive!=="function")return false;
   try {
-    if(!verified(await probe(env)))return false;
+    if(!verifiedInstagramToken(await probe(env)))return false;
     const receipt=await resolvePublished(approval);
     const binding=buildInactiveCampaign({approval,receipt,accountId:ACCOUNT,now});
     if(!binding)return false;
-    // Independent provider proof of owned published media, following only bounded
-    // opaque pagination cursors. Never follow a provider-supplied URL.
-    let owned=null,after=null;const seen=new Set();
-    for(let i=0;i<5;i++) {
-      const result=await read(graphURL(ACCOUNT+"/media",env,{fields:"id,permalink,timestamp",limit:"50",...(after?{after}:{})}),env.META_IG_ACCESS_TOKEN);
-      if(!Array.isArray(result?.data))return false;
-      owned=result.data.find(m=>m?.id===binding.mediaId);
-      if(owned)break;
-      if(!result.paging?.next)break;
-      const cursor=result.paging?.cursors?.after;
-      if(typeof cursor!=="string"||!cursor||cursor.length>2048||seen.has(cursor))return false;
-      seen.add(cursor);after=cursor;
-    }
+    const owned=await findOwnedInstagramMedia(env,m=>m?.id===binding.mediaId,read);
     if(!owned||typeof owned.permalink!=="string")return false;
     const url=new URL(owned.permalink);
     const actualTime=Date.parse(owned.timestamp),expectedTime=Date.parse(binding.publishedAt);

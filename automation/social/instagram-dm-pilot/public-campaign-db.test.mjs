@@ -67,3 +67,9 @@ test("service RPCs require exact boolean success and never invent a successful r
  assert.equal(await fixture({rpcResult:{data:"true",error:null}}).db.claim(args),false);
  assert.equal(await fixture({rpcResult:{data:true,error:{message:"denied"}}}).db.claim(args),false);
 });
+test("teacher campaign kind is persisted and cannot be reinterpreted as legacy",async()=>{
+ const {db,calls}=fixture();
+ assert.equal(await db.recordInactive({...row,campaign_kind:"teacher",active:true}),true);
+ const i=calls.find(c=>c[0]==="insert");assert.equal(i[2].campaign_kind,"teacher");assert.equal("active" in i[2],false);
+ assert.equal(await db.recordInactive(row),false);
+});

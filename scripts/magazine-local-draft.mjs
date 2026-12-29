@@ -100,7 +100,7 @@ function assertSafeSvgForTest(art,a){
  const audited=art.replace('xmlns="http://www.w3.org/2000/svg"',"");
  assert(!/<script|<foreignObject|onload\s*=|onerror\s*=|href\s*=|https?:\/\/|data:|javascript:/i.test(audited));
 }
-function test(){
+function test(fixtureTopic=topics[0]){
  assert(topics.length>=8 && topics.every(t=>/^[a-z0-9-]+$/.test(t.slug)));
  assert.equal(new Set(topics.map(t=>t.slug)).size,topics.length);
  const previous=process.env.UNBODA_MAGAZINE_RESERVED_SLUGS;
@@ -115,10 +115,10 @@ function test(){
  const o={description:"사주의 네 기둥을 간단한 생활 질문으로 바꾸어 보며 확인된 기록과 문화적 해석의 차이를 살펴보는 소개 글입니다.",
  lead:paragraph(20),keyPoint:"사주 정보를 활용할 때는 출생 기록과 실제 생활에서 확인되는 사실을 함께 살펴보는 것이 도움이 됩니다.",
  sections:Array.from({length:5},(_,i)=>({heading:"확인할 수 있는 생활 질문 "+i,paragraphs:[paragraph(i*2),paragraph(i*2+1)]}))};
- const d=check(topics[0],o,"2028-12-02T09:00:00+09:00");
+ const d=check(fixtureTopic,o,"2028-12-02T09:00:00+09:00");
  assert.equal(d.approvedForPublication,false);
- assert(svg(d,topics[0].motif).includes('viewBox="0 0 1200 630"'));
- const artwork=svg(d,topics[0].motif);
+ assert(svg(d,fixtureTopic.motif).includes('viewBox="0 0 1200 630"'));
+ const artwork=svg(d,fixtureTopic.motif);
  assertSafeSvgForTest(artwork,d);
  assert.throws(()=>assertSafeSvgForTest(artwork.replace("</svg>",'<script>alert(1)</script></svg>'),d));
  assert.throws(()=>check(topics[0],{...o,lead:"<script>"},"2028-12-02T09:00:00+09:00"));
@@ -220,7 +220,11 @@ async function generate(){
 const arg=process.argv[2];
 if(arg==="--self-test")test();
 else if(arg==="--fixture-apply"){
- const {article,artwork}=test();
+ // The first curated topic may already exist after a prior successful draft.
+ // Exercise the same unpublished apply gate only with a currently unused topic.
+ const fixtureTopic=nextTopic();
+ assert(fixtureTopic,"No unused curated topic for fixture apply");
+ const {article,artwork}=test(fixtureTopic);
  apply(article,artwork);
 }
 else if(arg==="--preflight")console.log("MAGAZINE_LOCAL_DRAFT_NEXT",nextTopic()?.slug??"NO_NEW_TOPIC");

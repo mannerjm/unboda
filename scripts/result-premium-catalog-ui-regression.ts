@@ -247,7 +247,7 @@ assert(
 );
 assert(
   getProductPricing("annual-3years").family === "LONG_RANGE"
-    && getProductPricing("annual-3years").amount === 29900,
+    && getProductPricing("annual-3years").amount === 19900,
   "annual-3years must use Launch V1 LONG_RANGE pricing",
 );
 
@@ -306,7 +306,7 @@ assert(
 // 17. one batched request, no per-product query
 const fetchCalls = catalogSection.match(/fetch\(/g) ?? [];
 assert(
-  fetchCalls.length === 1 && catalogSection.includes('fetch("/api/premium-catalog/status")'),
+  fetchCalls.length === 1 && catalogSection.includes('fetch(`/api/premium-catalog/status'),
   `the catalog must issue exactly one status request, found ${fetchCalls.length}`,
 );
 assert(

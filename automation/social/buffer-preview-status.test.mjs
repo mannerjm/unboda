@@ -24,10 +24,15 @@ test("status route does not return or log API secret",()=>{
  assert.match(route,/Cache-Control/);
 });
 
-test("middleware keeps all production and non-diagnostic requests on Supabase authentication flow",async()=>{
+test("middleware limits the diagnostic exception to its own preview and retains private-route authentication",async()=>{
  const middleware=await readFile(new URL("../../middleware.ts",import.meta.url),"utf8");
  assert.match(middleware,/process\.env\.VERCEL_ENV\s*===\s*"preview"/);
- assert.match(middleware,/request\.nextUrl\.pathname\s*===\s*"\/api\/internal\/social\/buffer-preview-status"/);
+ assert.match(middleware,/const pathname\s*=\s*request\.nextUrl\.pathname;/);
+ const guard=middleware.indexOf('process.env.PURCHASE_CONVERSION_BUILD_ONLY === "true"');
+ const exactPreview=middleware.indexOf('process.env.VERCEL_GIT_COMMIT_REF === "test/social-automation-safety-poc-20261023"');
+ const auth=middleware.indexOf("await supabase.auth.getClaims()");
+ assert.ok(guard>=0 && guard<exactPreview && exactPreview<auth,"Build-only denial must precede isolated preview exception, then auth");
+ assert.match(middleware,/if\s*\(process\.env\.VERCEL_ENV\s*===\s*"preview"\s*&&\s*process\.env\.VERCEL_GIT_COMMIT_REF\s*===\s*"test\/social-automation-safety-poc-20261023"\s*&&\s*\(pathname\s*===\s*"\/api\/internal\/social\/buffer-preview-status"\s*\|\|\s*pathname\s*===\s*"\/api\/internal\/social\/runway-pilot"\)\)\s*\{\s*return NextResponse\.next\(\{ request \}\);/);
  assert.match(middleware,/await supabase\.auth\.getClaims\(\)/);
  assert.doesNotMatch(middleware,/VERCEL_ENV\s*!==\s*"production"/);
 });

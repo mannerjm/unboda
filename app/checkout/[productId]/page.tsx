@@ -1,13 +1,27 @@
+import ProductPrice from "@/app/components/ProductPrice";
 import Link from "next/link";
+import { conversionCheckoutBackHref } from "@/app/lib/purchaseConversion/memberCheckoutContract";
+import {getPublicConversionMemberPreviewHref} from "@/app/lib/purchaseConversion/publicMemberServer";
+import { isDirectCompatibilityPilotEnabled } from "@/app/lib/customerEntry/compatibilityPreparation";
+import { getActiveProfile } from "@/app/lib/profiles/activeServer";
+import { isFreeAnalysisFoundationReady } from "@/app/lib/freeAnalysisEligibility";
+import { isDirectProductPilotEnabled, isSupportedDirectProduct, prepareDirectProductInput, DirectProductBirthTimeRequiredError } from "@/app/lib/customerEntry/productPreparation";
+import { getDirectConfirmationSecret, issueDirectConfirmation } from "@/app/lib/customerEntry/directOrderContract";
+import { isCustomerEntryPreparationEnabled } from "@/app/lib/customerEntry/isolation";
+import { buildEntryProfileHref,getFamilyCompatibilityEntryPath } from "@/app/lib/customerEntry/returnTo";
 import CheckoutAccessPanel from "./CheckoutAccessPanel";
 import FamilyExtendedCheckoutAccessPanel from "./FamilyExtendedCheckoutAccessPanel";
 import ProfileSelector from "@/app/components/ProfileSelector";
 import { getCurrentUser } from "@/app/lib/supabase/auth";
 import { getUserProfile } from "@/app/lib/profiles/server";
 import { isProfileId } from "@/app/lib/profiles/types";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
+import { isNewYearCheckoutAllowed, isNewYearPublicSaleEnabled } from "@/app/lib/toss/config";
+import { isNewYearSalePending } from "@/app/lib/newYearFortune";
 import { getPremiumProduct } from "@/app/lib/premiumProductRegistry";
 import { getPremiumProductDisplayTitle } from "@/app/lib/premiumPresentation";
+import { getReadablePaidQuestion } from "@/app/lib/premiumQuestionDisplay";
+import { getLaunchProductIds } from "@/app/lib/paidAnalysisTopicConfig";
 import { resolveLaunchPurchasableProduct } from "@/app/lib/purchases/products";
 import { resolveAnalysisEditionForOrder } from "@/app/lib/analysisEditionForOrder";
 import { formatAnalysisEditionLabel } from "@/app/lib/analysisEditionLabel";
@@ -25,12 +39,12 @@ import Script from "next/script";
 
 type CheckoutPageProps = {
   params: Promise<{ productId: string }>;
-  searchParams: Promise<{ profileId?: string }>;
+  searchParams: Promise<{ profileId?: string; source?: string }>;
 };
 
 export default async function CheckoutPage({ params, searchParams }: CheckoutPageProps) {
   const { productId } = await params;
-  const { profileId } = await searchParams;
+  const { profileId, source } = await searchParams;
   const user = await getCurrentUser();
 
   if (profileId && !isProfileId(profileId)) notFound();
@@ -45,6 +59,7 @@ export default async function CheckoutPage({ params, searchParams }: CheckoutPag
   if (!resolved.ok) notFound();
 
   const canonicalProductId = resolved.productId;
+  if (isNewYearSalePending(canonicalProductId, canonicalProductId === "new-year-fortune" && (user ? isNewYearCheckoutAllowed(user?.id) : isNewYearPublicSaleEnabled()))) redirect(`/paid-analysis/${canonicalProductId}${profileId ? `?profileId=${encodeURIComponent(profileId)}` : ""}`);
   const specialProduct = getSpecialAnalysisProduct(canonicalProductId);
   const premiumProduct = specialProduct ? undefined : getPremiumProduct(canonicalProductId);
   if (!specialProduct && !premiumProduct) notFound();
@@ -52,8 +67,28 @@ export default async function CheckoutPage({ params, searchParams }: CheckoutPag
   const displayTitle = specialProduct
     ? specialProduct.title
     : getPremiumProductDisplayTitle(premiumProduct!.id, premiumProduct!.title);
+  // Keep the official payable title/product ID unchanged. All 57 launched
+  // premium products display the same buyer question as list and detail.
+  const checkoutQuestion = premiumProduct && getLaunchProductIds().includes(premiumProduct.id)
+    ? getReadablePaidQuestion(premiumProduct.id, premiumProduct.title)
+    : null;
 
-  const edition = user && profile && premiumProduct
+  const directSecret = getDirectConfirmationSecret(process.env);
+  const directPilot = Boolean(user && premiumProduct && directSecret && isDirectProductPilotEnabled(process.env,user.id) && isSupportedDirectProduct(canonicalProductId) && !isFreeAnalysisFoundationReady(freeAnalysisStatus));
+  let directPrepared: Awaited<ReturnType<typeof prepareDirectProductInput>> | null = null;
+  let directError: string | undefined;
+  let directConfirmation: string | undefined;
+  if (directPilot && user && profile && directSecret) {
+    try {
+      if ((await getActiveProfile(user.id))?.id !== profile.id) throw new Error("PROFILE_BOUNDARY_MISMATCH");
+      directPrepared = await prepareDirectProductInput({ userId:user.id, profile, productId:canonicalProductId });
+      directConfirmation = issueDirectConfirmation(directSecret,{userId:user.id,profileId:profile.id,productId:canonicalProductId,amount:resolved.amount,edition:directPrepared.edition});
+    } catch (error) {
+      directPrepared = null;
+      directError = error instanceof DirectProductBirthTimeRequiredError ? error.message : "현재 분석 대상과 출생 정보를 다시 확인해 주세요.";
+    }
+  }
+  const edition = directPilot ? directPrepared?.edition ?? null : user && profile && premiumProduct
     ? await resolveAnalysisEditionForOrder({
         userId: user.id,
         profileId: profile.id,
@@ -75,22 +110,32 @@ export default async function CheckoutPage({ params, searchParams }: CheckoutPag
           : undefined;
   const isFamilyExtended = isCompatibilityFamilySiblingProductId(canonicalProductId)
     || isCompatibilityFamilyOtherProductId(canonicalProductId);
-  const backHref = isCompatibilityPairProductId(canonicalProductId)
+  const conversionBack = conversionCheckoutBackHref(source, canonicalProductId, process.env, user?.id);
+  const backHref = conversionBack ?? (isCompatibilityPairProductId(canonicalProductId)
     ? getCompatibilityPairEntryPath(canonicalProductId)
     : isCompatibilityFamilyParentChildProductId(canonicalProductId) || isFamilyExtended
-      ? "/special-analysis/compatibility/family/parent-child#family-relationship-selector"
+      ? (getFamilyCompatibilityEntryPath(canonicalProductId)??"/special-analysis/compatibility/family/parent-child")+"#family-relationship-selector"
       : specialProduct
         ? "/special-analysis/compatibility"
-        : `/paid-analysis/${canonicalProductId}${profileId ? `?profileId=${profileId}` : ""}`;
+        : `/paid-analysis/${canonicalProductId}${profileId ? `?profileId=${profileId}` : ""}`);
 
+  const directSpecialPilot=Boolean(user && specialProduct && directSecret && isDirectCompatibilityPilotEnabled(process.env,user.id) && !isFreeAnalysisFoundationReady(freeAnalysisStatus));
   const accessPanelProps = {
     productId: canonicalProductId,
+    conversionOrigin: Boolean(conversionBack),
+    publicNiceRecovery: Boolean(user && profile && premiumProduct && await getPublicConversionMemberPreviewHref(user.id,canonicalProductId,profile.id)),
     profileId,
     productTitle: displayTitle,
     profileLabel: profile?.label,
     priceLabel: `${resolved.amount.toLocaleString("ko-KR")}원`,
+    price: resolved,
     editionLabel: checkoutEditionLabel,
     freeAnalysisStatus,
+    directConfirmation,
+    directError,
+    directSpecialPilot,
+    profileEntryHref: (premiumProduct || directSpecialPilot) && isCustomerEntryPreparationEnabled(process.env)
+      ? buildEntryProfileHref({ kind: "product", productId: canonicalProductId }) : undefined,
   };
 
   return (
@@ -101,21 +146,30 @@ export default async function CheckoutPage({ params, searchParams }: CheckoutPag
           href={backHref}
           className="inline-flex items-center rounded-full border border-[#dce1ef] bg-white px-4 py-2 text-sm font-semibold text-slate-600 shadow-sm transition hover:border-[#b9b2f6] hover:text-[#5e4bd1]"
         >
-          ← 상품 설명으로 돌아가기
+          {conversionBack ? "← 풀이 미리보기로 돌아가기" : "← 상품 설명으로 돌아가기"}
         </Link>
 
         <header className="mt-8 overflow-hidden rounded-[2rem] border border-[#d9deed] bg-[radial-gradient(circle_at_top_right,rgba(132,111,241,0.18),transparent_32%),linear-gradient(145deg,#11162d_0%,#171a3d_62%,#242957_100%)] px-6 py-7 text-white shadow-[0_18px_55px_rgba(33,40,83,0.1)] sm:px-8 sm:py-9">
           <p className="text-xs font-bold tracking-[0.22em] text-[#b9b2f6]">CHECKOUT</p>
           <div className="mt-4 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <h1 className="max-w-2xl text-3xl font-black leading-tight tracking-[-0.035em] sm:text-4xl">{displayTitle}</h1>
+              {checkoutQuestion ? (
+                <>
+                  <p className="text-sm font-bold leading-6 text-[#d6cafa]">{displayTitle}</p>
+                  <h1 className="mt-2 max-w-2xl break-keep text-[clamp(1.65rem,4.3vw,2.35rem)] font-black leading-[1.28] tracking-[-0.035em] text-white">
+                    {checkoutQuestion}
+                  </h1>
+                </>
+              ) : (
+                <h1 className="max-w-2xl text-3xl font-black leading-tight tracking-[-0.035em] sm:text-4xl">{displayTitle}</h1>
+              )}
               <p className="mt-4 max-w-xl text-sm leading-7 text-slate-200">
                 계정 인증, 분석 대상, 결제 금액을 한 번 더 확인한 뒤 결제를 진행합니다.
               </p>
             </div>
             <div className="shrink-0 rounded-2xl border border-white/10 bg-white/[0.07] px-5 py-4">
               <p className="text-[10px] font-bold tracking-[0.14em] text-slate-300">결제 금액</p>
-              <p className="mt-1 text-2xl font-black">{resolved.amount.toLocaleString("ko-KR")}원</p>
+              <p className="mt-1 text-2xl font-black"><ProductPrice price={resolved} dark/></p>
             </div>
           </div>
 
@@ -142,7 +196,7 @@ export default async function CheckoutPage({ params, searchParams }: CheckoutPag
                 <p className="text-xs font-bold tracking-[0.14em] text-[#6f5ce7]">ANALYSIS SUBJECT</p>
                 <h2 id="checkout-subject-heading" className="mt-2 text-lg font-bold text-[#11162d]">분석 대상 확인</h2>
               </div>
-              <Link href="/mypage" className="text-xs font-semibold text-slate-500 underline decoration-slate-300 underline-offset-4">
+              <Link href={accessPanelProps.profileEntryHref ?? "/mypage"} className="ub-action-card ub-action-card--compact">
                 마이페이지에서 변경
               </Link>
             </div>
@@ -150,6 +204,7 @@ export default async function CheckoutPage({ params, searchParams }: CheckoutPag
               <div className="rounded-xl bg-[#f7f8fc] px-4 py-3">
                 <dt className="text-xs font-semibold text-slate-500">현재 분석 대상</dt>
                 <dd className="mt-1 font-bold text-slate-900">{profile.label}</dd>
+                {directPilot ? <dd className="mt-1 text-xs text-slate-600">{profile.birthDate} · {profile.calendarType}{profile.isLeapMonth ? " 윤달" : ""} · {profile.birthTimeKnown === true ? profile.birthTime : "출생시간 미확인"} · {profile.gender}</dd> : null}
               </div>
               <div className="rounded-xl bg-[#f7f8fc] px-4 py-3">
                 <dt className="text-xs font-semibold text-slate-500">분석 기준</dt>
@@ -168,7 +223,7 @@ export default async function CheckoutPage({ params, searchParams }: CheckoutPag
         ) : null}
         {user && !profileId && specialProduct ? (
           <div className="mt-6 rounded-2xl border border-[#dce1ef] bg-white p-5 text-sm leading-7 text-slate-600 shadow-sm">
-            궁합 분석은 현재 선택된 내 프로필을 기준으로 진행합니다. <Link href="/mypage" className="font-semibold text-[#5e4bd1] underline underline-offset-4">마이페이지에서 프로필을 선택해 주세요.</Link>
+            궁합 분석은 현재 선택된 내 프로필을 기준으로 진행합니다. <Link href={accessPanelProps.profileEntryHref ?? "/mypage"} className="ub-action-card ub-action-card--inline">마이페이지에서 프로필을 선택해 주세요.</Link>
           </div>
         ) : null}
       </div>

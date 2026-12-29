@@ -1,10 +1,14 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { emitMarketingEvent, marketingHeaders } from "@/app/lib/analytics/marketingClient";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { ProfileInput, ProfileRelationshipType } from "@/app/lib/profiles/types";
 import { GUEST_BIRTH_DATE_MIN, getGuestBirthDateMax } from "@/app/lib/guestFreeAnalyses/date";
+import GuestBirthDatePicker from "@/app/components/GuestBirthDatePicker";
+import { isSelectableBirthDate } from "@/app/lib/guestFreeAnalyses/calendarPicker";
+import { BirthClockInput, formatBirthClock } from "@/app/components/BirthClockInput";
 
 const relationshipOptions: Array<{ value: ProfileRelationshipType; label: string }> = [
   { value: "self", label: "본인" },
@@ -27,11 +31,23 @@ export default function GuestSajuPage() {
     calendarType: "양력",
     isLeapMonth: false,
   });
+  const [clockParts, setClockParts] = useState(["",""]);
+  const invalidHour=input.birthTimeKnown!==false&&clockParts[0]!==""&&Number(clockParts[0])>23;
+  const invalidMinute=input.birthTimeKnown!==false&&clockParts[1]!==""&&Number(clockParts[1])>59;
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const hasStartedForm = useRef(false);
   const [error, setError] = useState<string | null>(null);
+  const [generationFailed, setGenerationFailed] = useState(false);
   const [age14OrOlderConfirmed, setAge14OrOlderConfirmed] = useState(false);
   const [hasSavedResult, setHasSavedResult] = useState(false);
   const [savedResultNeedsRetry, setSavedResultNeedsRetry] = useState(false);
+
+  // A failed generator returns to the form with a non-personal error flag.
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("analysisError") === "1") {
+      setGenerationFailed(true);
+    }
+  }, []);
 
   // Read-only probe: a saved guest result must never trigger a new generation here.
   useEffect(() => {
@@ -62,12 +78,23 @@ export default function GuestSajuPage() {
       document.getElementById("guest-age-confirmation")?.focus();
       return;
     }
+    if (!isSelectableBirthDate(input.birthDate,GUEST_BIRTH_DATE_MIN,getGuestBirthDateMax())) {
+      setError("생년월일을 선택해 주세요.");
+      document.getElementById("guest-birth-date")?.focus();
+      return;
+    }
+    if (input.birthTimeKnown !== false && (!formatBirthClock(clockParts) || input.birthTime !== formatBirthClock(clockParts))) {
+      setError("태어난 시각을 정확히 입력하거나 출생 시간 모름을 확인해 주세요.");
+      document.getElementById(invalidHour||!clockParts[0]?"guest-birth-hour":"guest-birth-minute")?.focus();
+      return;
+    }
+    emitMarketingEvent("FREE_SUBMIT_CLICKED");
     setIsSubmitting(true);
     setError(null);
     try {
       const response = await fetch("/api/guest-free-analysis/start", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...marketingHeaders() },
         body: JSON.stringify({ ...input, age14OrOlderConfirmed: true }),
       });
       const body = await response.json() as { error?: string };
@@ -80,29 +107,31 @@ export default function GuestSajuPage() {
   }
 
   return (
-    <main className="min-h-screen bg-[#f5f7fc] px-5 py-8 text-[#11162d] sm:py-12">
+    <main className="unboda-standalone-theme min-h-screen bg-[radial-gradient(ellipse_at_75%_10%,#f0e3ff_0%,#faf7ff_48%,#fffdfd_100%)] px-5 py-8 text-[#281744] sm:py-12">
       <div className="mx-auto w-full max-w-3xl">
         <Link href="/" className="inline-flex items-center gap-2 text-sm font-bold text-[#59617b] transition hover:text-[#11162d]">
           ← 운보다 홈으로
         </Link>
 
-        <section className="relative mt-5 overflow-hidden rounded-[2.2rem] border border-[#7064b8]/20 bg-[linear-gradient(135deg,#091127_0%,#111735_55%,#21183d_100%)] px-6 py-8 text-white shadow-[0_24px_70px_rgba(23,24,55,0.16)] sm:px-9 sm:py-10">
+        <section className="relative mt-5 overflow-hidden rounded-[2.2rem] border border-[#dfcff8] bg-[radial-gradient(circle_at_88%_22%,rgba(201,166,255,.55),transparent_36%),linear-gradient(125deg,#ffffff_4%,#f8f1ff_66%,#e9dfff_100%)] px-6 py-8 text-[#281744] shadow-[0_18px_48px_rgba(115,76,173,0.12)] sm:px-9 sm:py-10">
           <div className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full bg-[#765de7]/25 blur-3xl" />
           <div className="pointer-events-none absolute -bottom-28 left-[14%] h-52 w-52 rounded-full bg-[#e56b9b]/12 blur-3xl" />
           <div className="relative max-w-2xl">
-            <p className="text-xs font-black tracking-[0.16em] text-[#b0a2ff]">무료 분석부터 시작</p>
+            <p className="text-xs font-black tracking-[0.16em] text-[#8452d2]">무료 분석부터 시작</p>
             <h1 className="mt-3 text-3xl font-black leading-tight tracking-[-0.05em] sm:text-4xl">
               먼저, 나의 흐름부터<br className="hidden sm:block" /> 확인해볼까요?
             </h1>
-            <p className="mt-4 text-sm leading-7 text-[#b7bdd1] sm:text-base">
-              로그인 없이 출생 정보를 입력하면 사주 구조와 현재 흐름을 무료로 확인할 수 있어요.
-              결과에서 궁금한 질문이 생기면 그때 더 깊은 분석으로 이어가면 됩니다.
-            </p>
           </div>
         </section>
 
+        {generationFailed ? (
+          <section role="alert" className="mt-6 rounded-2xl border border-amber-200 bg-amber-50 px-5 py-4 text-sm leading-6 text-amber-900">
+            무료 사주 분석을 완료하지 못했습니다. 입력 내용을 다시 확인한 뒤 무료 분석을 시작해 주세요.
+          </section>
+        ) : null}
+
         {hasSavedResult ? (
-          <section className="mt-6 rounded-[1.6rem] border border-[#dfe3ef] bg-white p-6 shadow-[0_14px_40px_rgba(32,38,72,0.06)]">
+          <section className="mt-6 rounded-[1.6rem] border border-[#e3d4f5] bg-white/95 p-6 shadow-[0_16px_38px_rgba(109,68,176,.09)]">
             <p className="text-xs font-black tracking-[0.14em] text-[#7768c7]">저장된 무료 결과</p>
             <h2 className="mt-2 text-lg font-black">
               {savedResultNeedsRetry
@@ -116,7 +145,7 @@ export default function GuestSajuPage() {
             </p>
             <Link
               href="/guest-result"
-              className="mt-4 inline-flex rounded-xl bg-[#111735] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#1d254c]"
+              className="mt-4 inline-flex rounded-xl bg-[linear-gradient(135deg,#7b4fe7,#9b6af1)] px-5 py-3 text-sm font-bold text-white shadow-[0_8px_18px_rgba(117,75,194,.19)] transition hover:brightness-110"
             >
               {savedResultNeedsRetry ? "저장된 결과 열고 AI 해석 다시 생성하기" : "저장된 결과 다시 보기"}
             </Link>
@@ -125,7 +154,8 @@ export default function GuestSajuPage() {
         ) : null}
 
         <form
-          className="mt-6 min-w-0 space-y-5 rounded-[2rem] border border-[#dfe3ef] bg-white p-6 shadow-[0_20px_55px_rgba(32,38,72,0.07)] sm:p-8"
+          className="mt-6 min-w-0 space-y-5 rounded-[2rem] border border-[#e3d4f5] bg-white/95 p-6 shadow-[0_20px_55px_rgba(109,68,176,.11)] sm:p-8"
+          onChangeCapture={() => { if (!hasStartedForm.current) { hasStartedForm.current = true; emitMarketingEvent("FREE_FORM_STARTED"); } }}
           onSubmit={(event) => { event.preventDefault(); void submit(); }}
         >
           <div className="flex flex-wrap items-end justify-between gap-3 border-b border-[#e7eaf2] pb-5">
@@ -137,40 +167,26 @@ export default function GuestSajuPage() {
           </div>
 
           <label className="block text-sm font-bold">이름 또는 구분
-            <input value={input.label} onChange={(event) => setInput({ ...input, label: event.target.value })} placeholder="이름 또는 구분" className="mt-2 block box-border w-full min-w-0 max-w-full rounded-xl border border-[#d8ddea] bg-[#fbfcff] px-4 py-3 text-base outline-none transition focus:border-[#7a67e8] focus:ring-4 focus:ring-[#7a67e8]/10 sm:text-sm" required />
+            <input value={input.label} onChange={(event) => setInput({ ...input, label: event.target.value })} placeholder="이름 또는 구분" className="mt-2 block box-border h-11 w-full min-w-0 max-w-full rounded-xl border border-[#d8ddea] bg-[#fbfcff] px-3 text-base outline-none transition focus:border-[#7a67e8] focus:ring-4 focus:ring-[#7a67e8]/10 sm:text-sm" required />
           </label>
           <label className="block text-sm font-bold">관계
-            <select value={input.relationshipType} onChange={(event) => setInput({ ...input, relationshipType: event.target.value as ProfileRelationshipType })} className="mt-2 w-full rounded-xl border border-[#d8ddea] bg-[#fbfcff] px-4 py-3 outline-none transition focus:border-[#7a67e8] focus:ring-4 focus:ring-[#7a67e8]/10">
+            <select value={input.relationshipType} onChange={(event) => setInput({ ...input, relationshipType: event.target.value as ProfileRelationshipType })} className="mt-2 box-border h-11 w-full min-w-0 rounded-xl border border-[#d8ddea] bg-[#fbfcff] px-3 text-base outline-none transition focus:border-[#7a67e8] focus:ring-4 focus:ring-[#7a67e8]/10 sm:text-sm">
               {relationshipOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
             </select>
           </label>
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-            <label className="block min-w-0 text-sm font-bold">생년월일
-              {/* On iOS Safari the native date control can paint wider than its CSS width.
-                  Keep the usable native picker inside a clipped, fixed-width visible field. */}
-              <span className="relative mt-2 block h-14 w-full min-w-0 max-w-full overflow-hidden rounded-xl border border-[#d8ddea] bg-[#fbfcff] focus-within:border-[#7a67e8] focus-within:ring-4 focus-within:ring-[#7a67e8]/10">
-                <span aria-hidden="true" className="pointer-events-none flex h-full w-full min-w-0 items-center justify-between gap-2 px-4">
-                  <span className={input.birthDate ? "min-w-0 truncate text-base font-medium text-[#11162d]" : "min-w-0 truncate text-base font-medium text-[#7b8299]"}>
-                    {input.birthDate ? input.birthDate.replaceAll("-", ". ") : "연도 · 월 · 일 선택"}
-                  </span>
-                  <span className="shrink-0 text-xs font-semibold text-[#7768c7]">선택 ▾</span>
-                </span>
-                <input type="date" min={GUEST_BIRTH_DATE_MIN} max={getGuestBirthDateMax()} value={input.birthDate} onChange={(event) => setInput({ ...input, birthDate: event.target.value })} onClick={(event) => { try { event.currentTarget.showPicker?.(); } catch { /* Native picker tap still works on older Safari. */ } }} className="absolute inset-0 z-10 block h-full w-full min-w-0 max-w-full cursor-pointer opacity-0" required />
-              </span>
-            </label>
-            <div className="min-w-0 space-y-2">
-              <label className="block text-sm font-bold" htmlFor="guest-birth-time">태어난 시간</label>
-              <div className={`relative h-14 w-full min-w-0 max-w-full overflow-hidden rounded-xl border border-[#d8ddea] focus-within:border-[#7a67e8] focus-within:ring-4 focus-within:ring-[#7a67e8]/10 ${input.birthTimeKnown === false ? "bg-slate-100" : "bg-[#fbfcff]"}`}>
-                <span aria-hidden="true" className="pointer-events-none flex h-full w-full min-w-0 items-center justify-between gap-2 px-4">
-                  <span className={input.birthTime && input.birthTimeKnown !== false ? "min-w-0 truncate text-base font-medium text-[#11162d]" : "min-w-0 truncate text-base font-medium text-[#7b8299]"}>
-                    {input.birthTimeKnown === false ? "출생 시간 모름" : input.birthTime || "태어난 시간 선택"}
-                  </span>
-                  <span className="shrink-0 text-xs font-semibold text-[#7768c7]">선택 ▾</span>
-                </span>
-                <input id="guest-birth-time" type="time" value={input.birthTimeKnown === false ? "" : input.birthTime} disabled={input.birthTimeKnown === false} onChange={(event) => setInput({ ...input, birthTime: event.target.value })} onClick={(event) => { try { event.currentTarget.showPicker?.(); } catch { /* Native picker tap still works on older Safari. */ } }} className="absolute inset-0 z-10 block h-full w-full min-w-0 max-w-full cursor-pointer opacity-0 disabled:cursor-not-allowed" required={input.birthTimeKnown !== false} />
-              </div>
+          <div className="grid grid-cols-1 items-start gap-5 sm:grid-cols-2">
+            <div className="flex min-w-0 flex-col gap-2">
+              <label className="block text-sm font-bold leading-5" htmlFor="guest-birth-date">생년월일</label>
+              <GuestBirthDatePicker id="guest-birth-date" value={input.birthDate} min={GUEST_BIRTH_DATE_MIN} max={getGuestBirthDateMax()} onChange={birthDate=>{setInput(previous=>({...previous,birthDate}));if(!hasStartedForm.current){hasStartedForm.current=true;emitMarketingEvent("FREE_FORM_STARTED");}}}/>
+            </div>
+            <div className="flex min-w-0 flex-col gap-2">
+              <fieldset className="w-[6.75rem] min-w-0 space-y-2">
+                <legend className="block text-sm font-bold leading-5">태어난 시각</legend>
+                <BirthClockInput prefix="guest-birth-" appearance="free" clockParts={clockParts} known={input.birthTimeKnown!==false} onChange={next=>{setClockParts(next);setInput(previous=>({...previous,birthTime:formatBirthClock(next)}));}}/>
+              </fieldset>
+              {invalidHour||invalidMinute?<p id="guest-birth-clock-error" aria-live="polite" className="text-xs leading-5 text-red-700">{invalidHour?"시는 00~23 사이로 입력해 주세요.":"분은 00~59 사이로 입력해 주세요."}</p>:null}
               <label className="flex min-h-11 items-center gap-2 text-sm font-semibold">
-                <input type="checkbox" checked={input.birthTimeKnown === false} onChange={(event) => setInput({ ...input, birthTimeKnown: !event.target.checked, birthTime: event.target.checked ? "12:00" : "" })} className="h-4 w-4 accent-[#6f5ce7]" />
+                <input type="checkbox" checked={input.birthTimeKnown === false} onChange={(event) => { setClockParts(["",""]); setInput({ ...input, birthTimeKnown: !event.target.checked, birthTime: event.target.checked ? "12:00" : "" }); }} className="h-4 w-4 accent-[#6f5ce7]" />
                 출생 시간 모름
               </label>
               {input.birthTimeKnown === false ? <p className="text-xs leading-5 text-slate-600">임시 시각은 사주 계산에만 사용하며, 결과의 시주는 ‘시간 미상’으로 표시합니다.</p> : null}
@@ -178,10 +194,10 @@ export default function GuestSajuPage() {
           </div>
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
             <label className="block text-sm font-bold">성별
-              <select value={input.gender} onChange={(event) => setInput({ ...input, gender: event.target.value as ProfileInput["gender"] })} className="mt-2 w-full rounded-xl border border-[#d8ddea] bg-[#fbfcff] px-4 py-3 outline-none transition focus:border-[#7a67e8] focus:ring-4 focus:ring-[#7a67e8]/10"><option value="남성">남성</option><option value="여성">여성</option></select>
+              <select value={input.gender} onChange={(event) => setInput({ ...input, gender: event.target.value as ProfileInput["gender"] })} className="mt-2 box-border h-11 w-full min-w-0 rounded-xl border border-[#d8ddea] bg-[#fbfcff] px-3 text-base outline-none transition focus:border-[#7a67e8] focus:ring-4 focus:ring-[#7a67e8]/10 sm:text-sm"><option value="남성">남성</option><option value="여성">여성</option></select>
             </label>
             <label className="block text-sm font-bold">달력
-              <select value={input.calendarType} onChange={(event) => setInput({ ...input, calendarType: event.target.value as ProfileInput["calendarType"], isLeapMonth: event.target.value === "양력" ? false : input.isLeapMonth })} className="mt-2 w-full rounded-xl border border-[#d8ddea] bg-[#fbfcff] px-4 py-3 outline-none transition focus:border-[#7a67e8] focus:ring-4 focus:ring-[#7a67e8]/10"><option value="양력">양력</option><option value="음력">음력</option></select>
+              <select value={input.calendarType} onChange={(event) => setInput({ ...input, calendarType: event.target.value as ProfileInput["calendarType"], isLeapMonth: event.target.value === "양력" ? false : input.isLeapMonth })} className="mt-2 box-border h-11 w-full min-w-0 rounded-xl border border-[#d8ddea] bg-[#fbfcff] px-3 text-base outline-none transition focus:border-[#7a67e8] focus:ring-4 focus:ring-[#7a67e8]/10 sm:text-sm"><option value="양력">양력</option><option value="음력">음력</option></select>
             </label>
           </div>
           {input.calendarType === "음력" ? <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={input.isLeapMonth} onChange={(event) => setInput({ ...input, isLeapMonth: event.target.checked })} className="accent-[#6f5ce7]" /> 윤달</label> : null}
@@ -201,8 +217,18 @@ export default function GuestSajuPage() {
             <p className="mt-1 pl-8 text-xs leading-5 text-[#7b8299]">서비스 이용자 기준이며, 분석 대상의 나이와는 다릅니다.</p>
           </div>
           {error ? <p id="guest-analysis-error" role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p> : null}
-          <button type="submit" disabled={isSubmitting} className="w-full rounded-xl bg-[linear-gradient(135deg,#6f5ce7,#8d68ef)] px-5 py-4 font-black text-white shadow-[0_12px_28px_rgba(111,92,231,0.22)] transition hover:brightness-105 disabled:opacity-55">{isSubmitting ? "무료 분석 중..." : "무료로 내 흐름 보기"}</button>
+          <button type="submit" disabled={isSubmitting} className="w-full rounded-xl bg-[linear-gradient(135deg,#7c4ce9,#a56ef2)] px-5 py-4 font-black text-white shadow-[0_12px_28px_rgba(115,72,212,0.25)] transition hover:brightness-105 disabled:opacity-55">{isSubmitting ? "무료 분석 중..." : "무료로 내 흐름 보기"}</button>
         </form>
+
+        <section className="mt-6 rounded-[1.6rem] border border-[#e3d4f5] bg-white p-5 sm:p-6" aria-labelledby="free-saju-guide-heading">
+          <h2 id="free-saju-guide-heading" className="text-lg font-black text-[#382052]">무료 사주에서 무엇을 볼 수 있나요?</h2>
+          <p className="mt-3 break-keep text-sm leading-7 text-[#5c506b]">생년월일과 양력·음력, 태어난 시간을 바탕으로 사주팔자와 오행의 구성을 살펴볼 수 있어요. 회원가입 전에도 무료 결과를 확인할 수 있으며, 출생 시간을 모른다면 임의로 입력하지 않고 시간 모름을 선택해 주세요.</p>
+          <p className="mt-2 break-keep text-sm leading-7 text-[#5c506b]">전통 명리의 설명은 실제 경험과 함께 읽어보는 참고 자료입니다. 처음 접한다면 사주의 네 기둥을 어떻게 읽는지 먼저 알아보세요.</p>
+          <nav aria-label="무료 사주 이용 도움말" className="mt-4 grid gap-2 sm:grid-cols-2">
+            <Link href="/blog/saju-four-pillars-basics" className="ub-action-card ub-action-card--compact">사주의 네 기둥 읽기</Link>
+            <Link href="/blog/saju-birth-time-unknown" className="ub-action-card ub-action-card--compact">출생 시간을 모를 때 보는 법</Link>
+          </nav>
+        </section>
       </div>
     </main>
   );

@@ -69,26 +69,26 @@ for (const [name, source] of reportSurfaces) {
 }
 
 assert(
-  v4.includes("bg-[linear-gradient(180deg,#f7f7fb_0%,#f1f2f7_42%,#f6f7fb_100%)]")
+  v4.includes("bg-[linear-gradient(160deg,#fffefe_0%,#faf6ff_45%,#f0eaff_100%)]")
     && v4.includes("bg-[radial-gradient(circle_at_82%_14%"),
   "V4 report must use the premium cool reading canvas and hero treatment",
 );
 assert(v4.includes("결론 먼저"), "V4 report must lead with the conclusion");
-assert(v4.includes("KEY POINTS") && v4.includes("핵심 포인트"), "V4 report must surface quick key points before details");
+assert(v4.includes("한눈에 보는 내 운세") && v4.includes("기억할 세 가지"), "V4 report must surface quick key points before details");
 assert(
-  v4.includes("01 · 문제 정의")
-    && v4.includes("02 · 원인")
-    && v4.includes("03 · 판단 근거")
+  v4.includes("01 · 나의 이야기")
+    && v4.includes("02 · 이런 이유가 있어요")
+    && v4.includes("03 · 사주 속 힌트")
     && v4.includes("04 · 현재 흐름")
-    && v4.includes("05 · 변화 신호"),
+    && v4.includes("05 · 달라지는 흐름"),
   "V4 report must keep an explicit customer-friendly detailed-analysis sequence",
 );
-assert(v4.includes("ACTION GUIDE") && v4.includes("행동 제안"), "V4 report must collect actionable guidance after detailed analysis");
-assert(v4.indexOf("결론 먼저") < v4.indexOf("KEY POINTS"), "V4 conclusion must precede key points");
-assert(v4.indexOf("KEY POINTS") < v4.indexOf("01 · 문제 정의"), "V4 key points must precede detailed analysis");
-assert(v4.indexOf("03 · 판단 근거") < v4.indexOf("ACTION GUIDE"), "V4 detailed evidence must precede action guidance");
-assert(v4.indexOf("05 · 변화 신호") < v4.indexOf("ACTION GUIDE"), "V4 change signals must precede action guidance");
-assert(v4.indexOf("ACTION GUIDE") < v4.indexOf("마지막 확인"), "V4 action guidance must precede the final reality-boundary check");
+assert(v4.includes("나를 위한 조언") && v4.includes("이렇게 해보세요"), "V4 report must collect actionable guidance after detailed analysis");
+assert(v4.indexOf("결론 먼저") < v4.indexOf("한눈에 보는 내 운세"), "V4 conclusion must precede key points");
+assert(v4.indexOf("한눈에 보는 내 운세") < v4.indexOf("01 · 나의 이야기"), "V4 key points must precede detailed analysis");
+assert(v4.indexOf("03 · 사주 속 힌트") < v4.indexOf("나를 위한 조언"), "V4 detailed evidence must precede action guidance");
+assert(v4.indexOf("05 · 달라지는 흐름") < v4.indexOf("나를 위한 조언"), "V4 change signals must precede action guidance");
+assert(v4.indexOf("나를 위한 조언") < v4.indexOf("마지막 확인"), "V4 action guidance must precede the final reality-boundary check");
 
 for (const contract of [
   "detail.conclusion.headline",
@@ -149,7 +149,7 @@ for (const [name, source] of [
     `${name} must keep the premium dark action-guide treatment`,
   );
   assert(
-    source.includes("shadow-[0_30px_90px_rgba(31,28,72,0.14)]"),
+    source.includes(name === "pair compatibility report" ? "shadow-[0_25px_75px_rgba(111,74,171,.13)]" : "shadow-[0_30px_90px_rgba(31,28,72,0.14)]"),
     `${name} must keep the elevated premium report surface`,
   );
 }
@@ -197,7 +197,7 @@ for (const [name, source, marker] of [
   assert(source.includes("getPaidReport") && source.includes(marker), `${name} must keep its paid report renderer`);
   assert(source.includes("AiConsultingEntryCard"), `${name} must keep AI consulting entry`);
 }
-assert(consulting.includes("이 리포트로 AI에게 질문하기") && consulting.includes("presentation.productTitle"), "AI consulting entry must preserve concise report-scoped CTA");
+assert(consulting.includes("이 리포트로 상담 선생님에게 질문하기") && consulting.includes("presentation.productTitle"), "AI consulting entry must preserve concise report-scoped CTA");
 assert(preparing.includes("window.setInterval") && preparing.includes("router.refresh()"), "compatibility preparing state must keep automatic refresh");
 
 console.log("Paid report Phase 6 reading UX regression passed ✓");

@@ -24,7 +24,7 @@ function harness(options = {}) {
   const state = {
     cancelCalls: 0, lookupCalls: 0, rpcCalls: 0, failRpc: false,
     failVerification: false, failPurchase: false, failWorkflowLookup: false,
-    skipRevocation: false, filters: [], events: [],
+    skipRevocation: false, filters: [], events: [], providerRails:[], designated:options.railPilot===true, merchantKey:"test_ck_fixture", hybrid:true,
     tables: {
       orders: [
         { id: targetOrder, user_id: BUYER, profile_id: PROFILE, product_id: "career",
@@ -60,12 +60,17 @@ function harness(options = {}) {
       refund_workflows: [],
     },
   };
-  const matches = (row, filters) => filters.every(([key, value]) => (row[key] ?? null) === value);
+  if(options.railPilot){
+    const marker=crypto.createHash("sha256").update("sandbox:test_ck_fixture").digest("hex");
+    Object.assign(state.tables.orders[0],{product_id:"wealth",payment_provider:"toss",conversion_test_route_fingerprint:marker});
+    state.tables.purchases[0].product_id="wealth";state.tables.entitlements[0].resource_id="wealth";
+  }
+  const matches = (row, filters) => filters.every(([key, value]) => Array.isArray(value) ? value.includes(row[key]) : (row[key] ?? null) === value);
   const db = {
     from(table) {
       assert(table in state.tables, "Unexpected table: " + table);
       const filters = [];
-      let mode = "select", values, maximum;
+      let mode = "select", values, maximum, conflictKeys, ignoreDuplicates=false;
       function execute(single) {
         if (table === "purchases" && state.failPurchase)
           return { data: null, error: { message: "Synthetic purchase outage" } };
@@ -75,6 +80,7 @@ function harness(options = {}) {
           return { data: null, error: { message: "Synthetic verification outage" } };
         let rows;
         if (mode === "insert") {
+          if (table === "orders" && state.tables.orders.some(row => row.user_id === values.user_id && row.profile_id === values.profile_id && row.product_id === values.product_id && row.analysis_edition_key === values.analysis_edition_key && ["pending","paid"].includes(row.status))) return { data:null,error:{code:"23505",message:"Synthetic order uniqueness"} };
           if (table === "refund_workflows" && state.tables[table].some(row =>
             row.order_id === values.order_id && row.status !== "REFUND_COMPLETED"))
             return { data: null, error: { message: "Synthetic active order uniqueness" } };
@@ -82,6 +88,16 @@ function harness(options = {}) {
             max_retry_count: 5, next_retry_at: now, ...values };
           state.tables[table].push(row);
           rows = [row];
+        } else if (mode === "upsert") {
+          const expectedKeys={toss_payment_records:"order_id",purchases:"order_id",entitlements:"user_id,profile_id,resource_id,resource_type,analysis_edition_key"};
+          assert.equal(conflictKeys,expectedKeys[table],"exact upsert scope: "+table);
+          assert(conflictKeys,"upsert must specify scope");
+          const keys=conflictKeys.split(",");
+          const existing=state.tables[table].find(row=>keys.every(key=>row[key]===values[key]));
+          const row=existing||{id:crypto.randomUUID(),created_at:now};
+          if(!existing||!ignoreDuplicates)Object.assign(row,values);
+          if(!existing)state.tables[table].push(row);
+          rows=[row];
         } else {
           rows = state.tables[table].filter(row => matches(row, filters));
           if (mode === "update") {
@@ -100,6 +116,9 @@ function harness(options = {}) {
         select() { return this; },
         eq(key, value) { filters.push([key, value]); return this; },
         is(key, value) { filters.push([key, value]); return this; },
+        in(key, value) { filters.push([key,value]); return this; },
+        or(expression) { assert.match(expression,/^service_expires_at\.is\.null,service_expires_at\.gt\./); return this; },
+        upsert(value,options={}) { mode="upsert"; values=value; conflictKeys=options.onConflict; ignoreDuplicates=options.ignoreDuplicates===true; return this; },
         order() { return this; },
         limit(value) { maximum = value; return this; },
         insert(value) { mode = "insert"; values = value; return this; },
@@ -140,6 +159,7 @@ function harness(options = {}) {
     TossCancellationError,
     async cancelPaymentWithToss(input) {
       state.cancelCalls++;
+      state.providerRails.push(input.config?.environment);
       const workflow = state.tables.refund_workflows.find(row => row.id === input.idempotencyKey);
       assert(workflow, "A persisted workflow supplies provider idempotency");
       assert(workflow.reconciliation_claim_token, "The initial request owns a claim before cancellation");
@@ -147,8 +167,9 @@ function harness(options = {}) {
       return { orderId: targetOrder, totalAmount: 9900, currency: "KRW", status: "CANCELED",
         cancels: [{ cancelAmount: 9900, cancelStatus: "DONE", transactionKey: "synthetic-cancel" }] };
     },
-    async getPaymentByOrderIdFromToss() {
+    async getPaymentByOrderIdFromToss(_orderId,config) {
       state.lookupCalls++;
+      state.providerRails.push(config?.environment);
       return { orderId: targetOrder, totalAmount: 9900, currency: "KRW", status: "CANCELED",
         cancels: [{ cancelAmount: 9900, cancelStatus: "DONE", transactionKey: "synthetic-cancel" }] };
     },
@@ -156,7 +177,7 @@ function harness(options = {}) {
   const shared = {
     "../supabase/admin": { createAdminClient: () => db },
     "../toss/server": provider,
-    "../toss/config": { getTossConfigForAccount: () => ({ environment: "mock" }) },
+    "../toss/config": { getTossConfigForAccount: id => !options.railPilot?({environment:"mock"}):((id===OTHER_USER||(id===BUYER&&state.designated))?{environment:"sandbox",clientKey:state.merchantKey}:{environment:"production",clientKey:"live_ck_fixture"}) },
     "../payments/observability": { emitPaymentEvent: (name) => state.events.push(name) },
   };
   function load(path, dependencies) {
@@ -170,16 +191,21 @@ function harness(options = {}) {
         assert(name in dependencies, "Unmocked import: " + name);
         return dependencies[name];
       },
-      Date, process: { env: {} },
+      Date, Buffer, process: { env: options.railPilot?{TOSS_TEST_ACCOUNT_ID:OTHER_USER,PURCHASE_CONVERSION_TEST_ORDER_RAIL_READY:"true"}:{} },
       fetch() { throw Error("Network is forbidden in this regression"); },
     }, { filename: path });
     return module.exports;
   }
+  const rail=load("app/lib/toss/reportOrderRail.ts", {"node:crypto":crypto,"./config":{getTossConfigForAccount:shared["../toss/config"].getTossConfigForAccount,isDesignatedConversionNewTestAccount:id=>options.railPilot&&state.designated&&id===BUYER,isTossHybridRoutingEnabled:()=>options.railPilot&&state.hybrid}});
+  shared["../toss/reportOrderRail"]=rail;
+  const directContract = load("app/lib/customerEntry/directOrderContract.ts", {"node:crypto":crypto});
+  const resolveProduct = options.resolveProduct || (productId => ({ok:true,productId,amount:9900}));
   const purchases = load("app/lib/purchases/server.ts", {
-    ...shared, "./products": {}, "./types": { PAID_ANALYSIS_RESOURCE_TYPE: "paid_analysis" },
-    "../premiumProductRegistry": {}, "../analysisEditionForOrder": {},
+    ...shared, "../newYearFortune": load("app/lib/newYearFortune.ts", {}), "./products": {resolveLaunchPurchasableProduct:resolveProduct,resolvePurchasableProduct:resolveProduct}, "./types": { PAID_ANALYSIS_RESOURCE_TYPE: "paid_analysis" },
+    "../premiumProductRegistry": {}, "../analysisEditionForOrder": {resolveAnalysisEditionForOrder:async input => { if(!options.directEdition) throw Error("Unexpected edition computation"); return typeof options.directEdition==="function"?options.directEdition(input):options.directEdition; }},
     "../analysisInputSnapshot": { parseAnalysisInputSnapshot: value => value },
-    "../analysisEditionLabel": {}, "../accounts/server": {},
+    "../analysisEditionLabel": load("app/lib/analysisEditionLabel.ts",{}), "../accounts/server": {assertPaidPurchaseEligibility:async () => { if(options.denyPaid) throw Error("Synthetic paid eligibility denial"); }},
+    "../customerEntry/directOrderContract":directContract,
   });
   const refunds = load("app/lib/refunds/server.ts", {
     ...shared, "node:crypto": { randomUUID: crypto.randomUUID }, "../purchases/server": purchases,
@@ -194,7 +220,7 @@ function harness(options = {}) {
   function recovery() {
     if (!state.tables.refund_workflows.length) state.tables.refund_workflows.push({
       id: crypto.randomUUID(), order_id: targetOrder, payment_record_id: paymentId,
-      user_id: BUYER, profile_id: PROFILE, product_id: "career", requested_amount: 9900,
+      user_id: BUYER, profile_id: PROFILE, product_id: state.tables.orders[0].product_id, requested_amount: 9900,
       currency: "KRW", reason_category: "CONTENT_NOT_PROVIDED", status: "REFUND_PROCESSING",
       reconciliation_claim_token: crypto.randomUUID(), retry_count: 0, max_retry_count: 5,
     });
@@ -334,6 +360,152 @@ async function check(name, run) {
     await h.purchases.revokeEntitlementForAccountClosure({ userId: BUYER, profileId: PROFILE, productId: "career" });
     assert(h.state.tables.entitlements.filter(row => row.profile_id === PROFILE).every(row => !row.is_active));
     assert(h.state.tables.entitlements.filter(row => row.profile_id !== PROFILE).every(row => row.is_active));
+  });
+  const directEdition={editionKey:"YEAR:2027",referenceSnapshot:{anchorDate:"2027-01-01"},inputSnapshot:{version:1,birthData:{birthDate:"1990-01-15",birthTime:"12:00",birthTimeKnown:true,calendarType:"양력",isLeapMonth:false,gender:"남성"}}};
+  const directExpectation={userId:BUYER,profileId:PROFILE,productId:"career",amount:9900,edition:directEdition};
+  const input={userId:BUYER,profileId:PROFILE,productId:"career",paymentProvider:"toss",directExpectation};
+  await check("direct order freezes confirmed server inputs and exact duplicate reuses only matching order",async()=>{
+    const h=harness({directEdition});const first=await h.purchases.createPendingOrder(input);
+    assert.equal(first.analysisEditionKey,directEdition.editionKey);
+    assert.deepEqual(JSON.parse(JSON.stringify(first.analysisInputSnapshot)),directEdition.inputSnapshot);
+    const second=await h.purchases.createPendingOrder(input);assert.equal(first.id,second.id);
+    assert.equal(h.state.tables.orders.length,3);assert.equal(h.state.tables.toss_payment_records.length,2);
+    h.unchangedOthers();
+  });
+  await check("direct order rejects changed server birth inputs before insert",async()=>{
+    const h=harness({directEdition:{...directEdition,inputSnapshot:{...directEdition.inputSnapshot,birthData:{...directEdition.inputSnapshot.birthData,birthDate:"1990-01-16"}}}});
+    await assert.rejects(h.purchases.createPendingOrder(input),{name:"DirectOrderChangedError"});assert.equal(h.state.tables.orders.length,2);assert.equal(h.state.tables.toss_payment_records.length,1);
+  });
+  await check("direct order rejects pending snapshot mismatch without rewriting it",async()=>{
+    const h=harness({directEdition});const first=await h.purchases.createPendingOrder(input);
+    const row=h.state.tables.orders.find(r=>r.id===first.id);row.analysis_input_snapshot=null;
+    await assert.rejects(h.purchases.createPendingOrder(input),{name:"DirectOrderChangedError"});assert.equal(row.analysis_input_snapshot,null);assert.equal(h.state.tables.orders.length,3);
+  });
+  await check("direct order retains paid eligibility and price boundary",async()=>{
+    const h=harness({directEdition,denyPaid:true});await assert.rejects(h.purchases.createPendingOrder(input),/Synthetic paid eligibility denial/);assert.equal(h.state.tables.orders.length,2);
+    const h2=harness({directEdition});await assert.rejects(h2.purchases.createPendingOrder({...input,directExpectation:{...directExpectation,amount:100}}),{name:"DirectOrderChangedError"});assert.equal(h2.state.tables.orders.length,2);
+  });
+  await check("same-account A/B profiles independently buy same product and edition; settlement replay stays scoped",async()=>{
+    const spouseEdition={...directEdition,inputSnapshot:{...directEdition.inputSnapshot,birthData:{...directEdition.inputSnapshot.birthData,birthDate:"1992-02-11",gender:"여성"}}};
+    const h=harness({directEdition:ctx=>ctx.profileId===PROFILE?directEdition:spouseEdition});
+    const a=PROFILE,b=OTHER_PROFILE,key=directEdition.editionKey;
+    const lookup=(id,userId=BUYER)=>h.purchases.getActiveEntitlementForProfileEdition(userId,id,"career",key);
+    const settle=async order=>{
+      const paid=await h.purchases.markOrderPaid(order,"fixture-payment-"+order.id);
+      const purchase=await h.purchases.createPurchaseFromPaidOrder(paid);
+      const entitlement=await h.purchases.grantEntitlement({userId:paid.userId,profileId:paid.profileId,resourceId:paid.productId,analysisEditionKey:purchase.analysisEditionKey,purchaseId:purchase.id,source:"purchase"});
+      assert.equal(purchase.profileId,order.profileId);assert.equal(entitlement.profileId,order.profileId);assert.equal(entitlement.purchaseId,purchase.id);
+      assert.deepEqual(JSON.parse(JSON.stringify(purchase.analysisInputSnapshot)),JSON.parse(JSON.stringify(order.analysisInputSnapshot)));
+      return {paid,purchase,entitlement};
+    };
+    assert.equal(await lookup(a),null);assert.equal(await lookup(b),null);
+    const orderA=await h.purchases.createPendingOrder(input);
+    const settledA=await settle(orderA);
+    assert.equal((await lookup(a)).id,settledA.entitlement.id);assert.equal(await lookup(b),null);assert.equal(await lookup(a,OTHER_USER),null);
+    await assert.rejects(h.purchases.createPendingOrder(input),{name:"AlreadyOwnedError"});
+    const bInput={...input,profileId:b,directExpectation:{...directExpectation,profileId:b,edition:spouseEdition}};
+    await assert.rejects(h.purchases.createPendingOrder({...bInput,directExpectation}),{name:"DirectOrderChangedError"});
+    const orderB=await h.purchases.createPendingOrder(bInput);assert.notEqual(orderA.id,orderB.id);
+    const settledB=await settle(orderB);assert.notEqual(settledA.purchase.id,settledB.purchase.id);
+    assert.equal((await lookup(a)).purchaseId,settledA.purchase.id);assert.equal((await lookup(b)).purchaseId,settledB.purchase.id);
+    const replay=await settle(settledA.paid);assert.equal(replay.purchase.id,settledA.purchase.id);assert.equal(replay.entitlement.id,settledA.entitlement.id);
+    assert.equal((await lookup(b)).purchaseId,settledB.purchase.id);
+    assert.equal(h.state.tables.purchases.filter(p=>p.order_id===orderA.id).length,1);
+    assert.equal(h.state.tables.purchases.filter(p=>p.order_id===orderB.id).length,1);
+    assert.equal(await h.purchases.getOrderForUser(orderA.id,OTHER_USER),null);
+  });
+  await check("wealth pilot: guest preview to claimed profile to signed checkout to scoped settlement",async()=>{
+    // Register the existing pinned tsx loader; no app server, auth or provider is started.
+    require("tsx/cjs");
+    const {issuePurchaseContinuation,proposePurchaseContinuationClaim,reviewClaimedPurchaseContinuation}=require("../app/lib/purchaseConversion/purchaseContinuation.ts");
+    const {buildConversionChart}=require("../app/lib/purchaseConversion/chartPreview.ts");
+    const {planMemberProfileSelection}=require("../app/lib/purchaseConversion/accountContinuity.ts");
+    const {prepareDirectProductInput}=require("../app/lib/customerEntry/productPreparation.ts");
+    const {issueConversionCheckoutReview,confirmConversionCheckoutReview}=require("../app/lib/purchaseConversion/checkoutReview.ts");
+    const {issueDirectConfirmation,verifyDirectConfirmation}=require("../app/lib/customerEntry/directOrderContract.ts");
+    const {resolveLaunchPurchasableProduct}=require("../app/lib/purchases/products.ts");
+    const productId="wealth", clock=new Date("2026-12-05T12:00:00Z"), ms=clock.getTime();
+    const draft={label:"synthetic-self",relationshipType:"self",birthDate:"1990-01-15",birthTime:"00:00",birthTimeKnown:true,gender:"남성",calendarType:"양력",isLeapMonth:false,range:"early-zi"};
+    const guest=issuePurchaseContinuation(draft,productId,clock);assert(guest.ok);
+    const self={...guest.row.birth.calculationInput,id:PROFILE,createdAt:"2026-01-01",updatedAt:"2026-01-01"};
+    const spouse={...self,id:OTHER_PROFILE,label:"synthetic-spouse",relationshipType:"spouse",birthDate:"1992-05-20",gender:"여성"};
+    const chart=buildConversionChart(guest.row.birth.calculationInput,productId,clock);assert(chart);
+    assert.deepEqual(chart,buildConversionChart(self,productId,clock));
+    assert.notDeepEqual(chart,buildConversionChart(spouse,productId,clock));
+    assert.equal(proposePurchaseContinuationClaim(guest.row,guest.credential,productId,null,clock).ok,false);
+    const claim=proposePurchaseContinuationClaim(guest.row,guest.credential,productId,BUYER,clock);assert(claim.ok);
+    assert.equal(reviewClaimedPurchaseContinuation(claim.next,guest.credential,productId,OTHER_USER,[self],clock).ok,false);
+    const review=reviewClaimedPurchaseContinuation(claim.next,guest.credential,productId,BUYER,[self,spouse],clock);
+    assert(review.ok);assert.deepEqual(review.decision,{kind:"choose-existing",profileIds:[PROFILE]});
+    assert.deepEqual(reviewClaimedPurchaseContinuation(claim.next,guest.credential,productId,BUYER,[],clock).decision,{kind:"new-profile-review"});
+    assert.equal(planMemberProfileSelection([self,spouse],PROFILE,productId).kind,"selected");
+    const selfPrepared=await prepareDirectProductInput({userId:BUYER,profile:self,productId,anchorDate:"2026-12-05"});
+    const spousePrepared=await prepareDirectProductInput({userId:BUYER,profile:spouse,productId,anchorDate:"2026-12-05"});
+    const price=resolveLaunchPurchasableProduct(productId);assert(price.ok);assert.equal(price.amount,6900);
+    assert.equal(selfPrepared.edition.editionKey,"YEAR:2026");
+    assert.equal(spousePrepared.edition.editionKey,selfPrepared.edition.editionKey);
+    const h=harness({resolveProduct:resolveLaunchPurchasableProduct,directEdition:ctx=>ctx.profileId===PROFILE?selfPrepared.edition:spousePrepared.edition});
+    const env={CUSTOMER_ENTRY_PREPARE_ENABLED:"true",VERCEL_ENV:"preview",NEXT_PUBLIC_SUPABASE_URL:"https://xdiitqyysmhicjcytckm.supabase.co",TOSS_ENVIRONMENT:"sandbox",TOSS_REVIEW_MODE:"enabled",TOSS_CLIENT_KEY:"test_ck_fixture",TOSS_SECRET_KEY:"test_sk_fixture",TOSS_REVIEW_ACCOUNT_IDS:BUYER,TOSS_ALLOW_LIVE:"false",TOSS_HYBRID_ROUTING_ENABLED:"false",SOCIAL_PUBLISH_ENABLED:"false",DIRECT_PRODUCT_ENTRY_ENABLED:"true",DIRECT_PRODUCT_CONFIRMATION_SECRET:"synthetic-only-secret-never-for-production-12345"};
+    const lookup=(id,owner=BUYER)=>h.purchases.getActiveEntitlementForProfileEdition(owner,id,productId,selfPrepared.edition.editionKey);
+    const state={userId:BUYER,activeProfileId:PROFILE,profile:self,productId,edition:selfPrepared.edition,saleAllowed:true,accountEligible:true,alreadyOwned:Boolean(await lookup(PROFILE))};
+    const spouseState={...state,activeProfileId:OTHER_PROFILE,profile:spouse,edition:spousePrepared.edition};
+    const issued=issueConversionCheckoutReview(state,env,ms);assert(issued.ok);
+    assert.equal(confirmConversionCheckoutReview(spouseState,env,issued.confirmation,ms).ok,false);
+    assert.equal(confirmConversionCheckoutReview(state,{...env,TOSS_ALLOW_LIVE:"true"},issued.confirmation,ms).ok,false);
+    const handoff=confirmConversionCheckoutReview(state,env,issued.confirmation,ms);assert(handoff.ok);
+    assert.equal(handoff.checkoutHref,"/checkout/wealth?profileId="+PROFILE);
+    const expected={userId:BUYER,profileId:PROFILE,productId,amount:price.amount,edition:selfPrepared.edition};
+    // Preview signature cannot substitute for the existing checkout's own signature.
+    assert(!verifyDirectConfirmation(env.DIRECT_PRODUCT_CONFIRMATION_SECRET,issued.confirmation,expected,ms));
+    const checkoutToken=issueDirectConfirmation(env.DIRECT_PRODUCT_CONFIRMATION_SECRET,expected,ms);
+    assert(verifyDirectConfirmation(env.DIRECT_PRODUCT_CONFIRMATION_SECRET,checkoutToken,expected,ms));
+    const input={userId:BUYER,profileId:PROFILE,productId,paymentProvider:"toss",directExpectation:expected};
+    const settle=async order=>{
+      const paid=await h.purchases.markOrderPaid(order,"fixture-wealth-"+order.id);
+      const purchase=await h.purchases.createPurchaseFromPaidOrder(paid);
+      const entitlement=await h.purchases.grantEntitlement({userId:paid.userId,profileId:paid.profileId,resourceId:paid.productId,analysisEditionKey:purchase.analysisEditionKey,purchaseId:purchase.id,source:"purchase"});
+      assert.equal(paid.profileId,order.profileId);assert.equal(purchase.profileId,order.profileId);
+      assert.equal(entitlement.profileId,order.profileId);
+      assert.deepEqual(JSON.parse(JSON.stringify(purchase.analysisInputSnapshot)),JSON.parse(JSON.stringify(order.analysisInputSnapshot)));
+      return {purchase,entitlement};
+    };
+    assert.equal(await lookup(PROFILE),null);assert.equal(await lookup(OTHER_PROFILE),null);
+    const order=await h.purchases.createPendingOrder(input);assert.equal(order.amount,price.amount);
+    assert.equal(order.analysisEditionKey,selfPrepared.edition.editionKey);
+    const a=await settle(order);
+    assert.equal((await lookup(PROFILE)).id,a.entitlement.id);
+    assert.equal(await lookup(OTHER_PROFILE),null);assert.equal(await lookup(PROFILE,OTHER_USER),null);
+    assert.deepEqual(confirmConversionCheckoutReview({...state,alreadyOwned:Boolean(await lookup(PROFILE))},env,issued.confirmation,ms),{ok:false,reason:"ALREADY_OWNED"});
+    await assert.rejects(h.purchases.createPendingOrder(input),{name:"AlreadyOwnedError"});
+    const spouseReview=issueConversionCheckoutReview(spouseState,env,ms);assert(spouseReview.ok);
+    assert.equal(confirmConversionCheckoutReview(spouseState,env,spouseReview.confirmation,ms).checkoutHref,"/checkout/wealth?profileId="+OTHER_PROFILE);
+    const otherInput={...input,profileId:OTHER_PROFILE,directExpectation:{...expected,profileId:OTHER_PROFILE,edition:spousePrepared.edition}};
+    const otherOrder=await h.purchases.createPendingOrder(otherInput);const b=await settle(otherOrder);
+    assert.notEqual(a.purchase.id,b.purchase.id);
+    assert.equal((await settle(order)).purchase.id,a.purchase.id);
+    assert.equal((await lookup(PROFILE)).purchaseId,a.purchase.id);
+    assert.equal((await lookup(OTHER_PROFILE)).purchaseId,b.purchase.id);
+    assert.equal(h.state.tables.purchases.filter(p=>p.product_id===productId).length,2);
+    assert.equal(h.state.cancelCalls,0);assert.equal(h.state.lookupCalls,0);
+  });
+  await check("marked TEST order refund after account designation removal uses original TEST rail",async()=>{
+    const h=harness({railPilot:true});
+    const original=h.order().conversion_test_route_fingerprint;h.state.designated=false;
+    assert.equal((await h.initial()).status,"REFUND_COMPLETED");
+    assert.deepEqual(h.state.providerRails,["sandbox"]);assert.equal(h.state.cancelCalls,1);
+    assert.equal(h.order().conversion_test_route_fingerprint,original);
+    h.unchangedOthers();
+  });
+  await check("marked TEST reconciliation after designation removal uses original TEST rail",async()=>{
+    const h=harness({railPilot:true});h.state.designated=false;
+    assert.equal((await h.refunds.reconcileRefundWorkflow(await h.recovery())).status,"REFUND_COMPLETED");
+    assert.deepEqual(h.state.providerRails,["sandbox"]);assert.equal(h.state.cancelCalls,0);h.unchangedOthers();
+  });
+  await check("wrong TEST merchant blocks refund before provider IO or entitlement revocation",async()=>{
+    const h=harness({railPilot:true});h.state.designated=false;h.state.merchantKey="test_ck_wrong";
+    await assert.rejects(h.initial(),/CONVERSION_TEST_ORDER_ROUTE_MISMATCH/);
+    assert.equal(h.state.cancelCalls,0);assert.equal(h.state.lookupCalls,0);
+    assert.equal(h.target().is_active,true);assert.equal(h.state.rpcCalls,0);h.unchangedOthers();
   });
   console.log("refund-purchase-edition-regression: PASS (" + count + " scenarios; no network, real DB or money)");
 })().catch(error => { console.error(error); process.exitCode = 1; });

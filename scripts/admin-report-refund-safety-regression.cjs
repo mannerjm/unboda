@@ -61,7 +61,7 @@ const mocks = {
   return {paymentKey:"paymentkey-test",orderId,totalAmount:9900,currency:"KRW",
     status:state.providerStatus,method:"카드",cancels:state.cancelled?[{cancelStatus:"DONE",cancelAmount:9900}]:[]};
  }},
- "@/app/lib/toss/config": {getTossConfigForAccount:()=>({environment:"mock"})}
+ "@/app/lib/toss/reportOrderRail": {getTossConfigForReportOrder:()=>({environment:"mock"})}
 };
 const compiled=ts.transpileModule(code,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
 const loaded={exports:{}};

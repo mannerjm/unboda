@@ -41,15 +41,12 @@ assert(
 assert(!result.includes("<RecommendationTop3"), "free result must stay concise and not embed the full recommendation experience");
 assert(!result.includes("buildAnalysisProductRecommendations"), "free result must not recompute recommendations");
 assert(
-  recommendationCards.includes("validRecommendations[0]") && recommendationCards.includes("validRecommendations.slice(1)"),
-  "recommendation presentation must keep the same top-three ranking while visually emphasizing the first recommendation",
+  recommendationCards.includes("validRecommendations.map((entry, index)") && recommendationCards.includes("primary={index === 0}") && recommendationCards.includes("auto-rows-fr grid-cols-1"),
+  "recommendation presentation must keep the same top-three ranking while using equal horizontal cards and first-rank visual emphasis",
 );
 
 for (const pageCopy of [
   "무료 결과에서 이어보기",
-  "이번 결과를 보고,",
-  "무엇이 더 궁금해졌나요?",
-  "상품 이름보다 지금 궁금한 질문을 먼저",
   "원하는 주제로 직접 찾기",
 ]) {
   assert(recommendationPage.includes(pageCopy), `phase 3 recommendation page copy missing: ${pageCopy}`);
@@ -58,7 +55,7 @@ for (const pageCopy of [
 for (const contract of [
   "buildCurrentFreeRecommendations",
   "RecommendationTop3",
-  "listUserPaidAnalysisSummaries",
+  "getUserProfile",
 ]) {
   assert(recommendationPage.includes(contract), `phase 3 must preserve recommendation logic: ${contract}`);
 }
@@ -72,25 +69,24 @@ for (const cardCopy of [
   "getRecommendationQuestion",
   "purchaseDecision.decisionQuestion",
   "내 결과에서 이어지는 질문 3가지",
-  "이번 결과에서 이어지는 질문",
-  "왜 지금 이 질문이 이어졌나요?",
-  "지금 가장 먼저 볼 질문",
-  "다른 방향으로 궁금하다면",
-  "이 질문을 구매하면",
-  "AI 상담에서 이 주제를 이어서 물어볼 수 있습니다.",
-  "이 질문 더 깊게 보기",
+  "가장 먼저 추천해요",
+  "함께 살펴볼 분석",
+  "getWealthStorefrontCopy",
+  "EditorialProductCover",
+  "RecommendationPhoto",
+  "상품 자세히 보기",
 ]) {
-  assert(recommendationCards.includes(cardCopy), `phase 3 question-first recommendation UI missing: ${cardCopy}`);
+  assert(recommendationCards.includes(cardCopy), `phase 3 question-first recommendation UI missing: \${cardCopy}`);
 }
 
 for (const preserved of [
-  "item.profileId === profileId",
-  "getPremiumAnalysisHref",
-  "toPremiumAnalysisProductState",
+  "encodeURIComponent(profileId)",
+  "/paid-analysis/",
+  "href={href}",
   "getProductPricing",
-  "formatTopicExpectedUnderstanding",
 ]) {
   assert(recommendationCards.includes(preserved), `phase 3 must preserve purchase/profile contract: ${preserved}`);
 }
 
+assert(!recommendationPage.includes("이번 결과를 보고,") && !recommendationCards.includes("RecommendationDetail") && !recommendationCards.includes("무료 결과에서 추천한 기준 더 보기"), "requested duplicate guidance and inline detail must be absent");
 console.log("Free-result phase 3 renewal regression passed ✓");

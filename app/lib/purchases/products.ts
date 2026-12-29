@@ -1,3 +1,4 @@
+import type { PriceComparison } from "../priceComparison";
 import {
   getCanonicalPremiumProductId,
   getPremiumProduct,
@@ -11,15 +12,14 @@ import { getLaunchProductIds } from "../paidAnalysisTopicConfig";
 import { getSpecialAnalysisProduct } from "../specialAnalysisProducts";
 
 export type PurchasableProductResolution =
-  | {
+  | (PriceComparison & {
       ok: true;
       productId: string;
       family: PricingFamily;
-      amount: number;
       currency: "KRW";
       source: ProductPricingSource;
       entryExperimentEligible: boolean;
-    }
+    })
   | {
       ok: false;
       reason: "missing" | "unknown_product";
@@ -51,6 +51,8 @@ export function resolvePurchasableProduct(
       productId: specialProduct.id,
       family: "DEEP",
       amount: specialProduct.amount,
+      previousAmount: specialProduct.previousAmount,
+      discountPercent: specialProduct.discountPercent,
       currency: specialProduct.currency,
       source: "special-analysis-explicit",
       entryExperimentEligible: false,

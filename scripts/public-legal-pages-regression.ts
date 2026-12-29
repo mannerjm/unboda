@@ -62,4 +62,9 @@ assert(!signup.includes("termsAccepted") && !signup.includes("age14OrOlderConfir
 assert(checkout.includes("/refund") && checkout.includes("immediateGenerationAcknowledged") && checkout.includes("개인화 분석 생성이 즉시 시작"), "Checkout keeps the current immediate-generation acknowledgement and refund link");
 assert(policyConfig.includes("enforceable: false") && policyConfig.includes('TERMS:') && policyConfig.includes('AGE_14_PLUS:'), "Terms and AGE policies remain dormant");
 
+const instagramDeletion = read("app/instagram-data-deletion/page.tsx");
+assert(privacy.includes('href="/instagram-data-deletion"') && privacy.includes("일반 이용자 대상 자동 발송은 중지"), "Privacy discloses actual Instagram pilot and links to deletion instructions");
+assert(instagramDeletion.includes("LegalDocumentPage") && instagramDeletion.includes("회원가입은 필요하지 않습니다") && instagramDeletion.includes("mailto:support@unboda.kr"), "Instagram deletion is a public no-account-required manual request path");
+assert(instagramDeletion.includes("7일이 지난 후 5분 간격") && instagramDeletion.includes("자동 삭제되지는 않습니다"), "Deletion guide distinguishes verified retention and manual deletion request");
+assert(instagramDeletion.includes('path: "/instagram-data-deletion"'), "Deletion guide has its own public canonical path");
 console.log("public-legal-pages-regression passed ✓");

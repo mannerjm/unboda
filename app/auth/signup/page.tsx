@@ -1,7 +1,9 @@
 "use client";
 import { useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { getSafeReturnTo } from "@/app/lib/auth";
+import {getConversionResumeProduct,getPublicConversionResumeProduct,getCompatibilityGuestResumeSlug} from "@/app/lib/customerEntry/returnTo";
+import {ConversionAuthContext} from "@/app/components/purchaseConversion/ConversionAuthContext";
+import { getAuthBackHref, getSafeReturnTo } from "@/app/lib/auth";
 import { getSignupCompletionState } from "@/app/lib/signupPolicy/completion";
 import { AUTH_CAPTCHA_ENABLED, AuthCaptcha } from "@/app/auth/AuthCaptcha";
 import Link from "next/link";
@@ -12,6 +14,8 @@ function SignupPageContent() {
   const router = useRouter();
   const returnTo = searchParams.get("returnTo") ?? undefined;
   const safeReturnTo = getSafeReturnTo(returnTo, "/saju");
+  const conversionResume=Boolean(getConversionResumeProduct(safeReturnTo)||getPublicConversionResumeProduct(safeReturnTo));
+  const compatibilityResume=Boolean(getCompatibilityGuestResumeSlug(safeReturnTo));
   const origin = searchParams.get("origin");
   const isGuestOrigin = origin === "guest-result" || origin === "guest-result-navigation" || origin === "guest-navigation";
   const isGuestRecommendationContinuation = safeReturnTo === "/recommendations"
@@ -20,7 +24,7 @@ function SignupPageContent() {
     ? "/auth/complete-guest-analysis?next=recommendations"
     : safeReturnTo;
   // Back link is a distinct navigation target from the post-signup redirect: it must never dead-end on /result.
-  const backHref = origin === "guest-result" || origin === "guest-result-navigation" ? "/guest-result" : origin === "guest-navigation" ? "/guest-saju" : getSafeReturnTo(returnTo, "/");
+  const backHref = getAuthBackHref(returnTo, origin);
   const initialError = searchParams.get("error") === "policy_incomplete"
     ? "가입 정책 확인이 완료되지 않았습니다. 두 항목을 다시 확인해 주세요."
     : null;
@@ -35,6 +39,8 @@ function SignupPageContent() {
   const [isConfirmationSent, setIsConfirmationSent] = useState(false);
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [age14OrOlderConfirmed, setAge14OrOlderConfirmed] = useState(false);
+  const [conversionRecoveryConsent,setConversionRecoveryConsent]=useState(false);
+  const [conversionRecoverySaved,setConversionRecoverySaved]=useState(false);
   const ageRef = useRef<HTMLInputElement>(null);
   const termsRef = useRef<HTMLInputElement>(null);
 
@@ -78,10 +84,11 @@ function SignupPageContent() {
         termsAccepted,
         age14OrOlderConfirmed,
         returnTo: postSignupReturnTo,
+        ...(conversionResume?{conversionRecoveryConsent}:{}),
         captchaToken: AUTH_CAPTCHA_ENABLED ? captchaToken : undefined,
       }),
     });
-    const body = await response.json() as { error?: string; policyComplete?: boolean; emailVerified?: boolean };
+    const body = await response.json() as { error?: string; policyComplete?: boolean; emailVerified?: boolean; conversionRecovery?:"saved"|"local" };
 
     setIsLoading(false);
     if (AUTH_CAPTCHA_ENABLED) {
@@ -110,6 +117,7 @@ function SignupPageContent() {
       return;
     }
 
+    setConversionRecoverySaved(body.conversionRecovery==="saved");
     setIsConfirmationSent(true);
   }
 
@@ -122,11 +130,12 @@ function SignupPageContent() {
             <p className="mt-4 text-sm leading-7 text-[#626b85]">
               <strong>{email}</strong> 주소로 확인 이메일을 보냈습니다.
               <br />
-              이메일의 링크를 클릭하면 로그인이 완료됩니다.
+              {(conversionResume||compatibilityResume)?"이메일의 인증 링크를 누르면 선택한 상품으로 돌아가요.":"이메일의 링크를 클릭하면 로그인이 완료됩니다."}
             </p>
             <p className="mt-4 text-xs text-[#7b8299]">
               이메일이 오지 않으면 스팸함을 확인해 주세요.
             </p>
+            {(conversionResume||compatibilityResume)?<><ConversionAuthContext returnTo={safeReturnTo}/><Link href={safeReturnTo} className="mt-4 block rounded-xl bg-[#704ad0] px-4 py-3 font-bold text-white">이메일 인증 완료했어요</Link>{!conversionRecoverySaved?<p className="mt-2 text-xs text-[#626b85]">사주를 입력한 브라우저에서 계속해 주세요.</p>:null}</>:null}
           </section>
         </div>
       </main>
@@ -156,6 +165,7 @@ function SignupPageContent() {
           계정을 만들어 주세요.
         </p>
 
+        <ConversionAuthContext returnTo={safeReturnTo}/>
         <section className="mt-8 overflow-hidden rounded-[2rem] border border-[#dfe3ef] bg-white shadow-[0_20px_55px_rgba(32,38,72,0.08)]"><div className="bg-[linear-gradient(135deg,#0a1128,#15183a_58%,#241b43)] px-7 py-6 text-white"><p className="text-xs font-black tracking-[0.14em] text-[#aa9cff]">운보다 계정</p><p className="mt-2 text-sm leading-6 text-[#b7bdd1]">분석과 구매 기록을 안전하게 이어서 관리해요.</p></div><div className="p-7 sm:p-9">
           <form className="space-y-6" onSubmit={(e) => { e.preventDefault(); void handleSignup(); }}>
             <div>
@@ -226,10 +236,11 @@ function SignupPageContent() {
                   onChange={(e) => setTermsAccepted(e.target.checked)}
                   className="mt-1 h-5 w-5 shrink-0 accent-[#6f5ce7] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6f5ce7]"
                 />
-                <span><Link href="/terms" className="font-semibold text-[#11162d] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6f5ce7]">이용약관</Link>에 동의합니다.</span>
+                <span><Link href="/terms" className="ub-action-card ub-action-card--inline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6f5ce7]">이용약관</Link>에 동의합니다.</span>
               </label>
             </fieldset>
 
+            {conversionResume?<label className="flex items-start gap-3 rounded-xl border p-4 text-sm leading-6 text-stone-700"><input type="checkbox" checked={conversionRecoveryConsent} onChange={e=>setConversionRecoveryConsent(e.target.checked)} className="mt-1 h-5 w-5 shrink-0 accent-[#6f5ce7]"/><span>다른 기기에서 이어서 확인하기 (선택)<br/><span className="text-xs">선택한 상품과 입력한 사주를 구매를 이어가기 위해 임시 보관하는 데 동의합니다. 암호화하여 최대 1시간 동안 보관합니다. 최초 사주 등록 동의와는 별개입니다.</span></span></label>:null}
             <AuthCaptcha onToken={setCaptchaToken} resetSignal={captchaResetSignal} />
 
             {errorMessage && (
@@ -254,7 +265,7 @@ function SignupPageContent() {
 
             <Link
               href={`/auth/login?returnTo=${encodeURIComponent(safeReturnTo)}${isGuestOrigin ? `&origin=${encodeURIComponent(origin)}` : ""}`}
-              className="mt-3 inline-block text-sm font-bold text-[#11162d] underline"
+              className="ub-action-card mt-3 inline-block"
             >
               로그인하기
             </Link>

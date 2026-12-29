@@ -11,7 +11,7 @@ export default function ReportLibraryReturnLink({ placement }: { placement: "top
       <nav aria-label="리포트 나가기" className="flex items-center">
         <Link
           href="/purchased-analyses"
-          className="inline-flex min-h-11 items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold text-slate-600 underline decoration-[#c4c9d9] underline-offset-4 transition hover:bg-white hover:text-[#5143b0] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6f5ce7]"
+          className="ub-action-card inline-flex min-h-11 items-center gap-2 rounded-xl px-3 py-2 transition hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6f5ce7]"
         >
           <span aria-hidden="true">←</span>
           구매 보관함으로 돌아가기

@@ -1,8 +1,9 @@
-import { NextResponse } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
+import { getCustomerContinuation } from "@/app/lib/customerEntry/returnTo";
 import { getCurrentUser } from "@/app/lib/supabase/auth";
 import { createClient as createServerClient } from "@/app/lib/supabase/server";
 
-export async function POST() {
+export async function POST(request:NextRequest) {
   const user = await getCurrentUser();
   if (!user) {
     return NextResponse.json({ error: "로그인이 필요합니다." }, { status: 401 });
@@ -20,9 +21,14 @@ export async function POST() {
       return NextResponse.json({ message: "이미 이메일 인증이 완료되었습니다." });
     }
 
+    const body=await request.json().catch(()=>null);
+    const continuation=getCustomerContinuation(body?.entryReturnTo);
+    const callback=new URL("/auth/callback",request.nextUrl.origin);
+    if(continuation) callback.searchParams.set("returnTo",continuation);
     const { error: resendError } = await supabase.auth.resend({
       type: "signup",
       email: data.user.email,
+      ...(continuation?{options:{emailRedirectTo:callback.toString()}}:{}),
     });
 
     if (resendError) {

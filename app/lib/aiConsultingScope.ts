@@ -25,6 +25,7 @@ export type AiConsultingScopeTier =
   | "NONE";
 
 export type AiConsultingScopeReason =
+  | "within_general_scope"
   | "within_topic_scope"
   | "within_topic_bridge_scope"
   | "within_continuation_scope"
@@ -75,6 +76,7 @@ const PERIOD_ANCHOR_RULES: Record<string, PeriodAnchorRule> = {
     own: [/올해/u, /금년/u, /이번\s*해/u, /현재\s*연도/u],
     conflicting: [/이번\s*달/u, /다음\s*달/u, /내년/u, /다음\s*해/u, /향후\s*3년/u, /앞으로\s*3년/u, /평생/u, /생애/u, /대운/u],
   },
+  "new-year-fortune": { own: [/신년/u, /새해/u, /\d{1,2}\s*월/u], conflicting: [/평생/u, /생애/u, /향후\s*3년/u, /앞으로\s*3년/u], comparison: [/올해/u, /내년/u] },
   "annual-next": {
     own: [/내년/u, /다음\s*해/u, /다음\s*연도/u],
     conflicting: [/이번\s*달/u, /다음\s*달/u, /올해/u, /금년/u, /향후\s*3년/u, /앞으로\s*3년/u, /평생/u, /생애/u, /대운/u],
@@ -457,6 +459,16 @@ function evaluatePeriod(
     ],
     userMessage: "",
   });
+}
+
+/** General chat has no commercial topic filter; safety and length checks remain. */
+export function evaluateGeneralAiConsultingScope(questionInput: string): AiConsultingScopeResult {
+  const question = normalize(questionInput);
+  const productId = "ai-consulting-general";
+  if (question.length < 2) return result({ decision: "CLARIFY", reason: "question_too_short", productId, kind: "none", normalizedQuestion: question, answerGuardrails: [], userMessage: "질문을 조금 더 구체적으로 적어 주세요." });
+  if (question.length > AI_CONSULTING_QUESTION_MAX_CHARS) return result({ decision: "DENY", reason: "question_too_long", productId, kind: "none", normalizedQuestion: question, answerGuardrails: [], userMessage: "질문은 300자 이내로 적어 주세요." });
+  if (includesOneOf(question, SAFETY_PATTERNS)) return safetyRedirect(productId, "none", question);
+  return result({ decision: "ALLOW", reason: "within_general_scope", productId, kind: "none", normalizedQuestion: question, answerGuardrails: [], userMessage: "" });
 }
 
 export function evaluateAiConsultingScope(input: {

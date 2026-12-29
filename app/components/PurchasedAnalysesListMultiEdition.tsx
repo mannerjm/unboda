@@ -276,7 +276,7 @@ export default function PurchasedAnalysesList({
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600" aria-live="polite">
               <span>검색 결과 {libraryPage.total}개 · {libraryPage.from}~{libraryPage.to}개 표시</span>
               {(libraryPage.filters.query || libraryPage.filters.kind !== "all" || libraryPage.filters.order !== "newest") ? (
-                <Link href="/purchased-analyses" className="font-bold text-[#5e4bd1] underline underline-offset-4">검색·필터 초기화</Link>
+                <Link href="/purchased-analyses" className="ub-action-card ub-action-card--compact">검색·필터 초기화</Link>
               ) : null}
             </div>
           </div>
@@ -287,7 +287,7 @@ export default function PurchasedAnalysesList({
             <div className="rounded-[1.5rem] border border-[#dce1ef] bg-white px-5 py-10 text-center">
               <p className="font-bold text-[#11162d]">검색 조건에 맞는 리포트가 없습니다.</p>
               <p className="mt-2 text-sm text-slate-600">검색어 또는 분석 종류를 변경해 주세요.</p>
-              <Link href="/purchased-analyses" className="mt-4 inline-flex text-sm font-bold text-[#5e4bd1] underline underline-offset-4">전체 보관함 다시 보기</Link>
+              <Link href="/purchased-analyses" className="ub-action-card mt-4 inline-flex">전체 보관함 다시 보기</Link>
             </div>
           ) : visibleGroups.map((group) => {
             const specialProduct = getSpecialAnalysisProduct(group.productId);

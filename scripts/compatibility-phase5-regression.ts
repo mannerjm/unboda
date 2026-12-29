@@ -60,15 +60,18 @@ for (const [name, source] of phase5Surfaces) {
 }
 
 for (const [name, source] of [
-  ["special entry", specialEntry],
   ["compatibility entry", compatibilityEntry],
   ["pair page", pairPage],
   ["family page", familyPage],
   ["family input page", familyInputPage],
 ] as const) {
-  assert(source.includes('bg-[#f5f7fc]'), `${name} must use the cool service canvas`);
+  assert(name === "compatibility entry"
+    ? source.includes("bg-[linear-gradient(180deg,#fbf7ff_0%,#f2eaff_100%)]")
+    : source.includes('bg-[#f5f7fc]'),
+    `${name} must retain its approved brand canvas`);
 }
 
+assert(specialEntry.includes('redirect("/special-analysis/compatibility")'), "professional entry must skip redundant intro and open public compatibility catalog");
 assert(compatibilityEntry.includes("연인·배우자 궁합") && compatibilityEntry.includes("가족 궁합"), "compatibility entry must keep both relationship worlds");
 assert(compatibilityEntry.includes("COMPATIBILITY_ROMANTIC_PRODUCT.amount") && compatibilityEntry.includes("COMPATIBILITY_FAMILY_PARENT_CHILD_PRODUCT.amount"), "compatibility entry must keep registry pricing");
 assert(romanticPage.includes("PairCompatibilityPage") && romanticPage.includes("COMPATIBILITY_ROMANTIC_PRODUCT_ID"), "romantic route must bind the romantic product to the shared pair page");
@@ -101,8 +104,8 @@ for (const marker of [
   );
 }
 assert(reportPreview.includes("리포트 구성 미리보기"), "all compatibility purchases must keep the report structure preview");
-assert(reportPreview.includes("실제 분석 결과를 미리 보여주는 화면이 아니라"), "preview must not masquerade as an actual report");
-assert(reportPreview.includes("단순 점수 대신 관계의 맥락을 나눠 설명"), "preview must retain relationship-context framing");
+assert(reportPreview.includes("실제 개인별 결과를 미리 보여주는 화면은 아닙니다.") && !reportPreview.includes("실제 분석 결과를 미리 보여주는 화면이 아니라"), "preview must retain the non-result disclosure without the removed duplicate");
+assert(reportPreview.includes("관계별로 더 깊게 보는 영역") && reportPreview.includes("config.directionDescription") && !reportPreview.includes("단순 점수 대신 관계의 맥락을 나눠 설명"), "preview must retain relationship-context framing without the removed duplicate");
 
 for (const product of [
   COMPATIBILITY_ROMANTIC_PRODUCT,
@@ -110,7 +113,7 @@ for (const product of [
   COMPATIBILITY_FAMILY_SIBLING_PRODUCT,
   COMPATIBILITY_FAMILY_OTHER_PRODUCT,
 ]) {
-  assert(product.amount === 19_900, `${product.id} price must stay 19,900 KRW`);
+  assert(product.amount === 12_900 && product.previousAmount === 19_900, `${product.id} price must be 12,900 KRW`);
 }
 assert(COMPATIBILITY_ROMANTIC_PRODUCT_ID === "compatibility-romantic", "romantic product id changed");
 assert(COMPATIBILITY_FAMILY_PARENT_CHILD_PRODUCT_ID === "compatibility-family-parent-child", "parent-child product id changed");

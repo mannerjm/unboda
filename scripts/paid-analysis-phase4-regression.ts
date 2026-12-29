@@ -42,7 +42,7 @@ assert(detail.includes("3. 구매한 분석에 보관"), "premium detail must ex
 assert(detail.includes("구매 전 확인"), "premium detail must surface a pre-checkout confirmation block");
 assert(detail.includes("이 분석이 필요한 경우") && detail.includes("이 분석을 보고 나면"), "premium detail must lead with customer need and concrete outcomes");
 assert(detail.includes("리포트에서 끝나지 않습니다"), "premium detail must explain that a purchase continues beyond the report");
-assert(detail.includes("AI 상담에서 이 주제를 이어서 물어볼 수 있습니다."), "premium detail must explain the real post-report AI consultation value");
+assert(detail.includes("상담에서 이 주제를 이어서 물어볼 수 있습니다."), "premium detail must explain the real post-report AI consultation value");
 assert(detail.includes('not_purchased: "이 질문 더 깊게 보기"'), "first-purchase CTA must continue the question-first journey");
 assert(!detail.includes("본인·성인 인증"), "generic product detail must not claim every purchase requires adult verification");
 assert(detail.includes("결제가 승인되면 개인화 분석 생성이 바로 시작됩니다."), "premium detail must explain immediate generation before checkout");
@@ -58,13 +58,15 @@ assert(detail.includes("saveAnalysisAction(product.id)"), "premium detail must p
 assert(detail.includes("getProductPricing(productId)"), "premium detail must preserve configured pricing lookup");
 assert(accessPanel.includes("getCurrentEditionEntitlementForProfile"), "detail access must remain edition/profile scoped");
 assert(accessPanel.includes("getPaidReport"), "detail access must keep authoritative report-state lookup");
-assert(accessPanel.includes('<PremiumProductDetail product={product} state={state} profileId={profileId} isSaved={isSaved} />'), "detail access must keep the existing shared-detail contract");
+assert(accessPanel.includes('<PremiumProductDetail publicConversionDesign standaloneHeading product={product} state={state} conversionPreviewHref={conversionPreviewHref} profileId={profileId} isSaved={isSaved} newYearCheckoutAllowed={canonicalProductId === "new-year-fortune" && isNewYearCheckoutAllowed(user?.id)} newYearYear={newYearYear} />'), "detail access must keep the existing shared-detail contract and pass the server seasonal year");
+assert(accessPanel.includes('state === "not_purchased" && user ? await getPublicConversionMemberPreviewHref(user.id,canonicalProductId,profileId) : undefined'), "conversion preview must not replace purchased report access and must preserve the explicit profile boundary");
 
 assert(catalog.includes("PremiumProductDetail"), "deep-analysis discovery must keep using the shared premium detail");
-assert(recommendations.includes('import PremiumReportValuePreview from "@/app/components/PremiumReportValuePreview"'), "recommendation detail must reuse the shared report preview");
-assert(recommendations.includes('state === "not_purchased" ? <PremiumReportValuePreview product={product} /> : null'), "recommendation detail must show the report preview before purchase");
-assert(recommendations.includes("지금 가장 먼저 볼 질문") && recommendations.includes("다른 방향으로 궁금하다면"), "recommendations must visually prioritize one primary question over two alternatives without changing ranking");
-assert(recommendations.includes("이 질문을 구매하면") && recommendations.includes("AI 상담에서 이 주제를 이어서 물어볼 수 있습니다."), "recommendation detail must explain report storage and continuing AI consultation value");
+assert(recommendations.includes("/paid-analysis/") && recommendations.includes("href={href}") && !recommendations.includes("PremiumReportValuePreview") && !recommendations.includes("RecommendationDetail"), "recommendation cards must link straight to shared product detail rather than duplicate it");
+assert(recommendations.includes("가장 먼저 추천해요") && recommendations.includes("함께 살펴볼 분석")
+  && recommendations.includes("validRecommendations.map((entry, index)") && recommendations.includes("primary={index === 0}"),
+  "recommendations must retain first-rank emphasis within equal-size cards without changing ranking");
+assert(detail.includes("PremiumReportValuePreview") && detail.includes("상담에서 이 주제를 이어서 물어볼 수 있습니다."), "standalone detail retains report preview, storage and AI consultation value");
 assert(catalog.includes('bg-[#f7f8fc]'), "selected catalog detail must sit on the cool Phase 4 surface");
 
 assert(checkoutPage.includes('bg-[#f5f7fc]'), "checkout must keep the cool canvas");

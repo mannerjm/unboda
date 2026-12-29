@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { getCustomerContinuation, buildCustomerAccountHref, getConversionNiceContinuation, getPublicConversionNiceContinuation } from "@/app/lib/customerEntry/returnTo";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { AccountLifecycleStatus, PaidEligibilityStatus } from "@/app/lib/accounts/server";
@@ -58,6 +59,7 @@ function AccountPageFrame({ children }: { children: ReactNode }) {
 
 export default function AccountPage() {
   const router = useRouter();
+  const [entryReturnTo,setEntryReturnTo]=useState<string|null>(null);
   const [data, setData] = useState<AccountStatusResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [fetchError, setFetchError] = useState<string | null>(null);
@@ -88,7 +90,8 @@ export default function AccountPage() {
     try {
       const res = await fetch("/api/account/status");
       if (res.status === 401) {
-        router.push("/auth/login?returnTo=/account");
+        const destination=getCustomerContinuation(new URLSearchParams(window.location.search).get("entryReturnTo"));
+        router.push(destination?"/auth/login?returnTo="+encodeURIComponent(buildCustomerAccountHref(destination)):"/auth/login?returnTo=/account");
         return;
       }
       if (!res.ok) {
@@ -104,6 +107,7 @@ export default function AccountPage() {
   }
 
   useEffect(() => {
+    setEntryReturnTo(getCustomerContinuation(new URLSearchParams(window.location.search).get("entryReturnTo")));
     void loadAccountStatus();
   }, []);
 
@@ -111,7 +115,7 @@ export default function AccountPage() {
     setResendSubmitting(true);
     setResendMessage(null);
     try {
-      const res = await fetch("/api/account/resend-verification", { method: "POST" });
+      const res = await fetch("/api/account/resend-verification", { method: "POST", ...(entryReturnTo?{headers:{"Content-Type":"application/json"},body:JSON.stringify({entryReturnTo})}:{}) });
       const json = await res.json();
       if (!res.ok) {
         setResendMessage({ type: "error", text: json.error || "발송 실패" });
@@ -237,6 +241,7 @@ export default function AccountPage() {
   return (
     <AccountPageFrame>
         <Link href="/mypage" className="text-sm font-semibold text-slate-600">마이페이지로 돌아가기</Link>
+        {entryReturnTo?<section className="mt-5 rounded-2xl border border-[#d8d3ff] bg-white p-4 text-sm"><p>인증을 마치면 선택한 서비스로 돌아가 다시 확인해 주세요.</p><Link href={entryReturnTo} className="mt-3 inline-flex rounded-xl bg-[#6f5ce7] px-4 py-3 font-bold text-white">선택한 서비스로 돌아가기</Link></section>:null}
         <p className="mt-10 text-xs font-semibold tracking-[0.25em] text-slate-500">ACCOUNT</p>
         <h1 className="mt-3 text-3xl font-bold">계정 정보</h1>
 
@@ -245,12 +250,12 @@ export default function AccountPage() {
           <h2 id="account-status-heading" className="mt-2 text-xl font-bold text-slate-900">계정 상태</h2>
           {/* 로그인 이메일 & 이메일 변경 */}
           <div className="mt-6">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-xs font-semibold text-slate-500">로그인 이메일</p>
               <button
                 type="button"
                 onClick={() => { setShowEmailChange(!showEmailChange); setEmailMessage(null); }}
-                className="text-xs font-semibold text-slate-600 hover:text-slate-900 underline"
+                className="ub-action-card ub-action-card--compact"
               >
                 {showEmailChange ? "취소" : "이메일 변경"}
               </button>
@@ -324,6 +329,7 @@ export default function AccountPage() {
               accountStatus={account.status}
               emailVerified={emailVerified}
               eligibilityStatus={account.paidEligibilityStatus}
+              conversionReturnTo={getConversionNiceContinuation(entryReturnTo)?.path??getPublicConversionNiceContinuation(entryReturnTo)?.path}
             />
           </div>
 
@@ -335,12 +341,12 @@ export default function AccountPage() {
 
           {/* 비밀번호 변경 */}
           <div className="border-t border-slate-100 pt-5">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-sm text-slate-600">비밀번호 변경</span>
               <button
                 type="button"
                 onClick={() => { setShowPasswordChange(!showPasswordChange); setPasswordMessage(null); }}
-                className="text-xs font-semibold text-slate-600 hover:text-slate-900 underline"
+                className="ub-action-card ub-action-card--compact"
               >
                 {showPasswordChange ? "닫기" : "비밀번호 변경하기"}
               </button>
@@ -389,7 +395,7 @@ export default function AccountPage() {
               </form>
             ) : (
               <div className="mt-2 text-right">
-                <Link href="/auth/forgot-password?returnTo=/account" className="text-xs text-slate-500 hover:underline">
+                <Link href="/auth/forgot-password?returnTo=/account" className="ub-action-card ub-action-card--compact">
                   비밀번호가 기억나지 않으신가요? (재설정 이메일 보내기)
                 </Link>
               </div>
@@ -404,7 +410,7 @@ export default function AccountPage() {
                   <button
                     type="button"
                     onClick={() => setShowClosureConfirm(true)}
-                    className="text-xs font-semibold text-red-600 hover:underline"
+                    className="ub-action-card ub-action-card--danger"
                   >
                     회원탈퇴 요청하기
                   </button>

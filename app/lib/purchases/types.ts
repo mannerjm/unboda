@@ -10,6 +10,8 @@ export type OrderRecord = {
   amount: number;
   status: PaymentStatus;
   paymentProvider: string | null;
+  /** Immutable TEST merchant fingerprint for the new conversion pilot only. */
+  conversionTestRouteFingerprint?: string;
   transactionId: string | null;
   createdAt: string;
   paidAt: string | null;

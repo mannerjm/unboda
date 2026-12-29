@@ -41,7 +41,7 @@ export default async function MyUnbodaPage() {
     <AppShell>
       <main className="min-h-screen bg-[#f5f7fc] px-5 py-8 text-[#11162d] sm:px-8 sm:py-10">
         <div className="mx-auto w-full max-w-5xl">
-          <Link href="/mypage" className="text-sm font-semibold text-slate-600 underline underline-offset-4">← 마이페이지</Link>
+          <Link href="/mypage" className="ub-action-card">← 마이페이지</Link>
 
           <header className="mt-5 overflow-hidden rounded-[2rem] border border-[#d8d3ff] bg-[radial-gradient(circle_at_82%_20%,rgba(113,89,233,0.12),transparent_30%),linear-gradient(145deg,#ffffff_0%,#f5f3ff_100%)] p-6 shadow-sm sm:p-8">
             <p className="text-xs font-black tracking-[0.16em] text-[#6f5ce7]">MY UNBODA</p>
@@ -78,7 +78,7 @@ export default async function MyUnbodaPage() {
                 <h2 className="mt-2 text-xl font-black">지금 기억하고 있는 내 상황</h2>
                 <p className="mt-2 text-sm leading-6 text-slate-600">내가 직접 허용해 저장한 현재 내용만 다음 상담에서 사용자 사실로 참고합니다.</p>
               </div>
-              <Link href="/ai-consulting" className="text-sm font-bold text-[#5e4bd1] underline underline-offset-4">상담에서 관리하기 →</Link>
+              <Link href="/ai-consulting" className="ub-action-card ub-action-card--compact">상담에서 관리하기 →</Link>
             </div>
             {journey.currentMemories.length === 0 ? (
               <div className="mt-4 rounded-2xl bg-[#f7f8fc] px-4 py-5 text-sm leading-6 text-slate-600">
@@ -118,7 +118,7 @@ export default async function MyUnbodaPage() {
                     </div>
                     <h3 className="mt-3 text-base font-bold text-slate-900">{item.title}</h3>
                     <p className="mt-1 whitespace-pre-wrap text-sm leading-6 text-slate-700">{item.description}</p>
-                    {item.href ? <Link href={item.href} className="mt-3 inline-flex text-xs font-bold text-[#5e4bd1] underline underline-offset-4">관련 기록 보기 →</Link> : null}
+                    {item.href ? <Link href={item.href} className="ub-action-card ub-action-card--compact mt-3 inline-flex">관련 기록 보기 →</Link> : null}
                   </article>
                 ))}
               </div>

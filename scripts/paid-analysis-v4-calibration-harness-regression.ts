@@ -58,7 +58,7 @@ assert(runtimeSource.includes('environment[PAID_ANALYSIS_V4_RUNTIME_FLAG] === "t
 assert(runtimeSource.includes("return generatePaidAnalysisDetailV2(input, telemetryContext);"), "runtime must preserve the V3 fallback");
 assert(runtimeSource.includes("return generatePaidAnalysisDetailV4ForPaidReport(input, telemetryContext);"), "runtime must have one guarded V4 entry point");
 assert(paidReportSource.includes("StoredPaidAnalysisDetail"), "paid report persistence must preserve both V3 and V4 stored shapes");
-assert(pricingSource.includes("amount: 9900"), "production price must remain 9,900 KRW");
+assert(pricingSource.includes("CORE: 9900") && pricingSource.includes("CORE: 6900"), "previous and current core prices must stay explicit");
 assert(getCalibrationInput("career-job-change").productId === "career-job-change", "synthetic input must resolve product");
 
 for (const args of [

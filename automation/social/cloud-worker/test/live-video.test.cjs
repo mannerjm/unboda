@@ -3,7 +3,11 @@ const test=require("node:test"),assert=require("node:assert/strict");
 const {createHash}=require("node:crypto");
 const {nextSlotFromCron,loadReleaseVideo}=require("../lib/release-video.cjs");
 const {makeVideoClaim,makeSourceClaim}=require("../lib/video-claim.cjs");
-const {runVideoPublishCron,enabledNetworks,postBody,channelCaption,videoTitle}=require("../lib/video-publisher.cjs");
+const {runVideoPublishCron:runWithClaims,enabledNetworks,postBody,channelCaption,videoTitle}=require("../lib/video-publisher.cjs");
+// Most independent fixtures model a fresh source; dedicated replay tests below
+// exercise the same durable source claim across invocations.
+const runVideoPublishCron=options=>runWithClaims({
+ reserveSource:async()=>({state:"FIRST_ORIGINAL_CLAIM_GRANTED"}),...options});
 const now=Date.parse("2026-10-28T23:45:00+09:00");
 const slot=nextSlotFromCron(now);
 const goodMp4=Buffer.alloc(1800);goodMp4.write("ftyp",4);
@@ -37,7 +41,7 @@ const env={SOCIAL_PUBLISH_ENABLED:"true",SOCIAL_PAID_GENERATION_ENABLED:"false",
  METRICOOL_USER_ID:"5729495",METRICOOL_BLOG_ID:"7377653",
  METRICOOL_API_TOKEN:"SIMULATED_ADVANCED_METRICOOL_TOKEN_SAFE_123456789"};
 const seen={calls:[],posts:0};
-function fetcherFactory({badSha=false,preExisting=false,noMediaId=false,badPost=false,normalizedUrl=false}={}){
+function fetcherFactory({badSha=false,preExisting=false,noMediaId=false,badPost=false,normalizedUrl=false,wrongMedia=false,wrongPostId=false,unexpectedStatus=false}={}){
  const calls=[];
  const fetcher=async(url,opts)=>{
   const u=new URL(url);calls.push({url,method:opts.method});
@@ -70,8 +74,8 @@ function fetcherFactory({badSha=false,preExisting=false,noMediaId=false,badPost=
    return reply({id:234567});
   }
   if(u.pathname==="/api/v2/scheduler/posts/234567"&&opts.method==="GET")
-   return reply({id:234567,media:badPost?[]:["https://static.metricool.com/planner/video.mp4"],
-    providers:[{network:"instagram",status:"PENDING"}],
+   return reply({id:wrongPostId?234568:234567,media:badPost?[]:wrongMedia?["https://static.metricool.com/planner/unrelated.mp4"]:normalizedUrl?["https://static.metricool.com/planner/normalized-video.mp4"]:[{mediaId:"metricool-ready-video-123"}],
+    providers:[{network:"instagram",status:unexpectedStatus?"PUBLISHED":"PENDING"}],
     publicationDate:{dateTime:slot.slotKst}});
   if(u.pathname==="/api/v2/scheduler/posts/234567"&&opts.method==="DELETE")return reply({});
   throw Error("Unexpected simulated fetch "+u.href);
@@ -153,7 +157,7 @@ test("non-Metricool plain response without media reference must never POST",asyn
  const result=await runVideoPublishCron({now,fetcher:m.fetcher,env,
   reserveSlot:async()=>{claims++;return {state:"FIRST_ATOMIC_CLAIM_GRANTED"}}});
  assert.equal(result.http,207);
- assert.equal(claims,0);
+ assert.equal(claims,1);
  assert.equal(m.calls.filter(x=>x.method==="POST").length,0);
 });
 test("existing video time never POSTS or claims again",async()=>{
@@ -167,7 +171,7 @@ test("normalized mediaId missing cannot create text-only post",async()=>{
  const m=fetcherFactory({noMediaId:true});let claims=0;
  const r=await runVideoPublishCron({now,fetcher:m.fetcher,env,
   reserveSlot:async()=>{claims++;return {state:"FIRST_ATOMIC_CLAIM_GRANTED"}}});
- assert.equal(r.http,207);assert.equal(claims,0);
+ assert.equal(r.http,207);assert.equal(claims,1);
  assert.equal(m.calls.filter(x=>x.method==="POST").length,0);
 });
 test("bad post GET with no MP4 deletes ONLY newly created id",async()=>{
@@ -372,4 +376,83 @@ test("four content formats use distinct direct-link campaign IDs for Facebook an
   assert(channelCaption(network,video).includes("saju_video_self_understanding_legacy_lifestyle"));
  }
  assert.throws(()=>channelCaption("facebook",{...video,editorialFormat:"unsafe format"}),/UNREVIEWED_SOCIAL_CONTENT_FORMAT/);
+});
+
+test("concurrent same-slot requests normalize and POST at most once",async()=>{
+ const m=fetcherFactory();let claimed=false;
+ const reserveSlot=async()=>{if(claimed)return {state:"PREVIOUS_OR_UNCERTAIN_ATOMIC_CLAIM_NO_RETRY"};claimed=true;return {state:"FIRST_ATOMIC_CLAIM_GRANTED"}};
+ const results=await Promise.all([1,2].map(()=>runVideoPublishCron({now,fetcher:m.fetcher,env,reserveSlot})));
+ assert.equal(results.filter(r=>r.body.scheduledCount===1).length,1);
+ assert.equal(m.calls.filter(x=>new URL(x.url).pathname==="/api/actions/normalize/image/url").length,1);
+ assert.equal(m.calls.filter(x=>x.method==="POST").length,1);
+});
+test("an uncertain normalization cannot be retried automatically",async()=>{
+ const m=fetcherFactory({noMediaId:true});let claimed=false;
+ const reserveSlot=async()=>{if(claimed)return {state:"PREVIOUS_OR_UNCERTAIN_ATOMIC_CLAIM_NO_RETRY"};claimed=true;return {state:"FIRST_ATOMIC_CLAIM_GRANTED"}};
+ const first=await runVideoPublishCron({now,fetcher:m.fetcher,env,reserveSlot});
+ const again=await runVideoPublishCron({now,fetcher:m.fetcher,env,reserveSlot});
+ assert.equal(first.http,207);assert.equal(again.http,207);
+ assert.equal(first.body.providerResults[0].doNotBlindlyRetry,true);
+ assert.equal(m.calls.filter(x=>new URL(x.url).pathname==="/api/actions/normalize/image/url").length,1);
+ assert.equal(m.calls.filter(x=>x.method==="POST").length,0);
+});
+test("a different MP4 is not success even with a pending post",async()=>{
+ const m=fetcherFactory({wrongMedia:true,normalizedUrl:true});
+ const r=await runVideoPublishCron({now,fetcher:m.fetcher,env,reserveSlot:async()=>({state:"FIRST_ATOMIC_CLAIM_GRANTED"})});
+ assert.equal(r.http,207);assert.equal(r.body.scheduledCount,0);
+ assert.equal(m.calls.filter(x=>x.method==="DELETE").length,1);
+});
+test("wrong post identity or unknown provider state must never delete",async()=>{
+ for(const flags of [{wrongPostId:true},{unexpectedStatus:true}]){
+  const m=fetcherFactory(flags);
+  const r=await runVideoPublishCron({now,fetcher:m.fetcher,env,reserveSlot:async()=>({state:"FIRST_ATOMIC_CLAIM_GRANTED"})});
+  assert.equal(r.http,207);assert.equal(r.body.scheduledCount,0);
+  assert.equal(m.calls.filter(x=>x.method==="DELETE").length,0);
+ }
+});
+
+test("fixed Instagram refuses to run without a durable original claim",async()=>{
+ const m=fetcherFactory();
+ const r=await runWithClaims({now,fetcher:m.fetcher,env,reserveSlot:async()=>({state:"FIRST_ATOMIC_CLAIM_GRANTED"})});
+ assert.equal(r.http,503);assert.equal(r.body.reason,"VIDEO_ORIGINAL_AND_SLOT_CLAIMS_NOT_CONNECTED");
+ assert.equal(m.calls.length,0);
+});
+test("fixed Instagram cannot use an original already reserved for another slot",async()=>{
+ const m=fetcherFactory();let sourceClaims=0,slotClaims=0;
+ const reserveSource=async args=>{
+  assert.equal(args.sourceSha256,sha);sourceClaims++;
+  return {state:"ORIGINAL_USED_OR_CLAIM_UNCERTAIN_NO_RETRY"};
+ };
+ const r=await runWithClaims({now,fetcher:m.fetcher,env,reserveSource,reserveSlot:async()=>{slotClaims++;return {state:"FIRST_ATOMIC_CLAIM_GRANTED"}}});
+ assert.equal(r.http,503);assert.equal(r.body.reason,"ORIGINAL_USED_OR_CLAIM_UNCERTAIN_NO_REPOST");
+ assert.equal(sourceClaims,1);assert.equal(slotClaims,0);
+ assert.equal(m.calls.filter(x=>new URL(x.url).pathname==="/api/actions/normalize/image/url").length,0);
+ assert.equal(m.calls.filter(x=>x.method==="POST").length,0);
+});
+
+
+test("everyday teacher preview preserves copy, blocks ads, jargon and any live scheduling",()=>{
+ const {previewTeacherEverydayCaption}=require("../lib/video-publisher.cjs");
+ const v={editorialFormat:"teacher_everyday",reviewOnly:true,publicationAllowed:false,dmAllowed:false,category:"money",commentKeyword:"돈",title:"돈 잘 벌어도 왜 안 모일까?",narration:["돈 잘 벌어도 왜 안 모일까?","돈이 생기면 더 벌 기회부터 찾는 사람이 있어요.","반대로 월급날 저축부터 떼어 놓는 사람도 있죠. 쓰는 순서가 다른 거예요.","나는 어느 쪽일까요? 내 돈 관리 방식이 궁금하면 댓글에 '돈' 남겨 주세요."]};
+ const p=previewTeacherEverydayCaption(v);assert.equal(p.text,v.narration.join("\n\n")+"\n\nAI 생성 영상");assert.equal(p.publicationAllowed,false);assert.equal(p.dmAllowed,false);
+ for(const bad of [{...v,publicationAllowed:true},{...v,dmAllowed:true},{...v,commentKeyword:"재물운"},{...v,narration:[...v.narration.slice(0,3),"운보다 무료 사주 댓글에 '돈' 남겨 주세요."]}])assert.throws(()=>previewTeacherEverydayCaption(bad),/TEACHER_COPY_REVIEW_BLOCKED/);
+ assert.throws(()=>channelCaption("instagram",v),/TEACHER_PRIVATE_SOURCE_NOT_RELEASED/);
+ assert.throws(()=>postBody("instagram","fixture-media",{...v,slot}),/TEACHER_PRIVATE_SOURCE_NOT_RELEASED/);
+});
+
+test("V3 reuses global source hash claim, no duplicate across slots or legacy source tags",async()=>{
+ const records=new Map();let writes=0;
+ const put=async(path,body,opts)=>{assert.equal(opts.allowOverwrite,false);if(records.has(path))throw Error("exists");records.set(path,JSON.parse(body));writes++;return {pathname:path,url:"https://fixture.example/"+path}};
+ const token="FIXTURE_ONLY_BLOB_TOKEN_0123456789";
+ const reserveSource=makeSourceClaim({put,token}),reserveSlot=makeVideoClaim({put,token});
+ const v3={brandId:"7377653",sourceTag:"teacher-v3-01",sourceSha256:"b2c75f4c1aeae6250c3d0452705bd011d8e2191fa757761b489174566c1f0329",slotUtc:"2026-12-12T03:00:00.000Z"};
+ assert.equal((await reserveSource({...v3,sourceSha256:"a".repeat(64)})).state,"INVALID_DURABLE_SOURCE_CLAIM");
+ assert.equal((await reserveSlot({...v3,network:"facebook"})).state,"INVALID_DURABLE_CLAIM");
+ const first=await reserveSource(v3);assert.equal(first.state,"FIRST_ORIGINAL_CLAIM_GRANTED");
+ assert.equal(first.pathname,"unboda-social/source-claims/"+v3.sourceSha256+".json");
+ assert.equal((await reserveSource({...v3,slotUtc:"2026-12-13T03:00:00.000Z"})).state,"ORIGINAL_USED_OR_CLAIM_UNCERTAIN_NO_RETRY");
+ assert.equal((await reserveSource({...v3,sourceTag:"unboda-saju-shorts-20261212"})).state,"ORIGINAL_USED_OR_CLAIM_UNCERTAIN_NO_RETRY");
+ assert.equal((await reserveSlot({...v3,network:"instagram"})).state,"FIRST_ATOMIC_CLAIM_GRANTED");
+ assert.equal((await reserveSlot({...v3,network:"instagram"})).state,"PREVIOUS_OR_UNCERTAIN_ATOMIC_CLAIM_NO_RETRY");
+ assert.equal(writes,2);
 });

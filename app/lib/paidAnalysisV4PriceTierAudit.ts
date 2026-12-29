@@ -30,7 +30,7 @@ export type PaidAnalysisV4PriceTierAuditReport = {
 const EXPECTED_FAMILY_COUNTS: Readonly<Record<PricingFamily, number>> = {
   CORE: 44,
   DEEP: 8,
-  LONG_RANGE: 4,
+  LONG_RANGE: 5,
   SIGNATURE: 1,
 };
 
@@ -124,8 +124,8 @@ export function auditPaidAnalysisV4PriceTiers(): PaidAnalysisV4PriceTierAuditRep
 
     pushIf(
       errors,
-      pricing.amount !== LAUNCH_V1_FAMILY_PRICES[pricing.family],
-      `${productId}: ${pricing.family} 가격이 Launch V1 기준과 다릅니다.`,
+      pricing.previousAmount !== LAUNCH_V1_FAMILY_PRICES[pricing.family] || pricing.amount > pricing.previousAmount || pricing.amount <= 0,
+      `${productId}: ${pricing.family} 기존 가격 기준 또는 현재 판매가가 올바르지 않습니다.`,
     );
 
     if (specialization.kind === "none") {
@@ -236,7 +236,7 @@ export function auditPaidAnalysisV4PriceTiers(): PaidAnalysisV4PriceTierAuditRep
     }
   }
 
-  pushIf(errors, products.length !== 57, `가격 단계 감사 대상은 정확히 57개여야 합니다. 현재 ${products.length}개입니다.`);
+  pushIf(errors, products.length !== 58, `가격 단계 감사 대상은 정확히 58개여야 합니다. 현재 ${products.length}개입니다.`);
 
   return {
     launchProductCount: launchIds.length,

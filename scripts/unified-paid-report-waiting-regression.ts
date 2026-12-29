@@ -30,10 +30,24 @@ assert(
   "ordinary and recommended premium purchases must open the exact-edition report, not the product description",
 );
 assert(
-  checkoutSuccess.includes("PaidReportPreparing")
-    && checkoutSuccess.includes('stage="confirming"')
-    && checkoutSuccess.includes('kind="generic"'),
-  "payment confirmation must use the same full-screen preparation visual instead of a separate white status page",
+  checkoutSuccess.includes("PaidReportPaymentConfirmation")
+    && checkoutSuccess.includes("카드 결제를 확인하고 있어요")
+    && checkoutSuccess.includes("카드 승인 내역과 주문 금액을 확인하고 있습니다.")
+    && checkoutSuccess.includes("리포트 준비 화면으로 자동 이동합니다.")
+    && checkoutSuccess.includes('<Suspense fallback={<PaidReportPaymentConfirmation />}>')
+    && checkoutSuccess.includes("errorMessage={errorMessage}")
+    && !checkoutSuccess.includes("PaidReportPreparing")
+    && !checkoutSuccess.includes('stage="confirming"'),
+  "paid checkout must show a distinct card-approval screen, not premature report-generation progress",
+);
+assert(
+  checkoutSuccess.includes('fetch(`/api/orders/${encodeURIComponent(orderId)}/confirm-payment`')
+    && checkoutSuccess.includes('method: "POST"')
+    && checkoutSuccess.includes('if (!response.ok)')
+    && checkoutSuccess.includes('const edition = payload?.purchase?.analysisEditionKey')
+    && checkoutSuccess.includes("router.replace(")
+    && checkoutSuccess.includes("결제 상태가 불확실하면 다시 결제하지 말고"),
+  "card confirmation must complete before navigating to the exact purchased report, with safe failure guidance",
 );
 for (const familyRoute of [
   "getCompatibilityPairReportPath(productId)",
@@ -91,6 +105,10 @@ for (const path of [
 }
 
 for (const copy of [
+  "운보다 맞춤 분석",
+  "나만의 리포트를 준비하고 있어요",
+  "결제가 완료되었습니다. 고객님의 사주를 바탕으로 맞춤 리포트를 작성하고 있어요.",
+  "맞춤 분석 진행",
   "예상 소요 시간: 약 30초~1분",
   "실제 생성 시간은 분석 내용과 시스템 상황에 따라 달라질 수 있습니다",
   "리포트 준비에 시간이 더 걸리고 있어요",
@@ -101,12 +119,42 @@ for (const copy of [
 ]) {
   assert(commonWaiting.includes(copy), `shared waiting UI must explain: ${copy}`);
 }
+assert(commonWaiting.includes('eyebrow="운보다 맞춤 분석"') && commonWaiting.includes('steps={["구매 정보 확인", "맞춤 분석 진행", "리포트 저장"]}'), "every paid report shares the same label and steps");
+assert(!/운보다 AI|심층분석 리포트|궁합 리포트를 준비|isCompatibility|isGeneric|kind ===/.test(commonWaiting), "no category-specific loading copy or branching");
+assert(commonWaiting.includes('stage === "confirming"') && commonWaiting.includes("결제를 안전하게 확인하고 있습니다") && commonWaiting.includes("다시 결제하지 말고"), "preserve truthful payment confirmation and failed recovery copy");
 assert(commonWaiting.includes("MysticLoadingScreen") && read("app/components/MysticLoadingScreen.tsx").includes("완료되면 결과 화면으로 자동 이동합니다"), "paid waiting must reuse the free-analysis loading animation and completion explanation");
 for (const state of ["none", "generating"] as const) {
   const href = getPremiumAnalysisHref("career", state, "00000000-0000-4000-8000-000000000001");
   assert(href?.startsWith("/paid-analysis/career/report?profileId=") === true, `${state} premium report must remain reopenable without new payment`);
 }
-assert(recommendation.includes("리포트 준비 화면 보기") && catalogDetail.includes("리포트 준비 화면 보기"), "recommendations and premium catalog must link pending purchases to waiting screen");
+assert(recommendation.includes("/paid-analysis/") && recommendation.includes("encodeURIComponent(profileId)") && catalogDetail.includes("리포트 준비 화면 보기"), "recommendations must reach profile-scoped detail, which retains pending report routing");
 assert(library.includes("리포트 준비 화면 보기") && library.includes("recentReportHref"), "purchase library must expose all pending exact-edition reports");
+
+
+// Contrast regression: the light shared loader must never reuse text-white
+// and low-contrast pale text from the former dark paid-waiting panel.
+const waitingVisual = read("app/components/MysticLoadingScreen.tsx");
+const guestFreeLoading = read("app/guest-loading/page.tsx");
+const memberFreeLoading = read("app/loading/page.tsx");
+assert(commonWaiting.includes("text-[#514064]") &&
+       commonWaiting.includes("font-bold text-[#31204d]") &&
+       commonWaiting.includes("border-[#e4d4f6] bg-[#f7f1ff]"),
+  "paid waiting duration, explanation and preservation notice must be readable on the pale background");
+assert(!commonWaiting.includes("text-[#d9ddef]") && !commonWaiting.includes('font-bold text-white'),
+  "do not restore the old near-invisible dark-theme paid waiting text");
+assert(commonWaiting.includes('href="/purchased-analyses"') &&
+       commonWaiting.includes("text-[#593194]") &&
+       commonWaiting.includes("min-h-11"),
+  "purchased-analysis recovery link must retain destination, contrast and tap target");
+assert(waitingVisual.includes("px-4 py-5 text-center sm:px-6 sm:py-8") &&
+       waitingVisual.includes("bg-white/85 px-5 py-6") &&
+       waitingVisual.includes("text-[#574270]"),
+  "shared loader must remain compact and readable on small desktop/mobile viewports");
+assert(guestFreeLoading.includes('fetch("/api/guest-free-analysis/generate"') &&
+       guestFreeLoading.includes('router.replace("/guest-result")') &&
+       guestFreeLoading.includes("<MysticLoadingScreen") &&
+       memberFreeLoading.includes('fetch("/api/analyze"') &&
+       memberFreeLoading.includes("<MysticLoadingScreen"),
+  "guest/member free loading routes must preserve generation and redirect behavior");
 
 console.log("unified-paid-report-waiting-regression: PASS");

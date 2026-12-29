@@ -10,6 +10,9 @@ import { createEvaluationContext, getKoreaEvaluationDate } from "@/app/lib/evalu
 import { listUserPaidAnalysisSummaries } from "@/app/lib/paidReports/server";
 import { createAdminClient } from "@/app/lib/supabase/admin";
 import HomeExperience from "@/app/components/HomeExperience";
+import {isStoreHomeEnabled} from "@/app/lib/customerEntry/storeHome";
+import {loadStorePersonalCard} from "@/app/lib/customerEntry/storePersonalizationServer";
+import type {StorePersonalCard} from "@/app/lib/customerEntry/storePersonalization";
 import { hasTodayUnbodaViewed } from "@/app/lib/analytics/customerJourney";
 import { buildPublicMetadata, DEFAULT_SITE_DESCRIPTION, DEFAULT_SITE_TITLE } from "@/app/lib/seo";
 
@@ -22,14 +25,14 @@ export const metadata = buildPublicMetadata({
 
 type HomeCustomerStage = "free_only" | "paid_preparing" | "paid_failed" | "paid_ready" | "consulting_active";
 
-type LandingState =
+type LandingState = (
   | { kind: "guest" }
   | { kind: "no_profiles" }
   | { kind: "needs_profile_selection" }
   | { kind: "analysis_ready"; profileId: string }
   | { kind: "analysis_in_progress"; profileId: string; profileLabel: string }
   | { kind: "analysis_stale"; profileId: string; profileLabel: string }
-  | { kind: "analysis_complete"; profileId: string; profileLabel: string; status: Extract<ProfileFreeAnalysisStatus, "completed" | "needs_retry">; customerStage: HomeCustomerStage; userId: string };
+  | { kind: "analysis_complete"; profileId: string; profileLabel: string; status: Extract<ProfileFreeAnalysisStatus, "completed" | "needs_retry">; customerStage: HomeCustomerStage; userId: string }) & {storePersonal?:StorePersonalCard};
 
 async function hasAiConsultingHistory(userId: string, profileId: string): Promise<boolean> {
   const { count, error } = await createAdminClient()
@@ -80,13 +83,20 @@ async function getLandingState(): Promise<LandingState> {
   const summaries = await listUserFreeAnalysisResults(user.id);
   const status = resolveProfileFreeAnalysisStatus(activeProfile, summaries, createEvaluationContext());
 
+  const storeKind=status==="completed"||status==="needs_retry"?"analysis_complete":status==="generating"?"analysis_in_progress":status==="stale"?"analysis_stale":"analysis_ready";
+  let storePersonal:StorePersonalCard|undefined;
+  if(isStoreHomeEnabled(process.env)){
+    const card=await loadStorePersonalCard(user.id,activeProfile,storeKind,status);
+    if(!card)return {kind:"needs_profile_selection"};
+    storePersonal=card;
+  }
   if (status === "completed" || status === "needs_retry") {
     const customerStage = await resolveCustomerStage(user.id, activeProfile.id);
-    return { kind: "analysis_complete", profileId: activeProfile.id, profileLabel: activeProfile.label, status, customerStage, userId: user.id };
+    return { kind: "analysis_complete", profileId: activeProfile.id, profileLabel: activeProfile.label, status, customerStage, userId: user.id, ...(storePersonal?{storePersonal}:{}) };
   }
-  if (status === "generating") return { kind: "analysis_in_progress", profileId: activeProfile.id, profileLabel: activeProfile.label };
-  if (status === "stale") return { kind: "analysis_stale", profileId: activeProfile.id, profileLabel: activeProfile.label };
-  return { kind: "analysis_ready", profileId: activeProfile.id };
+  if (status === "generating") return { kind: "analysis_in_progress", profileId: activeProfile.id, profileLabel: activeProfile.label, ...(storePersonal?{storePersonal}:{}) };
+  if (status === "stale") return { kind: "analysis_stale", profileId: activeProfile.id, profileLabel: activeProfile.label, ...(storePersonal?{storePersonal}:{}) };
+  return { kind: "analysis_ready", profileId: activeProfile.id, ...(storePersonal?{storePersonal}:{}) };
 }
 
 function getLandingCopy(state: LandingState) {
@@ -191,7 +201,7 @@ function getLandingCopy(state: LandingState) {
       return {
         eyebrow: "나를 기억하는 AI 운세 상담",
         title: "지금 내 운, 어디로 가고 있을까?",
-        description: "먼저 무료로 현재 흐름을 확인해 보세요. 더 깊은 분석을 구매하면 그 결과를 바탕으로 AI 상담까지 이어집니다.",
+        description: "무료로 내 사주를 먼저 확인해 보세요. 더 궁금한 내용은 심층 분석에서 살펴보고, 구매한 리포트를 바탕으로 AI 상담도 이어갈 수 있어요.",
         primary: "무료로 내 운 보기",
         primaryHref: "/saju",
         secondary: "마이페이지",
@@ -201,7 +211,7 @@ function getLandingCopy(state: LandingState) {
       return {
         eyebrow: "나를 기억하는 AI 운세 상담",
         title: "지금 내 운, 어디로 가고 있을까?",
-        description: "먼저 무료로 현재 흐름을 확인해 보세요. 더 깊은 분석을 구매하면 그 결과를 바탕으로 AI 상담까지 이어집니다.",
+        description: "무료로 내 사주를 먼저 확인해 보세요. 더 궁금한 내용은 심층 분석에서 살펴보고, 구매한 리포트를 바탕으로 AI 상담도 이어갈 수 있어요.",
         primary: "무료로 내 운 보기",
         primaryHref: "/guest-saju",
         secondary: "로그인 / 기존 사용자",

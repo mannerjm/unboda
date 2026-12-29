@@ -227,7 +227,7 @@ assert.equal(
 );
 
 const launchIds = getLaunchProductIds();
-assert.equal(launchIds.length, 57, "all 57 paid-analysis products must remain covered");
+assert.equal(launchIds.length, 58, "all 58 paid-analysis products must remain covered");
 for (const productId of launchIds) {
   const engine = getPaidAnalysisEngine(productId);
   assert(engine, productId + " must resolve to a paid analysis engine");
@@ -298,7 +298,7 @@ const report = read("app/paid-analysis/[productId]/PaidAnalysisV4Report.tsx");
 assert(!report.includes("자주 나오는 사주 용어 쉽게 보기"), "primary report flow must not teach jargon");
 assert(!report.includes("신뢰도 {detail.confidence.level}"), "internal confidence level must not look like a product score");
 for (const phrase of [
-  "이 판단을 뒷받침하는 근거",
+  "내 사주에서 찾은 힌트",
   "비교적 분명하게 볼 수 있는 부분",
   "현실에서 추가로 확인해야 할 부분",
   "이 분석만으로 정할 수 없는 것",
@@ -306,4 +306,4 @@ for (const phrase of [
   assert(report.includes(phrase), "customer decision-support UI missing: " + phrase);
 }
 
-console.log("premium-report-v4-customer-value-regression: PASS (57/57 products)");
+console.log("premium-report-v4-customer-value-regression: PASS (58/58 products)");

@@ -10,6 +10,8 @@ import {
   getPremiumPluginByCategory,
   getPremiumProduct,
 } from "../app/lib/premiumProductRegistry";
+import { getLaunchProductIds } from "../app/lib/paidAnalysisTopicConfig";
+import { resolveLaunchPurchasableProduct, resolvePurchasableProduct } from "../app/lib/purchases/products";
 
 const clientPath = path.join(
   process.cwd(),
@@ -239,9 +241,9 @@ for (const [category, expectedPlugin] of expectedCategoryPlugins) {
 console.log("category → plugin 매핑 검증 완료");
 
 
-if (TOPIC_PREMIUM_PRODUCTS.length !== 50) {
+if (TOPIC_PREMIUM_PRODUCTS.length !== 80) {
   throw new Error(
-    `Topic Premium Product 개수가 50개가 아닙니다. 현재: ${TOPIC_PREMIUM_PRODUCTS.length}`,
+    `Topic Premium Product registry 개수가 80개가 아닙니다. 현재: ${TOPIC_PREMIUM_PRODUCTS.length}`,
   );
 }
 
@@ -278,13 +280,13 @@ for (const product of TOPIC_PREMIUM_PRODUCTS) {
 }
 
 console.log(
-  "50개 Topic Premium 변환 검증 완료:",
+  "80개 Topic Premium registry 변환 검증 완료:",
   TOPIC_PREMIUM_PRODUCTS.length,
 );
 
-if (ALL_PREMIUM_PRODUCTS.length !== 62) {
+if (ALL_PREMIUM_PRODUCTS.length !== 93) {
   throw new Error(
-    `전체 Premium Product 개수가 62개가 아닙니다. 현재: ${ALL_PREMIUM_PRODUCTS.length}`,
+    `전체 Premium Product registry 개수가 93개가 아닙니다. 현재: ${ALL_PREMIUM_PRODUCTS.length}`,
   );
 }
 
@@ -343,9 +345,9 @@ console.log(
   firstTopicFromUnifiedRegistry.id,
 );
 
-if (PERIOD_PREMIUM_PRODUCTS.length !== 8) {
+if (PERIOD_PREMIUM_PRODUCTS.length !== 9) {
   throw new Error(
-    `Period Premium Product 개수가 8개가 아닙니다. 현재: ${PERIOD_PREMIUM_PRODUCTS.length}`,
+    `Period Premium Product registry 개수가 9개가 아닙니다. 현재: ${PERIOD_PREMIUM_PRODUCTS.length}`,
   );
 }
 
@@ -388,7 +390,7 @@ for (const product of PERIOD_PREMIUM_PRODUCTS) {
 }
 
 console.log(
-  "8개 Period Premium 변환 검증 완료:",
+  "9개 Period Premium registry 변환 검증 완료:",
   PERIOD_PREMIUM_PRODUCTS.length,
 );
 
@@ -434,13 +436,27 @@ const checkoutPagePath = path.join(
 
 const checkoutPageSource = fs.readFileSync(checkoutPagePath, "utf8");
 
+// The complete registry is not the set of products available for a new sale.
+const launchedIds = getLaunchProductIds();
+const launchSet = new Set(launchedIds);
+if (launchedIds.length !== 58 || launchSet.size !== 58) throw new Error("Expected 58 unique launch IDs");
+for (const product of ALL_PREMIUM_PRODUCTS) {
+  const resolved = resolvePurchasableProduct(product.id);
+  if (!resolved.ok || resolved.productId !== product.id) throw new Error(`Registry resolution failed: ${product.id}`);
+  const launch = resolveLaunchPurchasableProduct(product.id);
+  if (launchSet.has(product.id) !== launch.ok) throw new Error(`Launch boundary mismatch: ${product.id}`);
+}
+for (const id of launchedIds) {
+  if (!getPremiumProduct(id) || !resolveLaunchPurchasableProduct(id).ok) throw new Error(`Missing launched product: ${id}`);
+}
+
 if (
   !checkoutPageSource.includes(
-    "getCanonicalPremiumProductId(productId)",
-  )
+    "resolveLaunchPurchasableProduct(productId)",
+  ) || !checkoutPageSource.includes("const canonicalProductId = resolved.productId") || !checkoutPageSource.includes("if (!resolved.ok) notFound();")
 ) {
   throw new Error(
-    "CheckoutPage에서 productId를 canonical productId로 변환하지 않습니다.",
+    "CheckoutPage에서 productId를 검증된 서버 canonical productId로 변환하지 않습니다.",
   );
 }
 
@@ -456,8 +472,8 @@ if (
 
 if (
   !checkoutPageSource.includes(
-    "productId={canonicalProductId}",
-  )
+    "productId: canonicalProductId",
+  ) || !checkoutPageSource.includes("<CheckoutAccessPanel {...accessPanelProps} />")
 ) {
   throw new Error(
     "CheckoutAccessPanel에 canonical productId가 전달되지 않습니다.",

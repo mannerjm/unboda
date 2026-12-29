@@ -38,7 +38,7 @@ assert(
   "the orders insert must persist the frozen edition key",
 );
 assert(
-  /catch \{\s*throw new AnalysisEditionUnavailableError/.test(createPendingOrderBody),
+  /catch \(error\) \{\s*if \(error instanceof DirectOrderChangedError\) throw error;\s*throw new AnalysisEditionUnavailableError/.test(createPendingOrderBody),
   "createPendingOrder must fail closed (not insert an order) when edition computation fails",
 );
 assert(

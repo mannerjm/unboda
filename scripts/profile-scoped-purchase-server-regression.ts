@@ -63,7 +63,7 @@ assert(
   checkoutPanel.includes("profileId?: string") &&
     checkoutPanel.includes("{profileId ? (") &&
     checkoutPanel.includes("if (!immediateGenerationAcknowledged)") &&
-    checkoutPanel.includes("disabled={isPaying || !immediateGenerationAcknowledged}"),
+    checkoutPanel.includes("disabled={isPaying || !immediateGenerationAcknowledged || (directSpecialPilot && !compatibilityToken)}"),
   "checkout must require an explicit profileId and acknowledgement before payment",
 );
 assert(!checkoutPanel.includes("profiles[0]") && !checkoutPanel.includes("relationshipType === \"self\""), "checkout must not invent a self or first-profile fallback");

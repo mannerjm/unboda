@@ -149,8 +149,8 @@ const changedRelationshipEdition = buildFamilyOtherPaidEditionKey({
 assert(/^FAMILY_OTHER_YEAR:2026:[a-f0-9]{16}$/.test(otherEdition), "other-family edition must bind year, relationship semantics and natal pair");
 assert(otherEdition !== changedRelationshipEdition, "changing other-family relationship semantics must create a different edition");
 
-assert(COMPATIBILITY_FAMILY_SIBLING_PRODUCT.amount === 19_900, "sibling compatibility must use the family premium price");
-assert(COMPATIBILITY_FAMILY_OTHER_PRODUCT.amount === 19_900, "other-family compatibility must use the family premium price");
+assert(COMPATIBILITY_FAMILY_SIBLING_PRODUCT.amount === 12_900 && COMPATIBILITY_FAMILY_SIBLING_PRODUCT.previousAmount === 19_900, "sibling compatibility must use the family premium price");
+assert(COMPATIBILITY_FAMILY_OTHER_PRODUCT.amount === 12_900 && COMPATIBILITY_FAMILY_OTHER_PRODUCT.previousAmount === 19_900, "other-family compatibility must use the family premium price");
 assert(String(COMPATIBILITY_FAMILY_SIBLING_SESSION_KEY) !== String(COMPATIBILITY_FAMILY_OTHER_SESSION_KEY), "extended family raw-input session keys must remain isolated");
 
 const selector = readFileSync("app/components/FamilyCompatibilityAnalysisClient.tsx", "utf8");
@@ -180,18 +180,26 @@ assert(
 );
 assert(
   reportValuePreview.includes("리포트 구성 미리보기")
-    && reportValuePreview.includes("실제 분석 결과를 미리 보여주는 화면이 아니라")
-    && reportValuePreview.includes("정서적 연결")
-    && reportValuePreview.includes("비교·경쟁")
-    && reportValuePreview.includes("연락·도움·관여 경계")
-    && reportValuePreview.includes("실제 문장은 입력한 두 사람의 계산 결과에 따라 달라집니다."),
+    && reportValuePreview.includes("실제 개인별 결과를 미리 보여주는 화면은 아닙니다.")
+    && !reportValuePreview.includes("실제 분석 결과를 미리 보여주는 화면이 아니라")
+    && reportValuePreview.includes("마음이 통하는 순간")
+    && reportValuePreview.includes("비교와 경쟁")
+    && reportValuePreview.includes("연락과 도움")
+    && !reportValuePreview.includes("실제 문장은 입력한 두 사람의 계산 결과에 따라 달라집니다.")
+    && !reportValuePreview.includes("단순 점수 대신 관계의 맥락을 나눠 설명"),
   "report preview must explain structure, preserve relationship-specific domains, and avoid presenting sample copy as an actual result",
 );
 assert(!romanticInputClient.includes("결제 후 제공되는 내용") && !parentChildInputClient.includes("결제 후 제공되는 내용") && !inputClient.includes("결제 후 제공되는 내용"), "old flat included-content lists must be replaced by the richer shared preview");
-assert(inputClient.includes("전문 궁합 리포트") && inputClient.includes("결제 금액") && inputClient.includes("NICE 본인확인"), "extended family checkout summary must match the parent-child pre-purchase structure");
-assert(inputClient.includes(sharedStorageNotice) && parentChildInputClient.includes(sharedStorageNotice), "all family purchase forms must use the same browser-session privacy notice");
-assert(inputClient.includes("결제가 완료되면 브라우저에 남아 있던 상대방 정보는 자동으로 삭제됩니다."), "family privacy copy must explain post-payment browser cleanup");
-assert(inputClient.includes("구매 리포트는 {evaluationYear}년판으로 고정 저장됩니다."), "family privacy copy must explain fixed purchase-year storage");
+assert(inputClient.includes("구매 전 확인") && inputClient.includes("결제 금액") && inputClient.includes("결제 완료 후 생성된 결과는 구매한 분석에서 다시 볼 수 있습니다.") && !inputClient.includes("결제 완료 후 생성된 {evaluationYear}년판 결과"), "extended family checkout summary must retain price and report access without edition wording");
+assert(!reportValuePreview.includes("년판 · 두 사람의 실제 결과는 결제 후 확인"), "selected preview edition notice must be absent");
+assert(!inputClient.includes(sharedStorageNotice) && !parentChildInputClient.includes(sharedStorageNotice), "remove the two selected privacy explanation blocks from family detail forms without changing underlying storage behavior");
+assert(!inputClient.includes("본인·성인 인증이 아직 완료되지 않았다면") && !parentChildInputClient.includes("본인·성인 인증이 아직 완료되지 않았다면"), "remove selected identity notice from detail forms; the checkout gate remains enforced");
+const checkoutSuccess = readFileSync("app/checkout/success/page.tsx", "utf8");
+assert(inputClient.includes("sessionStorage.setItem") && parentChildInputClient.includes("sessionStorage.setItem")
+  && checkoutSuccess.includes("sessionStorage.removeItem(COMPATIBILITY_FAMILY_SIBLING_SESSION_KEY)")
+  && checkoutSuccess.includes("sessionStorage.removeItem(COMPATIBILITY_FAMILY_OTHER_SESSION_KEY)")
+  && checkoutSuccess.includes("sessionStorage.removeItem(COMPATIBILITY_FAMILY_PARENT_CHILD_SESSION_KEY)"),
+  "temporary partner details must remain session-scoped and clear after successful purchase");
 assert(orderRoute.includes("validateCompatibilityPartnerInput") && orderRoute.includes("buildFamilySiblingPaidInputSnapshot") && orderRoute.includes("buildFamilyOtherPaidInputSnapshot"), "extended family orders must validate raw input then derive frozen snapshots server-side");
 assert(checkoutPanel.includes('paidEligibilityStatus !== "VERIFIED_ADULT"') && checkoutPanel.includes("immediateGenerationAcknowledged: true"), "extended family checkout must keep adult and immediate-generation gates");
 assert(generation.includes("isCompatibilityFamilySiblingProductId") && generation.includes("generateFamilySiblingReport"), "paid generation must dispatch sibling reports from the frozen snapshot");

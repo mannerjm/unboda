@@ -88,8 +88,27 @@ for (const id of [
 ]) assert(compatibilityPreview.includes(id), "compatibility review mapping missing: " + id);
 assert(compatibilityPreview.includes("<ProductReviewSummary"), "all compatibility preview modes must show product-specific verified reviews");
 
-assert(checkout.includes("<TrustPrinciplesCard compact"), "standard/pair/parent-child checkout must show compact trust rules");
-assert(familyCheckout.includes("<TrustPrinciplesCard compact"), "siblings/other-family checkout must show compact trust rules");
+// Checkout is a focused purchase/consent flow: do not duplicate the general
+// trust-principles panel already available elsewhere on the site.
+for (const [name, page] of [["standard/pair/parent-child", checkout], ["siblings/other-family", familyCheckout]] as const) {
+  assert(!page.includes("TrustPrinciplesCard") && !page.includes("운보다 이용 원칙"),
+    name + " checkout must not render the redundant trust-principles card");
+  assert(page.includes("onClick={handlePayment}")
+    && page.includes("acknowledgementRef")
+    && page.includes("requestPayment("),
+    name + " checkout must preserve authorization and payment actions");
+}
+assert(checkout.includes('href="/refund"')
+  && checkout.includes("환불·취소·청약철회 정책 자세히 보기")
+  && checkout.includes("immediateGenerationAcknowledged")
+  && checkout.includes("청약철회가 관련 법령에 따라 제한될 수 있음을 확인했습니다."),
+  "ordinary checkout must retain refund information and explicit legal acknowledgment");
+assert(familyCheckout.includes("checked={acknowledged}")
+  && familyCheckout.includes("setAcknowledged(event.target.checked)")
+  && familyCheckout.includes("disabled={isPaying || !acknowledged || (directSpecialPilot && !compatibilityToken)}")
+  && familyCheckout.includes("if (!acknowledged)")
+  && familyCheckout.includes("if (directSpecialPilot && !compatibilityToken)"),
+  "family checkout must retain the existing purchase acknowledgment gate");
 assert(ai.includes("<TrustPrinciplesCard compact"), "AI consulting must disclose trust rules");
 
 for (const report of [standardReport, pairReport, parentReport, siblingReport, otherReport]) {
@@ -99,7 +118,7 @@ for (const report of [standardReport, pairReport, parentReport, siblingReport, o
 }
 
 for (const copy of [
-  "구매한 분석을 기준으로 AI 상담",
+  "리포트 없이도 AI 상담",
   "내가 허용한 내용만 장기 기억",
   "완료된 구매 리포트는 다시 열람",
   "정상 답변 완료 기준으로 질문권 차감",
@@ -107,7 +126,7 @@ for (const copy of [
 ]) assert(trustPage.includes(copy) || trustCard.includes(copy), "trust principle missing: " + copy);
 assert(trustPage.includes('href="/privacy"') && trustPage.includes('href="/terms"') && trustPage.includes('href="/refund"') && trustPage.includes('href="/support"'), "trust page must connect to authoritative policy/support pages");
 assert(!trustPage.includes("98%") && !trustPage.includes("대한민국 1위") && !trustPage.includes("적중률 9"), "trust surface must not invent unverified proof");
-assert(home.includes('href="/trust"') && home.includes("운보다 이용 원칙"), "home must expose trust principles");
+assert(!home.split("function Footer()")[1].split("function StarField()")[0].includes('href="/trust"'),"remove home footer trust link as requested; retain trust page and its existing content checks");
 
 assert(adminPage.includes("getAdminReviewDashboard") && adminPage.includes("<AdminReviewOverview"), "main admin must surface review KPIs");
 assert(adminReviews.includes("await requireOperator()") && adminReviews.includes("구매 인증 후기 운영"), "review console must be operator-only");

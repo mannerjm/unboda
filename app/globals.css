@@ -65,3 +65,282 @@ body {
 .grid.grid-cols-4.gap-2.sm\:gap-4 .text-white\/75 {
   color: rgb(255 255 255 / 0.92);
 }
+
+
+/*
+ * UNBODA DETAIL VISUAL THEME (presentation-only).
+ * Opt-in on the AppShell. The landing page / is intentionally excluded.
+ * Existing routes, server-validated status, inputs, and report contents are
+ * unaffected; these selectors cover only known pale UI surfaces.
+ * Keep financial warnings (amber/red) and darker evidence panels untouched.
+ */
+.unboda-detail-theme {
+  --unboda-detail-violet: #7c4ce5;
+  --unboda-detail-ink: #281744;
+  --unboda-detail-border: #e6d9f6;
+  --unboda-detail-glow: 0 14px 38px rgba(100, 64, 165, .075);
+  background: linear-gradient(145deg,#fffdfd 0%,#f9f6ff 38%,#f1ebfc 100%);
+  color: var(--unboda-detail-ink);
+}
+.unboda-detail-theme :is(main,section,article,div)[class*="bg-[#f5f7fc]"] {
+  background: linear-gradient(145deg,#fffefe 0%,#faf7ff 50%,#f3edff 100%);
+}
+.unboda-detail-theme :is(main,section,article,div)[class*="bg-[#f7f8fc]"],
+.unboda-detail-theme :is(main,section,article,div)[class*="bg-[#f9faff]"],
+.unboda-detail-theme :is(main,section,article,div)[class*="bg-[#fafbff]"] {
+  background-color: #faf6ff;
+}
+.unboda-detail-theme :is(section,article,div)[class*="border-[#dce1ef]"][class*="bg-white"],
+.unboda-detail-theme :is(section,article,div)[class*="border-[#dfe3ef]"][class*="bg-white"] {
+  border-color: #e5d9f5;
+  box-shadow: var(--unboda-detail-glow);
+}
+.unboda-detail-theme :is(a,button)[class*="bg-[#6f5ce7]"]:not(:disabled) {
+  background: linear-gradient(135deg,#754be1,#9868ef);
+  box-shadow: 0 9px 20px rgba(114, 70, 201, .16);
+}
+.unboda-detail-theme :is(input,select,textarea)[class*="bg-[#fbfcff]"],
+.unboda-detail-theme :is(input,select,textarea)[class*="bg-[#f3f4f9]"] {
+  background: #fff;
+  border-color: #dfd2f0;
+}
+.unboda-detail-theme :is(input,select,textarea):focus-visible {
+  outline-color: #8d62e6;
+}
+@media (prefers-reduced-motion: reduce) {
+  .unboda-detail-theme :is(a,button) {
+    transition-duration: 0.01ms;
+  }
+}
+
+
+/*
+ * All launched selected details: skip the generic discovery banner, retaining
+ * it when the user returns to the catalog. This also works for in-page selection
+ * without a productId query parameter and restores the banner on back.
+ * Other catalog items retain the original discovery layout.
+ */
+@supports selector(main:has(section)) {
+  main[data-deep-analysis-page]:has([data-premium-detail-active])
+    [data-deep-analysis-discovery-banner] {
+    display: none;
+  }
+
+  /* Hide the generic discovery header only for the wealth product list.
+   * The shared header remains visible for other catalog categories.
+   * Selected product details retain the existing rule above. */
+  main[data-deep-analysis-page]:has([data-wealth-teacher="list"])
+    [data-deep-analysis-discovery-banner] {
+    display: none;
+  }
+
+  /* The six other specialist catalogues use their teacher profile as
+   * the first visible introduction. Other page views are unchanged. */
+  main[data-deep-analysis-page]:has([data-topic-teacher-variant="list"])
+    [data-deep-analysis-discovery-banner] {
+    display: none;
+  }
+}
+
+
+/*
+ * Never display the 57-product directory on a mobile screen, regardless of
+ * whether a product detail or the product catalog is open (or logged in).
+ * Include smartphone landscape and coarse-pointer/touch devices.
+ * Keep its HTML and links for desktop users and public discovery.
+ */
+@media (max-width: 1023px), (hover: none) and (pointer: coarse) {
+  section[data-paid-product-directory] {
+    display: none;
+  }
+}
+
+
+/* Mobile-only storefront and input readability. Desktop utilities remain authoritative. */
+[data-mobile-native-picker] { display: contents; }
+[data-mobile-picker-display] { display: none; }
+@media (max-width: 639px) {
+  /* Home: two columns, with price below the question instead of a third narrow column. */
+  section[aria-label="추천 판매 분석 상품"] > div > a {
+    display: grid; grid-template-columns: minmax(0, 38%) minmax(0, 1fr);
+    align-items: start; gap: .375rem .75rem;
+  }
+  [data-home-product-cover] { width: 100%; grid-row: span 2; align-self: center; }
+  section[aria-label="추천 판매 분석 상품"] > div > a > span:last-child {
+    grid-column: 2; flex-direction: row; justify-content: space-between; align-items: center;
+  }
+  section[aria-label="추천 판매 분석 상품"] > div > a > span:nth-child(2) > span:first-child {
+    display: block; -webkit-line-clamp: unset; overflow: visible; font-size: .875rem; line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+  section[aria-label="추천 판매 분석 상품"] > div > a > span:nth-child(2) > span:nth-child(2) { font-size: .75rem; overflow-wrap: anywhere; }
+  section[aria-label="추천 판매 분석 상품"] strong { font-size: .875rem; }
+  [data-recommendation-product-cover] { width: clamp(96px, 37%, 132px); }
+  [data-interest-product-cover] { width: clamp(104px, 38%, 136px); }
+  [data-recommendation-product-cover] + div, [data-interest-product-cover] + div { overflow-wrap: anywhere; }
+  [data-recommendation-product-cover] + div p, [data-interest-product-cover] + div p {
+    display: block; -webkit-line-clamp: unset; overflow: visible; font-size: .8125rem; line-height: 1.5;
+  }
+  [data-interest-product-cover] + div h3 { overflow-wrap: anywhere; }
+  [data-recommendation-product-cover] + div h3 { overflow-wrap: anywhere; }
+  /* Recommendations: keep the real reason visible instead of truncating the explanation. */
+  a:has([data-recommendation-product-cover]) > div:last-child > span { display: block; -webkit-line-clamp: unset; overflow: visible; }
+  [data-standard-cover] h3, [data-wealth-cover] h3 { font-size: .9375rem; line-height: 1.5; overflow-wrap: anywhere; }
+  [data-standard-cover] p, [data-wealth-cover] p { font-size: .8125rem; line-height: 1.5; overflow-wrap: anywhere; }
+  [data-standard-cover] .line-clamp-1, [data-standard-cover] .line-clamp-2, [data-standard-cover] .line-clamp-3 {
+    display: block; -webkit-line-clamp: unset; overflow: visible;
+  }
+  [data-mobile-review-date] { color: #5b6474; font-size: .75rem; }
+  /* Seven existing destinations: reclaim gap/padding, retain safe area and contrast. */
+  nav[aria-label="모바일 네비게이션"] > div { gap: 2px; padding-inline: 4px; }
+  nav[aria-label="모바일 네비게이션"] a { min-width: 0; padding-inline: 1px; text-align: center; font-size: 11px; }
+  nav[aria-label="모바일 네비게이션"] a[class*="bg-[linear-gradient"] { background: linear-gradient(135deg,#6035b7,#7044c8); }
+  /* The native date/time control is still the only input, with a clipped tappable overlay. */
+  [data-mobile-profile-form], [data-mobile-profile-form] .grid, [data-mobile-profile-form] label, [data-mobile-profile-form] .space-y-2 { min-width: 0; }
+  [data-mobile-profile-form] { padding: 1rem; }
+  [data-mobile-profile-form] input, [data-mobile-profile-form] select { min-width: 0; max-width: 100%; font-size: 16px; }
+  [data-mobile-native-picker] {
+    display: block; position: relative; width: 100%; min-width: 0; max-width: 100%; height: 56px;
+    overflow: hidden; border: 1px solid #cbd5e1; border-radius: .75rem; background: white;
+  }
+  [data-mobile-native-picker="date"] { margin-top: .5rem; }
+  [data-mobile-native-picker]:focus-within { outline: 2px solid #6f5ce7; outline-offset: 2px; }
+  [data-mobile-native-picker][data-picker-disabled="true"] { background: #f1f5f9; }
+  [data-mobile-picker-display] { display: flex; align-items: center; justify-content: space-between; gap: .5rem; height: 100%; padding: 0 .875rem; font-size: 16px; color: #334155; overflow-wrap: anywhere; pointer-events: none; }
+  [data-mobile-picker-display] > span { flex-shrink: 0; font-size: .75rem; color: #5942a1; }
+  [data-mobile-native-picker] > input { display: block; position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; min-width: 0; max-width: 100%; opacity: 0; cursor: pointer; z-index: 1; }
+  [data-mobile-native-picker] > input:disabled { cursor: not-allowed; }
+  [data-mobile-profile-dialog] { max-height: calc(100vh - 4rem); max-height: calc(100dvh - 4rem); overflow-y: auto; overscroll-behavior: contain; overflow-wrap: anywhere; }
+  /* Keep the composer in the chat card, with space to shrink on short viewports. */
+  [data-section="portfolio-conversation"] { min-height: min(320px, 65dvh); }
+  [data-ai-composer="portfolio-sticky"] textarea { scroll-margin-bottom: 6rem; }
+  [data-ai-composer="portfolio-sticky"] button[type="submit"] { max-width: 48%; padding-inline: .75rem; font-size: .875rem; gap: .25rem; overflow-wrap: anywhere; }
+  [data-ai-composer="portfolio-sticky"] button[type="submit"] svg { flex-shrink: 0; }
+  .grid.grid-cols-4.gap-2[class~="sm:gap-4"] > div { min-width: 0; overflow-wrap: anywhere; }
+}
+
+/*
+ * Customer action cards: a single opt-in treatment for former underlined
+ * destinations and controls. Keep their native anchors/buttons, destinations,
+ * disabled states, consent behavior and handlers unchanged.
+ */
+.ub-action-card {
+  --ub-action-ink: #50317f;
+  --ub-action-bg: #f8f4ff;
+  --ub-action-border: #cbb9e5;
+  --ub-action-hover: #efe6fc;
+  --ub-action-hover-border: #a98bda;
+  --ub-action-focus: #7548c3;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .375rem;
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 44px;
+  padding: .625rem .875rem;
+  border: 1px solid var(--ub-action-border);
+  border-radius: .75rem;
+  background: var(--ub-action-bg);
+  color: var(--ub-action-ink);
+  box-shadow: 0 1px 3px rgb(66 38 103 / .08);
+  font-size: .875rem;
+  font-weight: 700;
+  line-height: 1.45;
+  text-align: center;
+  text-decoration: none;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  transition: background-color .15s ease, border-color .15s ease, box-shadow .15s ease;
+}
+
+/* Dense conversation/account controls and small inline policy or credit links. */
+.ub-action-card--compact {
+  min-height: 36px;
+  padding: .375rem .625rem;
+  border-radius: .625rem;
+  font-size: .8125rem;
+}
+.ub-action-card--inline {
+  min-height: 28px;
+  margin-block: .125rem;
+  padding: .2rem .5rem;
+  border-radius: .5rem;
+  font-size: .8125rem;
+  vertical-align: middle;
+}
+
+.ub-action-card--block {
+  display: flex;
+  width: 100%;
+}
+.ub-action-card--feature {
+  --ub-action-bg: linear-gradient(120deg, #fbf8ff, #f0e8fc);
+  display: flex;
+  justify-content: flex-start;
+  width: 100%;
+  min-height: 52px;
+  padding: .75rem 1rem;
+  border-radius: .875rem;
+  text-align: start;
+  font-size: .9375rem;
+  box-shadow: 0 3px 9px rgb(66 38 103 / .08);
+}
+
+.ub-action-card--neutral {
+  --ub-action-ink: #37455e;
+  --ub-action-bg: #f7f8fc;
+  --ub-action-border: #cbd3e1;
+  --ub-action-hover: #eef0f6;
+  --ub-action-hover-border: #9ca9c0;
+}
+.ub-action-card--danger {
+  --ub-action-ink: #a02b3d;
+  --ub-action-bg: #fff4f4;
+  --ub-action-border: #e8b0b8;
+  --ub-action-hover: #fce4e8;
+  --ub-action-hover-border: #cc7785;
+  --ub-action-focus: #b83347;
+}
+.ub-action-card--inverse {
+  --ub-action-ink: #f3edff;
+  --ub-action-bg: #302747;
+  --ub-action-border: #8a78b3;
+  --ub-action-hover: #42345f;
+  --ub-action-hover-border: #bba8f1;
+  --ub-action-focus: #d4c0ff;
+}
+
+@media (hover: hover) {
+  .ub-action-card:hover:not(:disabled):not([aria-disabled="true"]) {
+    background: var(--ub-action-hover);
+    border-color: var(--ub-action-hover-border);
+    color: var(--ub-action-ink);
+    text-decoration: none;
+    box-shadow: 0 3px 9px rgb(66 38 103 / .12);
+  }
+}
+.ub-action-card:focus-visible {
+  outline: 2px solid var(--ub-action-focus);
+  outline-offset: 2px;
+}
+.ub-action-card:active:not(:disabled):not([aria-disabled="true"]) {
+  background: var(--ub-action-hover);
+  border-color: var(--ub-action-hover-border);
+  box-shadow: inset 0 1px 2px rgb(66 38 103 / .10);
+}
+.ub-action-card:disabled,
+.ub-action-card[aria-disabled="true"] {
+  cursor: not-allowed;
+  opacity: .55;
+  box-shadow: none;
+}
+@media (max-width: 639px) {
+  .ub-action-card--compact { min-height: 38px; }
+  .ub-action-card--inline { min-height: 30px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ub-action-card { transition: none; }
+}

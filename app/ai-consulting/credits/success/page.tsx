@@ -2,6 +2,7 @@
 
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
+import { isGeneralConsultingSource } from "@/app/lib/aiConsulting/generalSource";
 import { useRouter, useSearchParams } from "next/navigation";
 
 function PaymentConfirmationStatus({
@@ -47,7 +48,7 @@ function PaymentConfirmationStatus({
               결제 상태가 불확실하면 다시 결제하지 말고 구매 내역을 먼저 확인해 주세요.
               {consultationHref ? (
                 <p className="mt-3">
-                  <Link href={consultationHref} className="font-bold text-[#5e4bd1] underline underline-offset-4">
+                  <Link href={consultationHref} className="ub-action-card">
                     AI 상담으로 돌아가기
                   </Link>
                 </p>
@@ -82,7 +83,7 @@ function AiCreditCheckoutSuccessContent() {
       return;
     }
 
-    const consultationHref = `/ai-consulting?${new URLSearchParams({ profileId, productId, edition }).toString()}`;
+    const consultationHref = isGeneralConsultingSource(productId, edition) ? "/ai-consulting" : `/ai-consulting?${new URLSearchParams({ profileId, productId, edition }).toString()}`;
 
     fetch(`/api/ai-consulting/credits/orders/${encodeURIComponent(orderId)}/confirm-payment`, {
       method: "POST",
@@ -107,7 +108,7 @@ function AiCreditCheckoutSuccessContent() {
   const productId = searchParams.get("productId");
   const edition = searchParams.get("edition");
   const consultationHref = profileId && productId && edition
-    ? `/ai-consulting?${new URLSearchParams({ profileId, productId, edition }).toString()}`
+    ? (isGeneralConsultingSource(productId, edition) ? "/ai-consulting" : `/ai-consulting?${new URLSearchParams({ profileId, productId, edition }).toString()}`)
     : undefined;
 
   return <PaymentConfirmationStatus errorMessage={errorMessage} consultationHref={consultationHref} />;

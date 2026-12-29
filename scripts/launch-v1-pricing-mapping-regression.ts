@@ -14,7 +14,7 @@ function assert(condition: boolean, message: string): void {
 
 const launchIds = getLaunchProductIds();
 const launchIdSet = new Set(launchIds);
-assert(launchIds.length === 57, `Launch V1 must contain 57 products, got ${launchIds.length}`);
+assert(launchIds.length === 58, `Launch V1 must contain 58 products, got ${launchIds.length}`);
 assert(launchIdSet.size === launchIds.length, "Launch V1 product IDs must be unique");
 
 const entryIds = [
@@ -45,7 +45,7 @@ for (const productId of launchIds) {
   assert(resolved.ok, `${productId} must resolve as purchasable`);
   assert(pricing.productId === productId, `${productId} must resolve canonically`);
   assert(pricing.currency === "KRW", `${productId} must use KRW`);
-  assert([9900, 16900, 29900, 39900].includes(pricing.amount), `${productId} has invalid Launch price`);
+  assert([4900, 6900, 11900, 12900, 14900, 19900, 24900].includes(pricing.amount), `${productId} has invalid Launch price`);
   assert(resolved.ok && resolved.amount === pricing.amount, `${productId} server amount mismatch`);
   if (expectedFamilies[productId]) {
     assert(pricing.family === expectedFamilies[productId], `${productId} family mismatch`);
@@ -54,7 +54,7 @@ for (const productId of launchIds) {
 
 for (const productId of entryIds) {
   const pricing = getProductPricing(productId);
-  assert(pricing.family === "CORE" && pricing.amount === 9900, `${productId} Entry candidate must be CORE/9900`);
+  assert(pricing.family === "CORE" && pricing.amount === 4900, `${productId} Entry candidate must be CORE/4900`);
   assert(pricing.entryExperimentEligible, `${productId} must be Entry experiment eligible`);
 }
 

@@ -1,7 +1,8 @@
 "use client";
 import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { getSafeReturnTo } from "@/app/lib/auth";
+import {ConversionAuthContext} from "@/app/components/purchaseConversion/ConversionAuthContext";
+import { getAuthBackHref, getSafeReturnTo } from "@/app/lib/auth";
 import { createClient } from "@/app/lib/supabase/client";
 import { AUTH_CAPTCHA_ENABLED, AuthCaptcha } from "@/app/auth/AuthCaptcha";
 import Link from "next/link";
@@ -23,7 +24,7 @@ function LoginPageContent() {
     ? "/auth/complete-guest-analysis?next=recommendations"
     : safeReturnTo;
   // Back link is a distinct navigation target from the post-login redirect: it must never dead-end on /result.
-  const backHref = isGuestResultOrigin || isGuestResultNavigationOrigin ? "/guest-result" : isGuestNavigationOrigin ? "/guest-saju" : getSafeReturnTo(returnTo, "/");
+  const backHref = getAuthBackHref(returnTo, origin);
   const guestContextCopy = safeReturnTo === "/recommendations"
     ? "추천 심층 분석을 확인하려면 로그인해 주세요."
     : safeReturnTo === "/interests"
@@ -104,6 +105,7 @@ function LoginPageContent() {
             : "구매한 심층 분석을 보관하고 다시 확인하려면 계정에 로그인해 주세요."}
         </p>
 
+        <ConversionAuthContext returnTo={safeReturnTo}/>
         <section className="mt-8 overflow-hidden rounded-[2rem] border border-[#dfe3ef] bg-white shadow-[0_20px_55px_rgba(32,38,72,0.08)]"><div className="bg-[linear-gradient(135deg,#0a1128,#15183a_58%,#241b43)] px-7 py-6 text-white"><p className="text-xs font-black tracking-[0.14em] text-[#aa9cff]">운보다 계정</p><p className="mt-2 text-sm leading-6 text-[#b7bdd1]">분석과 구매 기록을 안전하게 이어서 관리해요.</p></div><div className="p-7 sm:p-9">
           <form className="space-y-6" onSubmit={(e) => { e.preventDefault(); void handleLogin(); }}>
             <div>
@@ -165,7 +167,7 @@ function LoginPageContent() {
 
           <Link
             href={`/auth/forgot-password?returnTo=${encodeURIComponent(postLoginReturnTo)}`}
-            className="mt-4 block text-center text-sm font-semibold text-[#626b85] underline"
+            className="ub-action-card ub-action-card--block mt-4 block text-center"
           >
             비밀번호를 잊으셨나요?
           </Link>
@@ -177,7 +179,7 @@ function LoginPageContent() {
 
             <Link
               href={`/auth/signup?returnTo=${encodeURIComponent(safeReturnTo)}${origin ? `&origin=${encodeURIComponent(origin)}` : ""}`}
-              className="mt-3 inline-block text-sm font-bold text-[#11162d] underline"
+              className="ub-action-card mt-3 inline-block"
             >
               회원가입하기
             </Link>

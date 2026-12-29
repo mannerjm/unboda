@@ -1,6 +1,13 @@
 import { NextResponse } from "next/server";
+import { verifyCompatibilityPurchase, CompatibilityPilotUnavailable } from "@/app/lib/customerEntry/compatibilityConfirmation";
+import type { ConfirmedOrderExpectation } from "@/app/lib/customerEntry/directOrderContract";
+import { isDirectProductPilotEnabled, isSupportedDirectProduct, prepareDirectProductInput, DirectProductBirthTimeRequiredError } from "@/app/lib/customerEntry/productPreparation";
+import { prepareProfileFoundation } from "@/app/lib/customerEntry/server";
+import { DirectOrderChangedError, getDirectConfirmationSecret, verifyDirectConfirmation, type DirectOrderExpectation } from "@/app/lib/customerEntry/directOrderContract";
+import { AccountAccessError, assertPaidPurchaseEligibility } from "@/app/lib/accounts/server";
 import { getCurrentUser } from "@/app/lib/supabase/auth";
 import { PaidPurchaseEligibilityError } from "@/app/lib/accounts/server";
+import { isNewYearSalePending } from "@/app/lib/newYearFortune";
 import { resolveLaunchPurchasableProduct } from "@/app/lib/purchases/products";
 import {
   ActiveEditionOrderAlreadyPaidError,
@@ -15,7 +22,8 @@ import {
 } from "@/app/lib/freeAnalysisEligibility";
 import { isProfileId } from "@/app/lib/profiles/types";
 import { emitPaymentEvent } from "@/app/lib/payments/observability";
-import { getTossConfigForAccount, isTossCheckoutUserAllowed } from "@/app/lib/toss/config";
+import { getTossConfigForAccount, isTossCheckoutUserAllowed, isNewYearCheckoutAllowed } from "@/app/lib/toss/config";
+import { getTossConfigForReportOrder } from "@/app/lib/toss/reportOrderRail";
 import {
   buildPartnerCompatibilitySnapshot,
   buildProfileCompatibilitySnapshot,
@@ -74,6 +82,8 @@ export async function POST(request: Request) {
     immediateGenerationAcknowledged?: unknown;
     compatibilityPartner?: unknown;
     familyParentChild?: unknown;
+    directConfirmation?: unknown;
+    directCompatibilityConfirmation?: unknown;
   } | null;
   const rawProductId = requestBody?.productId;
   const rawProfileId = requestBody?.profileId;
@@ -90,6 +100,10 @@ export async function POST(request: Request) {
       { error: "유효하지 않은 분석 상품입니다." },
       { status: 400 },
     );
+  }
+
+  if (isNewYearSalePending(resolved.productId, resolved.productId === "new-year-fortune" && isNewYearCheckoutAllowed(user.id))) {
+    return NextResponse.json({ error: "신년운세는 정식 판매 준비 중입니다.", code: "SEASONAL_SALE_PENDING" }, { status: 403 });
   }
 
   if (!isProfileId(rawProfileId)) {
@@ -120,7 +134,32 @@ export async function POST(request: Request) {
   }
 
   const freeAnalysisStatus = await getProfileFreeAnalysisFoundationStatus(user.id, profile);
-  if (!isFreeAnalysisFoundationReady(freeAnalysisStatus)) {
+  let directExpectation: DirectOrderExpectation | undefined;
+  const directRequested = requestBody?.directConfirmation !== undefined;
+  const directSecret = getDirectConfirmationSecret(process.env);
+  if (directRequested) {
+    if (!directSecret || !isDirectProductPilotEnabled(process.env,user.id) || !isSupportedDirectProduct(resolved.productId)) {
+      return NextResponse.json({error:"직접 구매를 이용할 수 없습니다.",code:"DIRECT_PRODUCT_UNAVAILABLE"},{status:403});
+    }
+    try {
+      await assertPaidPurchaseEligibility(user.id);
+      const foundation = await prepareProfileFoundation(profile.id,"product");
+      const prepared = await prepareDirectProductInput({userId:user.id,profile:foundation.profile,productId:resolved.productId});
+      directExpectation = {userId:user.id,profileId:profile.id,productId:resolved.productId,amount:resolved.amount,edition:prepared.edition};
+      if (!verifyDirectConfirmation(directSecret,requestBody?.directConfirmation,directExpectation)) throw new DirectOrderChangedError();
+    } catch (error) {
+      if (error instanceof PaidPurchaseEligibilityError || error instanceof AccountAccessError) return NextResponse.json({error:"이메일 및 성인 인증을 확인해 주세요.",code:"PAID_ELIGIBILITY_REQUIRED"},{status:403});
+      if (error instanceof DirectProductBirthTimeRequiredError) return NextResponse.json({error:error.message,code:error.code},{status:409});
+      return NextResponse.json({error:"분석 대상 또는 주문 정보가 변경되었습니다. 결제 화면을 새로고침해 주세요.",code:"DIRECT_ORDER_CHANGED"},{status:409});
+    }
+  }
+  let compatibilityExpectation:ConfirmedOrderExpectation|undefined;
+  if(requestBody?.directCompatibilityConfirmation!==undefined){
+    if(directRequested || !(isCompatibilityPairProductId(resolved.productId)||isCompatibilityFamilyParentChildProductId(resolved.productId))) return NextResponse.json({error:"잘못된 궁합 구매 요청입니다."},{status:400});
+    try {compatibilityExpectation=await verifyCompatibilityPurchase(user.id,{productId:resolved.productId,profileId:profile.id,compatibilityPartner:requestBody.compatibilityPartner,familyParentChild:requestBody.familyParentChild},requestBody.directCompatibilityConfirmation);}
+    catch(error){return NextResponse.json({error:"궁합 구매 정보 또는 인증 상태를 다시 확인해 주세요.",code:"DIRECT_COMPATIBILITY_CHANGED"},{status:error instanceof CompatibilityPilotUnavailable?403:409});}
+  }
+  if (!isFreeAnalysisFoundationReady(freeAnalysisStatus) && !directExpectation && !compatibilityExpectation) {
     return NextResponse.json(
       {
         error: "유료 분석을 결제하기 전에 현재 프로필의 무료 사주를 먼저 확인해 주세요.",
@@ -217,6 +256,7 @@ export async function POST(request: Request) {
           profile,
           snapshot: compatibilitySnapshot,
           paymentProvider: "toss",
+          directExpectation:compatibilityExpectation,
         })
       : resolved.productId === COMPATIBILITY_FAMILY_PARENT_CHILD_PRODUCT_ID && familyParentChildSnapshot
         ? await createFamilyParentChildPendingOrder({
@@ -224,12 +264,14 @@ export async function POST(request: Request) {
             profile,
             snapshot: familyParentChildSnapshot,
             paymentProvider: "toss",
+            directExpectation:compatibilityExpectation,
           })
         : await createPendingOrder({
             userId: user.id,
             profileId: profile.id,
             productId: resolved.productId,
             paymentProvider: "toss",
+            directExpectation,
           });
     emitPaymentEvent("order_created", {
       operationalClass: "NORMAL",
@@ -238,8 +280,15 @@ export async function POST(request: Request) {
       productId: order.productId,
     });
 
+    // The new TEST order uses only the public client key verified against its
+    // persisted marker. Never send the secret key or alter legacy response shape.
+    if(order.conversionTestRouteFingerprint){
+      const config=getTossConfigForReportOrder(order,"settlement");
+      return NextResponse.json({order,conversionTestCheckout:{clientKey:config.clientKey,environment:config.environment}},{status:201,headers:{"Cache-Control":"private, no-store"}});
+    }
     return NextResponse.json({ order }, { status: 201 });
   } catch (error) {
+    if (error instanceof DirectOrderChangedError) return NextResponse.json({error:error.message,code:"DIRECT_ORDER_CHANGED"},{status:409});
     if (error instanceof PaidPurchaseEligibilityError) {
       const messages = {
         AUTHENTICATION_REQUIRED: "로그인이 필요합니다.",

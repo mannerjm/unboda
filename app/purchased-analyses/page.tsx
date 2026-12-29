@@ -31,7 +31,7 @@ export default async function PurchasedAnalysesPage({ searchParams }: {
             <section className="rounded-3xl border border-[#dce1ef] bg-white/90 px-6 py-12 text-center shadow-sm">
               <h1 className="text-2xl font-bold text-slate-900">구매한 분석</h1>
               <p className="mt-4 text-sm leading-7 text-slate-600">분석할 프로필을 먼저 선택해 주세요.</p>
-              <Link href="/mypage" className="mt-5 inline-flex text-sm font-semibold text-slate-700 underline decoration-slate-300 underline-offset-4">
+              <Link href="/mypage" className="ub-action-card mt-5 inline-flex">
                 마이페이지에서 프로필 선택
               </Link>
             </section>
@@ -104,9 +104,6 @@ export default async function PurchasedAnalysesPage({ searchParams }: {
               구매한 리포트와 연도판, 준비 상태를 한곳에서 확인합니다. 신규 구매 리포트는 결제일부터 12개월 동안 다시 열람할 수 있습니다.
             </p>
             <div className="mt-5 flex flex-wrap items-center gap-2">
-              <span className="rounded-full border border-[#d8d3ff] bg-[#f3f1ff] px-3 py-2 text-sm font-bold text-[#5e4bd1]">
-                현재 분석 대상 · {activeProfile.label}
-              </span>
               <Link href="/mypage" className="rounded-full border border-[#dce1ef] bg-[#f7f8fc] px-3 py-2 text-xs font-semibold text-slate-600 transition hover:bg-white">
                 프로필 변경
               </Link>

@@ -1,8 +1,11 @@
 "use client";
+import ProductPrice from "@/app/components/ProductPrice";
 
+import type {ConversionChart} from "@/app/lib/purchaseConversion/chartPreview";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import CompatibilityReportValuePreview from "@/app/components/CompatibilityReportValuePreview";
+import CompatibilityInterestSaveButton from "@/app/components/CompatibilityInterestSaveButton";
 import {
   COMPATIBILITY_FAMILY_PARENT_CHILD_PRODUCT,
   COMPATIBILITY_FAMILY_PARENT_CHILD_PRODUCT_ID,
@@ -166,10 +169,16 @@ function BirthDateSelector({
 
 export default function PaidFamilyParentChildAnalysisClient({
   myProfileLabel,
+  myChart,
   profileId,
+  initialInterestSaved = false,
+  onInterestSaved,
 }: {
   myProfileLabel: string;
+  myChart?: ConversionChart|null;
   profileId: string;
+  initialInterestSaved?: boolean;
+  onInterestSaved?: () => void;
 }) {
   const router = useRouter();
   const [form, setForm] = useState<FormState>(INITIAL_FORM);
@@ -343,25 +352,20 @@ export default function PaidFamilyParentChildAnalysisClient({
           </div>
         </div>
 
-        <CompatibilityReportValuePreview mode="parent_child" evaluationYear={evaluationYear} />
-
-        <div className="mt-5 rounded-2xl bg-[#f7f8fc] px-4 py-4 text-sm leading-7 text-slate-600">
-          상대방 정보는 결제 연결을 위해 현재 브라우저에만 잠시 보관됩니다. 주문에는 분석에 필요한 계산 정보만 보관하며, 결제가 완료되면 브라우저에 남아 있던 상대방 정보는 자동으로 삭제됩니다. 구매 리포트는 {evaluationYear}년판으로 고정 저장됩니다.
-        </div>
-        <p className="mt-3 text-xs leading-6 text-slate-500">본인·성인 인증이 아직 완료되지 않았다면 결제 화면에서 NICE 본인확인을 먼저 진행합니다.</p>
+        <CompatibilityReportValuePreview mode="parent_child" evaluationYear={evaluationYear} personalInput={canSubmit&&myChart?{mine:myChart,partner:{...form,birthDate}}:undefined} />
 
         {error ? <p className="mt-5 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p> : null}
 
         <div className="mt-7 overflow-hidden rounded-3xl border border-[#dfe3ef] bg-[linear-gradient(135deg,#f5f6fc_0%,#f9faff_100%)] shadow-sm">
           <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-end sm:justify-between sm:p-6">
             <div>
-              <p className="text-[11px] font-bold tracking-[0.16em] text-slate-400">전문 궁합 리포트</p>
+              <p className="text-[11px] font-bold tracking-[0.16em] text-slate-500">구매 전 확인</p>
               <p className="mt-2 text-sm font-semibold text-slate-800">부모·자녀 관계 분석을 결제 후 바로 생성합니다.</p>
-              <p className="mt-1 text-xs leading-5 text-slate-500">결제 완료 후 생성된 {evaluationYear}년판 결과는 구매한 분석에서 다시 볼 수 있습니다.</p>
+              <p className="mt-1 text-xs leading-5 text-slate-500">결제 완료 후 생성된 결과는 구매한 분석에서 다시 볼 수 있습니다.</p>
             </div>
             <div className="shrink-0 sm:text-right">
               <p className="text-xs font-medium text-slate-500">결제 금액</p>
-              <p className="mt-1 text-[22px] font-bold tracking-[-0.02em] text-[#11162d]">{COMPATIBILITY_FAMILY_PARENT_CHILD_PRODUCT.amount.toLocaleString("ko-KR")}원</p>
+              <p className="mt-1 text-[22px] font-bold tracking-[-0.02em] text-[#11162d]"><ProductPrice price={COMPATIBILITY_FAMILY_PARENT_CHILD_PRODUCT}/></p>
             </div>
           </div>
         </div>
@@ -374,6 +378,15 @@ export default function PaidFamilyParentChildAnalysisClient({
           결제하고 궁합 분석하기
         </button>
         <p className="mt-3 text-center text-xs leading-5 text-slate-400">결제가 승인되면 분석 생성이 시작되고 구매한 분석에 보관됩니다.</p>
+        <div className="mt-3">
+          <CompatibilityInterestSaveButton
+            productId={COMPATIBILITY_FAMILY_PARENT_CHILD_PRODUCT_ID}
+            initialSaved={initialInterestSaved}
+            authenticated
+            hasActiveProfile
+            onSaved={onInterestSaved}
+          />
+        </div>
       </div>
     </form>
   );

@@ -6,7 +6,7 @@ import type { OrderRecord } from "@/app/lib/purchases/types";
 import { assessFullRefundEligibility, type RefundReasonCategory } from "@/app/lib/refunds/policy";
 import { getRefundWorkflowForOrder, requestFullRefund } from "@/app/lib/refunds/server";
 import { getPaymentByOrderIdFromToss } from "@/app/lib/toss/server";
-import { getTossConfigForAccount } from "@/app/lib/toss/config";
+import { getTossConfigForReportOrder } from "@/app/lib/toss/reportOrderRail";
 import { isFinancialMfaVerified } from "@/app/lib/operators/financialMfa";
 
 export const dynamic = "force-dynamic";
@@ -67,7 +67,7 @@ async function inspect(ticketId: string, reason: RefundReasonCategory, verifyPro
     // Fail closed on provider ambiguity or any previous full/partial cancellation.
     try {
       const provider = await getPaymentByOrderIdFromToss(
-        order.id, getTossConfigForAccount(order.userId, "settlement"),
+        order.id, getTossConfigForReportOrder(order, "settlement"),
       );
       if (provider.paymentKey !== payment.paymentKey || provider.orderId !== order.id
         || provider.totalAmount !== amount || provider.currency !== "KRW"

@@ -8,10 +8,12 @@ const mobile = source.slice(source.indexOf("const mobileNavItems:"), source.inde
 const sidebar = source.slice(source.indexOf('<nav aria-label="메인 네비게이션">'), source.indexOf('<nav\n        aria-label="모바일 네비게이션"'));
 
 const routes = [
+  ["/new-year", "신년운세"],
   ["/today", "오늘의 운보다"],
   ["/saju", "내 분석"],
   ["/recommendations", "추천 분석"],
   ["/deep-analysis", "심층 분석"],
+  ["/period-analysis", "기간별 분석"],
   ["/special-analysis", "전문 분석"],
   ["/interests", "관심 분석"],
   ["/purchased-analyses", "구매한 분석"],
@@ -24,14 +26,17 @@ for (const [href, label] of routes) {
   assert(position > cursor, `analysis route must keep its original destination in the new order: ${line}`);
   cursor = position;
 }
-assert.equal((analysis.match(/href:/g) ?? []).length, 8, "exactly eight existing analysis routes, no duplicate compatibility menu");
+assert.equal((analysis.match(/href:/g) ?? []).length, 10, "eight existing analysis routes, one seasonal route and period route, no duplicate compatibility menu");
 assert.equal((management.match(/href:/g) ?? []).length, 2, "exactly two existing management routes");
 for (const [href, label] of [["/mypage", "마이페이지"], ["/support", "고객지원 센터"]]) {
   assert(management.includes(`href: "${href}", label: "${label}"`));
 }
-for (const heading of ["매일 이용", "사주 · 분석", "나의 분석 · 상담", "계정 · 고객지원"]) {
+for (const heading of ["무료 이용", "사주 · 분석", "나의 분석 · 상담", "계정 · 고객지원"]) {
   assert(sidebar.includes(heading), `sidebar group missing: ${heading}`);
 }
+assert(!sidebar.includes("매일 이용"), "old daily heading must be removed");
+assert(sidebar.includes('item.activeHref === "/today" ? (') && sidebar.includes(">무료 이용</p>"),
+  "free heading starts with Today, after standalone seasonal navigation");
 assert(sidebar.includes('item.activeHref === "/saju" || item.activeHref === "/interests"'),
   "groups must start before discovery and interests rather than adding new routes");
 assert(sidebar.includes('item.activeHref === "/ai-consulting"') && sidebar.includes("이어가기"),
@@ -68,3 +73,6 @@ for (const part of [
 assert(!home.includes("function BrandMark()"),
   "homepage must not create a diverging brand mark");
 console.log("sidebar-navigation-groups-regression: OK");
+
+assert(analysis.includes('href: "/new-year", label: "신년운세", icon: "firework"') && analysis.includes('href: "/today", label: "오늘의 운보다", icon: "sun"'), "seasonal and daily navigation must use distinct icons");
+assert(source.includes('firework: "M12 2v3') && source.includes('if (item.href === "/new-year") return profileId ? `/paid-analysis/new-year-fortune?profileId='), "seasonal icon must exist and link directly to the profile-aware product detail");

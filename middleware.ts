@@ -2,12 +2,27 @@ import { createServerClient } from "@supabase/ssr";
 import { type NextRequest, NextResponse } from "next/server";
 
 export async function middleware(request: NextRequest) {
-  // Isolated read-only Buffer connectivity audit in a Vercel SSO-protected Preview.
-  // Preview does not have Supabase env credentials. Do not change session handling
-  // for any other path or for any Production deployment.
+  // Public editorial and crawler routes contain no user-specific data.
+  // They must remain readable without a Supabase token or preview credentials.
+  // Every private account, payment and consulting route still uses the existing
+  // auth-token refresh middleware unchanged.
+  const pathname = request.nextUrl.pathname;
+  // The required Vercel CI preview is build-only: never access real services.
+  if (process.env.VERCEL_ENV === "preview" && process.env.PURCHASE_CONVERSION_BUILD_ONLY === "true") {
+    return new NextResponse("Build validation only", { status: 404, headers: { "Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow" } });
+  }
+  if (pathname === "/blog" || pathname.startsWith("/blog/") ||
+      pathname === "/sitemap.xml" || pathname === "/robots.txt") {
+    return NextResponse.next({ request });
+  }
+
+  // Preserve the older isolated audit exception only on its own protected
+  // preview branch, after the current build-only denial. The route handlers
+  // also check that exact branch and keep all production paths authenticated.
   if (process.env.VERCEL_ENV === "preview" &&
-      (request.nextUrl.pathname === "/api/internal/social/buffer-preview-status" ||
-       request.nextUrl.pathname === "/api/internal/social/runway-pilot")) {
+      process.env.VERCEL_GIT_COMMIT_REF === "test/social-automation-safety-poc-20261023" &&
+      (pathname === "/api/internal/social/buffer-preview-status" ||
+       pathname === "/api/internal/social/runway-pilot")) {
     return NextResponse.next({ request });
   }
 

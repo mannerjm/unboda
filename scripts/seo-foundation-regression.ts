@@ -1,5 +1,8 @@
+import {getStoreCards} from "../app/lib/customerEntry/storeHome";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, existsSync } from "node:fs";
+import { FEATURED_SEARCH_PRODUCTS, getPublicProductPreview } from "../app/lib/publicProductPreview";
+import { buildPublicMetadata } from "../app/lib/seo";
 import robots from "../app/robots";
 import sitemap from "../app/sitemap";
 import { getLaunchProductIds } from "../app/lib/paidAnalysisTopicConfig";
@@ -7,21 +10,22 @@ import { groupTopicCatalogProductsByCategory, listPeriodCatalogProducts } from "
 import { getPremiumProduct } from "../app/lib/premiumProductRegistry";
 import { getPremiumProductDisplayTitle } from "../app/lib/premiumPresentation";
 import { SITE_ORIGIN } from "../app/lib/seo";
+import { buildBreadcrumbStructuredData, buildPublicProductListStructuredData, getSiteStructuredData, serializeStructuredData } from "../app/lib/structuredData";
 import { COMPATIBILITY_GUIDE_SLUGS, getCompatibilityPublicGuidePath } from "../app/lib/compatibilityPublicGuides";
 
 const entries = sitemap();
 const urls = new Set(entries.map((entry) => entry.url));
 const launchIds = getLaunchProductIds();
 
-assert.equal(launchIds.length, 57, "SEO sitemap must track all 57 launch paid-analysis products");
-assert.equal(new Set(launchIds).size, 57, "launch product IDs must stay unique");
+assert.equal(launchIds.length, 58, "SEO sitemap must track all 57 launch paid-analysis products");
+assert.equal(new Set(launchIds).size, 58, "launch product IDs must stay unique");
 
 const productTitles = launchIds.map((productId) => {
   const product = getPremiumProduct(productId);
   assert(product, `missing premium product: ${productId}`);
   return getPremiumProductDisplayTitle(product.id, product.title);
 });
-assert.equal(new Set(productTitles).size, 57, "all 57 paid-product SEO titles must stay unique");
+assert.equal(new Set(productTitles).size, 58, "all 58 paid-product SEO titles must stay unique");
 
 for (const productId of launchIds) {
   assert(
@@ -34,16 +38,17 @@ for (const path of [
   "/",
   "/guest-saju",
   "/deep-analysis",
-  "/special-analysis",
   "/special-analysis/compatibility",
   "/reviews",
   "/trust",
   "/privacy",
+  "/instagram-data-deletion",
   "/terms",
   "/refund",
 ]) {
   assert(urls.has(`${SITE_ORIGIN}${path}`), `sitemap missing public route: ${path}`);
 }
+assert(!urls.has(`${SITE_ORIGIN}/special-analysis`), "redirect-only legacy hub must not be submitted for indexing");
 
 for (const forbidden of [
   "/admin",
@@ -167,12 +172,14 @@ assert(trustSource.includes('href="/privacy"') && trustSource.includes('href="/t
 assert(legalPageSource.includes("<h1") && legalPageSource.includes('href="/"'),
   "shared document wrapper must provide a server-rendered H1 and home navigation");
 
-const originalPhaseOneUrls = entries.filter((entry) => !new URL(entry.url).pathname.startsWith("/special-analysis/compatibility/guide/"));
-assert.equal(originalPhaseOneUrls.length, 67, "original phase 1 sitemap routes must remain intact");
+const existingSeoPages = entries.filter((entry) => !new URL(entry.url).pathname.startsWith("/blog"));
+const originalPhaseOneUrls = existingSeoPages.filter((entry) => !new URL(entry.url).pathname.startsWith("/special-analysis/compatibility/guide/"));
+assert(!urls.has(`${SITE_ORIGIN}/new-year`) && urls.has(`${SITE_ORIGIN}/paid-analysis/new-year-fortune`), "only canonical seasonal detail may appear in sitemap");
+assert.equal(originalPhaseOneUrls.length, 69, "58 paid products and 11 canonical public routes must remain intact, including Instagram deletion instructions");
 for (const slug of COMPATIBILITY_GUIDE_SLUGS) {
   assert(urls.has(`${SITE_ORIGIN}${getCompatibilityPublicGuidePath(slug)}`), `public compatibility guide missing: ${slug}`);
 }
-assert.equal(entries.length, 74, "sitemap must contain 57 paid products + 10 original public routes + 7 compatibility guides");
+assert.equal(existingSeoPages.length, 76, "58 paid products + 11 canonical public + 7 compatibility sitemap pages must remain intact");
  
 // The public entry must provide crawlable product links without clicking client-only
 // category buttons. Keep all 57 links scoped to the existing Launch registry.
@@ -180,24 +187,117 @@ const discoveryTopics = groupTopicCatalogProductsByCategory().flatMap((group) =>
 const discoveryPeriods = listPeriodCatalogProducts();
 const discoveryIds = [...discoveryTopics, ...discoveryPeriods].map((product) => product.id);
 assert.equal(discoveryTopics.length, 50, "public directory must use 50 Launch topic products");
-assert.equal(discoveryPeriods.length, 7, "public directory must use 7 Launch period products");
-assert.equal(discoveryIds.length, 57, "public product discovery links must contain exactly 57 products");
-assert.equal(new Set(discoveryIds).size, 57, "public product discovery links must not repeat a product");
+assert.equal(discoveryPeriods.length, 8, "public directory must use 8 Launch period products");
+assert.equal(discoveryIds.length, 58, "public product discovery links must contain exactly 58 products");
+assert.equal(new Set(discoveryIds).size, 58, "public product discovery links must not repeat a product");
 assert.deepEqual(new Set(discoveryIds), new Set(launchIds),
-  "public product discovery directory and SEO sitemap must link to the same 57 products");
+  "public product discovery directory and SEO sitemap must link to the same 58 products");
 const directory = readFileSync("app/components/PaidProductDiscoveryLinks.tsx", "utf8");
 assert(directory.includes("<details") && directory.includes("<summary"),
   "product directory should remain collapsible for customer experience");
 assert(directory.includes('href={`/paid-analysis/${product.id}`}'),
-  "all 57 public product links must use genuine crawlable Next Link hrefs");
+  "all 58 public product links must use genuine crawlable Next Link hrefs");
 assert(!directory.includes("profileId") && !directory.includes("getCurrentUser"),
   "public SEO directory must never access personal profiles or session data");
 const deepPage = readFileSync("app/deep-analysis/page.tsx", "utf8");
-assert(deepPage.includes("!activeProfile ? <PaidProductDiscoveryLinks /> : null"),
-  "unpersonalized public hub must expose directory without changing signed-in user journey");
+assert(!deepPage.includes("PaidProductDiscoveryLinks"),
+  "owner requested no duplicate text directory in the responsive deep-analysis hub");
+assert(deepPage.includes("<PremiumCatalogSection"),"interactive catalog must remain accessible");
+const market = readFileSync("app/components/PremiumCatalogMarketplace.tsx", "utf8");
+assert(market.includes('<Link href={href} prefetch={false}') && market.includes('<button type="button" onClick={onSelect}'), "Public cards use crawlable canonical links; embedded selection stays interactive");
+assert.equal(market.split("href={separateCatalog?publicDetailHref(product.id):undefined}").length-1,3,"All three topic-card variants link directly to canonical product detail");
+assert(market.includes('<h1 className="mt-1 text-xl font-black text-[#2b1646]">어느 시기의 운이 궁금하세요?</h1>'), "Period list uses the existing visible H1 without adding another heading");
+assert(market.includes('href={`/deep-analysis?category=${encodeURIComponent(group.category)}'), "Existing category controls are genuine links in the public catalog");
 assert(!deepPage.includes("seoFallback="),
   "deep-analysis must not duplicate the H1 and public links through a streamed Suspense fallback");
 assert(deepPage.includes("initialMode={initialMode}") && deepPage.includes("initialCategory={initialCategory}"),
   "original interactive discovery flow must remain intact");
 
-console.log(`seo-foundation-regression: PASS (57 paid products, ${entries.length} sitemap URLs)`);
+const siteData = getSiteStructuredData();
+const graph = siteData["@graph"] as Array<Record<string, unknown>>;
+assert.deepEqual(graph.map((item) => item["@type"]), ["Organization", "WebSite"]);
+assert(graph.every((item) => item.name === "운보다" && item.url === `${SITE_ORIGIN}/`));
+assert(!/AggregateRating|Review|FAQPage|Article|SearchAction/.test(JSON.stringify(siteData)),
+  "site identity must not invent reviews, articles, FAQ eligibility or a search feature");
+for (const productId of launchIds) {
+  const product = getPremiumProduct(productId)!;
+  const crumbs = buildBreadcrumbStructuredData([
+    { name: "홈", path: "/" },
+    { name: "심층 분석", path: "/deep-analysis" },
+    { name: getPremiumProductDisplayTitle(product.id, product.title), path: `/paid-analysis/${product.id}` },
+  ]).itemListElement as Array<Record<string, unknown>>;
+  assert.deepEqual(crumbs.map((item) => item.position), [1, 2, 3]);
+  assert.equal(crumbs[2].item, `${SITE_ORIGIN}/paid-analysis/${productId}`);
+  assert.equal(crumbs[2].name, getPremiumProductDisplayTitle(product.id, product.title));
+}
+for (const path of ["https://external.example/", "//external.example/", "/\\external.example/", "/paid-analysis/career?profileId=fixture", "/path#personal"]) {
+  assert.throws(() => buildBreadcrumbStructuredData([{ name: "test", path }]));
+}
+const hostileLabel = { name: "</script><script>fixture</script>" };
+const encoded = serializeStructuredData(hostileLabel);
+assert(!encoded.includes("<"), "JSON-LD must not close the script element");
+assert.deepEqual(JSON.parse(encoded), hostileLabel);
+assert(readFileSync("app/layout.tsx", "utf8").includes("data={getSiteStructuredData()}"));
+const homeFooter=readFileSync("app/components/HomeExperience.tsx","utf8").split("function Footer()")[1].split("function StarField()")[0];
+for(const path of ["/blog","/support","/reviews","/trust"])assert(!homeFooter.includes(`href="${path}"`),"owner requested removal from home footer: "+path);
+for(const path of ["/terms","/privacy","/refund"])assert(homeFooter.includes(`href="${path}"`),"preserve legal links");
+assert(urls.has(SITE_ORIGIN+"/reviews")&&urls.has(SITE_ORIGIN+"/trust"),"public review and trust routes remain in sitemap");
+// Preview deployments intentionally lack privileged DB credentials. The review page
+// must stay renderable for public SEO markup tests without claiming to have queried
+// actual customer reviews, while production must continue to require the real backend.
+const reviewPageSource = readFileSync("app/reviews/page.tsx", "utf8");
+assert(reviewPageSource.includes('process.env.VERCEL_ENV === "preview" && !process.env.SUPABASE_SERVICE_ROLE_KEY'),
+  "only a preview missing its service key may show the explicit testing fixture");
+assert(reviewPageSource.includes('previewReviewDataUnavailable ? [] : await getPublicVerifiedReviewFeed(40)'),
+  "production and fully configured previews must still load the actual verified review feed");
+assert(reviewPageSource.includes("운영 환경에서의 후기 조회 동작은 이 화면으로 검증할 수 없습니다."),
+  "preview must not pretend the lack of customer data means there are no reviews");
+console.log(`seo-foundation-regression: PASS (58 paid products, ${entries.length} sitemap URLs, site identity + safe breadcrumbs + preview review guard)`);
+
+/* Public search preview contract: canonical discovery only, never private report routes. */
+const featuredSource = readFileSync("app/components/PublicFeaturedSearchProducts.tsx","utf8");
+assert(featuredSource.includes("href={product.path}") && featuredSource.includes("alt={product.image.alt}"));
+assert(readFileSync("app/components/HomeExperience.tsx","utf8").includes('!storeHomeEnabled && state.kind === "guest" ? <PublicFeaturedSearchProducts /> : null'));
+const storeSource=readFileSync("app/components/HomeStorefrontV2.tsx","utf8");
+assert(storeSource.includes('ul id="featured-products"') && storeSource.includes("<li key={card.id}") && storeSource.includes("buildPublicProductListStructuredData") && storeSource.includes("path:card.canonicalPath"));
+assert(featuredSource.includes('ul id="featured-products"') && featuredSource.includes("buildPublicProductListStructuredData"), "both mutually exclusive public home layouts must publish one visible product carousel");
+type CarouselList = { "@type": string; "@id": string; numberOfItems: number; itemListElement: { "@type": string; position: number; item: { "@type": string; name: string; image: string; url: string } }[] };
+for (const month of Array.from({length:12},(_,i)=>i+1)) {
+  const publicCards=getStoreCards(undefined,`2027-${String(month).padStart(2,"0")}-16`);
+  const list=buildPublicProductListStructuredData("지금 주목할 사주",publicCards.map(card=>({name:card.title,path:card.canonicalPath,imagePath:card.image.url}))) as CarouselList;
+  assert.equal(list["@type"],"ItemList");
+  assert.equal(list["@id"],SITE_ORIGIN+"/#featured-products");
+  assert.equal(list.numberOfItems,8);
+  assert.equal(list.itemListElement.length,8);
+  assert.equal(new Set(list.itemListElement.map(entry=>entry.item.url)).size,8);
+  assert.equal(new Set(list.itemListElement.map(entry=>entry.item.image)).size,8);
+  list.itemListElement.forEach((entry,i)=>{
+    const card=publicCards[i];
+    assert.equal(entry["@type"],"ListItem");
+    assert.equal(entry.position,i+1);
+    assert.deepEqual(entry.item,{"@type":"Service",name:card.title,image:SITE_ORIGIN+card.image.url,url:SITE_ORIGIN+card.canonicalPath});
+    assert(urls.has(entry.item.url) && existsSync("public"+card.image.url));
+  });
+}
+assert.throws(()=>buildPublicProductListStructuredData("invalid",[{name:"x",path:"/mypage",imagePath:"/images/x.webp"}]));
+assert.throws(()=>buildPublicProductListStructuredData("invalid",[{name:"x",path:"/paid-analysis/wealth?profileId=x",imagePath:"/images/x.webp"}]));
+assert.throws(()=>buildPublicProductListStructuredData("invalid",[{name:"x",path:"/paid-analysis/wealth",imagePath:"//external.example/x.jpg"}]));
+const seasonalPublicCards=Array.from({length:12},(_,i)=>getStoreCards(undefined,"2027-"+String(i+1).padStart(2,"0")+"-16")).flat();
+for(const card of seasonalPublicCards)assert(urls.has(SITE_ORIGIN+card.canonicalPath),"seasonal card must retain a canonical sitemap URL: "+card.canonicalPath);
+
+for (const item of FEATURED_SEARCH_PRODUCTS) {
+  assert(seasonalPublicCards.some(card=>card.id===item.id && card.href===item.path), "seasonal storefront retains featured public links across the annual schedule: "+item.path);
+  assert(urls.has(SITE_ORIGIN + item.path), "featured preview must be a canonical sitemap URL: " + item.path);
+  const preview = getPublicProductPreview(item.id,2027);
+  assert(preview && preview.alt && preview.url.startsWith("/images/"), "missing approved cover: " + item.id);
+  assert(existsSync("public" + preview.url), "missing public asset: " + preview.url);
+}
+for (const id of launchIds) {
+  const preview = getPublicProductPreview(id,2027);
+  if (preview) {
+    assert(preview.alt && existsSync("public" + preview.url), "missing preview asset: " + id);
+    const meta = buildPublicMetadata({title:id,description:"fixture",path:"/paid-analysis/"+id,image:preview});
+    assert.deepEqual(meta.openGraph?.images,[{url:preview.url,alt:preview.alt}]);
+    assert.deepEqual(meta.alternates?.canonical,"/paid-analysis/"+id);
+  }
+}

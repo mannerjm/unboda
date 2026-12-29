@@ -52,8 +52,11 @@ assert.ok(!alerts.includes("NEXT_PUBLIC_RESEND"), "Resend credential must remain
 
 assert.match(dispatcher, /sendOwnerReviewAlertIfNeeded/);
 assert.match(dispatcher, /operatorAlerts/);
-assert.match(dispatcher, /const ok = payments\.ok && refunds\.ok && accountClosures\.ok && guestCleanup\.ok/);
-assert.ok(!/const ok =[^;]*operatorAlerts\.ok/.test(dispatcher), "email transport failure must not fail core reconciliation");
+assert.match(dispatcher, /const coreOk = payments\.ok && aiConsultingCredits\.ok && refunds\.ok && accountClosures\.ok && guestCleanup\.ok && creditRefunds\.ok/);
+assert.ok(!/const coreOk =[^;]*(operatorAlerts|supportNotifications|creditRefundNotices)\.ok/.test(dispatcher), "email transport failure must not alter core financial reconciliation status");
+assert.match(dispatcher, /const notificationsOk = operatorAlerts\.ok && supportNotifications\.ok && creditRefundNotices\.ok/);
+assert.match(dispatcher, /const ok = coreOk && notificationsOk/);
+assert.match(dispatcher, /status: ok && heartbeatSaved \? 200 : 500/, "notification failures must remain visible to the scheduler rather than silently succeeding");
 assert.match(launchSecurity, /"RESEND_API_KEY"/);
 
 console.log("operator alert email regression passed ✓");

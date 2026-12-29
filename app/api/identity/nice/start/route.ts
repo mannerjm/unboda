@@ -7,6 +7,9 @@ import {
   startNiceGatewayVerification,
 } from "@/app/lib/identity/niceGateway";
 import { createAdminClient } from "@/app/lib/supabase/admin";
+import {CONVERSION_NICE_COOKIE,CONVERSION_NICE_COOKIE_OPTIONS,issueConversionNiceRecovery} from "@/app/lib/purchaseConversion/niceRecovery";
+import {getPublicConversionNiceContinuation} from "@/app/lib/customerEntry/returnTo";
+import {getPublicConversionMemberPreviewHref} from "@/app/lib/purchaseConversion/publicMemberServer";
 
 export const runtime = "nodejs";
 
@@ -18,7 +21,7 @@ function noStoreJson(body: unknown, init?: ResponseInit) {
   return response;
 }
 
-export async function POST() {
+export async function POST(request:Request) {
   let auth;
   try {
     auth = await requireVerifiedEmailAccount();
@@ -112,5 +115,14 @@ export async function POST() {
     return noStoreJson({ error: "본인확인을 시작하지 못했습니다." }, { status: 500 });
   }
 
-  return noStoreJson({ authUrl: gateway.authUrl });
+  const response=noStoreJson({ authUrl: gateway.authUrl });
+  // Optional navigation hint only. The gateway URL, provider request, session
+  // state and verification policy remain exactly as before. No cookie on ordinary flows.
+  const body=await request.json().catch(()=>null);
+  let destination=body?.conversionReturnTo;
+  const publicTarget=getPublicConversionNiceContinuation(destination);
+  if(publicTarget&&!(await getPublicConversionMemberPreviewHref(auth.id,publicTarget.productId,publicTarget.profileId)))destination=undefined;
+  const recovery=issueConversionNiceRecovery(process.env,auth.id,stateHash,destination,expiresAt.getTime());
+  if(recovery)response.cookies.set(CONVERSION_NICE_COOKIE,recovery,CONVERSION_NICE_COOKIE_OPTIONS);
+  return response;
 }

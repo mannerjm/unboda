@@ -32,12 +32,13 @@ for (const source of [orders, familyOrders]) {
 }
 
 assert(aiPage.includes("getProfileFreeAnalysisFoundationStatus") && aiPage.includes("freeAnalysisStatus"), "AI hub must know the active profile's free-analysis journey state");
-assert(aiClient.includes("무료 사주부터 확인해 주세요") && aiClient.includes("유료 분석 리포트가 먼저 필요합니다"), "AI empty state must guide users through free then paid analysis");
+assert(!aiClient.includes("유료 분석 리포트가 먼저 필요합니다") && aiClient.includes("{!isLoading && portfolio ? ("), "independent consulting must be available without report purchase");
 assert(aiClient.includes("질문권 구매하기 →") && aiClient.includes("질문권 상품 안내 보기 →") && aiClient.includes("creditCheckoutAvailable"), "AI hub must expose a prominent credit purchase path only when checkout is available for the active user");
 
 assert(!deepAnalysis.includes('redirect("/auth/login'), "deep-analysis discovery must remain publicly browsable");
 assert(!specialAnalysis.includes('redirect("/auth/login'), "special-analysis discovery must remain publicly browsable");
-assert(specialAnalysis.includes("로그인 없이 둘러보기 가능"), "special-analysis discovery must explain the deferred purchase gate");
+assert(specialAnalysis.includes('redirect("/special-analysis/compatibility")'), "professional entry must send guests to the actual public catalog");
+assert(read("app/special-analysis/compatibility/page.tsx").includes("로그인 없이 둘러보기 가능"), "compatibility catalog must explain the deferred purchase gate");
 
 assert(guestTransfer.includes("insert into public.active_profiles") && guestTransfer.includes("free_analysis_results"), "guest free-saju transfer must keep profile activation and stored result continuity");
 

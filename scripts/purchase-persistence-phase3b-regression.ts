@@ -106,7 +106,7 @@ assert(
   "orders route must take userId from the session, not the request body",
 );
 assert(
-  !ordersRoute.includes("body.amount") && !ordersRoute.includes("amount:"),
+  !/(?:requestBody|body)\s*(?:\?\.)?\s*(?:\.\s*amount\b|\[\s*['"]amount['"]\s*\])/.test(ordersRoute) && !/(?:requestBody|body)\?\.amount\b/.test(ordersRoute) && !/\bamount\s*\??\s*:/.test(ordersRoute.slice(ordersRoute.indexOf("const requestBody = body as {"), ordersRoute.indexOf("} | null;"))) && ordersRoute.includes("amount:resolved.amount") && ordersRoute.includes("verifyDirectConfirmation"),
   "orders route must not accept a client-supplied amount",
 );
 assert(
@@ -126,6 +126,7 @@ assert(
 );
 
 const purchasesServer = read("app/lib/purchases/server.ts");
+assert(purchasesServer.includes("amount: resolved.amount") && purchasesServer.includes("direct.amount !== resolved.amount"), "persist only server-resolved amount and reject changed direct confirmation amount");
 assert(
   purchasesServer.includes('.eq("user_id", userId)') ||
     purchasesServer.includes('.eq("user_id", order.userId)'),

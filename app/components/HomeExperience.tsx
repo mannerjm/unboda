@@ -2,15 +2,21 @@ import Link from "next/link";
 import PwaInstallGuide from "./PwaInstallGuide";
 import BrandMark from "./BrandMark";
 import HomeWeatherLine from "./HomeWeatherLine";
+import HomeMarketplaceContent from "./HomeMarketplaceContent";
+import { HOME_SALE_CATEGORY_LINKS } from "./HomeMarketplaceContent";
+import type {StorePersonalCard} from "@/app/lib/customerEntry/storePersonalization";
+import HomeStorefrontV2 from "./HomeStorefrontV2";
+import { isStoreHomeEnabled, resolveStoreFreeHref } from "@/app/lib/customerEntry/storeHome";
+import PublicFeaturedSearchProducts from "./PublicFeaturedSearchProducts";
 
-type LandingState =
+type LandingState = (
   | { kind: "guest" }
   | { kind: "no_profiles" }
   | { kind: "needs_profile_selection" }
   | { kind: "analysis_ready"; profileId: string }
   | { kind: "analysis_in_progress"; profileId: string; profileLabel: string }
   | { kind: "analysis_stale"; profileId: string; profileLabel: string }
-  | { kind: "analysis_complete"; profileId: string; profileLabel: string; status: "completed" | "needs_retry"; customerStage: "free_only" | "paid_preparing" | "paid_failed" | "paid_ready" | "consulting_active"; userId: string };
+  | { kind: "analysis_complete"; profileId: string; profileLabel: string; status: "completed" | "needs_retry"; customerStage: "free_only" | "paid_preparing" | "paid_failed" | "paid_ready" | "consulting_active"; userId: string }) & {storePersonal?:StorePersonalCard};
 
 type LandingCopy = {
   eyebrow: string;
@@ -44,54 +50,40 @@ function Icon({ name, className = "h-5 w-5" }: { name: IconName; className?: str
   return <svg aria-hidden="true" className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d={paths[name]} /></svg>;
 }
 
-const glass = "border border-white/10 bg-white/[0.055] backdrop-blur-xl shadow-[0_16px_60px_rgba(2,8,30,0.28)]";
+const glass = "border border-[#d9caef] bg-white/95 backdrop-blur-xl shadow-[0_10px_28px_rgba(73,46,137,0.095)]";
 
 function Header({ state }: { state: LandingState }) {
   const isGuest = state.kind === "guest";
   const accountHref = isGuest ? "/auth/login?returnTo=/" : "/mypage";
   const aiHref = isGuest ? "/auth/login?returnTo=/ai-consulting" : "/ai-consulting";
-  return <header className="relative z-20 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-2 py-1 text-white lg:flex lg:items-center lg:justify-between lg:gap-3">
-    <Link href="/" className="flex shrink-0 items-center gap-3 text-xl font-black tracking-[-0.045em]"><BrandMark />운보다</Link>
-    <div className="contents lg:flex lg:shrink-0 lg:items-center lg:gap-2">
+  return <header className="relative z-20 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-2 border-b border-[#eadff8]/85 pb-3.5 text-[#201943] lg:flex lg:items-center lg:justify-between lg:gap-4">
+    <Link href="/" className="flex shrink-0 items-center gap-3 text-[1.35rem] font-black tracking-[-0.055em] text-[#241443] transition hover:opacity-85">
+      <BrandMark />운보다
+    </Link>
+    <div className="contents lg:flex lg:shrink-0 lg:items-center lg:gap-2.5">
       <div className="col-span-2 row-start-2 min-w-0 lg:col-auto lg:row-auto"><HomeWeatherLine /></div>
-      <div className="col-start-2 row-start-1 flex shrink-0 items-center gap-1 sm:gap-2 lg:col-auto lg:row-auto">
-      <Link href={aiHref} className="inline-flex items-center gap-1.5 rounded-full border border-[#927fff]/35 bg-[linear-gradient(135deg,rgba(111,92,231,.9),rgba(141,113,255,.9))] px-2.5 py-2 text-[11px] font-black text-white shadow-[0_0_24px_rgba(111,92,231,.24)] transition hover:-translate-y-0.5 hover:brightness-110 sm:px-4 sm:py-2.5 sm:text-sm"><Icon name="chat" className="h-4 w-4"/>AI 상담</Link>
-      <Link href={accountHref} className="rounded-full border border-white/20 bg-white/10 px-2.5 py-2 text-[11px] font-bold text-white backdrop-blur-xl transition hover:bg-white/15 sm:px-4 sm:py-2.5 sm:text-sm">{isGuest ? "로그인" : "마이페이지"}</Link>
+      <div className="col-start-2 row-start-1 flex shrink-0 items-center gap-1.5 sm:gap-2 lg:col-auto lg:row-auto">
+        <Link href="/blog" className="rounded-full border border-[#e2d6f7] bg-white/80 px-3 py-2.5 text-xs font-bold text-[#31254e] shadow-[0_4px_12px_rgba(102,64,157,.05)] transition hover:border-[#ba99f0] hover:bg-[#f9f4ff] sm:px-4 sm:text-sm" aria-label="운보다 매거진 읽기">매거진</Link>
+        <Link href={aiHref} className="inline-flex items-center gap-1.5 rounded-full border border-[#ae83ff] bg-[linear-gradient(135deg,#ac4be9,#7534d6_72%,#803ce9)] px-3.5 py-2.5 text-xs font-black text-white shadow-[0_8px_24px_rgba(120,60,213,.3)] transition hover:-translate-y-0.5 hover:brightness-110 sm:px-5 sm:text-sm"><Icon name="chat" className="h-4 w-4"/>AI 상담</Link>
+        <Link href={accountHref} className="rounded-full border border-[#e2d6f7] bg-white/80 px-3 py-2.5 text-xs font-bold text-[#31254e] shadow-[0_4px_12px_rgba(102,64,157,.05)] backdrop-blur-xl transition hover:border-[#ba99f0] hover:bg-[#f9f4ff] sm:px-5 sm:text-sm">{isGuest ? "로그인" : "마이페이지"}</Link>
       </div>
     </div>
   </header>;
 }
 
 function FlowVisual() {
-  return <div className="relative mx-auto mt-2 aspect-square w-full max-w-[25rem] opacity-90 sm:max-w-[27rem] lg:mt-0 lg:max-w-[28.5rem] lg:opacity-[0.86]" aria-label="나를 중심으로 흐름, 관계, 선택이 이어지는 운보다 상징 그래픽">
-    <div className="absolute inset-[14%] rounded-full bg-[radial-gradient(circle_at_center,rgba(204,191,255,.54),rgba(111,88,214,.22)_26%,rgba(30,39,84,.06)_54%,transparent_72%)] blur-md" />
-    <svg className="absolute inset-0 h-full w-full" viewBox="0 0 500 500" fill="none" aria-hidden="true">
-      <defs>
-        <linearGradient id="mysticOrbit" x1="70" y1="90" x2="430" y2="410"><stop stopColor="#8FB4FF"/><stop offset="0.48" stopColor="#A88AFF"/><stop offset="0.78" stopColor="#F79FC5"/><stop offset="1" stopColor="#F5BC73"/></linearGradient>
-        <radialGradient id="moonGlow"><stop stopColor="#FFF9FF"/><stop offset="0.2" stopColor="#D8CDFF"/><stop offset="0.52" stopColor="#806CE2" stopOpacity="0.62"/><stop offset="1" stopColor="#51459B" stopOpacity="0"/></radialGradient>
-        <linearGradient id="horizonGlow" x1="140" y1="0" x2="360" y2="0"><stop stopColor="#7463D5" stopOpacity="0"/><stop offset="0.5" stopColor="#F7ADD0" stopOpacity="0.72"/><stop offset="1" stopColor="#7463D5" stopOpacity="0"/></linearGradient>
-      </defs>
-      <ellipse cx="250" cy="245" rx="184" ry="111" transform="rotate(-21 250 245)" stroke="url(#mysticOrbit)" strokeWidth="2.2" strokeLinecap="round" strokeDasharray="2 10"/>
-      <ellipse cx="250" cy="245" rx="145" ry="195" transform="rotate(30 250 245)" stroke="#B8ADFF" strokeOpacity="0.28" strokeWidth="1.4"/>
-      <circle cx="250" cy="245" r="92" fill="url(#moonGlow)"/>
-      <circle cx="250" cy="245" r="48" fill="#111A3A" stroke="#C5B9FF" strokeOpacity="0.62"/>
-      <path d="M137 340H363" stroke="url(#horizonGlow)" strokeWidth="2.4" strokeLinecap="round"/>
-      <path d="M205 359C226 347 240 341 250 338C260 341 274 347 295 359" stroke="#F4B1D0" strokeOpacity="0.18" strokeWidth="4" strokeLinecap="round"/>
-      <circle cx="390" cy="148" r="13" fill="#8C75FF"/><circle cx="105" cy="286" r="10" fill="#FF9EBF"/><circle cx="326" cy="401" r="7" fill="#FFB76B"/><circle cx="171" cy="104" r="6" fill="#9BC4FF"/>
-    </svg>
-    <div className="absolute inset-[15%] motion-safe:animate-[spin_28s_linear_infinite]" aria-hidden="true"><span className="absolute left-1/2 top-0 h-2.5 w-2.5 -translate-x-1/2 rounded-full bg-[#b19dff] shadow-[0_0_16px_5px_rgba(169,145,255,0.48)]" /></div>
-    <div className="absolute left-1/2 top-[49%] grid h-22 w-22 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border border-white/18 bg-[#0e1635]/90 text-center shadow-[0_0_36px_rgba(161,139,255,0.26)] backdrop-blur-xl"><div><span className="block text-[9px] font-black tracking-[0.18em] text-[#c5bbff]">운보다</span><strong className="mt-1 block text-3xl font-black tracking-[-0.08em] text-white">나</strong></div></div>
-    <span className="absolute left-[7%] top-[20%] rounded-full border border-white/10 bg-[#111a38]/76 px-3 py-2 text-[10px] font-black text-[#d5d0fb] backdrop-blur">흐름</span>
-    <span className="absolute right-[4%] top-[41%] rounded-full border border-white/10 bg-[#111a38]/76 px-3 py-2 text-[10px] font-black text-[#d5d0fb] backdrop-blur">관계</span>
-    <div className="absolute bottom-[2%] left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full border border-white/8 bg-[#0b132d]/82 px-4 py-2 text-[10px] font-bold text-[#abb1c8] backdrop-blur">흐름 · 관계 · 선택을 한 장면으로</div>
+  return <div className="relative mx-auto aspect-[780/630] w-full max-w-[31rem] opacity-100 lg:max-w-[38rem]" role="img" aria-label="나를 중심으로 흐름, 관계, 선택이 이어지는 운보다의 빛나는 행성">
+    <div aria-hidden="true" className="pointer-events-none absolute inset-[5%] rounded-full bg-[radial-gradient(ellipse_at_center,rgba(233,192,255,.52),rgba(248,221,255,.18)_49%,transparent_73%)] blur-[22px]" />
+    <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-contain bg-center bg-no-repeat drop-shadow-[0_18px_28px_rgba(145,85,208,.13)]" style={{ backgroundImage: "url('/home-premium-orbit.svg')" }} />
+    <span aria-hidden="true" className="pointer-events-none absolute inset-[13%] rounded-full border border-[#e3cbff]/25 motion-safe:animate-[spin_28s_linear_infinite]" />
   </div>;
 }
 
 function HeroActions({ state, copy }: { state: LandingState; copy: LandingCopy }) {
   const showDirectFinder = state.kind === "guest" || state.kind === "analysis_ready" || state.kind === "no_profiles" || state.kind === "needs_profile_selection";
-  return <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-    <Link href={copy.primaryHref} className="inline-flex min-h-13 items-center justify-center gap-3 rounded-2xl bg-[linear-gradient(135deg,#795cff,#9d78ff)] px-6 py-3.5 text-sm font-black text-white shadow-[0_0_30px_rgba(126,93,255,0.38)] transition hover:-translate-y-0.5 hover:brightness-110">{copy.primary}<Icon name="arrow" /></Link>
-    {showDirectFinder ? <Link href="/deep-analysis" className="inline-flex min-h-13 items-center justify-center gap-2 rounded-2xl border border-white/15 bg-white/[0.07] px-6 py-3.5 text-sm font-black text-white backdrop-blur-xl transition hover:-translate-y-0.5 hover:bg-white/10">원하는 분석 바로 찾기<Icon name="search" /></Link> : <Link href={copy.secondaryHref} className="inline-flex min-h-13 items-center justify-center rounded-2xl border border-white/15 bg-white/[0.07] px-6 py-3.5 text-sm font-black text-white backdrop-blur-xl transition hover:bg-white/10">{copy.secondary}</Link>}
+  return <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+    <Link href={copy.primaryHref} className="inline-flex min-h-14 w-full min-w-[13rem] items-center justify-center gap-3 rounded-[1.3rem] border border-[#b98bfd] bg-[linear-gradient(135deg,#795cff,#9d78ff)] px-9 py-3.5 text-base font-black text-white shadow-[0_14px_32px_rgba(126,62,219,.30),inset_0_2px_0_rgba(255,255,255,.33)] transition hover:-translate-y-1 hover:brightness-110 hover:shadow-[0_20px_38px_rgba(126,62,219,.33)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#cab8ff] focus-visible:ring-offset-2 sm:w-auto">{copy.primary}<Icon name="arrow" className="h-5 w-5"/></Link>
+    {showDirectFinder ? <Link href="/deep-analysis" className="inline-flex min-h-14 items-center justify-center gap-2 rounded-[1.3rem] border border-[#ded1f4] bg-white/75 px-6 py-3.5 text-sm font-black text-[#4a2f73] shadow-[0_6px_16px_rgba(114,68,182,.07)] backdrop-blur-xl transition hover:-translate-y-1 hover:bg-[#f7efff]">원하는 분석 바로 찾기<Icon name="search" /></Link> : <Link href={copy.secondaryHref} className="inline-flex min-h-14 items-center justify-center rounded-[1.3rem] border border-[#ded1f4] bg-white/75 px-6 py-3.5 text-sm font-black text-[#4a2f73] shadow-[0_6px_16px_rgba(114,68,182,.07)] backdrop-blur-xl transition hover:-translate-y-1 hover:bg-[#f7efff]">{copy.secondary}</Link>}
   </div>;
 }
 
@@ -128,27 +120,27 @@ function DailyVisitEntry({ state, todayViewed }: { state: LandingState; todayVie
 
 function getPrimaryQuickRoute(state: LandingState) {
   if (state.kind === "guest") {
-    return { icon: "spark" as const, title: "무료 분석", detail: "회원가입 없이 먼저 보기", href: "/guest-saju", tone: "text-[#ff9cae]" };
+    return { icon: "spark" as const, title: "무료 분석", detail: "회원가입 없이 먼저 보기", href: "/guest-saju", tone: "text-[#b63e7b]" };
   }
   if (state.kind === "no_profiles") {
-    return { icon: "spark" as const, title: "내 분석", detail: "분석 대상부터 등록", href: "/mypage", tone: "text-[#ff9cae]" };
+    return { icon: "spark" as const, title: "내 분석", detail: "분석 대상부터 등록", href: "/mypage", tone: "text-[#b63e7b]" };
   }
   if (state.kind === "needs_profile_selection") {
-    return { icon: "spark" as const, title: "내 분석", detail: "분석할 대상 선택", href: "/mypage", tone: "text-[#ff9cae]" };
+    return { icon: "spark" as const, title: "내 분석", detail: "분석할 대상 선택", href: "/mypage", tone: "text-[#b63e7b]" };
   }
   if (state.kind === "analysis_ready") {
-    return { icon: "spark" as const, title: "내 분석", detail: "무료 분석 시작하기", href: "/saju", tone: "text-[#ff9cae]" };
+    return { icon: "spark" as const, title: "내 분석", detail: "무료 분석 시작하기", href: "/saju", tone: "text-[#b63e7b]" };
   }
   if (state.kind === "analysis_in_progress") {
-    return { icon: "spark" as const, title: "내 분석", detail: "분석 준비 상태 보기", href: `/loading?profileId=${state.profileId}`, tone: "text-[#ff9cae]" };
+    return { icon: "spark" as const, title: "내 분석", detail: "분석 준비 상태 보기", href: `/loading?profileId=${state.profileId}`, tone: "text-[#b63e7b]" };
   }
   if (state.kind === "analysis_stale") {
-    return { icon: "spark" as const, title: "내 분석", detail: "최신 기준으로 갱신", href: "/saju", tone: "text-[#ff9cae]" };
+    return { icon: "spark" as const, title: "내 분석", detail: "최신 기준으로 갱신", href: "/saju", tone: "text-[#b63e7b]" };
   }
   if (state.customerStage !== "free_only") {
-    return { icon: "folder" as const, title: "구매한 분석", detail: "내 리포트와 상태 확인", href: "/purchased-analyses", tone: "text-[#f0c57a]" };
+    return { icon: "folder" as const, title: "구매한 분석", detail: "내 리포트와 상태 확인", href: "/purchased-analyses", tone: "text-[#a96b26]" };
   }
-  return { icon: "spark" as const, title: "내 분석", detail: "무료 결과 다시 보기", href: `/result?profileId=${state.profileId}`, tone: "text-[#ff9cae]" };
+  return { icon: "spark" as const, title: "내 분석", detail: "무료 결과 다시 보기", href: `/result?profileId=${state.profileId}`, tone: "text-[#b63e7b]" };
 }
 
 function QuickRoutes({ state }: { state: LandingState }) {
@@ -157,11 +149,18 @@ function QuickRoutes({ state }: { state: LandingState }) {
     : null;
   const routes = [
     getPrimaryQuickRoute(state),
-    { icon: "spark" as const, title: "추천 분석", detail: "나에게 맞는 질문부터", href: profileId ? `/recommendations?profileId=${profileId}` : "/recommendations", tone: "text-[#b7a7ff]" },
-    { icon: "search" as const, title: "심층 분석", detail: "원하는 주제로 직접", href: "/deep-analysis", tone: "text-[#a695ff]" },
-    { icon: "people" as const, title: "두 사람 궁합", detail: "관계의 차이를 함께", href: "/special-analysis/compatibility", tone: "text-[#ff99cc]" },
+    { icon: "spark" as const, title: "추천 분석", detail: "나에게 맞는 질문부터", href: profileId ? `/recommendations?profileId=${profileId}` : "/recommendations", tone: "text-[#6550c5]" },
+    { icon: "search" as const, title: "심층 분석", detail: "원하는 주제로 직접", href: "/deep-analysis", tone: "text-[#7153cf]" },
+    { icon: "people" as const, title: "두 사람 궁합", detail: "관계의 차이를 함께", href: "/special-analysis/compatibility", tone: "text-[#c4489a]" },
   ];
-  return <section className="mx-auto mt-5 grid w-full max-w-6xl gap-3 sm:grid-cols-2 lg:grid-cols-4" aria-label="운보다 주요 진입 경로">{routes.map(route => <Link key={route.title} href={route.href} className={`group flex items-center gap-4 rounded-[1.45rem] p-4 transition hover:-translate-y-1 hover:border-[#8d7cff]/35 ${glass}`}><span className={`grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-white/[0.07] ${route.tone}`}><Icon name={route.icon}/></span><span className="min-w-0"><strong className="block text-sm font-black text-white">{route.title}</strong><span className="mt-1 block text-xs leading-5 text-[#9ea5bc]">{route.detail}</span></span><Icon name="arrow" className="ml-auto h-4 w-4 shrink-0 text-[#707997] transition group-hover:translate-x-1 group-hover:text-[#b8a8ff]"/></Link>)}</section>;
+  return <section className="relative z-10 mx-auto mt-1 grid w-full max-w-[1460px] gap-3.5 lg:-mt-2 sm:grid-cols-2 lg:grid-cols-4" aria-label="운보다 주요 진입 경로">{routes.map((route, index) => <Link key={route.title} href={route.href} className="group relative flex min-h-[8.4rem] items-center gap-2.5 overflow-hidden rounded-[1.6rem] border border-[#eadbf9] bg-[linear-gradient(145deg,#ffffff_4%,#fffafd_42%,#efe3ff_100%)] px-3 py-3.5 pr-3.5 shadow-[0_13px_28px_rgba(101,65,174,.16),0_3px_8px_rgba(118,78,187,.08),inset_0_2px_0_rgba(255,255,255,.96)] ring-1 ring-white/80 transition duration-300 hover:-translate-y-1.5 hover:border-[#c5a3f6] hover:shadow-[0_21px_36px_rgba(111,73,186,.20)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#ab87f5]">
+    <span aria-hidden="true" className="pointer-events-none absolute inset-x-3 top-0 h-[45%] rounded-b-[1.2rem] bg-[linear-gradient(112deg,rgba(255,255,255,.91)_0%,rgba(255,255,255,.44)_48%,rgba(221,191,255,.16)_100%)] opacity-85 transition duration-300 group-hover:opacity-100"/>
+    <span aria-hidden="true" className="pointer-events-none absolute inset-x-8 top-px h-px bg-[linear-gradient(90deg,transparent,rgba(255,255,255,.94),transparent)]"/>
+    <span aria-hidden="true" className="pointer-events-none absolute -left-9 -top-9 h-36 w-36 rounded-full bg-[#eee1ff]/75 blur-2xl"/>
+    <span aria-hidden="true" className="relative h-[6.9rem] w-[6.9rem] shrink-0 bg-contain bg-center bg-no-repeat drop-shadow-[0_9px_11px_rgba(120,71,195,.16)] transition duration-300 group-hover:scale-110 sm:h-[7.15rem] sm:w-[7.15rem]" style={{ backgroundImage: `url('/home-route-art-${index + 1}.svg')` }} />
+    <span className="relative min-w-0 flex-1"><strong className="block text-[16px] font-black tracking-[-0.035em] text-[#251648] sm:text-[18px]">{route.title}</strong><span className="mt-1.5 block text-[12px] leading-5 text-[#5f5175] sm:text-[13px]">{route.detail}</span></span>
+    <Icon name="arrow" className="relative h-4 w-4 shrink-0 text-[#8959d4] transition group-hover:translate-x-1.5"/>
+  </Link>)}</section>;
 }
 
 function CardScene({ scene }: { scene: "sunset" | "city" | "wealth" | "growth" | "people" | "path" }) {
@@ -182,7 +181,7 @@ function CuriositySection() {
     { icon:"relation" as const,label:"관계",question:"왜 같은 관계 문제가 반복되는 걸까?",accent:"from-[#513a82]/52 via-[#2f2857]/38 to-[#111833]", scene:"people" as const, href:"/deep-analysis?category=social" },
     { icon:"calendar" as const,label:"앞으로의 흐름",question:"지금부터 무엇이 달라지고 언제 움직일까?",accent:"from-[#70415f]/52 via-[#352843]/38 to-[#111833]", scene:"path" as const, href:"/deep-analysis?mode=period" },
   ];
-  return <section className="relative mx-auto w-full max-w-6xl py-16 sm:py-20"><div className="pointer-events-none absolute -left-32 top-16 h-80 w-80 rounded-full bg-[#274b84]/10 blur-3xl"/><div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between"><div className="max-w-2xl"><p className="text-xs font-black tracking-[0.16em] text-[#9988ff]">지금 마음에 걸리는 것</p><h2 className="mt-3 text-3xl font-black tracking-[-0.045em] text-white sm:text-4xl">요즘, 어떤 게 가장 궁금하세요?</h2><p className="mt-4 text-sm leading-7 text-[#9da5bd] sm:text-base">상품 이름을 먼저 알 필요는 없어요. 마음에 걸리는 질문에서 시작하면 관련 분석을 직접 찾아볼 수 있어요.</p></div><p className="hidden rounded-full border border-white/10 bg-white/[0.05] px-4 py-2 text-xs font-bold text-[#aeb3c6] sm:block">하나만 골라도 괜찮아요</p></div><div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{items.map(item => <Link key={item.label} href={item.href} className={`group relative min-h-44 overflow-hidden rounded-[1.8rem] border border-white/10 bg-gradient-to-br ${item.accent} p-6 shadow-[0_16px_48px_rgba(0,0,0,0.22)] transition hover:-translate-y-1.5 hover:border-[#a491ff]/40 hover:shadow-[0_22px_60px_rgba(0,0,0,0.32)]`}><CardScene scene={item.scene}/><div className="relative flex items-center justify-between"><span className="grid h-11 w-11 place-items-center rounded-2xl border border-white/10 bg-[#0d1530]/48 text-[#ddd6ff] backdrop-blur"><Icon name={item.icon}/></span><Icon name="arrow" className="h-4 w-4 text-[#7e86a3] transition group-hover:translate-x-1 group-hover:text-white"/></div><div className="relative mt-6"><p className="text-xs font-black tracking-[0.12em] text-[#b6adea]">{item.label}</p><p className="mt-2 max-w-[18rem] text-lg font-black leading-7 tracking-[-0.025em] text-white">{item.question}</p></div></Link>)}</div></section>;
+  return <section className="relative mx-auto w-full max-w-6xl py-16 sm:py-20"><div className="pointer-events-none absolute -left-32 top-16 h-80 w-80 rounded-full bg-[#274b84]/10 blur-3xl"/><div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between"><div className="max-w-2xl"><p className="text-xs font-black tracking-[0.16em] text-[#9988ff]">지금 마음에 걸리는 것</p><h2 className="mt-3 text-3xl font-black tracking-[-0.045em] text-white sm:text-4xl">요즘, 어떤 게 가장 궁금하세요?</h2><p className="mt-4 text-sm leading-7 text-[#9da5bd] sm:text-base">상품 이름을 먼저 알 필요는 없어요. 마음에 걸리는 질문에서 시작하면 관련 분석을 직접 찾아볼 수 있어요.</p></div><p className="hidden rounded-full border border-white/10 bg-white/[0.05] px-4 py-2 text-xs font-bold text-[#aeb3c6] sm:block">하나만 골라도 괜찮아요</p></div><div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{items.map(item => <Link key={item.label} href={item.href} className={`group relative min-h-44 overflow-hidden rounded-[1.8rem] border border-white/10 bg-gradient-to-br ${item.accent} p-6 shadow-[0_16px_48px_rgba(0,0,0,0.22)] transition hover:-translate-y-1.5 hover:border-[#a491ff]/40 hover:shadow-[0_22px_60px_rgba(0,0,0,0.32)]`}><CardScene scene={item.scene}/><div className="relative flex items-center justify-between"><span className="grid h-11 w-11 place-items-center rounded-2xl border border-white/10 bg-[#0d1530]/48 text-[#ddd6ff] backdrop-blur"><Icon name={item.icon}/></span><Icon name="arrow" className="h-4 w-4 text-[#7e86a3] transition group-hover:translate-x-1 group-hover:text-[#7137ba]"/></div><div className="relative mt-6"><p className="text-xs font-black tracking-[0.12em] text-[#b6adea]">{item.label}</p><p className="mt-2 max-w-[18rem] text-lg font-black leading-7 tracking-[-0.025em] text-white">{item.question}</p></div></Link>)}</div></section>;
 }
 
 function CompatibilityVisual() {
@@ -237,16 +236,43 @@ function TrustSection({ state, copy }: { state: LandingState; copy: LandingCopy 
 }
 
 function Footer() {
-  return <footer className="border-t border-white/10 py-7 text-xs text-[#818aa7]"><div className="mx-auto flex w-full max-w-6xl flex-col gap-5 sm:flex-row sm:items-start sm:justify-between"><div className="max-w-3xl space-y-1.5 leading-5"><p className="font-bold text-[#aeb5ca]">운보다 · 참고용 명리 분석 서비스</p><p>상호 운보다 · 대표자 반희 · 사업자등록번호 201-28-96364</p><p>사업장 소재지 충청남도 천안시 서북구 백석4길 12, 10층 1001-B52호(백석동, 거성캐슬B빌딩)</p><p>고객센터 070-4792-8900 · 공식 지원 이메일 support@unboda.kr</p></div><nav className="flex shrink-0 flex-wrap gap-4" aria-label="서비스 및 법적 문서"><Link href="/support" className="transition hover:text-white">고객지원</Link><Link href="/trust" className="transition hover:text-white">운보다 이용 원칙</Link><Link href="/terms" className="transition hover:text-white">이용약관</Link><Link href="/privacy" className="transition hover:text-white">개인정보처리방침</Link><Link href="/refund" className="transition hover:text-white">환불정책</Link></nav></div></footer>;
+  return <footer className="mt-10 w-full border-t border-[#e7def2] bg-[#f8f5fc] px-4 py-9 text-xs text-[#625873] sm:px-8 sm:py-11 sm:text-[13px]"><div className="mx-auto flex w-full max-w-6xl flex-col gap-5 sm:flex-row sm:items-start sm:justify-between"><div className="max-w-3xl space-y-1 leading-5"><p className="font-bold text-[#45385e]">운보다 · 참고용 명리 분석 서비스</p><p>상호 운보다 · 대표자 반희 · 사업자등록번호 201-28-96364</p><p>사업장 소재지 충청남도 천안시 서북구 백석4길 12, 10층 1001-B52호(백석동, 거성캐슬B빌딩)</p><p>고객센터 070-4792-8900 · 공식 지원 이메일 support@unboda.kr</p></div><nav className="flex shrink-0 flex-wrap gap-x-3 gap-y-1.5" aria-label="법적 문서"><Link href="/terms" className="transition hover:text-[#7137ba]">이용약관</Link><Link href="/privacy" className="transition hover:text-[#7137ba]">개인정보처리방침</Link><Link href="/refund" className="transition hover:text-[#7137ba]">환불정책</Link></nav></div></footer>;
 }
 
 function StarField() {
   return <><div className="pointer-events-none absolute inset-0 opacity-[0.68] [background-image:radial-gradient(circle_at_12%_18%,rgba(255,255,255,.75)_0_1px,transparent_1.5px),radial-gradient(circle_at_78%_14%,rgba(174,159,255,.8)_0_1px,transparent_1.5px),radial-gradient(circle_at_65%_55%,rgba(255,255,255,.45)_0_1px,transparent_1.5px),radial-gradient(circle_at_28%_72%,rgba(130,165,255,.6)_0_1px,transparent_1.5px)] [background-size:210px_190px,260px_230px,180px_170px,300px_280px]"/><div className="pointer-events-none absolute -left-24 top-44 h-80 w-80 rounded-full bg-[#304a8b]/18 blur-3xl"/><div className="pointer-events-none absolute right-[-10%] top-[-4rem] h-[34rem] w-[34rem] rounded-full bg-[#6b4ed6]/15 blur-3xl"/></>;
 }
 
-function HomeShell({ state, copy, todayViewed, returning }: { state: LandingState; copy: LandingCopy; todayViewed: boolean; returning?: ReturningLandingState }) {
+function HomeJourney() {
+  return <section className="relative z-10 mx-auto mt-4 flex w-full max-w-[1460px] flex-col gap-3 rounded-[1.55rem] border border-white/90 bg-white/75 px-5 py-3.5 shadow-[0_12px_26px_rgba(109,73,166,.10)] ring-1 ring-[#e9ddf5] backdrop-blur-lg md:flex-row md:items-center md:justify-between" aria-label="운보다 이용 흐름">
+    <div className="shrink-0">
+      <p className="text-[11px] font-black tracking-[0.065em] text-[#8a43d4]">운보다 핵심 · 리포트 다음 질문</p>
+      <p className="mt-1 text-[15px] font-black tracking-[-0.035em] text-[#291642] sm:text-[17px]">리포트가 끝이 아니라, 상담이 이어집니다.</p>
+    </div>
+    <div className="flex flex-wrap items-center gap-x-2 gap-y-2 text-xs font-bold text-[#4d2d7f] sm:text-[13px]">
+      <span className="inline-flex items-center gap-2 rounded-full bg-[linear-gradient(140deg,#f4e9ff,#eee9ff)] px-3.5 py-2"><Icon name="spark" className="h-4 w-4 text-[#963be3]"/>무료로 확인</span>
+      <Icon name="arrow" className="h-4 w-4 text-[#a176d9]"/>
+      <span className="inline-flex items-center gap-2 rounded-full bg-[linear-gradient(140deg,#f4e9ff,#eee9ff)] px-3.5 py-2"><Icon name="search" className="h-4 w-4 text-[#963be3]"/>필요한 분석만 깊게</span>
+      <Icon name="arrow" className="h-4 w-4 text-[#a176d9]"/>
+      <span className="inline-flex items-center gap-2 rounded-full bg-[linear-gradient(140deg,#f4e9ff,#eee9ff)] px-3.5 py-2"><Icon name="chat" className="h-4 w-4 text-[#963be3]"/>AI 상담으로 계속</span>
+    </div>
+  </section>;
+}
+
+function HomeShell({ state, copy, todayViewed: _todayViewed, returning }: { state: LandingState; copy: LandingCopy; todayViewed: boolean; returning?: ReturningLandingState }) {
   const statusLabel = returning ? returning.kind === "analysis_stale" ? "갱신 필요" : returning.kind === "analysis_in_progress" ? "생성 중" : returning.kind === "analysis_complete" && returning.status === "needs_retry" ? "해석 재생성 필요" : "최신 상태" : null;
-  return <main className="relative min-h-screen overflow-hidden bg-[linear-gradient(180deg,#070d20_0%,#0b1330_40%,#090f24_100%)] text-white"><StarField/><div className="relative px-5 pb-8 pt-5 sm:px-8 sm:pt-7"><div className="mx-auto w-full max-w-6xl"><Header state={state}/><PwaInstallGuide/><section className="grid min-h-[520px] items-center gap-6 py-7 lg:min-h-[550px] lg:grid-cols-[1fr_0.94fr] lg:gap-10 lg:py-10"><div className="relative z-10">{returning ? <div className="flex flex-wrap items-center gap-2"><span className="rounded-full border border-white/15 bg-white/10 px-3.5 py-2 text-xs font-black text-white">{returning.profileLabel}</span><span className="rounded-full border border-white/10 bg-white/[0.05] px-3.5 py-2 text-xs font-bold text-[#b1b6c9]">{statusLabel}</span></div> : <p className="inline-flex items-center gap-2 rounded-full border border-[#8172e6]/30 bg-[#17183a]/75 px-4 py-2 text-xs font-black tracking-[0.08em] text-[#b3a6ff] shadow-[0_0_25px_rgba(111,86,232,0.15)]"><Icon name="spark" className="h-4 w-4"/>{copy.eyebrow}</p>}<h1 className={`${returning ? "mt-4" : "mt-6"} max-w-[38rem] ${copy.title === "지금 내 운, 어디로 가고 있을까?" ? "text-[clamp(1.75rem,9vw,2.4rem)]" : "text-[2.75rem]"} font-black leading-[1.05] tracking-[-0.065em] text-white sm:text-[4.25rem] lg:text-[4.7rem]`}>{copy.title === "지금 내 운, 어디로 가고 있을까?" ? <><span className="sm:hidden"><span className="block whitespace-nowrap">지금 내 운,</span><span className="block whitespace-nowrap">어디로 가고 있을까?</span></span><span className="hidden sm:inline">{copy.title}</span></> : copy.title}</h1><p className="mt-6 max-w-xl text-[15px] leading-8 text-[#aeb4c9] sm:text-lg">{copy.description}</p><HeroActions state={state} copy={copy}/>{(state.kind === "guest" || state.kind === "analysis_ready" || state.kind === "no_profiles" || state.kind === "needs_profile_selection") && copy.secondary ? <Link href={copy.secondaryHref} className="mt-4 inline-flex text-xs font-bold text-[#969db5] underline decoration-[#59617b] underline-offset-4 transition hover:text-white">{copy.secondary}</Link> : null}{returning ? <Link href="/deep-analysis" className="ml-4 mt-4 inline-flex items-center gap-2 text-xs font-bold text-[#969db5] underline decoration-[#59617b] underline-offset-4 transition hover:text-white">다른 심층 분석 직접 찾기<Icon name="search" className="h-4 w-4"/></Link> : null}</div><FlowVisual/></section><DailyVisitEntry state={state} todayViewed={todayViewed}/><QuickRoutes state={state}/></div></div><div className="relative px-5 sm:px-8"><AiConsultingSection state={state}/><CuriositySection/><CompatibilitySection/><TrustSection state={state} copy={copy}/><Footer/></div></main>;
+  const storeHomeEnabled=isStoreHomeEnabled(process.env);
+  const freeHref=resolveStoreFreeHref(state);
+  const profileId="profileId" in state?state.profileId:undefined;
+  return <main className="flex min-h-[100dvh] flex-col bg-white text-[#281744]">
+    <div className="mx-auto flex w-full max-w-[1510px] flex-1 flex-col px-4 pb-2 pt-3 sm:px-8 lg:px-10 lg:pt-5">
+      <Header state={state}/>
+      <PwaInstallGuide/>
+      {storeHomeEnabled ? <HomeStorefrontV2 freeHref={freeHref} categories={HOME_SALE_CATEGORY_LINKS} profileId={profileId}/> : <HomeMarketplaceContent copy={copy} profileLabel={returning?.profileLabel} statusLabel={statusLabel}/> }
+      {!storeHomeEnabled && state.kind === "guest" ? <PublicFeaturedSearchProducts /> : null}
+    </div>
+    <Footer/>
+  </main>;
 }
 
 function NewHome({ state, copy, todayViewed }: { state: LandingState; copy: LandingCopy; todayViewed: boolean }) { return <HomeShell state={state} copy={copy} todayViewed={todayViewed}/>; }

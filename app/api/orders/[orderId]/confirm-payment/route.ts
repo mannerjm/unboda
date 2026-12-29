@@ -12,12 +12,16 @@ import {
   recordTossProviderConfirmation,
 } from "@/app/lib/purchases/server";
 import { confirmPaymentWithToss, TossConfirmationError } from "@/app/lib/toss/server";
-import { getTossConfigForAccount, isTossCheckoutUserAllowed } from "@/app/lib/toss/config";
+import { isTossCheckoutUserAllowed } from "@/app/lib/toss/config";
+import { getTossConfigForReportOrder } from "@/app/lib/toss/reportOrderRail";
 import { emitPaymentEvent } from "@/app/lib/payments/observability";
 import {
   preparePaidReportGeneration,
   runPaidReportGeneration,
 } from "@/app/lib/paidReports/generation";
+
+// after() report generation shares this route execution budget.
+export const maxDuration = 300;
 
 type RouteContext = {
   params: Promise<{ orderId: string }>;
@@ -172,7 +176,7 @@ export async function POST(request: Request, context: RouteContext) {
       paymentKey,
       orderId: order.id,
       amount: order.amount,
-      config: getTossConfigForAccount(order.userId, "settlement"),
+      config: getTossConfigForReportOrder(order, "settlement"),
     });
 
     if (provider.totalAmount !== order.amount) {

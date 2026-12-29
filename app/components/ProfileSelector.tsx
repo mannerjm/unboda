@@ -79,7 +79,7 @@ export default function ProfileSelector({
       {!isLoading && profiles.length === 0 ? (
         <div className="mt-4">
           <p className="text-sm text-stone-600">아직 등록된 분석 대상이 없습니다.</p>
-          <Link href="/mypage" className="mt-3 inline-flex text-sm font-semibold text-stone-700 underline decoration-stone-300 underline-offset-4">
+          <Link href="/mypage" className="ub-action-card mt-3 inline-flex">
             분석 대상 등록하기
           </Link>
         </div>

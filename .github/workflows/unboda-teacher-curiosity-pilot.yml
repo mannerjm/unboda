@@ -1,0 +1,21 @@
+name: UNBODA AI teacher curiosity pilot (private only)
+on:
+  pull_request:
+    paths:
+      - 'automation/social/teacher-curiosity-pilot/**'
+      - '.github/workflows/unboda-teacher-curiosity-pilot.yml'
+permissions:
+  contents: read
+jobs:
+  private-script-qa:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test automation/social/teacher-curiosity-pilot/generate.test.mjs
+      - run: node automation/social/teacher-curiosity-pilot/generate.mjs --day=0

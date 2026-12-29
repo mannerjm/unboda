@@ -32,3 +32,14 @@ export async function getTossCheckoutClientKey(): Promise<{
   }
   return { clientKey, environment };
 }
+
+/** The initial public key request and newly persisted TEST order must agree.
+ * A mismatched key or missing marked-order proof must stop before SDK launch.
+ * Ordinary checkout keeps its existing response and validation. */
+export function assertConversionTestCheckoutKey(clientKey:string,marker:unknown,checkout:unknown):void{
+ if(marker===undefined&&checkout===undefined)return;
+ const proof=checkout&&typeof checkout==="object"?checkout as {clientKey?:unknown;environment?:unknown}:null;
+ if(typeof marker!=="string"||!/^[0-9a-f]{64}$/.test(marker)||!proof||proof.environment!=="sandbox"||typeof proof.clientKey!=="string"||!/^test_ck_[A-Za-z0-9_-]+$/.test(proof.clientKey)||proof.clientKey!==clientKey){
+  throw new Error("테스트 주문의 결제 환경을 확인하지 못했습니다. 결제 화면을 다시 확인해 주세요.");
+ }
+}

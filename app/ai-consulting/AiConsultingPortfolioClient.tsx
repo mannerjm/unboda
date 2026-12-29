@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
+import { GENERAL_CONSULTING_SOURCE, isGeneralConsultingSource } from "@/app/lib/aiConsulting/generalSource";
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type {
   AiConsultingPortfolioAnalysis,
@@ -78,7 +80,7 @@ function unifiedSuggestedQuestion(analysis: AiConsultingPortfolioAnalysis): stri
  * display order changes: immediate advice first, report evidence on demand.
  * Unknown legacy formats are shown verbatim rather than dropping any text.
  */
-function ConsultingAnswer({ content }: { content: string }) {
+function ConsultingAnswer({ content, general = false }: { content: string; general?: boolean }) {
   const sections = new Map<string, string>();
   let heading: string | null = null;
   for (const line of content.split("\n")) {
@@ -106,10 +108,10 @@ function ConsultingAnswer({ content }: { content: string }) {
   const extraAnswer = hasLongAnswer ? main.slice(firstSentenceEnd + 1).trim() : "";
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-2">
       <div>
         <p className="mb-1 text-xs font-bold text-[#5e4bd1]">핵심 답변</p>
-        <p className="whitespace-pre-wrap text-base font-semibold leading-7">{shortAnswer}</p>
+        <p className="whitespace-pre-wrap text-base font-semibold leading-7 sm:text-[18px]">{shortAnswer}</p>
         {extraAnswer ? (
           <details className="mt-2 text-sm leading-6">
             <summary className="cursor-pointer font-semibold text-[#5e4bd1]">답변 더 읽기</summary>
@@ -117,15 +119,15 @@ function ConsultingAnswer({ content }: { content: string }) {
           </details>
         ) : null}
       </div>
-      <div className="rounded-2xl bg-[#f3f1ff] px-4 py-3">
+      <div className="rounded-xl bg-[#f3f1ff] px-3 py-2">
         <p className="mb-1 text-xs font-bold text-[#5e4bd1]">지금 해볼 일</p>
         <p className="whitespace-pre-wrap leading-7">{action}</p>
       </div>
-      <details className="rounded-xl border border-[#e4e7f0] px-4 py-3 text-sm">
-        <summary className="cursor-pointer font-semibold text-[#5e4bd1]">왜 이렇게 보나요? · 구매 분석 근거</summary>
+      <details className="rounded-lg border-t border-[#e4d9f1] pt-2 text-sm">
+        <summary className="cursor-pointer font-semibold text-[#5e4bd1]">{general ? "상담 근거 보기" : "구매 분석 근거 보기"}</summary>
         <div className="mt-3 space-y-3 border-t border-[#e4e7f0] pt-3">
           <div>
-            <p className="mb-1 text-xs font-bold text-slate-500">구매 리포트에서 확인한 내용</p>
+            <p className="mb-1 text-xs font-bold text-slate-500">{general ? "일반 상담 참고 자료" : "구매 리포트에서 확인한 내용"}</p>
             <p className="whitespace-pre-wrap">{report}</p>
           </div>
           {userFacts && userFacts !== "별도 확인된 사실 없음" ? (
@@ -178,7 +180,6 @@ export default function AiConsultingPortfolioClient({
   previewData,
   initialPortfolioState,
   reportEntryUnavailable = false,
-  freeAnalysisStatus,
   creditCheckoutAvailable = false,
 }: {
   profileId: string;
@@ -215,6 +216,30 @@ export default function AiConsultingPortfolioClient({
   const [analysisSearch, setAnalysisSearch] = useState("");
   const [visibleAnalysisLimit, setVisibleAnalysisLimit] = useState(8);
   const [showMemories, setShowMemories] = useState(false);
+  const [managementPanel, setManagementPanel] = useState<"owned" | "memory" | "guide" | null>(null);
+  const chatScrollRef = useRef<HTMLDivElement>(null);
+  const lastChatPosition = useRef<{ profileId: string; latestId: string | undefined } | null>(null);
+  const latestChatId = portfolio?.messages[portfolio.messages.length - 1]?.id;
+  const initialMessageCount = portfolio?.messages.length ?? 0;
+  useEffect(() => {
+    const el = chatScrollRef.current;
+    if (!el || isLoading) return;
+    const previous = lastChatPosition.current;
+    const firstView = previous?.profileId !== profileId;
+    const newReply = previous?.latestId !== latestChatId;
+    lastChatPosition.current = { profileId, latestId: latestChatId };
+    // Repeated hydration effects must never push the initial greeting offscreen.
+    if (!isSending && initialMessageCount <= 2) {
+      el.scrollTop = 0;
+    } else if (firstView || newReply || isSending) {
+      el.scrollTop = el.scrollHeight;
+    }
+  }, [profileId, latestChatId, initialMessageCount, isSending, isLoading]);
+  useEffect(() => {
+    if (!managementPanel) return;
+    const ids = { owned: "owned-analysis-selector", memory: "undam-memory", guide: "undam-guide" } as const;
+    document.getElementById(ids[managementPanel])?.scrollIntoView({ block: "nearest", behavior: "auto" });
+  }, [managementPanel]);
   const [latestAnswerSource, setLatestAnswerSource] = useState<AiConsultingPortfolioSource | null>(null);
   const [olderMessages, setOlderMessages] = useState<AiConsultingPortfolioMessage[]>([]);
   const [hasOlderMessages, setHasOlderMessages] = useState(previewData?.state.hasOlderMessages ?? initialPortfolioState?.hasOlderMessages ?? false);
@@ -222,7 +247,7 @@ export default function AiConsultingPortfolioClient({
   const portfolioRequestSeq = useRef(0);
   const isPreview = Boolean(previewData);
   const creditCheckoutEnabled = creditCheckoutAvailable;
-  const freeAnalysisReady = freeAnalysisStatus === "completed" || freeAnalysisStatus === "needs_retry";
+  // Free analysis is optional context, not an access requirement.
 
   useEffect(() => {
     if (isPreview) return;
@@ -371,7 +396,7 @@ export default function AiConsultingPortfolioClient({
     [memories],
   );
 
-  const creditContext = portfolio?.analyses.find((analysis) => analysis.profileInputVersion === "current") ?? portfolio?.analyses[0] ?? null;
+  const creditContext = portfolio?.analyses.find((analysis) => analysis.profileInputVersion === "current") ?? GENERAL_CONSULTING_SOURCE;
   const creditCheckoutHref = creditContext
     ? `/ai-consulting/credits?${new URLSearchParams({
         profileId,
@@ -458,7 +483,7 @@ export default function AiConsultingPortfolioClient({
       }
 
       if (body.state === "credit_required") {
-        setRoutingNotice({ kind: "info", message: "남은 AI 질문권이 없습니다. 질문권을 추가하면 보유 분석 범위에서 상담을 계속할 수 있습니다." });
+        setRoutingNotice({ kind: "info", message: "남은 AI 질문권이 없습니다. 질문권을 추가하면 상담을 계속할 수 있습니다." });
         await loadPortfolio();
       }
     } catch (reason) {
@@ -561,7 +586,8 @@ export default function AiConsultingPortfolioClient({
   // The library is rendered even when there are no current-input reports to
   // route questions through. It is never used directly as an AI answer source.
   const ownedAnalysisLibrary = portfolio && ownedAnalyses.length > 0 ? (
-<section id="owned-analysis-selector" className="mt-5 scroll-mt-6 rounded-[1.75rem] border border-[#d8d3ff] bg-[linear-gradient(145deg,#ffffff_0%,#f8f7ff_100%)] p-5 shadow-sm sm:p-6">
+<section id="owned-analysis-selector" hidden={managementPanel !== "owned"} aria-label="구매한 분석 보기" className="mt-3 scroll-mt-6 rounded-2xl border border-[#e1d3f3] bg-white p-4">
+              <div className="mt-4">
               <div className={portfolio.questionsRemaining > 0 ? "grid gap-5 lg:grid-cols-[1.05fr_0.95fr]" : "grid gap-5"}>
                 <div>
                   <p className="text-xs font-bold tracking-[0.14em] text-[#6f5ce7]">내 보유 분석</p>
@@ -578,7 +604,7 @@ export default function AiConsultingPortfolioClient({
                         <button
                           type="button"
                           onClick={() => setShowAllAnalyses((value) => !value)}
-                          className="shrink-0 text-xs font-bold text-[#5e4bd1] underline decoration-[#c8c0ff] underline-offset-4"
+                          className="ub-action-card ub-action-card--compact shrink-0"
                           aria-expanded={showAllAnalyses}
                         >
                           {showAllAnalyses ? "접기" : `전체 보기 · +${hiddenAnalysisCount}개`}
@@ -620,17 +646,30 @@ export default function AiConsultingPortfolioClient({
                   </div>
                 </div> : null}
               </div>
+              </div>
             </section>
   ) : null;
 
+  const managementMenu = (
+    <nav id="undam-management" aria-label="AI 상담 관리" className="mt-3 grid grid-cols-3 gap-2 rounded-2xl border border-[#e1d3f3] bg-white p-2 shadow-sm sm:gap-3 sm:p-3">
+      {ownedAnalyses.length > 0 ? (
+        <button type="button" aria-expanded={managementPanel === "owned"} aria-controls="owned-analysis-selector" onClick={() => setManagementPanel((value) => value === "owned" ? null : "owned")} className="flex min-w-0 flex-col items-center gap-1 rounded-xl px-1 py-2 text-center text-[#6841aa] hover:bg-[#f5effb] aria-expanded:bg-[#eee2ff] sm:px-3">
+          <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 12h7m-7 4h7"/></svg><span className="text-sm font-bold sm:text-base">구매한 분석</span><span className="text-xs text-slate-600">{ownedAnalyses.length}개 보유</span>
+        </button>
+      ) : <Link href="/purchased-analyses" className="flex flex-col items-center justify-center gap-1 rounded-xl px-1 py-2 text-center text-[#6841aa] hover:bg-[#f5effb]"><span className="text-sm font-bold sm:text-base">구매한 분석</span><span className="text-xs text-slate-600">보관함 보기</span></Link>}
+      <button type="button" disabled={!portfolio} aria-expanded={managementPanel === "memory"} aria-controls={portfolio ? "undam-memory" : undefined} onClick={() => { setManagementPanel((value) => value === "memory" ? null : "memory"); setShowMemories(true); }} className="flex min-w-0 flex-col items-center gap-1 rounded-xl px-1 py-2 text-center text-[#6841aa] hover:bg-[#f5effb] aria-expanded:bg-[#eee2ff] disabled:opacity-50 sm:px-3">
+        <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M6 3h12v18l-6-4-6 4z"/></svg><span className="text-sm font-bold sm:text-base">기억 관리</span><span className="text-xs text-slate-600">{memories.length}개 저장</span>
+      </button>
+      <button type="button" aria-expanded={managementPanel === "guide"} aria-controls="undam-guide" onClick={() => setManagementPanel((value) => value === "guide" ? null : "guide")} className="flex min-w-0 flex-col items-center gap-1 rounded-xl px-1 py-2 text-center text-[#6841aa] hover:bg-[#f5effb] aria-expanded:bg-[#eee2ff] sm:px-3">
+        <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></svg><span className="text-sm font-bold sm:text-base">이용 안내</span><span className="text-xs text-slate-600">이용 방법</span>
+      </button>
+    </nav>
+  );
+
   return (
-    <main className="min-h-screen bg-[#f5f7fc] px-4 py-7 text-[#11162d] sm:px-8 sm:py-10">
-      <div className="mx-auto max-w-5xl">
-        <div className="flex items-center">
-          <Link href="/purchased-analyses" className="inline-flex rounded-full border border-[#dce1ef] bg-white px-4 py-2 text-sm font-semibold text-slate-600 shadow-sm">
-            ← 구매한 분석 보관함
-          </Link>
-        </div>
+    <main className="min-h-screen bg-[#f5f0fb] px-3 py-3 text-[#25183d] sm:px-5 lg:px-6 lg:py-4">
+      <div className="mx-auto w-full max-w-[1360px]">
+
 
         {isPreview ? (
           <div className="mt-4 rounded-2xl border border-[#d8d3ff] bg-[#f3f1ff] px-4 py-3 text-sm leading-6 text-[#5e4bd1]">
@@ -640,57 +679,44 @@ export default function AiConsultingPortfolioClient({
 
         {!isLoading && focusAnalysis && focusAnalysis.profileInputVersion !== "current" ? (
           <section className="mt-4 rounded-2xl border border-amber-200 bg-amber-50 px-5 py-4 text-sm leading-6 text-amber-950">
-            <p className="font-black">이전 출생정보 기준 상담</p>
+            <p className="font-black">이전 출생정보 기준 상담 기록</p>
             <p className="mt-1">
-              구매 당시 출생 정보가 같은 리포트는 함께 상담할 수 있습니다. 출생 정보를 수정한 뒤 새로 구매한 리포트와는 분석 결과를 섞지 않습니다. 보유한 리포트 목록은 모두 볼 수 있습니다.
+              이전 출생정보의 리포트와 상담 기록은 보관됩니다. 새 질문에는 현재 프로필의 실제 사주를 사용하며 이전 출생정보의 리포트는 섞지 않습니다.
             </p>
             <p className="mt-2 font-semibold">남아 있는 공용 AI 질문권은 그대로 사용할 수 있습니다.</p>
           </section>
         ) : null}
 
         {!isLoading && portfolio && (portfolio.previousAnalysesExcluded ?? 0) > 0 && !focusAnalysis ? (
-          <section className="mt-4 rounded-2xl border border-[#dce1ef] bg-white px-5 py-4 text-sm leading-6 text-slate-700 shadow-sm">
+          <section className="mt-4 rounded-2xl border border-[#e4d5f6] bg-white px-5 py-4 text-sm leading-6 text-slate-700 shadow-[0_10px_26px_rgba(104,67,168,.08)]">
             <p className="font-bold text-[#11162d]">출생정보 변경 전 리포트 {(portfolio.previousAnalysesExcluded ?? 0)}개는 자동 상담 범위에서 제외되어 있습니다.</p>
-            <p className="mt-1">이전 리포트와 상담 기록은 그대로 보관됩니다. 보유 분석 목록에는 모두 표시하며, 해당 리포트에서 상담으로 들어가면 같은 구매 당시 정보 기준으로 이어갈 수 있습니다.</p>
+            <p className="mt-1">이전 리포트와 상담 기록은 그대로 보관됩니다. 보유 분석 목록에는 모두 표시하며, 새 상담은 현재 출생정보에 일치하는 사주를 기준으로 진행합니다.</p>
           </section>
         ) : null}
 
-        <header className="relative mt-5 overflow-hidden rounded-[2rem] border border-[#35375f] bg-[radial-gradient(circle_at_82%_20%,rgba(113,89,233,0.26),transparent_28%),radial-gradient(circle_at_18%_85%,rgba(79,146,224,0.14),transparent_30%),linear-gradient(145deg,#0b1025_0%,#171a3d_58%,#24204d_100%)] p-6 text-white shadow-[0_22px_60px_rgba(24,29,67,0.14)] sm:p-8">
-          <p className="text-xs font-black tracking-[0.16em] text-[#b9b2f6]">UNBODA AI CONSULTING</p>
-          <h1 className="mt-3 text-2xl font-black tracking-[-0.035em] sm:text-3xl">나를 기억하는 AI 운세 상담</h1>
-          <p className="mt-3 max-w-3xl text-[15px] leading-7 text-slate-200">
-            지난 상담을 이어가거나 새로운 고민을 질문해 보세요. 새 분석을 구매하면 이 상담에서 답할 수 있는 범위도 함께 넓어집니다.
-          </p>
-
-          <div className="mt-6 grid gap-3 sm:grid-cols-[1fr_auto]">
-            <div className="rounded-2xl border border-white/10 bg-white/[0.07] px-4 py-4">
-              <p className="text-xs font-bold tracking-[0.12em] text-[#c9c3ff]">현재 연결된 상담 분석</p>
-              <p className="mt-2 text-xl font-black">
-                {portfolio ? `${portfolio.analyses.length}개 분석` : "확인 중"}
-              </p>
-              <p className="mt-1 text-sm leading-6 text-slate-300">
-                구매한 분석 총 {ownedAnalyses.length}개 · {focusAnalysis && focusAnalysis.profileInputVersion !== "current"
-                  ? "현재는 같은 구매 당시 출생 정보 기준으로 상담합니다."
-                  : "출생 정보가 다른 시기의 해석은 섞지 않습니다."}
-              </p>
+        <header className="relative isolate overflow-hidden rounded-[1.5rem] border border-[#ded0f5] bg-[radial-gradient(ellipse_at_86%_20%,#e2d0fa,transparent_65%),linear-gradient(120deg,#fcf9ff,#f0e5fb)] px-4 py-4 shadow-sm sm:px-7 lg:min-h-[248px] lg:px-9 lg:py-7">
+          <div className="relative z-10 min-w-0 lg:w-[62%] xl:w-[60%]">
+            <p className="text-xs font-black tracking-[0.16em] text-[#7941d0]">UNBODA AI CONSULTING</p>
+            <h1 className="mt-2 break-keep text-2xl font-black tracking-[-0.045em] sm:text-3xl xl:text-[clamp(1.9rem,2.6vw,2.65rem)]">운담 선생님과 AI 상담하기</h1>
+            <p className="mt-2 text-base leading-7 text-[#58476d] sm:text-lg">등록하신 실제 사주를 바탕으로 일상과 인생의 궁금한 점을 상담해 드립니다.</p>
+            <div className="mt-4 flex flex-wrap items-center gap-3">
+              <div className="inline-flex flex-wrap items-center gap-2 rounded-full border border-[#d9c5f5] bg-white/90 px-3 py-2 text-base shadow-sm">
+                <span className="inline-flex items-center gap-1.5 font-semibold"><svg aria-hidden="true" className="h-5 w-5 text-[#7139ce]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M4 5h16v4a3 3 0 0 0 0 6v4H4v-4a3 3 0 0 0 0-6z"/><path d="M13 8v2m0 4v2"/></svg>공용 질문권 <strong className="text-lg text-[#6734c5]" aria-live="polite">{portfolio ? portfolio.questionsRemaining : "—"}회</strong></span>
+                {creditPurchaseHref && !isPreview ? (
+                  <Link href={creditPurchaseHref} className="rounded-full bg-[#eee2ff] px-3 py-2 text-base font-bold text-[#6333b2] hover:bg-[#e5d2fa]">
+                    {creditCheckoutEnabled ? "질문권 구매하기 →" : "질문권 상품 안내 보기 →"}
+                  </Link>
+                ) : null}
+              </div>
             </div>
-            <div className="rounded-2xl border border-white/15 bg-white/[0.11] px-5 py-4 sm:min-w-56">
-              <p className="text-xs font-bold tracking-[0.12em] text-slate-300">공용 질문권</p>
-              <p className="mt-1 text-3xl font-black" aria-live="polite">
-                {portfolio ? portfolio.questionsRemaining : "—"}
-                <span className="ml-1 text-sm font-semibold text-slate-300">회 남음</span>
-              </p>
-              <p className="mt-1 text-xs text-slate-300">모든 보유 분석에서 함께 사용</p>
-              {creditPurchaseHref && !isPreview && portfolio?.analyses.length && portfolio.questionsRemaining > 0 ? (
-                <Link href={creditPurchaseHref} className="mt-4 inline-flex w-full items-center justify-center rounded-xl bg-white px-4 py-3 text-sm font-black text-[#211b52] transition hover:bg-[#eeeaff] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
-                  {creditCheckoutEnabled ? "질문권 구매하기 →" : "질문권 상품 안내 보기 →"}
-                </Link>
-              ) : null}
-              {!creditCheckoutEnabled && !isPreview ? <p className="mt-2 text-xs text-slate-300">현재 질문권 결제 준비 중</p> : null}
-            </div>
+            {!creditCheckoutEnabled && !isPreview ? <p className="mt-2 text-xs font-medium text-[#675779]">현재 질문권 결제 준비 중</p> : null}
           </div>
+          <div className="pointer-events-none absolute right-0 top-0 hidden h-full aspect-[2.38] lg:block" data-undam-banner="reference">
+            <Image src="/teachers/undam-consulting-banner.webp" alt="산과 소나무를 배경으로 한 운담 선생님 · 사주·운세 전문 AI 상담 선생님" fill sizes="600px" className="object-cover object-[right_38%]" style={{ maskImage: "linear-gradient(to right, transparent 0%, black 32%), linear-gradient(to bottom, transparent 0%, black 8%)", maskComposite: "intersect" }} priority unoptimized />
+          </div>
+          <div className="mt-3 flex items-center gap-3 lg:hidden"><Image src="/teachers/undam-consulting.webp" alt="운담 선생님 AI 캐릭터" width={52} height={52} className="h-12 w-12 rounded-full object-cover object-top" /><span className="text-sm font-bold text-[#6841aa]">운담 선생님 · AI 상담</span></div>
         </header>
-        <TrustPrinciplesCard compact />
+
 
         {isLoading ? (
           <section className="mt-5 rounded-[1.75rem] border border-[#dce1ef] bg-white p-7 text-center shadow-sm">
@@ -698,129 +724,37 @@ export default function AiConsultingPortfolioClient({
           </section>
         ) : null}
 
-        {!isLoading && portfolio && portfolio.analyses.length === 0 ? (
-          <section className="mt-5 rounded-[1.75rem] border border-[#dce1ef] bg-white p-7 text-center shadow-sm">
-            {(portfolio.previousAnalysesExcluded ?? 0) > 0 && freeAnalysisReady ? (
-              <>
-                <p className="text-xs font-black tracking-[0.14em] text-[#6f5ce7]">AI CONSULTING · NEW PROFILE INPUT</p>
-                <h2 className="mt-2 text-lg font-bold">이전 리포트는 보관 중이고, 새 기준 상담은 아직 준비되지 않았습니다</h2>
-                <p className="mx-auto mt-3 max-w-xl text-[15px] leading-7 text-slate-700">
-                  출생정보 변경 전 리포트와 상담 기록은 그대로 남아 있습니다. 새 출생정보 기준 AI 상담은 현재 기준으로 새로 구매한 유료 리포트가 생긴 뒤 시작할 수 있습니다.
-                </p>
-                <div className="mt-5 flex flex-wrap justify-center gap-2">
-                  <Link href="/purchased-analyses" className="rounded-2xl border border-[#dce1ef] bg-white px-5 py-3 text-sm font-bold text-slate-700">이전 구매 리포트 보기</Link>
-                  <Link href="/recommendations" className="rounded-2xl bg-[#6f5ce7] px-5 py-3 text-sm font-bold text-white">현재 사주 기반 추천 보기</Link>
-                </div>
-              </>
-            ) : !freeAnalysisReady ? (
-              <>
-                <p className="text-xs font-black tracking-[0.14em] text-[#6f5ce7]">AI CONSULTING · STEP 2</p>
-                <h2 className="mt-2 text-lg font-bold">무료 사주부터 확인해 주세요</h2>
-                <p className="mx-auto mt-3 max-w-xl text-[15px] leading-7 text-slate-700">
-                  AI 상담은 바로 시작하는 독립 분석이 아닙니다. 현재 프로필의 무료 사주를 먼저 확인하고, 그 기준으로 필요한 심층·전문 분석을 구매한 뒤 이용할 수 있습니다.
-                </p>
-                <Link href="/saju" className="mt-5 inline-flex rounded-2xl bg-[#6f5ce7] px-5 py-3 text-sm font-bold text-white">
-                  무료 사주 먼저 보기
-                </Link>
-              </>
-            ) : (
-              <>
-                <p className="text-xs font-black tracking-[0.14em] text-[#6f5ce7]">AI CONSULTING · STEP 3</p>
-                <h2 className="mt-2 text-lg font-bold">유료 분석 리포트가 먼저 필요합니다</h2>
-                <p className="mx-auto mt-3 max-w-xl text-[15px] leading-7 text-slate-700">
-                  무료 사주는 준비되었습니다. 궁금한 주제의 심층·전문 분석을 구매해 리포트를 확인한 뒤, 추가 질문이 있을 때 AI 상담 이용권을 별도로 구매해 이어갈 수 있습니다.
-                </p>
-                <div className="mt-5 flex flex-wrap justify-center gap-2">
-                  <Link href="/recommendations" className="rounded-2xl bg-[#6f5ce7] px-5 py-3 text-sm font-bold text-white">내 사주 기반 추천 보기</Link>
-                  <Link href="/deep-analysis" className="rounded-2xl border border-[#dce1ef] bg-white px-5 py-3 text-sm font-bold text-slate-700">심층 분석 둘러보기</Link>
-                  <Link href="/special-analysis" className="rounded-2xl border border-[#dce1ef] bg-white px-5 py-3 text-sm font-bold text-slate-700">전문 분석 둘러보기</Link>
-                </div>
-              </>
-            )}
-          </section>
-        ) : null}
-
-        {!isLoading && portfolio && portfolio.analyses.length > 0 ? (
+        {!isLoading && portfolio ? (
           <>
-            <section data-section="portfolio-conversation" className="relative mt-4 rounded-[1.75rem] border border-[#dce1ef] bg-[#f9faff] p-4 sm:p-5">
-              <div className="mb-4 flex items-center justify-between gap-3">
-                <div>
-                  <p className="text-xs font-bold tracking-[0.14em] text-[#6f5ce7]">AI 상담</p>
-                  <h2 className="mt-1 text-lg font-black">통합 AI 상담</h2>
-                </div>
-              </div>
-              <p className="text-sm leading-6 text-slate-600">{reportEntryUnavailable ? "이전에 보시던 리포트가 현재 상담 범위에 없습니다. 지금 보유한 분석을 기준으로 질문해 주세요." : "주제를 선택할 필요 없이 질문해 주세요. AI가 구매한 분석 중 관련 리포트를 찾아 답변합니다."}</p>
-              <a href="#owned-analysis-selector" className="mt-2 inline-flex text-sm font-semibold text-[#5e4bd1] underline underline-offset-4">내가 구매한 분석 보기 ↓</a>
-              <form
-                  data-ai-composer="portfolio-sticky"
-                  onSubmit={submitQuestion}
-                  className="mt-4 rounded-[1.5rem] border border-[#d8d3ff] bg-white p-4 shadow-[0_12px_36px_rgba(33,40,83,0.09)]"
-                >
-                  <label htmlFor="portfolio-question" className="mb-2 block text-sm font-bold text-[#11162d]">무엇이 궁금하세요?</label>
-                  <textarea
-                    id="portfolio-question"
-                    value={question}
-                    onChange={(event) => setQuestion(event.target.value.slice(0, 300))}
-                    placeholder="지난 이야기나 지금 궁금한 내용을 편하게 입력해 주세요."
-                    rows={3}
-                    disabled={isSending}
-                    className="w-full resize-none rounded-2xl bg-[#f3f4f9] px-4 py-3 text-[15px] leading-7 text-slate-800 outline-none ring-[#6f5ce7] focus:ring-1 disabled:opacity-60"
-                  />
-                  <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                    <span className="text-xs leading-5 text-slate-500">
-                      {isPreview
-                        ? "미리보기에서는 질문이 전송되지 않습니다."
-                        : portfolio.questionsRemaining > 0
-                          ? `${question.length}/300 · 답변 완료 시 질문권 1회 차감`
-                          : `${question.length}/300 · 질문권 0회 · 질문은 이 탭에 임시 보관되며 지금은 전송되지 않아요.`}
-                    </span>
-                    {portfolio.questionsRemaining > 0 ? (
-                      <button
-                        type="submit"
-                        disabled={isPreview || isSending || question.trim().length < 2}
-                        aria-busy={isSending}
-                        className="inline-flex min-w-36 items-center justify-center gap-2 rounded-2xl bg-[#6f5ce7] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#5f4fd2] disabled:cursor-not-allowed disabled:opacity-60"
-                      >
-                        {isSending ? (
-                          <>
-                            <span
-                              aria-hidden="true"
-                              className="h-4 w-4 animate-spin rounded-full border-2 border-white/35 border-t-white"
-                            />
-                            <span>답변 준비 중...</span>
-                          </>
-                        ) : isPreview ? "미리보기" : "질문하기"}
-                      </button>
-                    ) : creditPurchaseHref && !isPreview ? (
-                      <Link href={creditPurchaseHref} className="inline-flex shrink-0 items-center justify-center rounded-2xl bg-[#6f5ce7] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#5f4fd2]">
-                        {creditCheckoutEnabled ? "질문권 구매 후 상담하기 →" : "질문권 상품 안내 보기 →"}
-                      </Link>
-                    ) : (
-                      <button type="button" disabled className="rounded-2xl bg-[#6f5ce7] px-5 py-3 text-sm font-bold text-white opacity-40">미리보기 · 전송 불가</button>
-                    )}
-                  </div>
-                </form>
+            <section data-section="portfolio-conversation" className="relative mt-3 flex h-[min(540px,70dvh)] min-h-[320px] min-w-0 flex-col overflow-hidden rounded-[1.5rem] border border-[#ded0f5] bg-white p-3 shadow-[0_6px_20px_rgba(76,46,130,0.08)] sm:p-5 lg:h-[calc(100dvh-18.5rem)] lg:min-h-[21rem]">
+              <h2 className="sr-only">통합 AI 상담</h2>
+              {reportEntryUnavailable ? <p role="status" className="shrink-0 rounded-xl bg-amber-50 px-3 py-2 text-sm leading-6 text-amber-900">이전에 보시던 리포트는 현재 상담에서 참고할 수 없습니다. 일반 상담은 계속 이용할 수 있습니다.</p> : null}
 
+
+              <div ref={chatScrollRef} className="min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain [overflow-anchor:none] px-1 py-2 sm:px-3" aria-label="상담 대화 기록">
               {routingNotice ? (
                 <div className={routingNotice.kind === "outside"
                   ? "mb-4 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-4 text-sm leading-6 text-amber-900"
                   : "mb-4 rounded-2xl border border-[#d8d3ff] bg-[#f3f1ff] px-4 py-4 text-sm leading-6 text-[#40359a]"}>
                   <p>{routingNotice.message}</p>
                   {routingNotice.kind === "outside" ? (
-                    <Link href="/deep-analysis" className="mt-3 inline-flex font-bold underline underline-offset-4">
+                    <Link href="/deep-analysis" className="ub-action-card mt-3 inline-flex">
                       관련 심층 분석 둘러보기
                     </Link>
                   ) : null}
                 </div>
               ) : null}
 
-              <div className="mt-5 space-y-4 pb-4">
+                <div className="flex items-start gap-3">
+                  <Image src="/teachers/undam-consulting.webp" alt="" width={56} height={56} className="h-12 w-12 shrink-0 rounded-full object-cover object-top sm:h-14 sm:w-14" />
+                  <div className="max-w-[85%]"><p className="mb-1 text-base font-bold">운담 선생님</p><p className="w-fit rounded-2xl rounded-tl-sm bg-[#f1eafa] px-4 py-2.5 text-base leading-7 sm:text-[17px]">안녕하세요. 운담 선생님입니다.<br/>오늘은 어떤 고민이 있으신가요?</p></div>
+                </div>
                 {hasOlderMessages ? <button type="button" onClick={() => void loadOlderMessages()} disabled={isLoadingOlder} className="w-full rounded-xl border border-[#dce1ef] bg-white px-4 py-3 text-sm font-semibold text-[#5e4bd1] disabled:opacity-50">{isLoadingOlder ? "이전 상담 불러오는 중..." : "이전 상담 더 보기"}</button> : null}
                 {!isSending && visibleChatMessages.length === 0 && (portfolio.questionsRemaining > 0 || hasOlderMessages) ? (
                   <div className="rounded-[1.5rem] border border-dashed border-[#cfd5e6] bg-white p-7 text-center text-sm leading-7 text-slate-600">
                     {hasOlderMessages
                       ? "이전 상담 더 보기에서 오래된 대화를 확인할 수 있어요."
-                      : "궁금한 내용을 질문하면 관련 구매 분석을 찾아 상담을 시작합니다."}
+                      : "리포트 구매 없이도 내 사주를 바탕으로 궁금한 내용을 질문할 수 있어요."}
                   </div>
                 ) : null}
 
@@ -830,7 +764,8 @@ export default function AiConsultingPortfolioClient({
                   const savingMemory = message.role === "user" && savingMemoryMessageId === message.id;
 
                   return (
-                    <div key={message.id} className="space-y-2">
+                    <div key={message.id} className={message.role === "assistant" ? "relative min-w-0 space-y-1 pl-14 sm:pl-[68px]" : "relative min-w-0 space-y-1 pr-14 sm:pr-[68px]"}>
+                      {message.role === "assistant" ? <div className="flex items-center gap-2"><Image src="/teachers/undam-consulting.webp" alt="" width={56} height={56} className="absolute left-0 top-0 h-12 w-12 rounded-full object-cover object-top sm:h-14 sm:w-14" /><span className="text-base font-bold">운담 선생님</span></div> : <span data-user-avatar="true" aria-hidden="true" className="absolute right-0 top-5 flex h-12 w-12 items-center justify-center rounded-full bg-[#e8d7fc] text-[#7844d7] sm:h-14 sm:w-14"><svg viewBox="0 0 24 24" className="h-6 w-6" fill="currentColor"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2z"/></svg></span>}
                       <div className={message.role === "user" ? "flex justify-end" : "flex justify-start"}>
                         <span className="rounded-full bg-[#eef0f6] px-2.5 py-1 text-[11px] font-semibold text-slate-500">
                           {message.sourceTitle} · {message.sourceEditionLabel}
@@ -838,11 +773,11 @@ export default function AiConsultingPortfolioClient({
                       </div>
                       <div
                         className={message.role === "user"
-                          ? "ml-auto max-w-[88%] rounded-3xl rounded-br-lg bg-[#171a3d] px-5 py-4 text-[15px] leading-7 text-white"
-                          : "max-w-[94%] whitespace-pre-wrap rounded-3xl rounded-bl-lg border border-[#dce1ef] bg-white px-5 py-4 text-[15px] leading-7 text-slate-800 shadow-sm"}
+                          ? "ml-auto w-fit max-w-[90%] whitespace-pre-wrap break-words rounded-2xl rounded-tr-sm bg-[#e8d9fa] px-4 py-2.5 text-base leading-7 text-[#302045] sm:text-[17px]"
+                          : "w-fit max-w-[94%] break-words whitespace-pre-wrap rounded-2xl rounded-tl-sm bg-[#f3edf9] px-4 py-3 text-base leading-7 text-slate-800 sm:min-w-[min(100%,34rem)] sm:max-w-[82%] sm:text-[17px]"}
                       >
                         {message.role === "assistant"
-                          ? <ConsultingAnswer content={message.content} />
+                          ? <ConsultingAnswer content={message.content} general={isGeneralConsultingSource(message.sourceProductId, message.sourceEditionKey)} />
                           : message.content}
                       </div>
                       {message.role === "user" ? (
@@ -887,7 +822,7 @@ export default function AiConsultingPortfolioClient({
                                   setMemoryDraftContent(message.content.slice(0, 300));
                                   setMemoryDraftKind(inferCustomerMemoryKind(message.content));
                                 }}
-                                className="text-xs font-semibold text-slate-600 underline underline-offset-4"
+                                className="ub-action-card ub-action-card--compact"
                               >
                                 다음 상담에서도 기억하기
                               </button>
@@ -915,17 +850,68 @@ export default function AiConsultingPortfolioClient({
                       aria-hidden="true"
                       className="h-5 w-5 shrink-0 animate-spin rounded-full border-2 border-[#d7d1fb] border-t-[#6f5ce7]"
                     />
-                    <span>운보다 AI가 답변을 정리하고 있어요</span>
+                    <span>운담 선생님이 답변을 정리하고 있어요</span>
                   </div>
                 ) : null}
               </div>
-
+              <form
+                  data-ai-composer="portfolio-sticky"
+                  onSubmit={submitQuestion}
+                  className="relative z-20 mt-2 shrink-0 rounded-[1.25rem] border border-[#d8c5f6] bg-white px-2 py-2 shadow-[0_4px_20px_rgba(70,35,130,0.08)]"
+                >
+                  <label htmlFor="portfolio-question" className="sr-only">무엇이 궁금하세요?</label>
+                  <div className="flex min-w-0 items-center gap-2">
+                  <textarea
+                    id="portfolio-question"
+                    value={question}
+                    onChange={(event) => setQuestion(event.target.value.slice(0, 300))}
+                    placeholder="운담 선생님에게 궁금한 내용을 입력해 주세요."
+                    rows={1}
+                    disabled={isSending}
+                    className="min-h-12 min-w-0 flex-1 resize-none rounded-xl bg-white px-3 py-2.5 text-base leading-7 text-slate-800 outline-none ring-[#6f5ce7] focus:ring-1 disabled:opacity-60"
+                  />
+                    {portfolio.questionsRemaining > 0 ? (
+                      <button
+                        type="submit"
+                        disabled={isPreview || isSending || question.trim().length < 2}
+                        aria-busy={isSending}
+                        className="inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-full bg-[#713bd6] px-5 py-2 text-base font-bold text-white transition hover:bg-[#5f4fd2] disabled:cursor-not-allowed disabled:opacity-60"
+                      >
+                        {isSending ? (
+                          <>
+                            <span
+                              aria-hidden="true"
+                              className="h-4 w-4 animate-spin rounded-full border-2 border-white/35 border-t-white"
+                            />
+                            <span>답변 준비 중...</span>
+                          </>
+                        ) : isPreview ? "미리보기" : <><svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor"><path d="M22 2 9 15l-6-3 19-10ZM22 2l-3 19-7-7 10-12Z"/></svg><span>상담하기</span></>}
+                      </button>
+                    ) : creditPurchaseHref && !isPreview ? (
+                      <Link href={creditPurchaseHref} className="inline-flex min-h-12 max-w-[48%] shrink-0 items-center justify-center rounded-full bg-[#713bd6] px-3 py-2 text-center text-sm font-bold text-white transition hover:bg-[#5f4fd2] sm:max-w-none sm:px-4 sm:text-sm">
+                        {creditCheckoutEnabled ? "질문권 구매 후 상담하기 →" : "질문권 상품 안내 보기 →"}
+                      </Link>
+                    ) : (
+                      <button type="button" disabled className="rounded-2xl bg-[#6f5ce7] px-5 py-3 text-sm font-bold text-white opacity-40">미리보기 · 전송 불가</button>
+                    )}
+                  </div>
+                  <div className="px-3 pt-1 text-xs">
+                    <span className="text-xs leading-5 text-slate-500">
+                      {isPreview
+                        ? "미리보기에서는 질문이 전송되지 않습니다."
+                        : portfolio.questionsRemaining > 0
+                          ? `${question.length}/300 · 답변 완료 시 질문권 1회 차감`
+                          : `${question.length}/300 · 질문권 0회 · 질문은 이 탭에 임시 보관되며 지금은 전송되지 않아요.`}
+                    </span>
+                  </div>
+                </form>
             </section>
 
+            {managementMenu}
             {ownedAnalysisLibrary}
 
-            <section className="mt-4 rounded-[1.75rem] border border-[#dce1ef] bg-white p-5 shadow-sm sm:p-6">
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+            <section id="undam-memory" hidden={managementPanel !== "memory"} aria-label="기억 관리" className="mt-3 rounded-2xl border border-[#e1d3f3] bg-white p-4">
+              <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                 <div>
                   <p className="text-xs font-bold tracking-[0.14em] text-[#6f5ce7]">내 상황 · 목표</p>
                   <h2 className="mt-2 text-base font-bold">AI가 이어서 참고하는 내 현재 상황</h2>
@@ -976,9 +962,9 @@ export default function AiConsultingPortfolioClient({
                             <p className="mt-1 text-[11px] text-slate-400">마지막 업데이트 {formatRecentActivity(memory.updatedAt) ?? "기록됨"}</p>
                           </div>
                           {!isPreview ? (
-                            <div className="flex shrink-0 items-center gap-3 self-start">
-                              <button type="button" onClick={() => { setEditingMemoryId(memory.id); setEditingMemoryContent(memory.content); }} className="text-xs font-semibold text-[#5e4bd1] underline underline-offset-4">상황이 바뀌었어요</button>
-                              <button type="button" onClick={() => void deleteMemory(memory)} disabled={deletingMemoryId === memory.id} className="text-xs font-semibold text-slate-500 underline underline-offset-4 disabled:opacity-50">{deletingMemoryId === memory.id ? "삭제 중" : "삭제"}</button>
+                            <div className="flex max-w-full flex-wrap items-center gap-2 self-start sm:shrink-0">
+                              <button type="button" onClick={() => { setEditingMemoryId(memory.id); setEditingMemoryContent(memory.content); }} className="ub-action-card ub-action-card--compact">상황이 바뀌었어요</button>
+                              <button type="button" onClick={() => void deleteMemory(memory)} disabled={deletingMemoryId === memory.id} className="ub-action-card ub-action-card--compact ub-action-card--danger disabled:opacity-50">{deletingMemoryId === memory.id ? "삭제 중" : "삭제"}</button>
                             </div>
                           ) : <span className="shrink-0 text-xs font-semibold text-slate-500">미리보기</span>}
                         </>
@@ -992,8 +978,9 @@ export default function AiConsultingPortfolioClient({
           </>
         ) : null}
 
-        {!isLoading && portfolio?.analyses.length === 0 ? ownedAnalysisLibrary : null}
+        {(!portfolio || isLoading) ? managementMenu : null}
 
+        <section id="undam-guide" hidden={managementPanel !== "guide"} aria-label="이용 안내" className="mt-3 rounded-2xl border border-[#e1d3f3] bg-white p-4"><h2 className="font-bold text-[#6841aa]">이용 안내</h2><div className="mt-2"><TrustPrinciplesCard compact /></div></section>
         {memoryError ? (
           <p className="mt-5 rounded-2xl bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-900">{memoryError}</p>
         ) : null}

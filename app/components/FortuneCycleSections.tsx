@@ -185,6 +185,7 @@ export default function FortuneCycleSections({
             </div>
           </div>
 
+          <p className="mt-4 text-sm font-semibold text-stone-600 sm:hidden">좌우로 밀어 다른 시기의 운을 확인하세요. ↔</p>
           <div className="mt-5 overflow-x-auto pb-1">
             <div className="grid min-w-[980px] grid-cols-10 gap-2">
               {[...daeunAnalysis.daeuns].reverse().map((daeun) => (
@@ -213,6 +214,7 @@ export default function FortuneCycleSections({
           <p className="text-sm tracking-[0.25em] text-stone-500">SEUN ANALYSIS</p>
           <h2 className="mt-1 text-2xl font-bold">세운 분석</h2>
 
+          <p className="mt-4 text-sm font-semibold text-stone-600 sm:hidden">좌우로 밀어 다른 시기의 운을 확인하세요. ↔</p>
           <div className="mt-5 overflow-x-auto pb-1">
             <div className="grid min-w-[980px] grid-cols-10 gap-2">
               {[...displayedSeun.items].reverse().map((item) => (

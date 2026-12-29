@@ -170,10 +170,10 @@ const other = buildFamilyOtherPaidInputSnapshot({
 });
 assert(/^FAMILY_OTHER_YEAR:2026:[a-f0-9]{16}$/.test(buildFamilyOtherPaidEditionKey(other)), "other-family edition must be yearly and relationship-specific");
 
-assert(COMPATIBILITY_ROMANTIC_PRODUCT.amount === 19_900, "romantic compatibility must remain 19,900 KRW");
-assert(COMPATIBILITY_FAMILY_PARENT_CHILD_PRODUCT.amount === 19_900, "parent-child compatibility must remain 19,900 KRW");
-assert(COMPATIBILITY_FAMILY_SIBLING_PRODUCT.amount === 19_900, "sibling compatibility must use family premium pricing");
-assert(COMPATIBILITY_FAMILY_OTHER_PRODUCT.amount === 19_900, "other-family compatibility must use family premium pricing");
+assert(COMPATIBILITY_ROMANTIC_PRODUCT.amount === 12_900 && COMPATIBILITY_ROMANTIC_PRODUCT.previousAmount === 19_900, "romantic compatibility must use 12,900 KRW");
+assert(COMPATIBILITY_FAMILY_PARENT_CHILD_PRODUCT.amount === 12_900 && COMPATIBILITY_FAMILY_PARENT_CHILD_PRODUCT.previousAmount === 19_900, "parent-child compatibility must use 12,900 KRW");
+assert(COMPATIBILITY_FAMILY_SIBLING_PRODUCT.amount === 12_900 && COMPATIBILITY_FAMILY_SIBLING_PRODUCT.previousAmount === 19_900, "sibling compatibility must use family premium pricing");
+assert(COMPATIBILITY_FAMILY_OTHER_PRODUCT.amount === 12_900 && COMPATIBILITY_FAMILY_OTHER_PRODUCT.previousAmount === 19_900, "other-family compatibility must use family premium pricing");
 
 const compatibilityPage = readFileSync("app/special-analysis/compatibility/page.tsx", "utf8");
 const familySelector = readFileSync("app/components/FamilyCompatibilityAnalysisClient.tsx", "utf8");

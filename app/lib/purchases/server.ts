@@ -1,4 +1,6 @@
-import { getTossConfigForAccount } from "../toss/config";
+import { isNewYearSalePending } from "../newYearFortune";
+import { isNewYearCheckoutAllowed } from "../toss/config";
+import {conversionTestOrderFingerprint,assertPendingConversionOrderRail,getTossConfigForReportOrder} from "../toss/reportOrderRail";
 import type { PaymentStatus } from "../payment";
 import { createAdminClient } from "../supabase/admin";
 import {
@@ -24,6 +26,7 @@ import { parseAnalysisInputSnapshot } from "../analysisInputSnapshot";
 import { compareEditionKeys } from "../analysisEditionLabel";
 import type { ProfileDto } from "../profiles/types";
 import { assertPaidPurchaseEligibility } from "../accounts/server";
+import { DirectOrderChangedError, matchesDirectEdition, matchesDirectPendingOrder, type DirectOrderExpectation } from "../customerEntry/directOrderContract";
 
 type OrderRow = {
   id: string;
@@ -33,6 +36,7 @@ type OrderRow = {
   amount: number;
   status: string;
   payment_provider: string | null;
+  conversion_test_route_fingerprint?: string | null;
   transaction_id: string | null;
   created_at: string;
   paid_at: string | null;
@@ -103,6 +107,7 @@ function toOrderRecord(row: OrderRow): OrderRecord {
     amount: row.amount,
     status: row.status as PaymentStatus,
     paymentProvider: row.payment_provider,
+    ...(row.conversion_test_route_fingerprint!=null?{conversionTestRouteFingerprint:row.conversion_test_route_fingerprint}:{}),
     transactionId: row.transaction_id,
     createdAt: row.created_at,
     paidAt: row.paid_at,
@@ -376,7 +381,8 @@ export async function listTossPaymentsForReconciliation(): Promise<TossPaymentRe
   const supabase = createAdminClient();
   const { data: recordData, error: recordError } = await supabase
     .from("toss_payment_records")
-    .select("*")
+    .select("*,orders!inner(payment_provider)")
+    .eq("orders.payment_provider", "toss")
     .in("reconciliation_status", ["pending", "confirmation_started", "externally_confirmed", "reconciliation_required"])
     .lte("next_retry_at", new Date().toISOString())
     .order("updated_at", { ascending: true });
@@ -486,6 +492,7 @@ export async function createPendingOrder(input: {
   profileId: string;
   productId: string;
   paymentProvider?: string;
+  directExpectation?: DirectOrderExpectation;
 }): Promise<OrderRecord> {
   await assertPaidPurchaseEligibility(input.userId);
 
@@ -494,6 +501,12 @@ export async function createPendingOrder(input: {
   if (!resolved.ok) {
     throw new InvalidProductError(input.productId);
   }
+
+  if (isNewYearSalePending(resolved.productId, resolved.productId === "new-year-fortune" && input.paymentProvider === "toss" && isNewYearCheckoutAllowed(input.userId))) throw new InvalidProductError(input.productId);
+
+  const routeFingerprint=conversionTestOrderFingerprint(input.userId,resolved.productId,input.paymentProvider);
+  const direct = input.directExpectation;
+  if (direct && (input.paymentProvider !== "toss" || direct.userId !== input.userId || direct.profileId !== input.profileId || direct.productId !== resolved.productId || direct.amount !== resolved.amount)) throw new DirectOrderChangedError();
 
   // Frozen here, server-side, before the order exists: never recomputed by any
   // later step (payment confirmation, purchase creation, reconciliation, refund).
@@ -507,10 +520,12 @@ export async function createPendingOrder(input: {
       profileId: input.profileId,
       productId: resolved.productId,
     });
+    if (direct && !matchesDirectEdition(direct,resolution)) throw new DirectOrderChangedError();
     analysisEditionKey = resolution.editionKey;
     analysisReferenceSnapshot = resolution.referenceSnapshot;
     analysisInputSnapshot = resolution.inputSnapshot;
-  } catch {
+  } catch (error) {
+    if (error instanceof DirectOrderChangedError) throw error;
     throw new AnalysisEditionUnavailableError(resolved.productId);
   }
 
@@ -534,6 +549,7 @@ export async function createPendingOrder(input: {
       amount: resolved.amount,
       status: "pending" satisfies PaymentStatus,
       payment_provider: input.paymentProvider ?? "mock",
+      ...(routeFingerprint?{conversion_test_route_fingerprint:routeFingerprint}:{}),
       analysis_edition_key: analysisEditionKey,
       analysis_reference_snapshot: analysisReferenceSnapshot,
       analysis_input_snapshot: analysisInputSnapshot,
@@ -550,6 +566,10 @@ export async function createPendingOrder(input: {
     });
 
     if (existing?.status === "pending") {
+      // Never send a stale pre-price-change amount to checkout.
+      if (existing.amount !== resolved.amount) throw new DirectOrderChangedError();
+      assertPendingConversionOrderRail(existing,routeFingerprint);
+      if (direct && !matchesDirectPendingOrder(direct,existing)) throw new DirectOrderChangedError();
       return existing;
     }
 
@@ -1047,7 +1067,7 @@ export async function reconcileTossPayment(
     return { order, purchase, entitlement };
   }
 
-  const provider = await getPaymentByOrderIdFromToss(order.id, getTossConfigForAccount(order.userId, "settlement"));
+  const provider = await getPaymentByOrderIdFromToss(order.id, getTossConfigForReportOrder(order, "settlement"));
 
   if (
     provider.orderId !== order.id ||

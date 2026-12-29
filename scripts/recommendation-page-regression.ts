@@ -1,83 +1,90 @@
+import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { listTopicCatalogProducts } from "../app/lib/premiumCatalog";
 import { getProductPricing } from "../app/lib/productPricing";
-import { resolveCanonicalRecommendationProduct } from "../app/lib/analysisProductRecommendations";
-import { toCanonicalRecommendations } from "../app/lib/analysisProductRecommendations";
+import { resolveCanonicalRecommendationProduct, toCanonicalRecommendations } from "../app/lib/analysisProductRecommendations";
+import { getWealthStorefrontCopy } from "../app/lib/wealthStorefrontCopy";
+import { getEditorialProductCover } from "../app/lib/editorialProductCover";
 
 const page = readFileSync("app/recommendations/page.tsx", "utf8");
 const cards = readFileSync("app/components/RecommendationTop3.tsx", "utf8");
 const shell = readFileSync("app/components/AppShell.tsx", "utf8");
 const deep = readFileSync("app/deep-analysis/page.tsx", "utf8");
 
-for (const required of ["/recommendations", "getFreeAnalysisResult", "productRecommendations", "RecommendationTop3", "AppShell"]) {
-  if (!page.includes(required)) throw new Error(`Recommendation page contract missing: ${required}`);
+for (const required of [
+  "getFreeAnalysisResult", "productRecommendations", "RecommendationTop3",
+  "AppShell", "buildCurrentFreeRecommendations", "getProfileFreeAnalysisFoundationStatus",
+  "getGuestFreeAnalysis", "GUEST_ANALYSIS_COOKIE_NAME",
+]) {
+  assert.ok(page.includes(required), "Recommendation page contract missing: " + required);
 }
-for (const required of ["getPremiumAnalysisHref", "toPremiumAnalysisProductState", "validRecommendations"]) {
-  if (!cards.includes(required)) throw new Error(`Top 3 routing contract missing: ${required}`);
+assert.ok(shell.includes('href: "/recommendations"'), "Sidebar recommendation route missing");
+assert.ok(!deep.includes("RecommendationTop3"), "Deep analysis stays manual marketplace discovery");
+for (const required of [
+  "지금 나에게 필요한", "분석 3가지",
+]) {
+  assert.ok(page.includes(required), "New lavender next-question hero missing: " + required);
 }
-if (!shell.includes('href: "/recommendations"')) throw new Error("Shell recommendation route missing");
-if (deep.includes("RecommendationTop3") || deep.includes("productRecommendations")) {
-  throw new Error("Deep analysis should remain manual discovery, not duplicate the full recommendation view");
-}
+assert.ok(page.includes("bg-[linear-gradient(180deg,#faf6ff_0%,#f3edfb_100%)]"),
+  "Recommendation page must share the brand lavender visual system");
 
-if (!page.includes("이번 결과를 보고,") || !page.includes("무엇이 더 궁금해졌나요?")) {
-  throw new Error("Recommendation page must lead with the customer's next question");
-}
-if (!page.includes("같은 계산 근거로 이어가되") || !page.includes("상품 이름보다 지금 궁금한 질문을 먼저")) {
-  throw new Error("Recommendation copy must explain that question-first discovery still follows free-analysis evidence");
-}
-if (!page.includes("buildCurrentRecommendations") || !page.includes("mergeRecommendationStoryline") || !page.includes("selectedCategories")) {
-  throw new Error("Recommendation page must refresh deterministic recommendations and avoid repeated recommendation categories");
-}
-if (!page.includes("storedRecommendations[0]") || !page.includes("tryAdd(storedPrimary, false)")) {
-  throw new Error("Recommendation refresh must preserve the stored primary problem that the free analysis already diagnosed");
-}
-if (!cards.includes("내 결과에서 이어지는 질문 3가지") || !cards.includes("무료 분석과 같은 계산 근거로 선정")) {
-  throw new Error("Recommendation cards must explain that next questions continue the free-analysis evidence");
-}
-if (!cards.includes("effectiveSelectedProductId") || !cards.includes("validRecommendations[0]?.product.id ?? null") || !cards.includes("가장 먼저 이어볼 질문")) {
-  throw new Error("Primary recommendation detail must always be visible before the user selects another card");
-}
+for (const required of [
+  "resolveCanonicalRecommendationProduct", "toCanonicalRecommendations", "validRecommendations",
+  "getWealthStorefrontCopy", "EditorialProductCover", "RecommendationPhoto", 'from "next/image"',
+  "getPremiumProductDisplayTitle", "getProductPricing", "내 결과에서 이어지는 질문 3가지",
+  "무료 분석과 같은 계산 근거로 선정", "/paid-analysis/", "encodeURIComponent(profileId)", "href={href}",
+  "getPaidAnalysisTopicConfig", "product.description", "상품 자세히 보기",
+]) assert.ok(cards.includes(required), "Recommendation list contract missing: " + required);
+assert.ok(!page.includes("이번 결과를 보고,") && !cards.includes("RecommendationDetail") && !cards.includes("무료 결과에서 추천한 기준 더 보기") && !cards.includes("PremiumReportValuePreview"), "Remove selected guidance and duplicate detail");
+assert.ok(cards.includes("aspect-[4/3]") && cards.includes("object-contain object-center") && !cards.includes("object-cover") && !cards.includes("PREMIUM_PRODUCT_PHOTOS"), "Recommendation cover must display the complete approved 4:3 art, not crop the legacy photo");
+assert.ok(cards.includes("src={wealthCover.coverSrc}") && cards.includes("<EditorialProductCover productId={productId}/>") && cards.includes("<RecommendationPhoto productId={product.id} />"), "Use the same catalog cover by canonical product ID");
+assert.ok(!cards.includes("decision.distinction") && !cards.includes("비슷한 분석과의 차이"),
+  "Do not repeat sibling comparison or jargon in the main conversion view");
+assert.ok(!cards.includes("{recommendation.reasons[0]"),
+  "Do not directly leak opaque raw recommendation signals");
+
+assert.ok(!page.includes("분석 대상 · {profileLabel}") && !page.includes("원하는 주제로 직접 찾기 →"), "Selected hero profile label and arrow must be absent");
+assert.ok(page.includes("원하는 주제로 직접 찾기"), "Manual discovery link remains available");
+assert.ok(!cards.includes("추천은 매월 실제 계산 근거로") && cards.includes("auto-rows-fr grid-cols-1"), "Selected explanation absent and all three cards equal");
 
 const launchTopicIds = new Set(listTopicCatalogProducts().map((product) => product.id));
 for (const id of ["career", "wealth", "relationship", "job-change", "marriage"]) {
   const product = resolveCanonicalRecommendationProduct(id);
-  if (!product || !launchTopicIds.has(product.id)) throw new Error(`Approved recommendation candidate did not resolve to Launch Topic: ${id}`);
+  assert.ok(product && launchTopicIds.has(product.id), "Approved Launch Topic missing: " + id);
 }
-for (const id of ["health", "business", "social", "study", "yearly", "daeun", "health_stress:elementRelations"]) {
-  if (resolveCanonicalRecommendationProduct(id)) throw new Error(`Invalid recommendation candidate became purchasable: ${id}`);
+assert.equal(resolveCanonicalRecommendationProduct("social")?.id, "social-helper", "Existing canonical alias must be preserved");
+for (const id of ["health", "business", "study", "yearly", "daeun", "health_stress:elementRelations"]) {
+  assert.equal(resolveCanonicalRecommendationProduct(id), null, "Non-launch candidate sold: " + id);
 }
-if (resolveCanonicalRecommendationProduct("스트레스와 회복 패턴")) {
-  throw new Error("Non-canonical stress/recovery title became purchasable");
+// Cover every possible canonical recommendation, not just one user's Top 3.
+assert.equal(launchTopicIds.size, 50, "All 50 current topic products have approved covers");
+const sharedCover = readFileSync("app/components/EditorialProductCover.tsx", "utf8");
+assert.ok(sharedCover.includes('/images/generated-covers/approved-v2/${productId}.webp') && sharedCover.includes('unoptimized={directApprovedCover}'), "Study/business inherit the approved direct path");
+for (const product of listTopicCatalogProducts()) {
+  const wealth = getWealthStorefrontCopy(product.id);
+  if (product.category === "money") {
+    assert.ok(wealth, "Missing wealth catalog art: " + product.id);
+    assert.ok(readFileSync("public" + wealth.coverSrc).length > 0, "Missing wealth file: " + product.id);
+  } else {
+    assert.ok(getEditorialProductCover(product.id), "Missing editorial cover: " + product.id);
+    assert.ok(sharedCover.includes(JSON.stringify(product.id)), "Missing generated cover ID: " + product.id);
+    const folder = "approved-v2/";
+    assert.ok(readFileSync(product.id === "relationship-current" ? "public/images/generated-covers/approved-v2/relationship-current-v3.webp" : `public/images/generated-covers/${folder}${product.id}.webp`).length > 50000, "Missing approved file: " + product.id);
+  }
 }
-for (const required of [
-  "getPaidAnalysisTopicConfig",
-  "product.description",
-  "product.details?.slice(0, 3)",
-  "decision.expectedUnderstanding",
-  "formatTopicExpectedUnderstanding",
-  "왜 지금 추천됐나요",
-  "이 분석에서 보는 것",
-  "분석 후 알 수 있는 것",
-]) {
-  if (!cards.includes(required)) throw new Error(`Recommendation detail must keep concise conversion context: ${required}`);
-}
-if (cards.includes("decision.distinction") || cards.includes("비슷한 분석과의 차이")) {
-  throw new Error("Recommendation detail must not restore repetitive sibling-comparison copy");
-}
-if (cards.includes("{recommendation.reasons[0]")) {
-  throw new Error("Raw recommendation reason must not be rendered directly");
-}
-if (getProductPricing("money-leak-risk").amount !== 16900) throw new Error("Canonical recommendation pricing changed");
+assert.ok(getEditorialProductCover("relationship-conflict"));
+assert.equal(getWealthStorefrontCopy("money-leak-risk")?.coverSrc, "/images/generated-covers/approved-v2/money-leak-risk.webp");
+assert.ok(getEditorialProductCover("social-conflict"));
+assert.equal(getProductPricing("money-leak-risk").amount, 11900, "Canonical price changed");
 
-const candidates = (ids: string[]) => ids.map((productId, index) => ({ productId, score: ids.length - index, reasons: [], evidence: [] }));
+const candidates = (ids: string[]) => ids.map((productId, index) => ({
+  productId, score: ids.length - index, reasons: [], evidence: [],
+}));
 const skipped = toCanonicalRecommendations(candidates(["career", "wealth", "health", "relationship"]));
-if (skipped.map((item) => item.productId).join(",") !== "career,wealth,relationship") {
-  throw new Error("Invalid candidate was not skipped while filling Top 3");
-}
+assert.deepEqual(skipped.map((item) => item.productId), ["career","wealth","relationship"],
+  "Invalid candidate must be skipped while filling Top 3");
 const deduped = toCanonicalRecommendations(candidates(["career-job-change", "job-change", "wealth", "relationship"]));
-if (deduped.map((item) => item.productId).join(",") !== "career-job-change,wealth,relationship") {
-  throw new Error("Alias duplicate was not removed while filling Top 3");
-}
+assert.deepEqual(deduped.map((item) => item.productId), ["career-job-change","wealth","relationship"],
+  "Alias duplicate must be removed from Top 3");
 
 console.log("recommendation-page-regression: OK");

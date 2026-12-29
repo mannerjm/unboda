@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 
 type Review = {
   id: string;
@@ -31,7 +32,7 @@ function formatMonth(value: string): string {
   }).format(date);
 }
 
-export default function ProductReviewSummary({ productId }: { productId: string }) {
+export default function ProductReviewSummary({ productId, compactWhenEmpty = false }: { productId: string; compactWhenEmpty?: boolean }) {
   const [summary, setSummary] = useState<Summary | null>(null);
 
   useEffect(() => {
@@ -50,6 +51,26 @@ export default function ProductReviewSummary({ productId }: { productId: string 
 
   if (!summary) return null;
 
+  // Pilot-only empty state: honest, visible, but never a full blank review card.
+  // Published, purchase-verified reviews still use the unchanged full layout.
+  if (summary.count === 0 && compactWhenEmpty) {
+    return (
+      <section className="mt-4" aria-label="구매 인증 후기">
+        <Link href="/reviews" className="group flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#e9e1f3] bg-[#faf8fe] px-4 py-3 transition-colors hover:border-[#cbb4ea] hover:bg-[#f5effd] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#704ad0]">
+          <div className="min-w-0">
+            <p className="text-sm font-extrabold text-[#39254d]">구매 인증 후기</p>
+            <p className="mt-1 break-keep text-sm leading-6 text-[#786a84]">
+              아직 공개된 후기가 없습니다. 실제 구매 고객의 후기만 보여드립니다.
+            </p>
+          </div>
+          <span className="inline-flex min-h-10 shrink-0 items-center justify-center rounded-xl border border-[#d9cbea] bg-white px-4 py-2.5 text-sm font-bold text-[#654789] shadow-sm transition-colors group-hover:border-[#bd9ddf] group-hover:bg-[#f9f4ff]">
+            후기 확인
+          </span>
+        </Link>
+      </section>
+    );
+  }
+
   return (
     <section className="mt-5 rounded-[1.5rem] border border-[#dce1ef] bg-white p-5 shadow-sm sm:p-6" aria-label="구매 인증 후기">
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -66,7 +87,7 @@ export default function ProductReviewSummary({ productId }: { productId: string 
         ) : null}
       </div>
       <div className="mt-3">
-        <a href="/reviews" className="text-xs font-bold text-[#5e4bd1] underline underline-offset-4">전체 구매 인증 후기 보기 →</a>
+        <a href="/reviews" className="ub-action-card ub-action-card--compact">{compactWhenEmpty ? "전체 구매 인증 후기 보기" : "전체 구매 인증 후기 보기 →"}</a>
       </div>
 
       {summary.count === 0 ? (

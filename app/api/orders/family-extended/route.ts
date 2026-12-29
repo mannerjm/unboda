@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { verifyCompatibilityPurchase, CompatibilityPilotUnavailable } from "@/app/lib/customerEntry/compatibilityConfirmation";
+import { DirectOrderChangedError, type ConfirmedOrderExpectation } from "@/app/lib/customerEntry/directOrderContract";
 import { PaidPurchaseEligibilityError } from "@/app/lib/accounts/server";
 import {
   buildPartnerCompatibilitySnapshot,
@@ -80,6 +82,7 @@ export async function POST(request: Request) {
     profileId?: unknown;
     immediateGenerationAcknowledged?: unknown;
     familyPayload?: unknown;
+    directCompatibilityConfirmation?: unknown;
   } | null;
 
   if (requestBody?.immediateGenerationAcknowledged !== true) {
@@ -111,7 +114,12 @@ export async function POST(request: Request) {
   if (!profile) return NextResponse.json({ error: "프로필을 찾을 수 없습니다." }, { status: 404 });
 
   const freeAnalysisStatus = await getProfileFreeAnalysisFoundationStatus(user.id, profile);
-  if (!isFreeAnalysisFoundationReady(freeAnalysisStatus)) {
+  let compatibilityExpectation:ConfirmedOrderExpectation|undefined;
+  if(requestBody?.directCompatibilityConfirmation!==undefined && productId){
+    try {compatibilityExpectation=await verifyCompatibilityPurchase(user.id,{productId,profileId:profile.id,familyPayload:requestBody.familyPayload},requestBody.directCompatibilityConfirmation);}
+    catch(error){return NextResponse.json({error:"궁합 구매 정보 또는 인증 상태를 다시 확인해 주세요.",code:"DIRECT_COMPATIBILITY_CHANGED"},{status:error instanceof CompatibilityPilotUnavailable?403:409});}
+  }
+  if (!isFreeAnalysisFoundationReady(freeAnalysisStatus) && !compatibilityExpectation) {
     return NextResponse.json(
       {
         error: "유료 분석을 결제하기 전에 현재 프로필의 무료 사주를 먼저 확인해 주세요.",
@@ -171,6 +179,7 @@ export async function POST(request: Request) {
             familyMember,
           }),
           paymentProvider: "toss",
+          directExpectation:compatibilityExpectation,
         })
       : await (async () => {
           if (!isOtherRelationshipKind(payload.relationshipKind) || !isOtherRole(payload.userRole)) {
@@ -196,6 +205,7 @@ export async function POST(request: Request) {
               familyMember,
             }),
             paymentProvider: "toss",
+            directExpectation:compatibilityExpectation,
           });
         })();
 
@@ -207,6 +217,7 @@ export async function POST(request: Request) {
     });
     return NextResponse.json({ order }, { status: 201 });
   } catch (error) {
+    if (error instanceof DirectOrderChangedError) return NextResponse.json({error:error.message,code:"DIRECT_ORDER_CHANGED"},{status:409});
     if (error instanceof FamilyInputError) {
       return NextResponse.json({ error: error.message, code: error.code }, { status: 400 });
     }

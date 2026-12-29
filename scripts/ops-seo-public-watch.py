@@ -11,7 +11,7 @@ import urllib.request
 import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor
 from html.parser import HTMLParser
-from urllib.parse import urlsplit
+from urllib.parse import urlsplit, urljoin
 
 BASE = "https://unboda.kr"
 SITEMAP = BASE + "/sitemap.xml"
@@ -45,6 +45,7 @@ class PageInfo(HTMLParser):
         self.metas = {}
         self.canonical = ""
         self.h1 = 0
+        self.links = set()
 
     def handle_starttag(self, tag, attributes):
         values = dict(attributes)
@@ -52,6 +53,8 @@ class PageInfo(HTMLParser):
             self.in_title = True
         elif tag == "h1":
             self.h1 += 1
+        elif tag == "a" and values.get("href"):
+            self.links.add(values["href"])
         elif tag == "meta":
             key = (values.get("name") or "").lower()
             if key:
@@ -82,6 +85,8 @@ def check_page(url):
             errors.append("missing title")
         if not doc.metas.get("description"):
             errors.append("missing description")
+        elif len(doc.metas["description"]) > 80:
+            errors.append("description exceeds Naver 80-character guidance")
         if "noindex" in doc.metas.get("robots", "").lower() or "noindex" in headers.get("X-Robots-Tag", "").lower():
             errors.append("public page contains noindex")
         if "index" not in doc.metas.get("robots", "").lower():
@@ -92,9 +97,9 @@ def check_page(url):
             errors.append(f"expected 1 H1, got {doc.h1}")
         if url.rstrip("/") == BASE and not doc.metas.get("naver-site-verification"):
             errors.append("missing Naver verification tag")
-        return url, doc.title, errors
+        return url, doc.title, errors, doc.links
     except (ValueError, UnicodeError) as error:
-        return url, "", [str(error)]
+        return url, "", [str(error)], set()
 
 
 def audit():
@@ -115,8 +120,8 @@ def audit():
                 if item.text and item.text.strip()]
     except (ValueError, UnicodeError, ET.ParseError) as error:
         return issues + ["sitemap.xml: " + str(error)]
-    if len(urls) < 74:
-        issues.append(f"sitemap count fell below baseline: {len(urls)} < 74")
+    if len(urls) < 76:
+        issues.append(f"sitemap count fell below baseline: {len(urls)} < 76")
     if len(urls) > 250:
         return issues + [f"sitemap contains unexpectedly many URLs: {len(urls)}; refusing bulk fetch"]
     if len(urls) != len(set(urls)):
@@ -132,13 +137,31 @@ def audit():
                  and not any(urlsplit(u).path.startswith(p) for p in PRIVATE)
                  and not urlsplit(u).query and not urlsplit(u).fragment]
     known_titles = {}
+    catalog_links = set()
+    catalog_sources = {BASE + path for path in ("/", "/deep-analysis", "/period-analysis", "/special-analysis/compatibility")}
     with ThreadPoolExecutor(max_workers=8) as pool:
-        for url, title, errors in pool.map(check_page, safe_urls):
+        for url, title, errors, links in pool.map(check_page, safe_urls):
+            if url.rstrip("/") == BASE or url in catalog_sources:
+                catalog_links.update(urljoin(url, href) for href in links)
             issues.extend(f"{url}: {error}" for error in errors)
             if title in known_titles:
                 issues.append("duplicate title: " + known_titles[title] + " and " + url)
             elif title:
                 known_titles[title] = url
+    # These are existing filtered catalog views, not new indexable sitemap URLs.
+    # Read actual anchor markup rather than requiring JS or duplicating a text directory.
+    for category in ("growth", "business", "health", "career", "social", "relationship"):
+        category_url = BASE + "/deep-analysis?category=" + category
+        try:
+            body, _ = fetch(category_url)
+            doc = PageInfo()
+            doc.feed(body)
+            catalog_links.update(urljoin(category_url, href) for href in doc.links)
+        except (ValueError, UnicodeError) as error:
+            issues.append(category_url + ": " + str(error))
+    expected_products = {u for u in safe_urls if urlsplit(u).path.startswith(("/paid-analysis/", "/special-analysis/compatibility/guide/"))}
+    missing_links = expected_products - catalog_links
+    issues.extend(u + ": no canonical anchor found in public catalog" for u in sorted(missing_links))
     return issues
 
 

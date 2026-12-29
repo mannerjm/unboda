@@ -1,12 +1,14 @@
 "use client";
+import ProductPrice from "@/app/components/ProductPrice";
 import { getReadablePaidQuestion } from "@/app/lib/premiumQuestionDisplay";
 
 import { useEffect, useMemo, useState } from "react";
 import type { ReactElement } from "react";
-import { groupTopicCatalogProductsByCategory, listPeriodCatalogProducts } from "@/app/lib/premiumCatalog";
+import { groupTopicCatalogProductsByCategory, listPeriodCatalogProducts, resolvePremiumCatalogEntry } from "@/app/lib/premiumCatalog";
 import type { PremiumProductDefinition } from "@/app/lib/premiumProductRegistry";
 import { getProductPricing } from "@/app/lib/productPricing";
 import PremiumProductDetail from "@/app/components/PremiumProductDetail";
+import PremiumCatalogMarketplace from "@/app/components/PremiumCatalogMarketplace";
 import type { PaidAnalysisSummary } from "@/app/lib/paidReports/server";
 import { toPremiumAnalysisProductState, type PremiumAnalysisProductState } from "@/app/lib/premiumAnalysisNavigation";
 import { getPaidAnalysisTopicConfig } from "@/app/lib/paidAnalysisTopicConfig";
@@ -18,6 +20,8 @@ type PremiumCatalogSectionProps = {
   recommendedProductIds?: readonly string[];
   initialMode?: CatalogMode;
   initialCategory?: string;
+  initialProductId?: string;
+  separateCatalog?: boolean;
 };
 
 type CatalogIconName =
@@ -134,12 +138,8 @@ function CatalogIcon({ name, className = "" }: { name: CatalogIconName; classNam
   return <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={className}>{paths[name]}</svg>;
 }
 
-function formatPrice(productId: string): string {
-  return `${getProductPricing(productId).amount.toLocaleString("ko-KR")}원`;
-}
-
-function resolveInitialCategory(initialCategory: string | undefined, categories: readonly string[]): string | null {
-  return initialCategory && categories.includes(initialCategory) ? initialCategory : null;
+function formatPrice(productId: string) {
+  return <ProductPrice price={getProductPricing(productId)}/>;
 }
 
 export default function PremiumCatalogSection({
@@ -147,21 +147,28 @@ export default function PremiumCatalogSection({
   recommendedProductIds = [],
   initialMode = "topic",
   initialCategory,
+  initialProductId,
+  separateCatalog = false,
 }: PremiumCatalogSectionProps) {
   const topicGroups = useMemo(() => groupTopicCatalogProductsByCategory(), []);
-  const periodProducts = useMemo(() => listPeriodCatalogProducts(), []);
-  const categories = useMemo(() => topicGroups.map((group) => group.category), [topicGroups]);
+  const periodProducts = useMemo(() => separateCatalog ? listPeriodCatalogProducts().filter(p => p.id !== "new-year-fortune") : listPeriodCatalogProducts(), [separateCatalog]);
+  const initialSelection = useMemo(() =>
+    resolvePremiumCatalogEntry(initialMode, initialCategory, initialProductId, topicGroups, periodProducts),
+    [initialMode, initialCategory, initialProductId, topicGroups, periodProducts]);
   const recommendedIdSet = useMemo(() => new Set(recommendedProductIds), [recommendedProductIds]);
   const [mode, setMode] = useState<CatalogMode>(initialMode);
-  const [selectedCategory, setSelectedCategory] = useState<string | null>(() => initialMode === "topic" ? resolveInitialCategory(initialCategory, categories) : null);
-  const [selectedProductId, setSelectedProductId] = useState<string | null>(null);
+  const [selectedCategory, setSelectedCategory] = useState<string | null>(() => initialSelection.category);
+  const [selectedProductId, setSelectedProductId] = useState<string | null>(() => initialSelection.productId);
   const [summaries, setSummaries] = useState<PaidAnalysisSummary[]>([]);
   const [currentOwnedProductIds, setCurrentOwnedProductIds] = useState<ReadonlySet<string>>(new Set());
   const [savedProductIds, setSavedProductIds] = useState<ReadonlySet<string>>(new Set());
 
   useEffect(() => {
     let cancelled = false;
-    void fetch("/api/premium-catalog/status")
+    setSummaries([]);
+    setCurrentOwnedProductIds(new Set());
+    setSavedProductIds(new Set());
+    void fetch(`/api/premium-catalog/status${profileId ? `?profileId=${encodeURIComponent(profileId)}` : ""}`, {cache:"no-store"})
       .then(async (response) => {
         const body = await response.json() as { paidAnalysis?: PaidAnalysisSummary[]; savedProductIds?: string[]; currentOwnedProductIds?: string[] };
         if (!cancelled && response.ok) {
@@ -172,7 +179,7 @@ export default function PremiumCatalogSection({
       })
       .catch(() => undefined);
     return () => { cancelled = true; };
-  }, []);
+  }, [profileId]);
 
   const stateByProductId = useMemo(() => {
     const states = new Map<string, CatalogProductState>();
@@ -192,7 +199,7 @@ export default function PremiumCatalogSection({
     setSelectedProductId(null);
   };
 
-  return (
+  return !separateCatalog && process.env.NEXT_PUBLIC_PREMIUM_STOREFRONT === "legacy" ? (
     <section id="premium-analysis" className="py-8 sm:py-10">
       <div className="rounded-[2rem] border border-stone-200 bg-white p-5 shadow-[0_18px_55px_rgba(28,25,23,0.06)] sm:p-7 lg:p-8">
         <header className="flex flex-col gap-5 border-b border-stone-200 pb-7 lg:flex-row lg:items-end lg:justify-between">
@@ -289,6 +296,22 @@ export default function PremiumCatalogSection({
         )}
       </div>
     </section>
+  ) : (
+    <PremiumCatalogMarketplace
+      topicGroups={topicGroups}
+      periodProducts={periodProducts}
+      mode={mode}
+      separateCatalog={separateCatalog}
+      onModeChange={switchMode}
+      selectedCategory={selectedCategory}
+      onSelectCategory={(category) => { setSelectedCategory(category); setSelectedProductId(null); }}
+      selectedProductId={selectedProductId}
+      onSelectProduct={setSelectedProductId}
+      profileId={profileId}
+      stateByProductId={stateByProductId}
+      savedProductIds={savedProductIds}
+      recommendedIdSet={recommendedIdSet}
+    />
   );
 }
 

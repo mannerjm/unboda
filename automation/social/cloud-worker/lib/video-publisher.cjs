@@ -4,7 +4,7 @@
 // Safety: disabled by default, exact brand, video hash, no retries after POST,
 // atomic Blob claim, provider readback and cancellation of our OWN text-only post.
 const {loadReleaseVideo,isoKst}=require("./release-video.cjs");
-const {timingSafeEqual}=require("node:crypto");
+const {timingSafeEqual,createHash}=require("node:crypto");
 const USER="5729495",BRAND="7377653";
 const METRICOOL="https://app.metricool.com";
 const NETWORKS=["instagram","facebook","youtube","tiktok","threads"];
@@ -52,20 +52,60 @@ const VIDEO_TOPICS=Object.freeze({
 // Review-only copy preview for the new everyday teacher format. Do not
 // pass it to the legacy public-release loader or live scheduler.
 // No DM promise while general-customer access is unverified.
+const TEACHER_KEYWORDS=Object.freeze({money:"돈",relationship:"연애",career:"직장",social:"사람",health:"생활",growth:"공부",business:"사업",compatibility:"관계",period:"시기"});
 function previewTeacherEverydayCaption(video){
  const title=video?.title,lines=video?.narration,keyword=video?.commentKeyword;
+ const expected=Object.hasOwn(TEACHER_KEYWORDS,video?.category??"")?
+   (video.category==="period"&&video.productId==="new-year-fortune"?"신년":TEACHER_KEYWORDS[video.category]):null;
  const invalid=/운보다|사주|명리|팔자|운세|재물운|궁합|재성|관성|식상|비견|겁재|대운|오행|무료|구매|결제|프로필|홈페이지|사이트|링크|https?:|www\.|DM|디엠|보내\s*드|무조건|반드시|생년월일/i;
  if(video?.editorialFormat!=="teacher_everyday"||video?.reviewOnly!==true||
     video?.publicationAllowed!==false||video?.dmAllowed!==false||
     typeof title!=="string"||!title.trim()||title.length>70||
     !Array.isArray(lines)||lines.length!==4||lines.some(s=>typeof s!=="string"||!s.trim()||s.length>250)||
-    lines[0]!==title||video.category!=="money"||keyword!=="돈"||
-    !lines[3].endsWith("댓글에 '돈' 남겨 주세요.")||
+    lines[0]!==title||!expected||keyword!==expected||
+    !lines[3].endsWith("댓글에 '"+expected+"' 남겨 주세요.")||
     lines.slice(0,3).some(s=>s.includes("댓글"))||
     invalid.test([title,...lines].join(" ")))throw Error("TEACHER_COPY_REVIEW_BLOCKED");
  const caption=lines.join("\n\n")+"\n\nAI 생성 영상";
  if(caption.length>850)throw Error("TEACHER_COPY_REVIEW_TOO_LONG");
  return Object.freeze({network:"instagram",text:caption,reviewOnly:true,publicationAllowed:false,dmAllowed:false});
+}
+// Preview existing private recurring artifacts without consuming any publishing
+// claim or touching Metricool. Fingerprints check consistency, not approval.
+function previewTeacherPrivateHandoff(manifest){
+ const hex=v=>typeof v==="string"&&/^[a-f0-9]{64}$/.test(v);
+ const hash=v=>createHash("sha256").update(JSON.stringify(v),"utf8").digest("hex");
+ const stop=()=>{throw Error("TEACHER_PRIVATE_HANDOFF_REVIEW_BLOCKED")};
+ if(manifest?.schemaVersion!==1||manifest.state!=="PRIVATE_EXISTING_VIDEO_HANDOFF_REVIEW_ONLY"||
+    manifest.source!=="unboda-staging-private-review-ledger"||manifest.noRegeneration!==true||
+    manifest.publicationAllowed!==false||manifest.dmAllowed!==false||manifest.uploadedCount!==0||
+    !Array.isArray(manifest.items)||manifest.count!==manifest.items.length||manifest.count<1||manifest.count>400||
+    hash(manifest.items)!==manifest.manifestFingerprint)stop();
+ const seen=new Set(),jobs=new Set(),objects=new Set();
+ const previews=manifest.items.map(i=>{
+   if(!i||typeof i!=="object")stop();
+   const {handoffFingerprint,...body}=i;
+   if(!hex(i.jobId)||!hex(i.artifactSha256)||!hex(i.reservationDigest)||!hex(i.editorialFingerprint)||
+     i.reviewState!=="TECHNICAL_COMPLETE_AWAITING_OWNER_AND_RIGHTS_REVIEW"||
+     i.ownerAudioVisualApproved!==false||i.rightsVerified!==false||i.publicationAuthorized!==false||i.dmAllowed!==false||
+     i.futurePublicationSlot!==null||!Number.isSafeInteger(i.bytes)||i.bytes<1024||i.bytes>45000000||
+     !Number.isFinite(i.duration)||i.duration<18||i.duration>30||
+     !Number.isFinite(Date.parse(i.originalReservedFor))||i.storage?.bucket!=="unboda-social-private-review"||
+     i.storage?.objectKey!=="teacher-recurring/"+new Date(Date.parse(i.originalReservedFor)+9*3600000).toISOString().slice(0,10)+"/"+i.jobId+".mp4"||
+     !/^[a-f0-9-]{36}$/.test(i.storage?.objectId??"")||
+     i.preview?.productId!==i.productId||i.preview?.category!==i.category||i.preview?.commentKeyword!==i.keyword||
+     hash(body)!==handoffFingerprint||seen.has(i.artifactSha256)||jobs.has(i.jobId)||objects.has(i.storage.objectId)||
+     !/^\/(paid-analysis\/[a-z0-9-]+|special-analysis\/compatibility\/guide\/[a-z0-9-]+)$/.test(i.landingPath??""))stop();
+   seen.add(i.artifactSha256);jobs.add(i.jobId);objects.add(i.storage.objectId);
+   const caption=previewTeacherEverydayCaption(i.preview);
+   return Object.freeze({jobId:i.jobId,artifactSha256:i.artifactSha256,productId:i.productId,teacher:i.teacher,
+     text:caption.text,captionSha256:createHash("sha256").update(caption.text,"utf8").digest("hex"),
+     originalSourceClaimPath:"unboda-social/source-claims/"+i.artifactSha256+".json",
+     provider:"instagram",format:"REEL",isAiGenerated:true,reviewOnly:true,publicationAllowed:false,dmAllowed:false,
+     media:null,publicationDate:null,providerRequestCreated:false});
+ });
+ return Object.freeze({state:"EXISTING_TEACHER_UPLOAD_PREVIEW_ONLY",count:previews.length,
+   publicationAllowed:false,dmAllowed:false,providerRequestsCreated:0,previews:Object.freeze(previews)});
 }
 function channelCaption(network,video){
  if(video?.editorialFormat==="teacher_everyday")throw Error("TEACHER_PRIVATE_SOURCE_NOT_RELEASED");
@@ -328,4 +368,5 @@ function makeVideoHandler({env=process.env,fetcher=fetch,reserveSlot,reserveSour
   return res.end(JSON.stringify(run.body));
  };
 }
-module.exports={runVideoPublishCron,makeVideoHandler,postOne,postBody,channelCaption,videoTitle,enabledNetworks,previewTeacherEverydayCaption};
+module.exports={runVideoPublishCron,makeVideoHandler,postOne,postBody,channelCaption,videoTitle,enabledNetworks,previewTeacherEverydayCaption,previewTeacherPrivateHandoff};
+

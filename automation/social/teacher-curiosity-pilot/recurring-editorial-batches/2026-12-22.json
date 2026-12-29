@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "source": "chatgpt-editorial-draft",
+  "reviewOnly": true,
+  "publicationAllowed": false,
+  "dmAllowed": false,
+  "paidGenerationAllowed": false,
+  "batchDateKst": "2026-12-22",
+  "candidates": [
+    {
+      "id": "teacher-future-20261222-relationship-listen-before-advice",
+      "category": "relationship",
+      "productId": "relationship-current",
+      "keyword": "연애",
+      "hook": "연인의 조언이 서운하게 들릴까?",
+      "answer": "힘든 하루를 말했는데 해결책부터 들으면 서운할 때가 있어요. 지금 필요한 게 공감인지 조언인지 서로 모를 수 있죠.",
+      "example": "오늘은 방법보다 이야기를 들어 줬으면 좋겠다고 먼저 말해 보세요. 원하는 대화가 분명해질 수 있어요.",
+      "cta": "댓글에 '연애' 남겨 주세요."
+    },
+    {
+      "id": "teacher-future-20261222-career-completion-criteria",
+      "category": "career",
+      "productId": "career-workplace-adaptation",
+      "keyword": "직장",
+      "hook": "끝낸 업무를 자꾸 다시 확인할까?",
+      "answer": "업무의 완료 기준이 분명하지 않으면 끝낸 일도 다시 보게 될 수 있어요. 얼마나 확인해야 하는지 판단하기 어렵기 때문이죠.",
+      "example": "보고서를 보내기 전 꼭 확인할 항목 세 가지를 정하고 담당자와 기준을 맞춰 보세요.",
+      "cta": "댓글에 '직장' 남겨 주세요."
+    },
+    {
+      "id": "teacher-future-20261222-social-group-chat-participation",
+      "category": "social",
+      "productId": "social-network-expansion",
+      "keyword": "사람",
+      "hook": "단체 채팅방에서 말하기 어려울까?",
+      "answer": "대화가 빠르게 지나가면 끼어들 순간을 찾기 어려울 수 있어요. 모든 이야기에 답해야 하는 건 아니에요.",
+      "example": "관심 있는 주제에 짧은 질문 하나를 남겨 보세요. 많이 말하지 않아도 대화의 접점을 만들 수 있죠.",
+      "cta": "댓글에 '사람' 남겨 주세요."
+    }
+  ]
+}

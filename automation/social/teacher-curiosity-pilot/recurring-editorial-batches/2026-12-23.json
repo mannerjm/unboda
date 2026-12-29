@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "source": "chatgpt-editorial-draft",
+  "reviewOnly": true,
+  "publicationAllowed": false,
+  "dmAllowed": false,
+  "paidGenerationAllowed": false,
+  "batchDateKst": "2026-12-23",
+  "candidates": [
+    {
+      "id": "teacher-future-20261223-money-unused-subscription",
+      "category": "money",
+      "productId": "money-contract-commitment",
+      "keyword": "돈",
+      "hook": "안 쓰는 구독을 왜 못 끊을까?",
+      "answer": "쓰지 않는 서비스도 나중에 필요할지 몰라 그대로 둘 때가 있어요. 이미 낸 돈이 아까워 미루기도 하죠.",
+      "example": "최근 한 달 동안 실제로 쓴 서비스와 안 쓴 서비스를 구분해 보세요. 계속 유지할 이유가 있는지 돌아볼 수 있어요.",
+      "cta": "댓글에 '돈' 남겨 주세요."
+    },
+    {
+      "id": "teacher-future-20261223-relationship-shared-silence",
+      "category": "relationship",
+      "productId": "relationship-current",
+      "keyword": "연애",
+      "hook": "연인과 침묵하면 불안해질까?",
+      "answer": "대화가 끊기면 마음까지 멀어진 건가 싶을 때가 있어요. 같은 침묵을 한쪽은 휴식으로, 다른 쪽은 어색함으로 느끼기도 하죠.",
+      "example": "둘이 걸을 때 말이 없어도 편한지 물어 보세요. 조용한 시간을 받아들이는 방식이 다를 수 있어요.",
+      "cta": "댓글에 '연애' 남겨 주세요."
+    },
+    {
+      "id": "teacher-future-20261223-career-chat-tone",
+      "category": "career",
+      "productId": "career-workplace-relationships",
+      "keyword": "직장",
+      "hook": "업무 채팅 말투가 신경 쓰일까?",
+      "answer": "짧은 답장을 보고 동료가 화났다고 느낄 때가 있어요. 바쁘거나 문장을 간결하게 쓰는 습관일 수도 있죠.",
+      "example": "말투를 짐작하기보다 요청한 내용과 마감이 맞는지 확인해 보세요. 오해를 줄이는 데 도움이 될 수 있어요.",
+      "cta": "댓글에 '직장' 남겨 주세요."
+    },
+    {
+      "id": "teacher-future-20261223-social-missed-birthday",
+      "category": "social",
+      "productId": "relationship-friendship",
+      "keyword": "사람",
+      "hook": "친구 생일을 잊으면 멀어질까?",
+      "answer": "친구의 기념일을 놓치면 그동안의 관계까지 걱정될 수 있어요. 사람마다 기억하는 날짜와 마음을 전하는 방식은 다르죠.",
+      "example": "뒤늦게 생각났다면 늦었지만 축하한다고 말해 보세요. 마음을 전하는 방법은 날짜 하나로 정해지지 않아요.",
+      "cta": "댓글에 '사람' 남겨 주세요."
+    }
+  ]
+}

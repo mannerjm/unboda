@@ -1,0 +1,92 @@
+{
+  "schemaVersion": 1,
+  "source": "chatgpt-nine-recurring-editorial-draft",
+  "batchDateKst": "2026-12-27",
+  "reviewOnly": true,
+  "renderAllowed": false,
+  "publicationAllowed": false,
+  "dmAllowed": false,
+  "paidGenerationAllowed": false,
+  "candidates": [
+    {
+      "id": "teacher-future-20261227-money-income-stability",
+      "category": "money",
+      "productId": "money-income-stability",
+      "hook": "수입이 들쭉날쭉하면 불안할까?",
+      "answer": "매달 들어오는 돈이 다르면 한 달 수입만 보고 생활을 정하기 어려워요.",
+      "example": "수입이 적었던 달의 고정 지출을 적어 보면 꼭 필요한 부분과 미룰 수 있는 부분이 보여요.",
+      "cta": "내게 부담을 덜 주는 돈 관리가 궁금하면, 댓글에 '돈' 남겨 주세요.",
+      "keyword": "돈"
+    },
+    {
+      "id": "teacher-future-20261227-relationship-long-distance",
+      "category": "relationship",
+      "productId": "relationship-long-distance",
+      "hook": "멀리 살면 마음도 멀어질까?",
+      "answer": "떨어져 있는 동안 서로의 일상이 잘 보이지 않으면 기대하는 시간도 달라질 수 있어요.",
+      "example": "짧게 통화할 수 있는 요일을 미리 정하고 바쁜 날은 한마디로 알려 주는 방법도 있어요.",
+      "cta": "내게 맞는 관계의 거리가 궁금하면, 댓글에 '연애' 남겨 주세요.",
+      "keyword": "연애"
+    },
+    {
+      "id": "teacher-future-20261227-career-job-change",
+      "category": "career",
+      "productId": "career-job-change",
+      "hook": "이직 생각이 자꾸 떠오를까?",
+      "answer": "지금 일이 힘든 이유와 다른 일을 하고 싶은 이유가 같지는 않을 수 있어요.",
+      "example": "최근에 답답했던 상황을 적고 업무 자체가 싫은 건지 일하는 환경이 불편한 건지 나눠 보세요.",
+      "cta": "나에게 맞는 일의 변화가 궁금하면, 댓글에 '직장' 남겨 주세요.",
+      "keyword": "직장"
+    },
+    {
+      "id": "teacher-future-20261227-social-helper",
+      "category": "social",
+      "productId": "social-helper",
+      "hook": "도움을 청하기가 왜 어려울까?",
+      "answer": "혼자 해결해야 편하다고 느끼면 도움을 받을 수 있어도 말을 꺼내기 어렵죠.",
+      "example": "무거운 짐을 옮길 때처럼 부탁의 범위가 작은 일부터 어떻게 요청할지 생각해 보세요.",
+      "cta": "내게 편한 사람 관계가 궁금하면, 댓글에 '사람' 남겨 주세요.",
+      "keyword": "사람"
+    },
+    {
+      "id": "teacher-future-20261227-health-burnout-risk",
+      "category": "health",
+      "productId": "health-burnout-risk",
+      "hook": "쉬어도 자꾸 할 일이 떠오를까?",
+      "answer": "쉬는 시간에 해야 할 일이 계속 떠오르면 마음이 업무에서 벗어나기 어려울 수 있어요.",
+      "example": "내일 확인할 일은 종이에 적어 두고 잠깐 화면에서 벗어나는 시간을 가져 보세요.",
+      "cta": "나에게 편한 생활 흐름이 궁금하면, 댓글에 '생활' 남겨 주세요.",
+      "keyword": "생활"
+    },
+    {
+      "id": "teacher-future-20261227-compatibility-family-siblings",
+      "category": "compatibility",
+      "productId": "compatibility-family-siblings",
+      "hook": "형제끼리 작은 말이 서운할까?",
+      "answer": "오래 알고 지낸 사이라도 서로의 상황이 달라지면 말의 뜻을 다르게 받아들일 수 있어요.",
+      "example": "어릴 때의 습관으로 지금의 형제를 판단하기보다 요즘 어떤 일이 힘든지 직접 물어 보세요.",
+      "cta": "우리 사이의 관계 방식이 궁금하면, 댓글에 '관계' 남겨 주세요.",
+      "keyword": "관계"
+    },
+    {
+      "id": "teacher-future-20261227-study-credential-decision",
+      "category": "growth",
+      "productId": "study-credential-decision",
+      "hook": "자격증 공부가 망설여질까?",
+      "answer": "준비해야 할 기간과 지금 생활의 여유가 다르면 같은 목표도 부담이 크게 느껴질 수 있어요.",
+      "example": "하고 싶은 일에 그 자격증이 실제로 필요한지 알아보고 하루에 비울 수 있는 시간부터 적어 보세요.",
+      "cta": "나에게 맞는 공부 선택이 궁금하면, 댓글에 '공부' 남겨 주세요.",
+      "keyword": "공부"
+    },
+    {
+      "id": "teacher-future-20261227-business-startup-readiness",
+      "category": "business",
+      "productId": "business-startup-readiness",
+      "hook": "새 일을 시작하기 전 뭘 볼까?",
+      "answer": "처음 떠올린 아이디어가 실제로 필요한 일인지 확인할 기회를 만들어 보세요.",
+      "example": "만들고 싶은 서비스가 누구의 어떤 불편을 줄이는지 사례를 적고 그 사람의 이야기를 들어 보세요.",
+      "cta": "내가 준비하는 일의 방향이 궁금하면, 댓글에 '사업' 남겨 주세요.",
+      "keyword": "사업"
+    }
+  ]
+}

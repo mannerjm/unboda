@@ -1,0 +1,27 @@
+{
+  "date": "2026-12-14",
+  "scope": "temporary pg_temp function against existing staging rows, rollback subtransaction; not an installed RPC",
+  "stagingProject": "xdiitqyysmhicjcytckm",
+  "testDates": [
+    "2026-12-15",
+    "2026-12-16"
+  ],
+  "passed": 4,
+  "cases": [
+    "fourth invalid slot rolls back prior three writes",
+    "four existing slots reserved in REVIEW with all publishing flags false",
+    "same plan retry returns written:0",
+    "same candidate on different date rejected"
+  ],
+  "rollbackVerified": true,
+  "persistentRowsAdded": 0,
+  "productionChanged": false,
+  "dbFunctionInstalled": false,
+  "concurrentStressTestPerformed": false,
+  "remaining": [
+    "reproducible automated database harness",
+    "runtime worker integration",
+    "durable complete history intake and fresh generation",
+    "audiovisual rights and Meta permission gates"
+  ]
+}

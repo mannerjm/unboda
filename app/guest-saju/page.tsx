@@ -220,7 +220,7 @@ export default function GuestSajuPage() {
           <button type="submit" disabled={isSubmitting} className="w-full rounded-xl bg-[linear-gradient(135deg,#7c4ce9,#a56ef2)] px-5 py-4 font-black text-white shadow-[0_12px_28px_rgba(115,72,212,0.25)] transition hover:brightness-105 disabled:opacity-55">{isSubmitting ? "무료 분석 중..." : "무료로 내 흐름 보기"}</button>
         </form>
 
-        <section className="mt-6 rounded-[1.6rem] border border-[#e3d4f5] bg-white p-5 sm:p-6" aria-labelledby="free-saju-guide-heading">
+        <section className="hidden sm:block mt-6 rounded-[1.6rem] border border-[#e3d4f5] bg-white p-5 sm:p-6" aria-labelledby="free-saju-guide-heading">
           <h2 id="free-saju-guide-heading" className="text-lg font-black text-[#382052]">무료 사주에서 무엇을 볼 수 있나요?</h2>
           <p className="mt-3 break-keep text-sm leading-7 text-[#5c506b]">생년월일과 양력·음력, 태어난 시간을 바탕으로 사주팔자와 오행의 구성을 살펴볼 수 있어요. 회원가입 전에도 무료 결과를 확인할 수 있으며, 출생 시간을 모른다면 임의로 입력하지 않고 시간 모름을 선택해 주세요.</p>
           <p className="mt-2 break-keep text-sm leading-7 text-[#5c506b]">전통 명리의 설명은 실제 경험과 함께 읽어보는 참고 자료입니다. 처음 접한다면 사주의 네 기둥을 어떻게 읽는지 먼저 알아보세요.</p>

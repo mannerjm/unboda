@@ -121,6 +121,20 @@ assert(storefront.includes('grid-cols-[116px_minmax(0,1fr)]') && storefront.incl
   "topic selection should reveal compact illustrated product cards immediately");
 assert(storefront.includes("lg:hidden") && storefront.includes("choosePeriod(product.id)"),
   "mobile users must still reach topic and period choices without a desktop sidebar");
+
+const mobileCatalogNav = storefront.slice(storefront.indexOf('aria-label="모바일 심층분석 카테고리"'), storefront.indexOf('{selected ? ('));
+assert(!mobileCatalogNav.includes("overflow-x-auto") && !mobileCatalogNav.includes("shrink-0") && !mobileCatalogNav.includes("기간별 분석 보기 →"),
+  "mobile catalog choices must never require horizontal swiping and the switch must not have an arrow");
+assert(mobileCatalogNav.includes('data-mobile-catalog-choices="topic"') && mobileCatalogNav.includes('data-mobile-catalog-choices="period"')
+  && (mobileCatalogNav.match(/className=\{MOBILE_CATALOG_GRID_CLASS\}/g) ?? []).length === 2,
+  "topic and period selectors share an equal-width, multi-row mobile grid");
+assert(storefront.includes('grid auto-rows-fr grid-cols-2 min-[360px]:grid-cols-3 gap-2')
+  && storefront.includes('flex min-h-12 min-w-0 w-full items-center justify-center')
+  && storefront.includes('whitespace-normal break-keep'), "mobile choices fit narrow screens and wrap long labels without clipping");
+assert(mobileCatalogNav.includes('className={MOBILE_CATALOG_SWITCH_CLASS}>{isPeriod ? "심층 분석 보기" : "기간별 분석 보기"}')
+  && storefront.includes('min-h-11 w-40 max-w-full items-center justify-center'),
+  "both catalog switch cards keep the same fixed width, touch height and centered label");
+
 assert(page.includes('initialProductId={initialProductId}') && page.includes('const initialProductId = getSingleParam(params.productId);')
   && page.includes('key={`${initialMode}:${initialCategory ?? ""}:${initialProductId ?? ""}`}'),
   "deep-link changes must remount the correct topic or period detail instead of retaining stale catalog state");

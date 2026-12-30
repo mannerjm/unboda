@@ -317,6 +317,14 @@ function TopicProductCard({href,onSelect,children,...props}:{href?:string;onSele
   return href ? <Link href={href} prefetch={false} {...props}>{children}</Link> : <button type="button" onClick={onSelect} {...props}>{children}</button>;
 }
 
+// Shared mobile selectors keep every topic/period visible, equal-sized and touch-friendly.
+const MOBILE_CATALOG_GRID_CLASS = "grid auto-rows-fr grid-cols-2 min-[360px]:grid-cols-3 gap-2 pb-3";
+const MOBILE_CATALOG_SWITCH_CLASS = "mb-3 inline-flex min-h-11 w-40 max-w-full items-center justify-center rounded-xl border border-[#e5d7f5] bg-white px-3 text-center text-sm font-bold text-[#69449c]";
+function mobileCatalogChoiceClass(active: boolean) {
+  return "flex min-h-12 min-w-0 w-full items-center justify-center rounded-full border px-2 py-2 text-center text-xs font-bold leading-4 whitespace-normal break-keep " +
+    (active ? "border-[#ad84e8] bg-[#edddff] text-[#542d91]" : "border-[#e5d7f5] bg-white text-[#756384]");
+}
+
 export default function PremiumCatalogMarketplace({
   topicGroups,periodProducts,mode,onModeChange,selectedCategory,onSelectCategory,selectedProductId,
   onSelectProduct,profileId,stateByProductId,savedProductIds,recommendedIdSet,separateCatalog=false,
@@ -351,19 +359,19 @@ export default function PremiumCatalogMarketplace({
   return <section id="premium-analysis" aria-label="심층분석 상품 찾기" className="py-5 sm:py-7">
     <div className="min-w-0">
         <div className="mb-4 lg:hidden" aria-label="모바일 심층분석 카테고리">
-          {separateCatalog ? <Link href={`${isPeriod ? "/deep-analysis" : "/period-analysis"}${profileId ? `?profileId=${encodeURIComponent(profileId)}` : ""}`} className="mb-3 inline-flex min-h-11 items-center rounded-xl border border-[#e5d7f5] bg-white px-4 text-sm font-bold text-[#69449c]">{isPeriod ? "심층 분석 보기" : "기간별 분석 보기 →"}</Link> : null}
+          {separateCatalog ? <Link href={`${isPeriod ? "/deep-analysis" : "/period-analysis"}${profileId ? `?profileId=${encodeURIComponent(profileId)}` : ""}`} data-mobile-catalog-switch className={MOBILE_CATALOG_SWITCH_CLASS}>{isPeriod ? "심층 분석 보기" : "기간별 분석 보기"}</Link> : null}
           {!separateCatalog || !isPeriod ? <><p className="mb-2 text-xs font-black text-[#69449c]">주제별 분석</p>
-          <div className="flex gap-2 overflow-x-auto pb-3">
+          <div data-mobile-catalog-choices="topic" role="group" aria-label="주제별 분석 선택" className={MOBILE_CATALOG_GRID_CLASS}>
             {topicGroups.map(group=>{
               const active=mode==="topic"&&currentGroup?.category===group.category;
-              const className="shrink-0 rounded-full border px-3.5 py-2 text-xs font-bold "+(active?"border-[#ad84e8] bg-[#edddff] text-[#542d91]":"border-[#e5d7f5] bg-white text-[#756384]");
+              const className=mobileCatalogChoiceClass(active);
               return separateCatalog?<Link key={group.category} href={`/deep-analysis?category=${encodeURIComponent(group.category)}${profileId?"&profileId="+encodeURIComponent(profileId):""}`} prefetch={false} aria-current={active?"page":undefined} className={className}>{group.label}</Link>:<button key={group.category} type="button" aria-pressed={active} onClick={()=>chooseTopic(group.category)} className={className}>{group.label}</button>;
             })}
           </div>
           </> : null}
           {!separateCatalog || isPeriod ? <><p className="mb-2 mt-1 text-xs font-black text-[#69449c]">기간별 분석</p>
-          <div className="flex gap-2 overflow-x-auto pb-2">
-            {periodProducts.map(product=><button key={product.id} type="button" aria-pressed={isPeriod&&selectedProductId===product.id} onClick={()=>choosePeriod(product.id)} className={"shrink-0 rounded-full border px-3.5 py-2 text-xs font-bold "+(isPeriod&&selectedProductId===product.id?"border-[#ad84e8] bg-[#edddff] text-[#542d91]":"border-[#e5d7f5] bg-white text-[#756384]")}>{product.title}</button>)}
+          <div data-mobile-catalog-choices="period" role="group" aria-label="기간별 분석 선택" className={MOBILE_CATALOG_GRID_CLASS}>
+            {periodProducts.map(product=><button key={product.id} type="button" aria-pressed={isPeriod&&selectedProductId===product.id} onClick={()=>choosePeriod(product.id)} className={mobileCatalogChoiceClass(isPeriod&&selectedProductId===product.id)}>{product.title}</button>)}
           </div></> : null}
         </div>
 

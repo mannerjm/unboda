@@ -51,4 +51,10 @@ for(const valid of ["1900-01-01","2000-02-29","2026-12-05"])assert(isSelectableB
 const footer=readFileSync("app/components/HomeExperience.tsx","utf8").split("function Footer()")[1].split("function StarField()")[0];
 assert(footer.includes("text-xs")&&footer.includes("sm:text-[13px]")&&footer.includes("leading-5"));
 for(const path of ["/terms","/privacy","/refund"])assert(footer.includes('href="'+path+'"'));
+// Keep the three supplemental blocks off mobile while retaining desktop and required legal identity.
+assert(/<section className="hidden sm:block [^"]+" aria-labelledby="free-saju-guide-heading">/.test(src), "free overview must not take up space on mobile");
+const publicGuide=readFileSync("app/components/PublicProductReadingGuide.tsx","utf8");
+assert(/<section data-public-reading-guide=\{product\.id\} className="hidden sm:block [^"]+"/.test(publicGuide), "paid product example must not take up space on mobile");
+assert(footer.includes('<p className="hidden sm:block font-bold text-[#45385e]">운보다 · 참고용 명리 분석 서비스</p>'), "hide only the supplemental footer tagline on mobile");
+assert(footer.includes("<p>상호 운보다 · 대표자 반희 · 사업자등록번호")&&footer.includes("<p>사업장 소재지")&&footer.includes("<p>고객센터"), "business identity and contact information must remain visible");
 console.log("guest-saju-mobile-field-layout-regression: PASS (compact inputs, custom calendar 1524 months, date bounds and leap years, legacy range coverage and all 1440 direct-entry minutes, legal links)");

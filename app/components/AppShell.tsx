@@ -399,7 +399,7 @@ function AppShellContent({ children, activeProfileId }: { children: ReactNode; a
               <Link href={isGuest === true ? "/auth/login?returnTo=/today" : "/today"} className="rounded-full border border-[#d6c0f3] bg-[#f2e8ff] px-3 py-1.5 text-xs font-bold text-[#6940a4]">오늘의 운보다</Link>
             )}
           </header>
-          <div className="flex justify-end border-b border-[#e4d5f4] bg-white/95 px-3 py-1 lg:hidden"><Link href={periodAnalysisHref} aria-current={isPeriodCatalog ? "page" : undefined} className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 text-xs font-bold text-[#6940a4]"><NavIcon icon="calendar" />기간별 분석</Link></div>
+          {!isDeepCatalog && !isPeriodCatalog ? <div data-mobile-period-shortcut className="flex justify-end border-b border-[#e4d5f4] bg-white/95 px-3 py-1 lg:hidden"><Link href={periodAnalysisHref} className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 text-xs font-bold text-[#6940a4]"><NavIcon icon="calendar" />기간별 분석</Link></div> : null}
           <div className="pb-[calc(5.5rem+env(safe-area-inset-bottom))] lg:pb-0">
             {isGuest === false && profileId && refreshNoticeSurface ? (
               <MonthlyFreeAnalysisRefreshNotice profileId={profileId} surface={refreshNoticeSurface} />

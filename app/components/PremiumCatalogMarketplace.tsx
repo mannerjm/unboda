@@ -317,11 +317,11 @@ function TopicProductCard({href,onSelect,children,...props}:{href?:string;onSele
   return href ? <Link href={href} prefetch={false} {...props}>{children}</Link> : <button type="button" onClick={onSelect} {...props}>{children}</button>;
 }
 
-// Shared mobile selectors keep every topic/period visible, equal-sized and touch-friendly.
-const MOBILE_CATALOG_GRID_CLASS = "grid auto-rows-fr grid-cols-2 min-[360px]:grid-cols-3 gap-2 pb-3";
-const MOBILE_CATALOG_SWITCH_CLASS = "mb-3 inline-flex min-h-11 w-40 max-w-full items-center justify-center rounded-xl border border-[#e5d7f5] bg-white px-3 text-center text-sm font-bold text-[#69449c]";
+// Compact content-width mobile chips wrap without hiding any catalog choices.
+const MOBILE_CATALOG_CHOICES_CLASS = "flex flex-wrap items-start gap-1.5 pb-2";
+const MOBILE_CATALOG_SWITCH_CLASS = "mb-2.5 inline-flex min-h-10 w-36 max-w-full items-center justify-center rounded-xl border border-[#e5d7f5] bg-white px-3 text-center text-sm font-bold text-[#69449c]";
 function mobileCatalogChoiceClass(active: boolean) {
-  return "flex min-h-12 min-w-0 w-full items-center justify-center rounded-full border px-2 py-2 text-center text-xs font-bold leading-4 whitespace-normal break-keep " +
+  return "inline-flex min-h-10 min-w-0 max-w-full items-center justify-center rounded-full border px-2.5 py-1.5 text-center text-xs font-bold leading-4 whitespace-normal break-keep " +
     (active ? "border-[#ad84e8] bg-[#edddff] text-[#542d91]" : "border-[#e5d7f5] bg-white text-[#756384]");
 }
 
@@ -358,10 +358,10 @@ export default function PremiumCatalogMarketplace({
   };
   return <section id="premium-analysis" aria-label="심층분석 상품 찾기" className="py-5 sm:py-7">
     <div className="min-w-0">
-        <div className="mb-4 lg:hidden" aria-label="모바일 심층분석 카테고리">
+        <div className="mb-3 lg:hidden" aria-label="모바일 심층분석 카테고리">
           {separateCatalog ? <Link href={`${isPeriod ? "/deep-analysis" : "/period-analysis"}${profileId ? `?profileId=${encodeURIComponent(profileId)}` : ""}`} data-mobile-catalog-switch className={MOBILE_CATALOG_SWITCH_CLASS}>{isPeriod ? "심층 분석 보기" : "기간별 분석 보기"}</Link> : null}
           {!separateCatalog || !isPeriod ? <><p className="mb-2 text-xs font-black text-[#69449c]">주제별 분석</p>
-          <div data-mobile-catalog-choices="topic" role="group" aria-label="주제별 분석 선택" className={MOBILE_CATALOG_GRID_CLASS}>
+          <div data-mobile-catalog-choices="topic" role="group" aria-label="주제별 분석 선택" className={MOBILE_CATALOG_CHOICES_CLASS}>
             {topicGroups.map(group=>{
               const active=mode==="topic"&&currentGroup?.category===group.category;
               const className=mobileCatalogChoiceClass(active);
@@ -370,7 +370,7 @@ export default function PremiumCatalogMarketplace({
           </div>
           </> : null}
           {!separateCatalog || isPeriod ? <><p className="mb-2 mt-1 text-xs font-black text-[#69449c]">기간별 분석</p>
-          <div data-mobile-catalog-choices="period" role="group" aria-label="기간별 분석 선택" className={MOBILE_CATALOG_GRID_CLASS}>
+          <div data-mobile-catalog-choices="period" role="group" aria-label="기간별 분석 선택" className={MOBILE_CATALOG_CHOICES_CLASS}>
             {periodProducts.map(product=><button key={product.id} type="button" aria-pressed={isPeriod&&selectedProductId===product.id} onClick={()=>choosePeriod(product.id)} className={mobileCatalogChoiceClass(isPeriod&&selectedProductId===product.id)}>{product.title}</button>)}
           </div></> : null}
         </div>

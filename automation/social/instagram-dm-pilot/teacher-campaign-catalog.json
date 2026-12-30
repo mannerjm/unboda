@@ -1,0 +1,464 @@
+{
+  "schemaVersion": 1,
+  "state": "NINE_TEACHER_CAMPAIGN_REVIEW_ONLY",
+  "publicationAllowed": false,
+  "sourceCommit": "913fb98cf6ead2e9ceaf6c0471096a5208b08378",
+  "sourceContractSha256": "75fd301e9b582af6aa2b9892f0fe195e1c3dad7e2b1eddc38e16c6ff16d77250",
+  "products": [
+    {
+      "id": "career",
+      "category": "career",
+      "teacher": "도현",
+      "landingPath": "/paid-analysis/career",
+      "keyword": "직장"
+    },
+    {
+      "id": "career-job-change",
+      "category": "career",
+      "teacher": "도현",
+      "landingPath": "/paid-analysis/career-job-change",
+      "keyword": "직장"
+    },
+    {
+      "id": "career-job-fit",
+      "category": "career",
+      "teacher": "도현",
+      "landingPath": "/paid-analysis/career-job-fit",
+      "keyword": "직장"
+    },
+    {
+      "id": "career-specialization",
+      "category": "career",
+      "teacher": "도현",
+      "landingPath": "/paid-analysis/career-specialization",
+      "keyword": "직장"
+    },
+    {
+      "id": "career-promotion-readiness",
+      "category": "career",
+      "teacher": "도현",
+      "landingPath": "/paid-analysis/career-promotion-readiness",
+      "keyword": "직장"
+    },
+    {
+      "id": "career-workplace-adaptation",
+      "category": "career",
+      "teacher": "도현",
+      "landingPath": "/paid-analysis/career-workplace-adaptation",
+      "keyword": "직장"
+    },
+    {
+      "id": "career-leadership-readiness",
+      "category": "career",
+      "teacher": "도현",
+      "landingPath": "/paid-analysis/career-leadership-readiness",
+      "keyword": "직장"
+    },
+    {
+      "id": "career-freelance-transition",
+      "category": "career",
+      "teacher": "도현",
+      "landingPath": "/paid-analysis/career-freelance-transition",
+      "keyword": "직장"
+    },
+    {
+      "id": "career-workload-recovery",
+      "category": "career",
+      "teacher": "도현",
+      "landingPath": "/paid-analysis/career-workload-recovery",
+      "keyword": "직장"
+    },
+    {
+      "id": "career-workplace-relationships",
+      "category": "career",
+      "teacher": "도현",
+      "landingPath": "/paid-analysis/career-workplace-relationships",
+      "keyword": "직장"
+    },
+    {
+      "id": "wealth",
+      "category": "money",
+      "teacher": "금운",
+      "landingPath": "/paid-analysis/wealth",
+      "keyword": "돈"
+    },
+    {
+      "id": "money-wealth-accumulation",
+      "category": "money",
+      "teacher": "금운",
+      "landingPath": "/paid-analysis/money-wealth-accumulation",
+      "keyword": "돈"
+    },
+    {
+      "id": "money-leak-risk",
+      "category": "money",
+      "teacher": "금운",
+      "landingPath": "/paid-analysis/money-leak-risk",
+      "keyword": "돈"
+    },
+    {
+      "id": "money-saving-discipline",
+      "category": "money",
+      "teacher": "금운",
+      "landingPath": "/paid-analysis/money-saving-discipline",
+      "keyword": "돈"
+    },
+    {
+      "id": "money-income-stability",
+      "category": "money",
+      "teacher": "금운",
+      "landingPath": "/paid-analysis/money-income-stability",
+      "keyword": "돈"
+    },
+    {
+      "id": "money-debt-repayment",
+      "category": "money",
+      "teacher": "금운",
+      "landingPath": "/paid-analysis/money-debt-repayment",
+      "keyword": "돈"
+    },
+    {
+      "id": "money-emergency-buffer",
+      "category": "money",
+      "teacher": "금운",
+      "landingPath": "/paid-analysis/money-emergency-buffer",
+      "keyword": "돈"
+    },
+    {
+      "id": "money-shared-finance",
+      "category": "money",
+      "teacher": "금운",
+      "landingPath": "/paid-analysis/money-shared-finance",
+      "keyword": "돈"
+    },
+    {
+      "id": "money-contract-commitment",
+      "category": "money",
+      "teacher": "금운",
+      "landingPath": "/paid-analysis/money-contract-commitment",
+      "keyword": "돈"
+    },
+    {
+      "id": "money-spending-decision",
+      "category": "money",
+      "teacher": "금운",
+      "landingPath": "/paid-analysis/money-spending-decision",
+      "keyword": "돈"
+    },
+    {
+      "id": "relationship",
+      "category": "relationship",
+      "teacher": "연화",
+      "landingPath": "/paid-analysis/relationship",
+      "keyword": "연애"
+    },
+    {
+      "id": "relationship-long-distance",
+      "category": "relationship",
+      "teacher": "연화",
+      "landingPath": "/paid-analysis/relationship-long-distance",
+      "keyword": "연애"
+    },
+    {
+      "id": "relationship-unrequited",
+      "category": "relationship",
+      "teacher": "연화",
+      "landingPath": "/paid-analysis/relationship-unrequited",
+      "keyword": "연애"
+    },
+    {
+      "id": "relationship-current",
+      "category": "relationship",
+      "teacher": "연화",
+      "landingPath": "/paid-analysis/relationship-current",
+      "keyword": "연애"
+    },
+    {
+      "id": "relationship-marriage",
+      "category": "relationship",
+      "teacher": "연화",
+      "landingPath": "/paid-analysis/relationship-marriage",
+      "keyword": "연애"
+    },
+    {
+      "id": "relationship-partner-pattern",
+      "category": "relationship",
+      "teacher": "연화",
+      "landingPath": "/paid-analysis/relationship-partner-pattern",
+      "keyword": "연애"
+    },
+    {
+      "id": "relationship-new-connection",
+      "category": "relationship",
+      "teacher": "연화",
+      "landingPath": "/paid-analysis/relationship-new-connection",
+      "keyword": "연애"
+    },
+    {
+      "id": "relationship-intimacy",
+      "category": "relationship",
+      "teacher": "연화",
+      "landingPath": "/paid-analysis/relationship-intimacy",
+      "keyword": "연애"
+    },
+    {
+      "id": "relationship-conflict",
+      "category": "relationship",
+      "teacher": "연화",
+      "landingPath": "/paid-analysis/relationship-conflict",
+      "keyword": "연애"
+    },
+    {
+      "id": "relationship-boundary",
+      "category": "relationship",
+      "teacher": "연화",
+      "landingPath": "/paid-analysis/relationship-boundary",
+      "keyword": "연애"
+    },
+    {
+      "id": "relationship-reunion",
+      "category": "relationship",
+      "teacher": "연화",
+      "landingPath": "/paid-analysis/relationship-reunion",
+      "keyword": "연애"
+    },
+    {
+      "id": "relationship-friendship",
+      "category": "social",
+      "teacher": "온결",
+      "landingPath": "/paid-analysis/relationship-friendship",
+      "keyword": "사람"
+    },
+    {
+      "id": "relationship-family-role",
+      "category": "social",
+      "teacher": "온결",
+      "landingPath": "/paid-analysis/relationship-family-role",
+      "keyword": "사람"
+    },
+    {
+      "id": "social-helper",
+      "category": "social",
+      "teacher": "온결",
+      "landingPath": "/paid-analysis/social-helper",
+      "keyword": "사람"
+    },
+    {
+      "id": "social-conflict",
+      "category": "social",
+      "teacher": "온결",
+      "landingPath": "/paid-analysis/social-conflict",
+      "keyword": "사람"
+    },
+    {
+      "id": "social-network-expansion",
+      "category": "social",
+      "teacher": "온결",
+      "landingPath": "/paid-analysis/social-network-expansion",
+      "keyword": "사람"
+    },
+    {
+      "id": "health-energy-recovery",
+      "category": "health",
+      "teacher": "청온",
+      "landingPath": "/paid-analysis/health-energy-recovery",
+      "keyword": "생활"
+    },
+    {
+      "id": "health-sleep-rhythm",
+      "category": "health",
+      "teacher": "청온",
+      "landingPath": "/paid-analysis/health-sleep-rhythm",
+      "keyword": "생활"
+    },
+    {
+      "id": "health-stress-regulation",
+      "category": "health",
+      "teacher": "청온",
+      "landingPath": "/paid-analysis/health-stress-regulation",
+      "keyword": "생활"
+    },
+    {
+      "id": "health-burnout-risk",
+      "category": "health",
+      "teacher": "청온",
+      "landingPath": "/paid-analysis/health-burnout-risk",
+      "keyword": "생활"
+    },
+    {
+      "id": "health-habit-continuity",
+      "category": "health",
+      "teacher": "청온",
+      "landingPath": "/paid-analysis/health-habit-continuity",
+      "keyword": "생활"
+    },
+    {
+      "id": "health-body-signal-review",
+      "category": "health",
+      "teacher": "청온",
+      "landingPath": "/paid-analysis/health-body-signal-review",
+      "keyword": "생활"
+    },
+    {
+      "id": "study-learning-strategy",
+      "category": "growth",
+      "teacher": "문성",
+      "landingPath": "/paid-analysis/study-learning-strategy",
+      "keyword": "공부"
+    },
+    {
+      "id": "study-exam-preparation",
+      "category": "growth",
+      "teacher": "문성",
+      "landingPath": "/paid-analysis/study-exam-preparation",
+      "keyword": "공부"
+    },
+    {
+      "id": "study-focus-routine",
+      "category": "growth",
+      "teacher": "문성",
+      "landingPath": "/paid-analysis/study-focus-routine",
+      "keyword": "공부"
+    },
+    {
+      "id": "study-credential-decision",
+      "category": "growth",
+      "teacher": "문성",
+      "landingPath": "/paid-analysis/study-credential-decision",
+      "keyword": "공부"
+    },
+    {
+      "id": "business-startup-readiness",
+      "category": "business",
+      "teacher": "태산",
+      "landingPath": "/paid-analysis/business-startup-readiness",
+      "keyword": "사업"
+    },
+    {
+      "id": "business-expansion-control",
+      "category": "business",
+      "teacher": "태산",
+      "landingPath": "/paid-analysis/business-expansion-control",
+      "keyword": "사업"
+    },
+    {
+      "id": "business-client-relationship",
+      "category": "business",
+      "teacher": "태산",
+      "landingPath": "/paid-analysis/business-client-relationship",
+      "keyword": "사업"
+    },
+    {
+      "id": "business-team-management",
+      "category": "business",
+      "teacher": "태산",
+      "landingPath": "/paid-analysis/business-team-management",
+      "keyword": "사업"
+    },
+    {
+      "id": "monthly-current",
+      "category": "period",
+      "teacher": "태운",
+      "landingPath": "/paid-analysis/monthly-current",
+      "keyword": "시기"
+    },
+    {
+      "id": "monthly-next",
+      "category": "period",
+      "teacher": "태운",
+      "landingPath": "/paid-analysis/monthly-next",
+      "keyword": "시기"
+    },
+    {
+      "id": "yearly-current",
+      "category": "period",
+      "teacher": "태운",
+      "landingPath": "/paid-analysis/yearly-current",
+      "keyword": "시기"
+    },
+    {
+      "id": "annual-next",
+      "category": "period",
+      "teacher": "태운",
+      "landingPath": "/paid-analysis/annual-next",
+      "keyword": "시기"
+    },
+    {
+      "id": "new-year-fortune",
+      "category": "period",
+      "teacher": "태운",
+      "landingPath": "/paid-analysis/new-year-fortune",
+      "keyword": "신년"
+    },
+    {
+      "id": "annual-3years",
+      "category": "period",
+      "teacher": "태운",
+      "landingPath": "/paid-analysis/annual-3years",
+      "keyword": "시기"
+    },
+    {
+      "id": "daeun-current",
+      "category": "period",
+      "teacher": "태운",
+      "landingPath": "/paid-analysis/daeun-current",
+      "keyword": "시기"
+    },
+    {
+      "id": "lifetime-overview",
+      "category": "period",
+      "teacher": "태운",
+      "landingPath": "/paid-analysis/lifetime-overview",
+      "keyword": "시기"
+    },
+    {
+      "id": "compatibility-romantic",
+      "category": "compatibility",
+      "teacher": "화담",
+      "landingPath": "/special-analysis/compatibility/guide/romantic",
+      "keyword": "관계"
+    },
+    {
+      "id": "compatibility-workplace",
+      "category": "compatibility",
+      "teacher": "화담",
+      "landingPath": "/special-analysis/compatibility/guide/workplace",
+      "keyword": "관계"
+    },
+    {
+      "id": "compatibility-friend",
+      "category": "compatibility",
+      "teacher": "화담",
+      "landingPath": "/special-analysis/compatibility/guide/friend",
+      "keyword": "관계"
+    },
+    {
+      "id": "compatibility-business",
+      "category": "compatibility",
+      "teacher": "화담",
+      "landingPath": "/special-analysis/compatibility/guide/business",
+      "keyword": "관계"
+    },
+    {
+      "id": "compatibility-family-parent-child",
+      "category": "compatibility",
+      "teacher": "화담",
+      "landingPath": "/special-analysis/compatibility/guide/parent-child",
+      "keyword": "관계"
+    },
+    {
+      "id": "compatibility-family-siblings",
+      "category": "compatibility",
+      "teacher": "화담",
+      "landingPath": "/special-analysis/compatibility/guide/siblings",
+      "keyword": "관계"
+    },
+    {
+      "id": "compatibility-family-other",
+      "category": "compatibility",
+      "teacher": "화담",
+      "landingPath": "/special-analysis/compatibility/guide/other-family",
+      "keyword": "관계"
+    }
+  ]
+}

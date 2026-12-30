@@ -126,14 +126,16 @@ const mobileCatalogNav = storefront.slice(storefront.indexOf('aria-label="모바
 assert(!mobileCatalogNav.includes("overflow-x-auto") && !mobileCatalogNav.includes("shrink-0") && !mobileCatalogNav.includes("기간별 분석 보기 →"),
   "mobile catalog choices must never require horizontal swiping and the switch must not have an arrow");
 assert(mobileCatalogNav.includes('data-mobile-catalog-choices="topic"') && mobileCatalogNav.includes('data-mobile-catalog-choices="period"')
-  && (mobileCatalogNav.match(/className=\{MOBILE_CATALOG_GRID_CLASS\}/g) ?? []).length === 2,
-  "topic and period selectors share an equal-width, multi-row mobile grid");
-assert(storefront.includes('grid auto-rows-fr grid-cols-2 min-[360px]:grid-cols-3 gap-2')
-  && storefront.includes('flex min-h-12 min-w-0 w-full items-center justify-center')
-  && storefront.includes('whitespace-normal break-keep'), "mobile choices fit narrow screens and wrap long labels without clipping");
+  && (mobileCatalogNav.match(/className=\{MOBILE_CATALOG_CHOICES_CLASS\}/g) ?? []).length === 2,
+  "topic and period selectors share compact wrapping rows without horizontal scrolling");
+assert(storefront.includes('flex flex-wrap items-start gap-1.5 pb-2')
+  && storefront.includes('inline-flex min-h-10 min-w-0 max-w-full items-center justify-center')
+  && storefront.includes('whitespace-normal break-keep'), "mobile choices keep 40px touch targets and content-width chips without clipping");
 assert(mobileCatalogNav.includes('className={MOBILE_CATALOG_SWITCH_CLASS}>{isPeriod ? "심층 분석 보기" : "기간별 분석 보기"}')
-  && storefront.includes('min-h-11 w-40 max-w-full items-center justify-center'),
+  && storefront.includes('min-h-10 w-36 max-w-full items-center justify-center'),
   "both catalog switch cards keep the same fixed width, touch height and centered label");
+assert(shell.includes('{!isDeepCatalog && !isPeriodCatalog ? <div data-mobile-period-shortcut className=') && shell.includes('<Link href={periodAnalysisHref} className='),
+  "do not duplicate the period shortcut on catalog pages; retain it on other mobile pages");
 
 assert(page.includes('initialProductId={initialProductId}') && page.includes('const initialProductId = getSingleParam(params.productId);')
   && page.includes('key={`${initialMode}:${initialCategory ?? ""}:${initialProductId ?? ""}`}'),

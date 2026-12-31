@@ -3,7 +3,7 @@ import { useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {getConversionResumeProduct,getPublicConversionResumeProduct,getCompatibilityGuestResumeSlug} from "@/app/lib/customerEntry/returnTo";
 import {ConversionAuthContext} from "@/app/components/purchaseConversion/ConversionAuthContext";
-import { getAuthBackHref, getSafeReturnTo } from "@/app/lib/auth";
+import { getAuthBackHref, getPublicTodayBackTo, getSafeReturnTo } from "@/app/lib/auth";
 import { getSignupCompletionState } from "@/app/lib/signupPolicy/completion";
 import { AUTH_CAPTCHA_ENABLED, AuthCaptcha } from "@/app/auth/AuthCaptcha";
 import Link from "next/link";
@@ -24,7 +24,9 @@ function SignupPageContent() {
     ? "/auth/complete-guest-analysis?next=recommendations"
     : safeReturnTo;
   // Back link is a distinct navigation target from the post-signup redirect: it must never dead-end on /result.
-  const backHref = getAuthBackHref(returnTo, origin);
+  const todayBackTo = safeReturnTo === "/today" ? getPublicTodayBackTo(searchParams.get("backTo")) : null;
+  const backHref = getAuthBackHref(returnTo, origin, todayBackTo);
+  const todayBackQuery = todayBackTo ? `&backTo=${encodeURIComponent(todayBackTo)}` : "";
   const initialError = searchParams.get("error") === "policy_incomplete"
     ? "가입 정책 확인이 완료되지 않았습니다. 두 항목을 다시 확인해 주세요."
     : null;
@@ -264,7 +266,7 @@ function SignupPageContent() {
             </p>
 
             <Link
-              href={`/auth/login?returnTo=${encodeURIComponent(safeReturnTo)}${isGuestOrigin ? `&origin=${encodeURIComponent(origin)}` : ""}`}
+              href={`/auth/login?returnTo=${encodeURIComponent(safeReturnTo)}${isGuestOrigin ? `&origin=${encodeURIComponent(origin)}` : ""}${todayBackQuery}`}
               className="ub-action-card mt-3 inline-block"
             >
               로그인하기

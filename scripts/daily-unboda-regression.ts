@@ -62,7 +62,8 @@ const home = readFileSync("app/components/HomeExperience.tsx", "utf8");
 const shell = readFileSync("app/components/AppShell.tsx", "utf8");
 const daily = readFileSync("app/lib/dailyUnboda.ts", "utf8");
 const server = readFileSync("app/lib/dailyUnboda/server.ts", "utf8");
-assert(page.includes('if (!user) redirect("/auth/login?returnTo=/today")'));
+assert(page.includes("if (!user) {") && page.includes('redirect(buildTodayLoginHref(typeof params.backTo === "string" ? params.backTo : null))'), "Guests are still redirected to login with a safe public return context");
+assert(page.indexOf("if (!user) {") < page.indexOf("const activeProfile = await getActiveProfile(user.id)"), "authentication still precedes profile access");
 // The member explicitly selects the profile in mypage: today's reading must
 // follow that selection, including a spouse, never force relationshipType=self.
 assert(page.includes('import { getActiveProfile } from "@/app/lib/profiles/activeServer";'));

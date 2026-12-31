@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import AppShell from "@/app/components/AppShell";
 import { getCurrentUser } from "@/app/lib/supabase/auth";
+import { buildTodayLoginHref } from "@/app/lib/auth";
 import { getActiveProfile } from "@/app/lib/profiles/activeServer";
 import {
   getProfileFreeAnalysisFoundationStatus,
@@ -112,9 +113,12 @@ function TodayEntryCard({ title, explanation, href, action }: {
   );
 }
 
-export default async function TodayPage() {
+export default async function TodayPage({ searchParams }: { searchParams?: Promise<{ backTo?: string | string[] }> }) {
   const user = await getCurrentUser();
-  if (!user) redirect("/auth/login?returnTo=/today");
+  if (!user) {
+    const params = searchParams ? await searchParams : {};
+    redirect(buildTodayLoginHref(typeof params.backTo === "string" ? params.backTo : null));
+  }
 
   // Keep the explicitly selected profile and the existing exact-profile,
   // birth-fingerprint free-saju prerequisite. Never calculate another

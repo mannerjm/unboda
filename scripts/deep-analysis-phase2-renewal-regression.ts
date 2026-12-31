@@ -134,8 +134,17 @@ assert(storefront.includes('flex flex-wrap items-start gap-1.5 pb-2')
 assert(mobileCatalogNav.includes('className={MOBILE_CATALOG_SWITCH_CLASS}>{isPeriod ? "심층 분석 보기" : "기간별 분석 보기"}')
   && storefront.includes('min-h-10 w-36 max-w-full items-center justify-center'),
   "both catalog switch cards keep the same fixed width, touch height and centered label");
-assert(shell.includes('{!isDeepCatalog && !isPeriodCatalog ? <div data-mobile-period-shortcut className=') && shell.includes('<Link href={periodAnalysisHref} className='),
-  "do not duplicate the period shortcut on catalog pages; retain it on other mobile pages");
+const paidProductDetailPath = /^\/paid-analysis\/[^/]+\/?$/;
+assert(shell.includes(`const isPaidProductDetail = ${paidProductDetailPath}.test(pathname);`)
+  && shell.includes('{!isDeepCatalog && !isPeriodCatalog && !isPaidProductDetail ? <div data-mobile-period-shortcut className=')
+  && shell.includes('<Link href={periodAnalysisHref} className='),
+  "hide the duplicate mobile period shortcut on both catalogs and individual paid product details; retain it on unrelated mobile pages");
+for (const path of ["/paid-analysis/wealth", "/paid-analysis/monthly-current", "/paid-analysis/new-year-fortune", "/paid-analysis/yearly-current/"]) {
+  assert(paidProductDetailPath.test(path), "a paid product detail must suppress the duplicate mobile shortcut: " + path);
+}
+for (const path of ["/", "/mypage", "/today", "/paid-analysis", "/paid-analysis/wealth/report", "/paid-analysis/wealth/preview", "/paid-analysis-extra/wealth"]) {
+  assert(!paidProductDetailPath.test(path), "non-detail routes must retain their existing mobile header behavior: " + path);
+}
 
 assert(page.includes('initialProductId={initialProductId}') && page.includes('const initialProductId = getSingleParam(params.productId);')
   && page.includes('key={`${initialMode}:${initialCategory ?? ""}:${initialProductId ?? ""}`}'),

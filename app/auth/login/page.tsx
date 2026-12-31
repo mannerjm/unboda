@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {ConversionAuthContext} from "@/app/components/purchaseConversion/ConversionAuthContext";
-import { getAuthBackHref, getSafeReturnTo } from "@/app/lib/auth";
+import { getAuthBackHref, getPublicTodayBackTo, getSafeReturnTo } from "@/app/lib/auth";
 import { createClient } from "@/app/lib/supabase/client";
 import { AUTH_CAPTCHA_ENABLED, AuthCaptcha } from "@/app/auth/AuthCaptcha";
 import Link from "next/link";
@@ -24,7 +24,9 @@ function LoginPageContent() {
     ? "/auth/complete-guest-analysis?next=recommendations"
     : safeReturnTo;
   // Back link is a distinct navigation target from the post-login redirect: it must never dead-end on /result.
-  const backHref = getAuthBackHref(returnTo, origin);
+  const todayBackTo = safeReturnTo === "/today" ? getPublicTodayBackTo(searchParams.get("backTo")) : null;
+  const backHref = getAuthBackHref(returnTo, origin, todayBackTo);
+  const todayBackQuery = todayBackTo ? `&backTo=${encodeURIComponent(todayBackTo)}` : "";
   const guestContextCopy = safeReturnTo === "/recommendations"
     ? "추천 심층 분석을 확인하려면 로그인해 주세요."
     : safeReturnTo === "/interests"
@@ -178,7 +180,7 @@ function LoginPageContent() {
             </p>
 
             <Link
-              href={`/auth/signup?returnTo=${encodeURIComponent(safeReturnTo)}${origin ? `&origin=${encodeURIComponent(origin)}` : ""}`}
+              href={`/auth/signup?returnTo=${encodeURIComponent(safeReturnTo)}${origin ? `&origin=${encodeURIComponent(origin)}` : ""}${todayBackQuery}`}
               className="ub-action-card mt-3 inline-block"
             >
               회원가입하기

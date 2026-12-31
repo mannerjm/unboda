@@ -7,6 +7,7 @@ import { Suspense } from "react";
 import type { ComponentProps, ReactNode } from "react";
 import MonthlyFreeAnalysisRefreshNotice from "@/app/components/MonthlyFreeAnalysisRefreshNotice";
 import BrandMark from "@/app/components/BrandMark";
+import { buildTodayEntryHref, getPublicTodayBackTo } from "@/app/lib/auth";
 
 /** Read-only pilot: display the actual navigation, but keep unrelated routes inert.
  * Only a server-gated pilot page may opt in. Default callers retain Next Link. */
@@ -234,7 +235,10 @@ function AppShellContent({ children, activeProfileId }: { children: ReactNode; a
     const profilePart = profileId ? `&profileId=${encodeURIComponent(profileId)}` : "";
     return mode === "period" ? `/period-analysis?${key}=${encodeURIComponent(id)}${profilePart}` : `/deep-analysis?mode=${mode}&${key}=${encodeURIComponent(id)}${profilePart}`;
   };
+  const todayBackTo = getPublicTodayBackTo(pathname + (searchParams.size ? "?" + searchParams.toString() : ""));
+  const todayHref = buildTodayEntryHref(isGuest, todayBackTo);
   const navigationHref = (item: NavItem): string => {
+    if (item.href === "/today" && (todayBackTo || isGuest !== true)) return todayHref;
     if (item.href === "/new-year") return profileId ? `/paid-analysis/new-year-fortune?profileId=${encodeURIComponent(profileId)}` : "/paid-analysis/new-year-fortune";
     if (item.href === "/period-analysis") return isGuest === true ? "/period-analysis" : periodAnalysisHref;
     if (isGuest === true) {
@@ -396,7 +400,7 @@ function AppShellContent({ children, activeProfileId }: { children: ReactNode; a
             {pathname === "/mypage" && isGuest === false && profileId ? (
               <span className="rounded-full border border-[#e6d7fa] bg-[#f4ebff] px-3 py-1 text-xs font-semibold text-[#65449b]">AI 질문권 {aiCreditBalanceLabel}</span>
             ) : (
-              <Link href={isGuest === true ? "/auth/login?returnTo=/today" : "/today"} className="rounded-full border border-[#d6c0f3] bg-[#f2e8ff] px-3 py-1.5 text-xs font-bold text-[#6940a4]">오늘의 운보다</Link>
+              <Link href={todayHref} className="rounded-full border border-[#d6c0f3] bg-[#f2e8ff] px-3 py-1.5 text-xs font-bold text-[#6940a4]">오늘의 운보다</Link>
             )}
           </header>
           {!isDeepCatalog && !isPeriodCatalog ? <div data-mobile-period-shortcut className="flex justify-end border-b border-[#e4d5f4] bg-white/95 px-3 py-1 lg:hidden"><Link href={periodAnalysisHref} className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 text-xs font-bold text-[#6940a4]"><NavIcon icon="calendar" />기간별 분석</Link></div> : null}

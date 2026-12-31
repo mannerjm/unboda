@@ -322,7 +322,7 @@ for (const group of publicTopicGroups) {
   assert.equal(new Set(data.itemListElement.map(x=>x.item.image)).size,group.products.length);
   assert.equal(new Set(data.itemListElement.map(x=>x.item.url)).size,group.products.length);
   for (const [index,product] of group.products.entries()) {
-    const entry=data.itemListElement[index];
+    const entry: CarouselList["itemListElement"][number] = data.itemListElement[index];
     const name=getWealthStorefrontCopy(product.id)?.title ?? getEditorialProductCover(product.id)?.title;
     const image=getPublicProductPreview(product.id);
     assert(name && image && image.url.startsWith("/images/generated-covers/approved-v2/"));

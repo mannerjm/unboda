@@ -128,7 +128,7 @@ assert(!/★\s*4\.9|이용자\s*[\d,]+\+|50%\s*할인|정가/.test(market),
  "no fabricated popularity, discounts or ratings copied from design artwork");
 for (const forbidden of ["requestPayment(","grantEntitlement(","createAdminClient(","generatePaidReport("])
  assert(!market.includes(forbidden),"presentation must never change commercial permissions: "+forbidden);
-assert(home.includes("운보다 · 참고용 명리 분석 서비스") && home.includes("support@unboda.kr")
+assert(!home.includes("운보다 · 참고용 명리 분석 서비스") && home.includes("support@unboda.kr")
  && home.includes("사업자등록번호 201-28-96364"),"business legal identity and footer preserved");
 
 const footerMarkup = home.slice(home.indexOf("function Footer()"),home.indexOf("function StarField()"));

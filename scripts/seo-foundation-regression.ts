@@ -12,6 +12,9 @@ import { getPremiumProductDisplayTitle } from "../app/lib/premiumPresentation";
 import { SITE_ORIGIN } from "../app/lib/seo";
 import { buildBreadcrumbStructuredData, buildPublicProductListStructuredData, getSiteStructuredData, serializeStructuredData } from "../app/lib/structuredData";
 import { COMPATIBILITY_GUIDE_SLUGS, getCompatibilityPublicGuidePath } from "../app/lib/compatibilityPublicGuides";
+import { buildPublicTopicCatalogStructuredData } from "../app/lib/publicTopicCatalogStructuredData";
+import { getWealthStorefrontCopy } from "../app/lib/wealthStorefrontCopy";
+import { getEditorialProductCover } from "../app/lib/editorialProductCover";
 
 const entries = sitemap();
 const urls = new Set(entries.map((entry) => entry.url));
@@ -301,3 +304,40 @@ for (const id of launchIds) {
     assert.deepEqual(meta.alternates?.canonical,"/paid-analysis/"+id);
   }
 }
+
+/* Public topic catalog: one list for the displayed category, current artwork,
+ * no personalized paths, no duplicate, private or incomplete product lists. */
+const publicTopicGroups = groupTopicCatalogProductsByCategory();
+assert.equal(publicTopicGroups.length,7);
+const catalogListIds = new Set<string>();
+for (const group of publicTopicGroups) {
+  const data = buildPublicTopicCatalogStructuredData(group) as CarouselList | null;
+  assert(data, "missing public topic carousel for "+group.category);
+  assert.equal(data["@type"],"ItemList");
+  assert.equal(data["@id"],SITE_ORIGIN+"/deep-analysis#catalog-products-"+group.category);
+  assert(!catalogListIds.has(data["@id"]));
+  catalogListIds.add(data["@id"]);
+  assert.equal(data.numberOfItems,group.products.length);
+  assert.equal(data.itemListElement.length,group.products.length);
+  assert.equal(new Set(data.itemListElement.map(x=>x.item.image)).size,group.products.length);
+  assert.equal(new Set(data.itemListElement.map(x=>x.item.url)).size,group.products.length);
+  for (const [index,product] of group.products.entries()) {
+    const entry=data.itemListElement[index];
+    const name=getWealthStorefrontCopy(product.id)?.title ?? getEditorialProductCover(product.id)?.title;
+    const image=getPublicProductPreview(product.id);
+    assert(name && image && image.url.startsWith("/images/generated-covers/approved-v2/"));
+    assert(existsSync("public"+image.url),"missing approved topic image: "+image.url);
+    assert.deepEqual(entry,{"@type":"ListItem",position:index+1,item:{"@type":"Service",name,image:SITE_ORIGIN+image.url,url:SITE_ORIGIN+"/paid-analysis/"+product.id}});
+    assert(urls.has(entry.item.url),"topic carousel detail must be a canonical sitemap URL");
+  }
+}
+const moneyGroup = publicTopicGroups.find(g=>g.category==="money")!;
+assert.equal(moneyGroup.products.length,10);
+assert.equal(buildPublicTopicCatalogStructuredData({...moneyGroup,products:[]}),null);
+assert.equal(buildPublicTopicCatalogStructuredData({...moneyGroup,products:[moneyGroup.products[0],moneyGroup.products[0]]}),null);
+assert.equal(buildPublicTopicCatalogStructuredData({...moneyGroup,products:[{...moneyGroup.products[0],id:"not-a-launch-product"},moneyGroup.products[1]]}),null);
+assert.equal((buildPublicTopicCatalogStructuredData(moneyGroup) as CarouselList).numberOfItems,10);
+const catalogMarketplaceSource = readFileSync("app/components/PremiumCatalogMarketplace.tsx","utf8");
+assert(catalogMarketplaceSource.includes("separateCatalog&&!profileId&&!isPeriod&&!selected&&currentGroup"), "structured data must only describe the public topic list, never the embedded detail or a personalized list");
+assert.equal(catalogMarketplaceSource.split("<StructuredData data={publicTopicList}/>").length-1,1,"one visible catalogue must emit one ItemList");
+console.log("public-topic-catalog-carousel: PASS (7 categories, current approved covers, canonical public URLs, exact visible list and no duplicate)");

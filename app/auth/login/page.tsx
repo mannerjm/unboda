@@ -86,9 +86,9 @@ function LoginPageContent() {
       <div className="mx-auto w-full max-w-xl">
         <Link
           href={backHref}
-          className="text-sm font-semibold text-[#626b85] transition hover:text-[#11162d]"
+          className="ub-action-card"
         >
-          ← 이전 화면으로 돌아가기
+          <span aria-hidden="true">←</span> 이전 화면으로 돌아가기
         </Link>
 
         <p className="mt-10 text-xs font-semibold tracking-[0.25em] text-[#7b8299]">

@@ -21,6 +21,8 @@ import WealthTeacherCard from "@/app/components/WealthTeacherCard";
 import TopicTeacherCard from "@/app/components/TopicTeacherCard";
 import {ConversionPilotCatalog} from "@/app/components/purchaseConversion/ConversionPilotCatalog";
 import {buildConversionDesignModel} from "@/app/lib/purchaseConversion/designModel";
+import StructuredData from "@/app/components/StructuredData";
+import {buildPublicTopicCatalogStructuredData} from "@/app/lib/publicTopicCatalogStructuredData";
 
 type Mode = "topic" | "period";
 type Props = {
@@ -346,6 +348,8 @@ export default function PremiumCatalogMarketplace({
   });
   const publicMeta=(model:{id:string})=><div className="flex flex-wrap items-center gap-2 text-xs">{recommendedIdSet.has(model.id)?<span className="font-bold text-[#6c3ab7]">내 추천</span>:null}{stateByProductId.get(model.id)&&stateByProductId.get(model.id)!=="not_purchased"?<span className="font-bold text-[#5b4481]">{STATUS[stateByProductId.get(model.id)!]}</span>:null}<VerifiedRating productId={model.id}/></div>;
   const publicListReady=separateCatalog&&publicModels.length>0&&publicModels.length===(isPeriod?periodProducts.length:currentGroup?.products.length);
+  const publicTopicList=separateCatalog&&!profileId&&!isPeriod&&!selected&&currentGroup
+    ? buildPublicTopicCatalogStructuredData(currentGroup) : null;
 
   const chooseTopic=(category:string)=>{
     if(mode!=="topic")onModeChange("topic");
@@ -422,6 +426,7 @@ export default function PremiumCatalogMarketplace({
           </div>
         ) : !isPeriod && currentGroup ? (
           <div>
+            {publicTopicList ? <StructuredData data={publicTopicList}/> : null}
             {currentGroup.category === "money" ? <WealthTeacherCard variant="list" /> : null}
             {currentGroup.category !== "money" ? <TopicTeacherCard category={currentGroup.category} variant="list" /> : null}
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-[#e9dcf5] pb-4">

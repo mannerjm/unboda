@@ -10,7 +10,7 @@ const baseline: Record<string, number> = {
   "app/ai-consulting/credits/page.tsx": 4,
   "app/ai-consulting/credits/refunds/page.tsx": 3,
   "app/ai-consulting/credits/success/page.tsx": 1,
-  "app/auth/login/page.tsx": 2,
+  "app/auth/login/page.tsx": 3,
   "app/auth/signup/page.tsx": 2,
   "app/checkout/[productId]/CheckoutAccessPanel.tsx": 1,
   "app/checkout/[productId]/page.tsx": 2,
@@ -73,6 +73,7 @@ scan(join(root, "app"));
 for (const [path, expected] of Object.entries(baseline)) {
   assert((counts.get(path) ?? 0) >= expected, `Missing audited action card(s): ${path}`);
 }
+assert(/<Link\s+href=\{backHref\}\s+className="ub-action-card"\s*>\s*<span aria-hidden="true">←<\/span> 이전 화면으로 돌아가기\s*<\/Link>/.test(readFileSync(join(root, "app/auth/login/page.tsx"), "utf8")), "Login back navigation must use the shared action card");
 const total = [...counts.values()].reduce((sum, count) => sum + count, 0);
-assert(total >= 77, "All 77 audited customer controls must use the shared card style");
+assert(total >= 78, "All 78 audited customer controls must use the shared card style");
 console.log(`customer-action-card-regression passed: ${total} controls in ${counts.size} files`);
